@@ -353,7 +353,6 @@
     hiddenEmpty: $('hiddenEmpty'),
     hiddenShowAll: $('hiddenShowAll'),
     ultraToggle: $('ultraToggle'),
-    atkToggle: $('atkToggle'),
     atkAbout: $('atkAbout'),
     atkResults: $('atkResults'),
     radioPanel: $('radioPanel'),
@@ -659,7 +658,8 @@
       ultra: saved.ultra === true,
       // Liquid ATK: el buscador llega más allá de la biblioteca (Audius, Internet Archive, Jamendo)
       // Encendido de serie (v76): solo se apaga si lo desactivas en Ajustes → Liquid ATK
-      atk: saved.atk !== false,
+      // v103: Liquid ATK está siempre activo (decisión de Liquid): un «atk: false» guardado ya no lo apaga
+      atk: true,
       // Liquid ATK: lo que ya está en Liquid no se repite desde fuera (se puede ver con un toque)
       atkHideOwned: saved.atkHideOwned !== false,
       // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
@@ -2567,36 +2567,9 @@
     showToast(`«${pl.name}» descargada como .m3u.`);
   }
 
-  // Importar una lista de texto o .m3u: cada línea «Artista - Título» se busca en tu biblioteca
-  function importTextPlaylist(name, text) {
-    const lines = text.split(/\r?\n/)
-      .map((line) => line.replace(/^#EXTINF:[^,]*,/, '').trim())
-      .filter((line) => line && !line.startsWith('#') && !/^https?:\/\//.test(line));
-    const ids = [];
-    let missing = 0;
-    lines.forEach((line) => {
-      const found = searchTracks(state.libraryTracks, line.replace(/\s+[-–—]\s+/g, ' ').replace(/\.(mp3|m4a|flac)$/i, ''))[0];
-      if (found && !ids.includes(found.id)) ids.push(found.id);
-      else if (!found) missing++;
-    });
-    if (!ids.length) {
-      showToast('No encontré ninguna de esas canciones en tu biblioteca.');
-      return;
-    }
-    const playlist = {
-      id: newId(), name: name.slice(0, 60) || 'Importada', emoji: 'ic:inbox',
-      color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
-      trackIds: ids, createdAt: Date.now()
-    };
-    library.local.push(playlist);
-    saveLocalPlaylists();
-    openPlaylist(`local:${playlist.id}`);
-    showToast(`«${playlist.name}»: ${songsLabel(ids.length)} encontradas${missing ? `, ${missing} no están en Liquid` : ''}.`);
-  }
-
   async function importPlaylists(file) {
     if (!/\.json$/i.test(file.name) && file.type !== 'application/json') {
-      importTextPlaylist(file.name.replace(/\.[^.]+$/, ''), await file.text());
+      await importador.archivo(file);
       return;
     }
     try {
@@ -2630,6 +2603,483 @@
       showToast('Ese archivo no es una copia de seguridad de Liquid.');
     }
   }
+
+  /* =========================================================
+     v103: importar playlists de cualquier app (F3)
+     Spotify (Exportify), Apple Music (exportar la lista), YouTube Music, Deezer, Tidal… vía CSV, M3U, texto
+     o pegando la lista. Cada canción se empareja con tu biblioteca por título y artista (sin «feat.»,
+     «Remaster»…), con su duración si la hay; las dudosas se enseñan para revisar y las que faltan se pueden
+     pedir de una vez. No se conecta con ninguna cuenta ajena: solo lee lo que tú traes.
+     ========================================================= */
+  const importador = (() => {
+    const UMBRAL_SI = 0.86;
+    const UMBRAL_DUDA = 0.62;
+    const MAX_ENTRADAS = 2000;
+    // Como mucho se buscan fuera 150 canciones por importación (las fuentes abiertas son de todos)
+    const MAX_ATK = 150;
+    const SERVICIOS = [
+      { re: /open\.spotify\.com|spotify:playlist/i, nombre: 'Spotify', como: 'Abre exportify.net, entra con Spotify y descarga la playlist como CSV. Después súbelo aquí.' },
+      { re: /music\.apple\.com|itunes\.apple\.com/i, nombre: 'Apple Music', como: 'En la app Música del Mac o PC: Archivo → Biblioteca → Exportar playlist (texto o M3U). En el iPhone, cópiala con TuneMyMusic a CSV.' },
+      { re: /music\.youtube\.com|youtube\.com\/playlist|youtu\.be/i, nombre: 'YouTube Music', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí (una canción por línea).' },
+      { re: /deezer\.com|deezer\.page\.link/i, nombre: 'Deezer', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí.' },
+      { re: /tidal\.com/i, nombre: 'Tidal', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí.' },
+      { re: /soundcloud\.com/i, nombre: 'SoundCloud', como: 'Copia los títulos y pégalos aquí (una canción por línea, «Artista - Título»).' }
+    ];
+    const ui = { dialog: null };
+    let trabajo = 0;
+
+    /* --- Limpieza y parecido --- */
+    const RUIDO = /\s*[([][^)\]]*\b(feat|ft|with|con|prod|remaster(ed)?|remasterizad[oa]|version|versión|edit|live|en vivo|mono|stereo|deluxe|bonus|explicit|clean|official|video|audio|lyric[s]?)\b[^)\]]*[)\]]/gi;
+    const limpiar = (texto) => normalize(String(texto || '')
+      .replace(RUIDO, '')
+      .replace(/\s+[-–—]\s+((\d{4}\s+)?(digital\s+)?remaster(ed)?|live|en vivo|radio edit|single version|mono|stereo|bonus track)\b.*$/i, '')
+      .replace(/\s+\b(feat|ft)\.?\s.*$/i, ''))
+      .replace(/&/g, ' y ').replace(/\band\b/g, ' y ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const palabras = (texto) => texto.split(' ').filter(Boolean);
+    function parecido(a, b) {
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+      const pa = palabras(a);
+      const pb = palabras(b);
+      const sb = new Set(pb);
+      const comunes = pa.filter((w) => sb.has(w)).length;
+      const dice = (2 * comunes) / (pa.length + pb.length);
+      // «Hello» contra «Hello Goodbye»: contener no es lo mismo que ser igual
+      const contiene = (a.length >= 4 && b.includes(a)) || (b.length >= 4 && a.includes(b)) ? 0.8 : 0;
+      return Math.max(dice, contiene * Math.min(1, Math.min(a.length, b.length) / Math.max(a.length, b.length) + 0.35));
+    }
+    const artistasDe = (texto) => String(texto || '').split(/\s*(?:,|;|\/|&|\bx\b|\by\b|\band\b|\bfeat\.?|\bft\.?|\bwith\b)\s*/i).map(limpiar).filter(Boolean);
+    function parecidoArtista(entrada, track) {
+      const suyos = artistasDe(entrada);
+      if (!suyos.length) return null;
+      const todos = limpiar(`${track.knownArtist || ''} ${track.artist || ''}`);
+      const delTrack = artistasDe(`${track.knownArtist || ''},${track.artist || ''}`);
+      let mejor = 0;
+      for (const a of suyos) {
+        if (todos.includes(a) && a.length >= 2) return 1;
+        for (const b of delTrack) mejor = Math.max(mejor, parecido(a, b));
+      }
+      return mejor;
+    }
+
+    /* --- Índice de la biblioteca: palabra del título → canciones --- */
+    let indice = null;
+    function construirIndice() {
+      const tracks = state.libraryTracks || [];
+      if (indice?.tracks === tracks) return indice;
+      const porPalabra = new Map();
+      const titulos = tracks.map((t, i) => {
+        const titulo = limpiar(splitTitle(t.title).main || t.title);
+        new Set(palabras(titulo)).forEach((w) => {
+          if (!porPalabra.has(w)) porPalabra.set(w, []);
+          porPalabra.get(w).push(i);
+        });
+        return titulo;
+      });
+      indice = { tracks, porPalabra, titulos };
+      return indice;
+    }
+
+    function puntuar(entrada, track, titulo) {
+      const t = parecido(limpiar(entrada.titulo), titulo);
+      if (t < 0.4) return 0;
+      const a = parecidoArtista(entrada.artista, track);
+      let nota = a === null ? t * 0.88 : t * 0.62 + a * 0.38;
+      // Sin artista, un título de 1–3 letras («X», «Ay») no basta para estar seguros
+      if (a === null && limpiar(entrada.titulo).length < 4) nota = Math.min(nota, UMBRAL_SI - 0.01);
+      const dur = parseDuration(track.duration);
+      if (entrada.segundos && dur) {
+        const diferencia = Math.abs(entrada.segundos - dur);
+        if (diferencia <= 4) nota += a === null ? 0.12 : 0.04;
+        else if (diferencia > 20) nota -= 0.15;
+      }
+      return Math.min(1, nota);
+    }
+
+    function emparejar(entrada) {
+      const { tracks, porPalabra, titulos } = construirIndice();
+      const probar = (e) => {
+        const ws = palabras(limpiar(e.titulo));
+        // Candidatas: comparten la palabra menos común del título
+        const listas = ws.map((w) => porPalabra.get(w)).filter(Boolean).sort((x, y) => x.length - y.length);
+        const candidatas = new Set([...(listas[0] || []), ...(listas[1] || []).slice(0, 400)]);
+        let mejor = null;
+        candidatas.forEach((i) => {
+          const nota = puntuar(e, tracks[i], titulos[i]);
+          if (!mejor || nota > mejor.nota) mejor = { track: tracks[i], nota };
+        });
+        return mejor;
+      };
+      let mejor = probar(entrada);
+      // «Título - Artista» en vez de «Artista - Título»: se prueba también al revés
+      if (entrada.dudoso && entrada.artista) {
+        const alReves = probar({ ...entrada, titulo: entrada.artista, artista: entrada.titulo });
+        if (alReves && (!mejor || alReves.nota > mejor.nota)) mejor = alReves;
+      }
+      if (!mejor || mejor.nota < UMBRAL_DUDA) return { estado: 'falta' };
+      return { estado: mejor.nota >= UMBRAL_SI ? 'si' : 'duda', track: mejor.track, nota: mejor.nota };
+    }
+
+    /* --- Lectores --- */
+    function filasCsv(texto) {
+      const primera = texto.split(/\r?\n/, 1)[0];
+      const cuenta = (c) => primera.split(c).length;
+      const sep = [',', ';', '\t'].sort((a, b) => cuenta(b) - cuenta(a))[0];
+      const filas = [];
+      let fila = [];
+      let campo = '';
+      let comillas = false;
+      for (let i = 0; i < texto.length; i++) {
+        const c = texto[i];
+        if (comillas) {
+          if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+          else if (c === '"') comillas = false;
+          else campo += c;
+        } else if (c === '"' && !campo) comillas = true;
+        else if (c === sep) { fila.push(campo); campo = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && texto[i + 1] === '\n') i++;
+          fila.push(campo); filas.push(fila); fila = []; campo = '';
+        } else campo += c;
+      }
+      if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+      return filas.filter((f) => f.some((x) => x.trim()));
+    }
+    function segundosDe(valor) {
+      const v = String(valor || '').trim();
+      if (!v) return 0;
+      if (v.includes(':')) return parseDuration(v);
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      return n > 10000 ? Math.round(n / 1000) : Math.round(n);
+    }
+    function desdeCsv(texto) {
+      const filas = filasCsv(texto.replace(/^\uFEFF/, ''));
+      if (filas.length < 2) return null;
+      const cab = filas[0].map((h) => normalize(h).replace(/[^a-z0-9() ]/g, ' ').replace(/\s+/g, ' ').trim());
+      const buscar = (exactos, contiene, evitar = /artist|album|playlist|added|genre/) => {
+        let i = cab.findIndex((h) => exactos.includes(h));
+        if (i < 0 && contiene) i = cab.findIndex((h) => contiene.test(h) && !evitar.test(h));
+        return i;
+      };
+      const iTitulo = buscar(['track name', 'song name', 'title', 'titulo', 'cancion', 'song', 'track', 'name', 'nombre'], /track|song|title|titulo|cancion/);
+      const iArtista = buscar(['artist name(s)', 'artist name', 'artist names', 'artist', 'artists', 'artista', 'artistas', 'creator'], /artist/, /album/);
+      if (iTitulo < 0 || iArtista < 0) return null;
+      const iAlbum = cab.findIndex((h) => /^(album name|album|disco)$/.test(h));
+      const iDur = cab.findIndex((h) => /duration|duracion|length|time/.test(h));
+      return filas.slice(1).map((f) => ({
+        titulo: (f[iTitulo] || '').trim(), artista: (f[iArtista] || '').trim(),
+        album: iAlbum >= 0 ? (f[iAlbum] || '').trim() : '', segundos: iDur >= 0 ? segundosDe(f[iDur]) : 0
+      })).filter((e) => e.titulo);
+    }
+    // Una línea suelta: «Artista - Título», «Título by Artista», «Título\tArtista» o solo el título
+    function desdeLinea(linea, segundos = 0) {
+      const l = linea.replace(/^\s*(\d{1,4}[.)]\s+|[-*•]\s+)/, '').replace(/\.(mp3|m4a|flac|ogg|wav|aac)$/i, '').trim();
+      if (!l) return null;
+      const tab = l.split('\t').map((x) => x.trim()).filter(Boolean);
+      if (tab.length >= 2) return { titulo: tab[0], artista: tab[1], segundos };
+      const guion = l.split(/\s+[-–—]\s+/);
+      if (guion.length >= 2) return { artista: guion[0], titulo: guion.slice(1).join(' - '), segundos, dudoso: true };
+      const by = l.match(/^(.+?)\s+(?:by|de|·)\s+(.+)$/i);
+      if (by) return { titulo: by[1], artista: by[2], segundos, dudoso: true };
+      return { titulo: l, artista: '', segundos };
+    }
+    function desdeTexto(texto) {
+      const salida = [];
+      let segundos = 0;
+      let deExtinf = false;
+      texto.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw) => {
+        const linea = raw.trim();
+        if (!linea) return;
+        const extinf = linea.match(/^#EXTINF:\s*(-?\d+)[^,]*,(.*)$/i);
+        if (extinf) {
+          const e = desdeLinea(extinf[2], Math.max(0, Number(extinf[1]) || 0));
+          if (e) { salida.push(e); deExtinf = true; }
+          return;
+        }
+        if (linea.startsWith('#')) return;
+        // La línea que sigue a un #EXTINF es su archivo o dirección: la canción ya está apuntada
+        if (deExtinf) { deExtinf = false; return; }
+        // Ruta o dirección sin #EXTINF: vale el nombre del archivo
+        if (/^(https?:|file:|[a-z]:\\|\/)/i.test(linea) || /[\\/]/.test(linea)) {
+          if (/^https?:/i.test(linea)) return;
+          const e = desdeLinea(decodeURIComponent(linea.split(/[\\/]/).pop() || ''));
+          if (e) salida.push(e);
+          return;
+        }
+        deExtinf = false;
+        const e = desdeLinea(linea, segundos);
+        if (e) salida.push(e);
+      });
+      return salida;
+    }
+    function leer(texto, nombreArchivo = '') {
+      const csv = /\.csv$/i.test(nombreArchivo) || /^[^\n]*(track|song|title|titulo)[^\n]*[,;\t][^\n]*(artist)/i.test(texto.slice(0, 500));
+      const entradas = (csv && desdeCsv(texto)) || desdeTexto(texto);
+      // Sin repetidas y con un máximo
+      const vistas = new Set();
+      return entradas.filter((e) => {
+        const k = `${limpiar(e.artista)}|${limpiar(e.titulo)}`;
+        if (vistas.has(k)) return false;
+        vistas.add(k);
+        return true;
+      }).slice(0, MAX_ENTRADAS);
+    }
+    const servicioDe = (texto) => {
+      const enlaces = texto.split(/\s+/).filter((w) => /^https?:\/\//i.test(w));
+      if (!enlaces.length || enlaces.length < texto.split(/\r?\n/).filter((l) => l.trim()).length) return null;
+      return SERVICIOS.find((s) => s.re.test(enlaces[0])) || { nombre: 'ese enlace', como: 'Liquid no entra en cuentas de otras apps: exporta la playlist como CSV o copia sus canciones y pégalas aquí.' };
+    };
+
+    /* --- La hoja --- */
+    function hoja() {
+      if (ui.dialog) return ui.dialog;
+      const d = makeEl('dialog', 'sheet import-sheet');
+      d.setAttribute('aria-labelledby', 'importTitle');
+      const body = makeEl('div', 'sheet-body');
+      const titulo = makeEl('h2', 'sheet-title', 'Importar una playlist');
+      titulo.id = 'importTitle';
+      const paso = makeEl('div', 'import-step');
+      body.append(titulo, paso);
+      d.append(body);
+      d.addEventListener('click', (event) => {
+        if (event.target === d) { d.close(); return; }
+        const b = event.target.closest('[data-action]');
+        if (!b) return;
+        const accion = b.dataset.action;
+        if (accion === 'import-cerrar') d.close();
+        else if (accion === 'import-archivo') els.importInput.click();
+        else if (accion === 'import-atras') inicio();
+        else if (accion === 'import-crear') crear();
+        else if (accion === 'import-pedir') pedirFaltan();
+        else if (accion === 'import-todas') marcar(b.dataset.estado, true);
+      });
+      d.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.target;
+        if (!form.classList.contains('import-paste')) return;
+        const texto = form.elements.lista.value;
+        const servicio = servicioDe(texto);
+        const aviso = form.querySelector('.import-hint');
+        if (servicio) {
+          aviso.hidden = false;
+          aviso.textContent = `Liquid no entra en tu cuenta de ${servicio.nombre}. ${servicio.como}`;
+          return;
+        }
+        procesar(texto, '', form.elements.nombre.value.trim() || 'Importada');
+      });
+      d.addEventListener('close', () => { trabajo++; });
+      document.body.append(d);
+      ui.dialog = d;
+      ui.paso = paso;
+      return d;
+    }
+
+    function inicio() {
+      trabajo++;
+      const nodos = [];
+      nodos.push(makeEl('p', 'sheet-text', 'Trae tus playlists de Spotify, Apple Music, YouTube Music, Deezer, Tidal o cualquier otra app. Liquid busca cada canción en su biblioteca y te enseña lo que encontró antes de crear nada.'));
+      nodos.push(makeButton('btn btn-primary', 'import-archivo', 'Elegir un archivo CSV, M3U o de texto', 'upload', 'Elegir archivo (CSV, M3U, TXT)'));
+      const form = makeEl('form', 'import-paste');
+      const nombre = document.createElement('input');
+      nombre.className = 'import-input';
+      nombre.name = 'nombre';
+      nombre.maxLength = 60;
+      nombre.placeholder = 'Nombre de la playlist';
+      nombre.setAttribute('aria-label', 'Nombre de la playlist');
+      const lista = document.createElement('textarea');
+      lista.className = 'import-input import-textarea';
+      lista.name = 'lista';
+      lista.rows = 6;
+      lista.required = true;
+      lista.placeholder = 'O pega la lista, una canción por línea:\nDaft Punk - One More Time\nRosalía - Despechá';
+      lista.setAttribute('aria-label', 'Lista de canciones');
+      const aviso = makeEl('p', 'import-hint');
+      aviso.hidden = true;
+      aviso.setAttribute('role', 'status');
+      const buscar = makeButton('btn', 'import-buscar', 'Buscar estas canciones', 'search', 'Buscar');
+      buscar.type = 'submit';
+      form.append(nombre, lista, aviso, buscar);
+      nodos.push(form);
+      const ayuda = document.createElement('details');
+      ayuda.className = 'import-help';
+      ayuda.append(makeEl('summary', '', '¿Cómo saco mi playlist de otra app?'));
+      const ul = makeEl('ul', '');
+      SERVICIOS.slice(0, 5).forEach((s) => {
+        const li = makeEl('li', '');
+        li.append(makeEl('b', '', `${s.nombre}: `), document.createTextNode(s.como));
+        ul.append(li);
+      });
+      ayuda.append(ul);
+      nodos.push(ayuda);
+      const cerrar = makeButton('btn btn-ghost', 'import-cerrar', 'Cerrar', '', 'Cerrar');
+      const acciones = makeEl('div', 'sheet-actions');
+      acciones.append(cerrar);
+      nodos.push(acciones);
+      ui.paso.replaceChildren(...nodos);
+      ui.resultado = null;
+    }
+
+    function abrir() {
+      hoja();
+      inicio();
+      if (!ui.dialog.open) ui.dialog.showModal();
+    }
+
+    async function procesar(texto, archivo, nombre) {
+      hoja();
+      if (!ui.dialog.open) ui.dialog.showModal();
+      const entradas = leer(texto, archivo);
+      if (!entradas.length) {
+        inicio();
+        const aviso = ui.paso.querySelector('.import-hint');
+        aviso.hidden = false;
+        aviso.textContent = 'No encontré canciones en eso. Usa una canción por línea («Artista - Título») o un CSV con columnas de título y artista.';
+        return;
+      }
+      const mio = ++trabajo;
+      const progreso = makeEl('p', 'import-progress', `Buscando 0 de ${entradas.length}…`);
+      progreso.setAttribute('role', 'status');
+      ui.paso.replaceChildren(progreso);
+      const filas = [];
+      for (let i = 0; i < entradas.length; i++) {
+        filas.push({ entrada: entradas[i], ...emparejar(entradas[i]) });
+        // Cada 40 canciones se deja respirar a la pantalla
+        if (i % 40 === 39) {
+          progreso.textContent = `Buscando ${i + 1} de ${entradas.length}…`;
+          await new Promise((r) => setTimeout(r, 0));
+          if (mio !== trabajo) return;
+        }
+      }
+      // Lo que no está en la biblioteca se busca en Liquid ATK (siempre activo), unas pocas a la vez
+      const faltan = filas.filter((f) => f.estado === 'falta').slice(0, MAX_ATK);
+      if (faltan.length && navigator.onLine && atk.on()) {
+        let hechas = 0;
+        progreso.textContent = `Buscando en Liquid ATK 0 de ${faltan.length}…`;
+        const cola = [...faltan];
+        const obrero = async () => {
+          while (cola.length && mio === trabajo) {
+            const f = cola.shift();
+            Object.assign(f, await desdeAtk(f.entrada));
+            hechas++;
+            progreso.textContent = `Buscando en Liquid ATK ${hechas} de ${faltan.length}…`;
+          }
+        };
+        await Promise.all([obrero(), obrero(), obrero(), obrero()]);
+        if (mio !== trabajo) return;
+      }
+      ui.resultado = { nombre: nombre.slice(0, 60) || 'Importada', filas };
+      revisar();
+    }
+
+    // Una canción en Audius y Jamendo: la mejor coincidencia (mismo título, mismo artista, misma duración)
+    async function desdeAtk(entrada) {
+      const q = `${entrada.artista} ${limpiar(entrada.titulo)}`.trim();
+      const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined;
+      const listas = await Promise.all([atk.audius(q, signal).catch(() => []), atk.jamendo(q, signal).catch(() => [])]);
+      let mejor = null;
+      listas.flat().forEach((t) => {
+        const nota = puntuar(entrada, t, limpiar(splitTitle(t.title).main || t.title));
+        if (!mejor || nota > mejor.nota) mejor = { track: t, nota };
+      });
+      if (!mejor || mejor.nota < UMBRAL_DUDA) return { estado: 'falta' };
+      return { estado: mejor.nota >= UMBRAL_SI ? 'si' : 'duda', track: atk.register(mejor.track), nota: mejor.nota, atk: true };
+    }
+
+    function revisar() {
+      const { nombre, filas } = ui.resultado;
+      const n = (estado) => filas.filter((f) => f.estado === estado).length;
+      const nodos = [];
+      const campo = document.createElement('input');
+      campo.className = 'import-input import-name';
+      campo.maxLength = 60;
+      campo.value = nombre;
+      campo.setAttribute('aria-label', 'Nombre de la playlist');
+      campo.addEventListener('input', () => { ui.resultado.nombre = campo.value; });
+      nodos.push(campo);
+      const deAtk = filas.filter((f) => f.atk && f.estado !== 'falta').length;
+      nodos.push(makeEl('p', 'import-summary', `${n('si')} encontradas${deAtk ? ` (${deAtk} en Liquid ATK)` : ''} · ${n('duda')} por revisar · ${n('falta')} no están en Liquid`));
+      const lista = makeEl('ol', 'import-list');
+      const orden = { duda: 0, falta: 1, si: 2 };
+      filas.map((f, i) => ({ f, i })).sort((a, b) => orden[a.f.estado] - orden[b.f.estado] || a.i - b.i).forEach(({ f, i }) => {
+        const li = makeEl('li', `import-row is-${f.estado}`);
+        const caja = document.createElement('input');
+        caja.type = 'checkbox';
+        caja.className = 'import-check';
+        caja.checked = f.estado !== 'falta' ? f.marcada !== false : f.pedir !== false;
+        caja.dataset.i = String(i);
+        const original = `${f.entrada.artista ? `${f.entrada.artista} — ` : ''}${f.entrada.titulo}`;
+        caja.setAttribute('aria-label', f.estado === 'falta' ? `Pedir «${original}»` : `Incluir «${original}»`);
+        caja.addEventListener('change', () => {
+          if (f.estado === 'falta') f.pedir = caja.checked; else f.marcada = caja.checked;
+          botones();
+        });
+        const texto = makeEl('span', 'import-text');
+        texto.append(makeEl('span', 'import-original', original));
+        if (f.track) texto.append(makeEl('span', 'import-match', `${f.estado === 'duda' ? '¿Es esta? ' : '→ '}${f.track.title} · ${f.track.knownArtist || f.track.artist}${f.atk ? ' · Liquid ATK' : ''}`));
+        else texto.append(makeEl('span', 'import-match', 'No está en Liquid'));
+        li.append(caja, texto);
+        lista.append(li);
+      });
+      nodos.push(lista);
+      const acciones = makeEl('div', 'sheet-actions import-actions');
+      ui.crear = makeButton('btn btn-primary', 'import-crear', 'Crear la playlist', 'playlist-add', 'Crear playlist');
+      ui.pedir = makeButton('btn', 'import-pedir', 'Pedir las canciones que faltan', 'mail', 'Pedir las que faltan');
+      acciones.append(makeButton('btn btn-ghost', 'import-atras', 'Volver', '', 'Atrás'), ui.pedir, ui.crear);
+      nodos.push(acciones);
+      ui.paso.replaceChildren(...nodos);
+      botones();
+    }
+
+    const elegidas = () => ui.resultado.filas.filter((f) => f.track && f.estado !== 'falta' && f.marcada !== false);
+    const paraPedir = () => ui.resultado.filas.filter((f) => f.estado === 'falta' && f.pedir !== false);
+    function botones() {
+      const a = elegidas().length;
+      const b = paraPedir().length;
+      ui.crear.disabled = !a;
+      ui.crear.lastChild.textContent = a ? `Crear playlist (${a})` : 'Crear playlist';
+      ui.pedir.hidden = !b;
+      ui.pedir.lastChild.textContent = `Pedir las que faltan (${b})`;
+    }
+    function marcar(estado, valor) {
+      ui.resultado.filas.forEach((f) => { if (f.estado === estado) f.marcada = valor; });
+      revisar();
+    }
+
+    function crear() {
+      const ids = [...new Set(elegidas().map((f) => f.track.id))];
+      if (!ids.length) return;
+      const playlist = {
+        id: newId(), name: (ui.resultado.nombre || 'Importada').trim().slice(0, 60) || 'Importada', emoji: 'ic:inbox',
+        color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
+        trackIds: ids, createdAt: Date.now()
+      };
+      library.local.push(playlist);
+      saveLocalPlaylists();
+      const faltan = ui.resultado.filas.filter((f) => f.estado === 'falta').length;
+      ui.dialog.close();
+      openPlaylist(`local:${playlist.id}`);
+      showToast(`«${playlist.name}» creada con ${songsLabel(ids.length)}${faltan ? `; ${faltan} no están en Liquid` : ''}.`);
+    }
+
+    function pedirFaltan() {
+      const faltan = paraPedir();
+      if (!faltan.length) return;
+      const lineas = faltan.map((f) => `${f.entrada.artista ? `${f.entrada.artista} - ` : ''}${f.entrada.titulo}`);
+      ui.dialog.close();
+      pedir.abrirVarias(`${faltan.length} canciones de «${(ui.resultado.nombre || 'mi playlist').slice(0, 60)}»`, lineas);
+    }
+
+    // Archivo elegido: la copia de seguridad de Liquid va por su camino; lo demás, aquí
+    async function archivo(file) {
+      const nombre = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const texto = await file.text();
+      await procesar(texto, file.name, nombre);
+    }
+
+    return { abrir, archivo, leer, emparejar };
+  })();
 
   /* ---------- Transiciones DJ ---------- */
   // Dos reproductores: al final de cada canción la siguiente entra por el otro y se mezclan
@@ -5031,7 +5481,8 @@
         makeButton('btn btn-primary', 'new-playlist', 'Crear una playlist nueva', 'playlist-add', 'Nueva'),
         ...(social.disponible() ? [makeButton('btn btn-small', 'blend-new', 'Crear un Blend: una playlist con tus gustos y los de otra persona', 'spark', 'Blend')] : []),
         makeButton('icon-btn', 'toggle-plview', asList ? 'Ver en cuadrícula' : 'Ver en lista', asList ? 'grid' : 'list'),
-        makeButton('icon-btn', 'import', 'Importar una copia de seguridad', 'upload'),
+        makeButton('btn btn-small', 'import-playlist', 'Importar una playlist de Spotify, Apple Music, YouTube u otra app', 'upload', 'Importar'),
+        makeButton('icon-btn', 'import', 'Restaurar una copia de seguridad de Liquid', 'cloud'),
         makeButton('icon-btn', 'export', 'Descargar una copia de seguridad de tus playlists', 'download')
       );
       const trashed = trashList().length;
@@ -11070,6 +11521,7 @@
         case 'add-all': openBulkAddDialog(getVisibleTracks().map((t) => t.id)); break;
         case 'open-trash': openTrash(); break;
         case 'import': els.importInput.click(); break;
+        case 'import-playlist': importador.abrir(); break;
         case 'edit-playlist': if (pl) editLocalPlaylist(pl.id); break;
         case 'delete-playlist': if (pl) deleteLocalPlaylist(pl.id); break;
         case 'colab-invite': if (pl) social.invitar(pl.id); break;
@@ -14448,7 +14900,20 @@
       ui.dialog.addEventListener('click', (event) => { if (event.target === ui.dialog) ui.dialog.close(); });
     }
 
-    return { abrir, init, revisarLlegadas };
+    // v103: las canciones que faltan al importar una playlist, en una sola petición
+    function abrirVarias(titulo, lineas) {
+      abrir('');
+      ui.cancion.value = String(titulo).slice(0, 120);
+      ui.artista.value = 'Varios';
+      let texto = 'Faltan en Liquid:\n';
+      for (const linea of lineas) {
+        if ((texto + linea).length > 980) { texto += '…'; break; }
+        texto += `${linea}\n`;
+      }
+      ui.mensaje.value = texto.trim();
+    }
+
+    return { abrir, abrirVarias, init, revisarLlegadas };
   })();
 
 
@@ -17518,8 +17983,6 @@
       this.load();
       if (LAB_MODE) return;
       this.ui.results = els.atkResults;
-      this.ui.toggle = els.atkToggle;
-      els.atkToggle?.addEventListener('change', () => this.set(els.atkToggle.checked));
       els.atkAbout?.addEventListener('click', () => this.openAbout());
       this.ui.ownedToggle = document.getElementById('atkOwnedToggle');
       if (this.ui.ownedToggle) {

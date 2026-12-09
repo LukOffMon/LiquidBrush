@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v103",
+      "date": "diciembre 2026",
+      "title": "Trae tus playlists de cualquier app",
+      "items": [
+        "Nuevo «Importar» en Playlists: sube el CSV de Spotify (Exportify), la lista exportada de Apple Music, un M3U, un TXT, o pega las canciones (una por línea).",
+        "Liquid busca cada canción en su biblioteca sin que importe cómo venga escrita («Remaster», «feat.», «Título - Artista» al revés…) y usa la duración para no confundirse de versión.",
+        "Lo que no está en la biblioteca se busca en Liquid ATK. Antes de crear nada ves qué encontró, qué hay que revisar y qué falta, y puedes desmarcar lo que no quieras.",
+        "Las que faltan se piden de una vez, en una sola petición.",
+        "Liquid ATK está siempre activo: es parte de Liquid y ya no se apaga."
+      ]
+    },
+    {
       "version": "v102",
       "date": "diciembre 2026",
       "title": "Jam sin cuenta, con chat y reacciones",

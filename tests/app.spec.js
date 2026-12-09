@@ -1131,43 +1131,16 @@ test.describe('v68: Liquid ATK', () => {
     }
   });
 
-  test('viene encendido de serie; se apaga desde Ajustes, deja de llamar a nadie y se recuerda', async ({ page }) => {
+  test('v103: siempre encendido, sin interruptor para apagarlo', async ({ page }) => {
     const seen = [];
     await fuentesFalsas(page, seen);
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
-    // Sin haber tocado nada: ATK encendido
     await expect(page.locator('html')).toHaveClass(/\batk\b/);
     await expect(page.locator('.brand-name')).toHaveText('LiquidATK');
     await page.locator('#settingsBtn, [aria-label*="Ajustes"]').first().click();
-    await expect(page.locator('#atkToggle')).toBeChecked();
-    await page.locator('label:has(#atkToggle)').click();
-    await expect(page.locator('#atkToggle')).not.toBeChecked();
-    await expect(page.locator('html')).not.toHaveClass(/\batk\b/);
-    await expect(page.locator('.brand-name')).toHaveText('Liquid');
-    await expect(page.locator('.toast')).toContainText('Liquid ATK desactivado');
-    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('liquidbrush:settings'))).atk).toBe(false);
-    await page.keyboard.press('Escape');
-    // (cerrar Ajustes vuelve atrás en el historial: se espera a que termine antes de recargar)
-    await expect(page.locator('#settingsDialog')).not.toBeVisible();
-    await page.waitForTimeout(400);
-    // Apagado: buscar no llama a ninguna fuente de fuera, y sigue apagado al volver a abrir
-    await page.goto('./');
-    await expect(page.locator('#libCount')).not.toHaveText('0');
-    await expect(page.locator('.brand-name')).toHaveText('Liquid');
-    seen.length = 0;
-    await page.fill('#searchInput', 'banda prueba');
-    await expect(page.locator('#listInfo')).toContainText('resultado');
-    await page.waitForTimeout(700);
-    await expect(page.locator('#atkResults')).toBeHidden();
-    expect(seen).toEqual([]);
-    // Y se vuelve a encender igual
-    if (await page.locator('#searchCancel').isVisible()) await page.locator('#searchCancel').click();
-    else await page.fill('#searchInput', '');
-    await page.locator('#settingsBtn, [aria-label*="Ajustes"]').first().click();
-    await page.locator('label:has(#atkToggle)').click();
-    await expect(page.locator('.brand-name')).toHaveText('LiquidATK');
-    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('liquidbrush:settings'))).atk).toBe(true);
+    await expect(page.locator('.settings-atk')).toContainText('siempre activo');
+    await expect(page.locator('#atkToggle')).toHaveCount(0);
   });
 
   test('buscador: elige la mejor opción, sin pódcasts ni impostores, suena y guarda sus créditos', async ({ page }) => {
@@ -1222,7 +1195,7 @@ test.describe('v68: Liquid ATK', () => {
     expect(errors).toEqual([]);
   });
 
-  test('con ATK apagado sus canciones se ven atenuadas y no suenan', async ({ page }) => {
+  test('v103: un ajuste viejo con ATK apagado ya no lo apaga: sus canciones se ven y se pueden poner', async ({ page }) => {
     await fuentesFalsas(page);
     await page.addInitScript(() => {
       if (sessionStorage.getItem('atk-guardada')) return;
@@ -1233,11 +1206,9 @@ test.describe('v68: Liquid ATK', () => {
     });
     await page.goto('./?view=favorites');
     await expect(page.locator('#libCount')).not.toHaveText('0');
-    const row = page.locator('#trackList .track.is-atk-off');
-    await expect(row).toContainText('Solo en Liquid ATK');
-    await row.locator('.track-main').click();
-    await expect(page.locator('.toast')).toContainText('actívalo en Ajustes');
-    await expect(page.locator('#miniTitle')).not.toHaveText('Nébula Prueba');
+    await expect(page.locator('html')).toHaveClass(/\batk\b/);
+    await expect(page.locator('#trackList .track', { hasText: 'Nébula Prueba' })).toBeVisible();
+    await expect(page.locator('#trackList .track.is-atk-off')).toHaveCount(0);
   });
 
   test('ATK en Inicio, Lab y Stats', async ({ page }) => {

@@ -49,7 +49,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=98">
+  <link rel="stylesheet" href="styles.min.css?v=99">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -496,7 +496,7 @@
         <section id="atkResults" class="atk-results" aria-label="Resultados de Liquid ATK" aria-live="polite" hidden></section>
         <nav id="alphaRail" class="alpha-rail" aria-label="Índice alfabético" hidden></nav>
         </div>
-        <input id="importInput" type="file" accept="application/json,.json,.m3u,.m3u8,.txt,text/plain,audio/x-mpegurl" hidden>
+        <input id="importInput" type="file" accept="application/json,.json,.csv,text/csv,.m3u,.m3u8,.txt,text/plain,audio/x-mpegurl" hidden>
       </section>
     </main>
 
@@ -878,14 +878,12 @@
 
       <section class="settings-group settings-atk" aria-labelledby="setAtkTitle">
         <h3 id="setAtkTitle" class="settings-group-title">Liquid ATK</h3>
-        <label class="setting switch">
+        <div class="setting">
           <span class="setting-text">
-            <span class="setting-name">Modo ATK</span>
-            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Tus playlists, mixes y radios de Liquid no cambian. Viene encendido: apágalo aquí para volver a Liquid.</span>
+            <span class="setting-name">Liquid ATK · siempre activo</span>
+            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.</span>
           </span>
-          <input id="atkToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
+        </div>
         <label class="setting switch">
           <span class="setting-text">
             <span class="setting-name">Ocultar lo que ya está en Liquid</span>
@@ -1110,6 +1108,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=101" defer></script>
+  <script src="app.min.js?v=102" defer></script>
 </body>
 </html>

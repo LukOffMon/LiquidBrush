@@ -11387,3 +11387,123 @@ body.is-radio #lyricsBtn {
 .jam-chat-name {
   font-weight: 700;
 }
+
+/* ---------- v103: importar playlists ---------- */
+.import-sheet .sheet-body {
+  display: grid;
+  gap: 12px;
+}
+
+.import-paste {
+  display: grid;
+  gap: 8px;
+}
+
+.import-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--song-font, var(--font));
+  outline: none;
+}
+
+.import-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.import-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.import-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 0.9rem;
+}
+
+.import-help {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.import-help summary {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.import-help ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.import-progress,
+.import-summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+.import-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(52vh, 460px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.import-row.is-duda {
+  box-shadow: inset 3px 0 0 #ffc65c;
+}
+
+.import-row.is-falta {
+  opacity: 0.75;
+}
+
+.import-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.import-text {
+  display: grid;
+  min-width: 0;
+  font-family: var(--song-font, var(--font));
+}
+
+.import-original {
+  overflow-wrap: anywhere;
+}
+
+.import-match {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.import-actions {
+  flex-wrap: wrap;
+}
