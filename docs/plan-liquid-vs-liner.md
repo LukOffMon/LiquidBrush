@@ -261,10 +261,11 @@ El dueño delegó las decisiones. Estas son las tomadas:
 |---|---|---|
 | F0 · Renombre a «Liquid» (v99) | ✅ Hecho | commit `30d2b8f6`; suite de app.spec.js en verde (6 inestables pasan con `--workers=1`) |
 | F1 · YouTube oficial como fuente (v100) | ✅ Primer corte | `EmbedDeck` + fuente `atk:yt:` + «Solo fuentes sin anuncios»; `tests/youtube.spec.js` (4/4); probado con YouTube real en el navegador, en escritorio (sobre la carátula) y en móvil (flotante 200×200) |
+| F2 · Letras palabra por palabra (v101) | ✅ Hecho | LRC mejorado `<mm:ss>` y reparto por letras cuando solo hay líneas; barrido a 60 fps en Sonando y en la letra grande; intros y pausas ≥8 s como puntos; `tests/lyrics.spec.js` (8/8); probado con una letra real de LRCLIB |
 
 **Lo que falta de F1:**
 - **Búsqueda libre por nombre en YouTube.** Necesita una clave de YouTube Data API v3. Tiene que crearla el dueño en Google Cloud (el proyecto es gratis). Después: secreto `YT_API_KEY` en el Worker `cuentas` y la ruta `/yt/search`, con caché KV de 7 días y límite por IP. Mientras no la haya, se pega el enlace.
 - SoundCloud (Widget API): el mismo patrón que `EmbedDeck`.
 - Plan B automático: si la canción de R2 o ATK falla, buscar su versión de YouTube (cuando exista la búsqueda).
 
-**Siguiente fase según el orden decidido:** F2, letras palabra por palabra.
+**Siguiente fase según el orden decidido:** F4, distribución.

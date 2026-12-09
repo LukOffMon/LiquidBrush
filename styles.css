@@ -483,6 +483,64 @@ body.is-playing .cover-wrap {
   text-shadow: var(--text-glow);
 }
 
+/* v101: letra palabra por palabra. En la línea que suena, lo que falta va tenue, lo cantado se
+   enciende y la palabra en curso se llena de izquierda a derecha (--p) */
+.lyric-line .lw,
+.karaoke-line .lw {
+  transition: opacity 0.18s;
+}
+
+.lyric-line.is-active .lw,
+.karaoke-line.is-active .lw {
+  opacity: 0.42;
+}
+
+.lyric-line.is-active .lw.is-sung,
+.karaoke-line.is-active .lw.is-sung {
+  opacity: 1;
+}
+
+.lyric-line.is-active .lw.is-singing,
+.karaoke-line.is-active .lw.is-singing {
+  --lw-on: var(--text);
+  opacity: 1;
+  background: linear-gradient(90deg, var(--lw-on) var(--p, 0%), color-mix(in srgb, var(--lw-on) 42%, transparent) var(--p, 0%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+.karaoke-line.is-active .lw.is-singing {
+  --lw-on: #fff;
+}
+
+/* Parte instrumental: tres puntos que se encienden mientras dura */
+.lyric-gap {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+  min-height: 1.45em;
+}
+
+.karaoke-line.lyric-gap {
+  justify-content: center;
+}
+
+.lyric-gap i {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scale(0.8);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.lyric-gap.is-active i:nth-child(1) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3, 1))); }
+.lyric-gap.is-active i:nth-child(2) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3 - 1, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3 - 1, 1))); }
+.lyric-gap.is-active i:nth-child(3) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3 - 2, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3 - 2, 1))); }
+
 /* ---------- Biblioteca ---------- */
 .library {
   position: relative;

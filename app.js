@@ -8895,26 +8895,173 @@
   /* ---------- Letras (estáticas o sincronizadas en formato LRC) ---------- */
   const LRC_TIME = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 
+  // v101: LRC mejorado (A2): «[00:12.00] <00:12.00>Hola <00:12.40>mun<00:12.70>do <00:13.20>» marca cada palabra
+  const LRC_WORD = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
+  const lrcSeconds = (m) => Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) / 10 ** m[3].length : 0);
+  // Una línea partida en trozos que conservan su espacio final (así una sílaba suelta no lleva espacio)
+  const lyricPieces = (text) => (text.match(/\S+\s*/g) || []);
+  // Un hueco sin cantar de 8 s o más se ve como tres puntos que se van llenando
+  const LYRIC_GAP_S = 8;
+
+  function parseLyricWords(content, base) {
+    const marks = [...content.matchAll(LRC_WORD)];
+    if (!marks.length) return null;
+    const words = [];
+    let from = 0;
+    let at = base;
+    let end = null;
+    const take = (segment, time) => lyricPieces(segment).forEach((text) => words.push({ rel: time - base, text }));
+    for (const mark of marks) {
+      take(content.slice(from, mark.index), at);
+      at = lrcSeconds(mark);
+      from = mark.index + mark[0].length;
+    }
+    const tail = content.slice(from);
+    if (tail.trim()) take(tail, at);
+    else end = at - base; // la última marca sin texto detrás dice cuándo acaba la línea
+    if (!words.length) return null;
+    return { words, end };
+  }
+
   function parseLyrics(text) {
     if (!text || !text.trim()) return null;
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
     const synced = [];
+    let wordLevel = false;
 
     for (const raw of lines) {
       const stamps = [...raw.matchAll(LRC_TIME)];
       if (!stamps.length) continue;
-      const content = raw.replace(LRC_TIME, '').trim();
+      const content = raw.replace(LRC_TIME, '');
+      const marked = parseLyricWords(content.trim(), lrcSeconds(stamps[0]));
+      const clean = content.replace(LRC_WORD, '').replace(/\s+/g, ' ').trim();
+      if (marked) wordLevel = true;
       for (const stamp of stamps) {
-        const fraction = stamp[3] ? Number(stamp[3]) / 10 ** stamp[3].length : 0;
-        synced.push({ time: Number(stamp[1]) * 60 + Number(stamp[2]) + fraction, text: content });
+        const time = lrcSeconds(stamp);
+        const line = { time, text: clean };
+        // Las marcas de palabra son relativas: una línea repetida («[00:10][01:40] estribillo») las reusa
+        if (marked) {
+          line.words = marked.words.map((w) => ({ at: time + w.rel, text: w.text }));
+          if (marked.end !== null) line.end = time + marked.end;
+        }
+        synced.push(line);
       }
     }
 
     if (synced.length) {
       synced.sort((a, b) => a.time - b.time);
-      return { synced: true, lines: synced };
+      return { synced: true, wordLevel, lines: timeLyricLines(synced) };
     }
     return { synced: false, text: text.trim() };
+  }
+
+  // Calcula cuándo acaba cada línea y reparte sus palabras (por letras) cuando la letra no las marca.
+  // Añade los huecos instrumentales (intro y pausas largas) como líneas «gap» sin texto.
+  function timeLyricLines(lines) {
+    const out = [];
+    if (lines[0].time >= LYRIC_GAP_S) out.push({ time: 0, end: lines[0].time, text: '', gap: true });
+    lines.forEach((line, i) => {
+      const nextTime = lines[i + 1] ? lines[i + 1].time : line.time + LYRIC_GAP_S;
+      const room = Math.max(0.4, nextTime - line.time - 0.1);
+      if (!line.text) {
+        out.push({ ...line, end: nextTime, gap: true });
+        return;
+      }
+      if (line.words?.length) {
+        const last = line.words[line.words.length - 1].at;
+        line.end = Math.min(line.end ?? last + Math.min(1, nextTime - last), nextTime);
+      } else {
+        // Sin marcas: la línea dura lo que tarda en cantarse (≈11 letras/s), sin pasar de la siguiente
+        const pieces = lyricPieces(line.text);
+        const letters = pieces.reduce((sum, p) => sum + p.trim().length + 1, 0);
+        const span = Math.min(room, Math.max(1.4, letters * 0.09));
+        let at = line.time;
+        line.words = pieces.map((text) => {
+          const word = { at, text };
+          at += span * ((text.trim().length + 1) / letters);
+          return word;
+        });
+        line.end = line.time + span;
+        line.estimated = true;
+      }
+      out.push(line);
+      if (lines[i + 1] && lines[i + 1].text && nextTime - line.end >= LYRIC_GAP_S) {
+        out.push({ time: line.end + 0.5, end: nextTime, text: '', gap: true });
+      }
+    });
+    return out;
+  }
+
+  // Pinta una línea de letra: palabras en <span> (para el barrido) o tres puntos en los huecos
+  function fillLyricLine(p, line) {
+    if (line.gap) {
+      p.classList.add('lyric-gap');
+      p.setAttribute('aria-label', 'Parte instrumental');
+      p.replaceChildren(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+      return;
+    }
+    if (!line.words?.length) {
+      p.textContent = line.text || '· · ·';
+      return;
+    }
+    p.replaceChildren(...line.words.map((w) => makeEl('span', 'lw', w.text)));
+  }
+
+  // Barrido palabra por palabra de la línea que suena. «at» ya lleva el desfase de la canción.
+  // Sin animaciones (ajuste o sistema) cada palabra se enciende entera, sin degradado.
+  function paintLyricLine(p, line, at, smooth) {
+    if (!p || !line) return;
+    if (line.gap) {
+      const span = Math.max(0.5, (line.end ?? line.time + 4) - line.time);
+      const progress = clamp((at - line.time) / span, 0, 1);
+      const value = smooth ? progress.toFixed(3) : String(Math.floor(progress * 3) / 3);
+      if (p.style.getPropertyValue('--p') !== value) p.style.setProperty('--p', value);
+      return;
+    }
+    const words = line.words;
+    if (!words) return;
+    const spans = p.children;
+    for (let i = 0; i < words.length && i < spans.length; i++) {
+      const start = words[i].at;
+      const end = words[i + 1]?.at ?? line.end ?? start + 0.5;
+      let progress = at >= end ? 1 : at <= start ? 0 : (at - start) / Math.max(0.05, end - start);
+      if (!smooth && progress > 0) progress = 1;
+      const span = spans[i];
+      const mode = progress >= 1 ? 2 : progress > 0 ? 1 : 0;
+      if (span.lwMode !== mode) {
+        span.lwMode = mode;
+        span.classList.toggle('is-sung', mode === 2);
+        span.classList.toggle('is-singing', mode === 1);
+      }
+      if (mode === 1) span.style.setProperty('--p', `${(progress * 100).toFixed(1)}%`);
+    }
+  }
+
+  function clearLyricLine(p) {
+    if (!p) return;
+    p.style.removeProperty('--p');
+    for (const span of p.children) {
+      if (!span.lwMode) continue;
+      span.lwMode = 0;
+      span.classList.remove('is-sung', 'is-singing');
+      span.style.removeProperty('--p');
+    }
+  }
+
+  // Con Sonando o la letra grande a la vista y la música sonando, el barrido va a 60 fps;
+  // si no, basta con «timeupdate» (4 veces por segundo)
+  const lyricsSmooth = () => settings.motion !== false && !reducedMotion();
+  let lyricsFrame = 0;
+  function lyricsLoop() {
+    lyricsFrame = 0;
+    syncLyrics(els.audio.currentTime);
+    if (plus.ui.karaoke?.open) plus.syncKaraoke(els.audio.currentTime);
+  }
+  function ensureLyricsLoop() {
+    if (lyricsFrame || !state.lyrics?.synced || els.audio.paused || document.hidden || !lyricsSmooth()) return;
+    const karaoke = plus.ui.karaoke?.open;
+    if (!karaoke && !(els.lyricsPanel.open && els.lyricsBody.offsetParent)) return;
+    lyricsFrame = requestAnimationFrame(lyricsLoop);
   }
 
   // Busca la letra en LRCLIB (gratis, sin clave). Devuelve '' si no existe y null si falló la conexión.
@@ -8956,7 +9103,7 @@
       plus.dataset.delta = '0.5';
       parts.push(minus, makeEl('span', 'lyrics-offset', label), plus);
     }
-    const lyricText = state.lyrics ? (state.lyrics.synced ? state.lyrics.lines.map((l) => l.text).join('\n') : state.lyrics.text) : '';
+    const lyricText = state.lyrics ? (state.lyrics.synced ? state.lyrics.lines.filter((l) => !l.gap).map((l) => l.text).join('\n') : state.lyrics.text) : '';
     if (state.lyrics) {
       // Tamaño de la letra y copiarla
       const smaller = makeButton('btn btn-ghost lyrics-size', 'lyrics-size', 'Letra más pequeña', '', 'A−');
@@ -9095,6 +9242,7 @@
     els.lyricsBody.replaceChildren();
     els.lyricsBody.scrollTop = 0;
     els.lyricsBadge.hidden = !state.lyrics?.synced;
+    els.lyricsBadge.textContent = state.lyrics?.wordLevel ? 'Palabra a palabra' : 'Sincronizada';
 
     if (!state.lyrics) {
       const p = document.createElement('p');
@@ -9117,7 +9265,7 @@
       const p = document.createElement('p');
       p.className = 'lyric-line';
       p.dataset.index = String(i);
-      p.textContent = line.text || '· · ·';
+      fillLyricLine(p, line);
       p.title = `Ir a ${formatTime(line.time)}`;
       fragment.appendChild(p);
     });
@@ -9146,22 +9294,27 @@
       if (lines[i].time <= time + 0.2 + lyricsOffset()) index = i;
       else break;
     }
-    if (index === state.activeLyric && !force) return;
-
-    const previous = els.lyricsBody.querySelector('.lyric-line.is-active');
-    if (previous) previous.classList.remove('is-active');
-    state.activeLyric = index;
-    if (index < 0) return;
-
-    const current = els.lyricsBody.children[index];
-    if (!current) return;
-    current.classList.add('is-active');
-
-    if (els.lyricsPanel.open && Date.now() - lyricsManualScroll > 4000) {
-      const body = els.lyricsBody;
-      const top = current.offsetTop - body.clientHeight / 2 + current.clientHeight / 2;
-      body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    const smooth = lyricsSmooth();
+    if (index !== state.activeLyric || force) {
+      const previous = els.lyricsBody.querySelector('.lyric-line.is-active');
+      if (previous) {
+        previous.classList.remove('is-active');
+        clearLyricLine(previous);
+      }
+      state.activeLyric = index;
+      const current = index >= 0 ? els.lyricsBody.children[index] : null;
+      if (current) {
+        current.classList.add('is-active');
+        if (els.lyricsPanel.open && Date.now() - lyricsManualScroll > 4000) {
+          const body = els.lyricsBody;
+          const top = current.offsetTop - body.clientHeight / 2 + current.clientHeight / 2;
+          body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      }
     }
+    // v101: palabra por palabra dentro de la línea que suena
+    if (index >= 0) paintLyricLine(els.lyricsBody.children[index], lines[index], time + lyricsOffset() + 0.05, smooth);
+    ensureLyricsLoop();
   }
 
   /* ---------- Fondo dinámico según la carátula ---------- */
@@ -15062,7 +15215,7 @@
       if (size) { stepLyricsSize(Number(size.dataset.delta)); return; }
       if (event.target.closest('[data-action="lyrics-share"]') && state.lyrics) { shareVerse(); return; }
       if (event.target.closest('[data-action="lyrics-copy"]') && state.lyrics) {
-        const text = state.lyrics.synced ? state.lyrics.lines.map((l) => l.text).join('\n') : state.lyrics.text;
+        const text = state.lyrics.synced ? state.lyrics.lines.filter((l) => !l.gap).map((l) => l.text).join('\n') : state.lyrics.text;
         const track = state.currentTrack;
         copyText(`${track ? `${track.title} · ${track.knownArtist || track.artist}\n\n` : ''}${text}`, 'Letra copiada.');
       }
@@ -17821,7 +17974,8 @@
       this.kLines = null;
       if (ly?.synced) {
         box.replaceChildren(...ly.lines.map((line) => {
-          const p = makeEl('p', 'karaoke-line', line.text || '♪');
+          const p = makeEl('p', 'karaoke-line');
+          fillLyricLine(p, line);
           p.dataset.time = String(line.time);
           return p;
         }));
@@ -17842,13 +17996,16 @@
       for (let i = 0; i < lines.length; i++) {
         if (Number(lines[i].dataset.time) <= at + 0.15) index = i; else break;
       }
-      if (index === this.kActive) return;
+      if (index >= 0) paintLyricLine(lines[index], state.lyrics.lines[index], at + 0.05, lyricsSmooth());
+      if (index === this.kActive) { ensureLyricsLoop(); return; }
       lines[this.kActive]?.classList.remove('is-active');
+      clearLyricLine(lines[this.kActive]);
       this.kActive = index;
       const el = lines[index];
       if (!el) return;
       el.classList.add('is-active');
       el.scrollIntoView({ block: 'center', behavior: settings.motion && !reducedMotion() ? 'smooth' : 'auto' });
+      ensureLyricsLoop();
     },
 
     /* --- Modo coche: tres botones enormes y nada más --- */

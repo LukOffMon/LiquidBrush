@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v101",
+      "date": "diciembre 2026",
+      "title": "La letra, palabra por palabra",
+      "items": [
+        "En la línea que suena, cada palabra se enciende justo cuando se canta y la que está sonando se va llenando de izquierda a derecha. También en la letra a pantalla completa.",
+        "Funciona con todas las letras sincronizadas: si la letra marca cada palabra, va al instante exacto (sale «Palabra a palabra»); si solo marca las líneas, Liquid reparte las palabras según lo que dura cada una.",
+        "Las intros y las partes instrumentales largas se ven como tres puntos que se van llenando hasta que vuelve la voz.",
+        "Con «Reducir movimiento» las palabras se encienden enteras, sin animación. Copiar y traducir la letra no incluyen los puntos."
+      ]
+    },
+    {
       "version": "v100",
       "date": "diciembre 2026",
       "title": "YouTube en Liquid, con su reproductor oficial",
