@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Biblioteca de imágenes de Liquid Bullet: genera imagenes.json (lo lee imagenes.html).
+"""Biblioteca de imágenes de Liquid: genera imagenes.json (lo lee imagenes.html).
 
 Cada imagen del proyecto tiene un TIPO, que dice para qué (y solo para qué) se usa:
 
-  portada-playlist  covers/cover-NN.jpg (+ -sm.jpg)          portada de una playlist de Liquid Bullet
+  portada-playlist  covers/cover-NN.jpg (+ -sm.jpg)          portada de una playlist de Liquid
   portada-propia    covers/propias/propia-NN.jpg (+ -sm.jpg)  portada que la persona elige para SUS playlists
   icono-cancion     covers/songs/song-NN.jpg (+ -sm.jpg)      icono que llevan las canciones
   mini-icono        wallpapers/icons/NN.jpg                   pegatinas de títulos, iconos de playlist, collage

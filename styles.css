@@ -1,5 +1,5 @@
 /* =========================================================
-   Liquid Bullet — estilos
+   Liquid — estilos
    ========================================================= */
 
 /* Color dinámico (tomado de la carátula). Al registrarlo como <color>
@@ -482,6 +482,64 @@ body.is-playing .cover-wrap {
   transform: scale(1.04);
   text-shadow: var(--text-glow);
 }
+
+/* v101: letra palabra por palabra. En la línea que suena, lo que falta va tenue, lo cantado se
+   enciende y la palabra en curso se llena de izquierda a derecha (--p) */
+.lyric-line .lw,
+.karaoke-line .lw {
+  transition: opacity 0.18s;
+}
+
+.lyric-line.is-active .lw,
+.karaoke-line.is-active .lw {
+  opacity: 0.42;
+}
+
+.lyric-line.is-active .lw.is-sung,
+.karaoke-line.is-active .lw.is-sung {
+  opacity: 1;
+}
+
+.lyric-line.is-active .lw.is-singing,
+.karaoke-line.is-active .lw.is-singing {
+  --lw-on: var(--text);
+  opacity: 1;
+  background: linear-gradient(90deg, var(--lw-on) var(--p, 0%), color-mix(in srgb, var(--lw-on) 42%, transparent) var(--p, 0%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+.karaoke-line.is-active .lw.is-singing {
+  --lw-on: #fff;
+}
+
+/* Parte instrumental: tres puntos que se encienden mientras dura */
+.lyric-gap {
+  display: flex;
+  gap: 0.45em;
+  align-items: center;
+  min-height: 1.45em;
+}
+
+.karaoke-line.lyric-gap {
+  justify-content: center;
+}
+
+.lyric-gap i {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scale(0.8);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.lyric-gap.is-active i:nth-child(1) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3, 1))); }
+.lyric-gap.is-active i:nth-child(2) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3 - 1, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3 - 1, 1))); }
+.lyric-gap.is-active i:nth-child(3) { opacity: calc(0.35 + 0.65 * clamp(0, var(--p, 0) * 3 - 2, 1)); transform: scale(calc(0.8 + 0.3 * clamp(0, var(--p, 0) * 3 - 2, 1))); }
 
 /* ---------- Biblioteca ---------- */
 .library {
@@ -9780,7 +9838,7 @@ body.is-private .np-eyebrow::after {
   letter-spacing: normal;
 }
 
-/* ---------- La entrada de ATK: «Bullet» se funde y «ATK» golpea ---------- */
+/* ---------- La entrada de ATK: «Liquid» se queda y «ATK» golpea ---------- */
 .atk-intro {
   position: fixed;
   inset: 0;
@@ -11148,4 +11206,304 @@ body.is-radio #lyricsBtn {
   justify-content: center;
   gap: 8px;
   margin-top: 10px;
+}
+
+/* ---------- v100: reproductor oficial de YouTube (siempre a la vista, ≥200×200) ---------- */
+.embed-stage {
+  position: fixed;
+  right: 12px;
+  bottom: calc(156px + env(safe-area-inset-bottom));
+  width: 200px;
+  height: 200px;
+  z-index: 58;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+.embed-stage.is-docked {
+  right: auto;
+  bottom: auto;
+  z-index: 65;
+  border-radius: var(--radius-lg, 18px);
+}
+.embed-stage[hidden] { display: none; }
+.embed-stage iframe,
+.embed-stage #embedStageSlot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+@media (min-width: 900px) {
+  .embed-stage { bottom: 112px; right: 20px; }
+}
+
+/* ---------- v102: Jam sin cuenta, chat y reacciones ---------- */
+.connect-sheet.is-guest #connectStatus,
+.connect-sheet.is-guest #connectList,
+.connect-sheet.is-guest .connect-subtitle:first-of-type {
+  display: none;
+}
+
+.jam-join {
+  display: grid;
+  gap: 10px;
+}
+
+.jam-join-label {
+  font-weight: 700;
+}
+
+.jam-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.jam-reaction {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.jam-reaction:active {
+  transform: scale(0.88);
+}
+
+.jam-chat {
+  display: grid;
+  gap: 6px;
+  max-height: 200px;
+  margin: 12px 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.jam-chat-msg {
+  display: grid;
+  justify-items: start;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  overflow-wrap: anywhere;
+}
+
+.jam-chat-msg.is-me {
+  justify-self: end;
+  justify-items: end;
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.jam-chat-name {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.jam-chat-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.jam-chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.jam-chat-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reacción que sube flotando por la pantalla */
+.jam-float {
+  position: fixed;
+  bottom: 120px;
+  z-index: 90;
+  font-size: 2.4rem;
+  pointer-events: none;
+  animation: jam-float 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.jam-float[data-name]::after {
+  content: attr(data-name);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+@keyframes jam-float {
+  0% { opacity: 0; transform: translate(0, 20px) scale(0.6); }
+  15% { opacity: 1; transform: translate(0, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--drift, 0), -45vh) scale(1); }
+}
+
+.jam-name,
+.jam-chat-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.jam-name:focus,
+.jam-chat-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* El chat y la pregunta del nombre, con la letra de lectura (no la decorativa de la interfaz) */
+.jam-join-label,
+.jam-chat-msg,
+.jam-chat-name,
+.jam-chat-text {
+  font-family: var(--song-font, var(--font));
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.jam-chat-name {
+  font-weight: 700;
+}
+
+/* ---------- v103: importar playlists ---------- */
+.import-sheet .sheet-body {
+  display: grid;
+  gap: 12px;
+}
+
+.import-paste {
+  display: grid;
+  gap: 8px;
+}
+
+.import-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--song-font, var(--font));
+  outline: none;
+}
+
+.import-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.import-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.import-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 0.9rem;
+}
+
+.import-help {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.import-help summary {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.import-help ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.import-progress,
+.import-summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+.import-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(52vh, 460px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.import-row.is-duda {
+  box-shadow: inset 3px 0 0 #ffc65c;
+}
+
+.import-row.is-falta {
+  opacity: 0.75;
+}
+
+.import-check {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.import-text {
+  display: grid;
+  min-width: 0;
+  font-family: var(--song-font, var(--font));
+}
+
+.import-original {
+  overflow-wrap: anywhere;
+}
+
+.import-match {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.import-actions {
+  flex-wrap: wrap;
 }

@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -781,6 +781,8 @@ async function entrarSala(env, request, tipo, codigo, url) {
   if (request.headers.get('Upgrade') !== 'websocket') throw new ErrorApi('websocket', 426);
   const protocolos = (request.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((p) => p.trim());
   if (protocolos[0] !== 'liquid' || !protocolos[1]) throw new ErrorApi('sesion_caducada', 401);
+  // v102 (1.4.0): a un Jam se puede entrar sin cuenta, solo con un nombre («liquid, invitado»)
+  if (protocolos[1] === 'invitado') return entrarJamInvitado(env, request, tipo, codigo, url);
   const conPase = new Request(request.url, { headers: { Authorization: `Bearer ${protocolos[1]}` } });
   const { usuario } = await autenticar(env, conPase);
   const u = await env.DB.prepare('SELECT nombre FROM usuarios WHERE id = ?1').bind(usuario).first();
@@ -796,6 +798,24 @@ async function entrarSala(env, request, tipo, codigo, url) {
   cabeceras.set('X-Sala-Tipo', tipo);
   cabeceras.set('X-Usuario', aB64url(usuario));
   cabeceras.set('X-Nombre', u?.nombre || 'Alguien');
+  cabeceras.set('X-Dispositivo', nombreDispositivo(request, url.searchParams.get('disp')));
+  return stub.fetch(new Request('https://sala/entrar', { headers: cabeceras }));
+}
+
+// Invitado sin cuenta: solo en un Jam, con el nombre que elija (sin datos personales) y freno por IP
+const nombreInvitado = (texto) => String(texto || '').replace(/[\p{Cc}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+async function entrarJamInvitado(env, request, tipo, codigo, url) {
+  if (tipo !== 'jam') throw new ErrorApi('sesion_caducada', 401);
+  const c = String(codigo || '').toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(c)) throw new ErrorApi('no_encontrado', 404);
+  await frenoIp(env, request, 'jam-invitado');
+  const nombre = nombreInvitado(url.searchParams.get('nombre')) || 'Invitado';
+  const stub = env.SALAS.get(env.SALAS.idFromName(`jam:${c}`));
+  const cabeceras = new Headers(request.headers);
+  cabeceras.set('X-Sala-Tipo', 'jam');
+  cabeceras.set('X-Usuario', `invitado:${crypto.randomUUID()}`);
+  cabeceras.set('X-Invitado', '1');
+  cabeceras.set('X-Nombre', nombre);
   cabeceras.set('X-Dispositivo', nombreDispositivo(request, url.searchParams.get('disp')));
   return stub.fetch(new Request('https://sala/entrar', { headers: cabeceras }));
 }

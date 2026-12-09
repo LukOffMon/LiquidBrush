@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera catalog.json: las playlists de base de Liquid Bullet y el estilo de cada canción.
+"""Genera catalog.json: las playlists de base de Liquid y el estilo de cada canción.
 
 Lee las canciones de las mismas listas que la app (musica/*.json, una por bucket de R2) y reparte
 toda la Biblioteca en las playlists de PLAYLISTS: cada canción va a exactamente una, según su
@@ -563,9 +563,9 @@ def share_page(title, description, image, target, kind='music.song'):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>{e(title)} — Liquid Bullet</title>
+<title>{e(title)} — Liquid</title>
 <meta name="description" content="{e(description)}">
-<meta property="og:site_name" content="Liquid Bullet">
+<meta property="og:site_name" content="Liquid">
 <meta property="og:type" content="{kind}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
@@ -582,7 +582,7 @@ def share_page(title, description, image, target, kind='music.song'):
 <script>location.replace('../' + {json.dumps(target)} + location.hash);</script>
 </head>
 <body>
-<main><img src="../{e(image)}" alt=""><h1>{e(title)}</h1><p><a href="../{e(target)}">Abrir en Liquid Bullet</a></p></main>
+<main><img src="../{e(image)}" alt=""><h1>{e(title)}</h1><p><a href="../{e(target)}">Abrir en Liquid</a></p></main>
 </body>
 </html>
 '''
@@ -642,7 +642,7 @@ def write_share_pages(tracks, playlists, song_cover_of=None):
             cover_of[p['id']], f"?p={urllib.parse.quote(p['id'])}", 'music.playlist')
     for t in tracks:
         pl = by_track.get(t['id']) or by_song.get(song_key(t)[1])
-        artist = t['artist'] or 'Liquid Bullet'
+        artist = t['artist'] or 'Liquid'
         description = f"{artist} · {pl['name']}" if pl else artist
         name = f"t-{share_slug(t['id'])}.html"
         if name in pages:
@@ -651,7 +651,7 @@ def write_share_pages(tracks, playlists, song_cover_of=None):
         pages[name] = share_page(f"{t['title']} · {artist}" if t['artist'] else t['title'], description,
                                  image, f"?t={urllib.parse.quote(t['id'])}")
     # Mezclas de "Mis playlists": la lista va en el enlace (#…), la miniatura es el logo
-    pages['mix.html'] = share_page('Una playlist para ti', 'Ábrela en Liquid Bullet: música que se derrite.', FALLBACK_IMAGE, '?mix=1', 'music.playlist')
+    pages['mix.html'] = share_page('Una playlist para ti', 'Ábrela en Liquid: música que se derrite.', FALLBACK_IMAGE, '?mix=1', 'music.playlist')
     for old in SHARE_DIR.glob('*.html'):
         if old.name not in pages:
             old.unlink()

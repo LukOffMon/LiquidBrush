@@ -1,8 +1,9 @@
 // Liquid · v98: salas en tiempo real (Durable Object con WebSockets en modo hibernación).
 //   cuenta:<usuario>  Liquid Connect: los dispositivos de una misma cuenta se ven y se mandan órdenes
 //                     (reproducir, pausar, siguiente, anterior, ir al segundo) y comparten lo que suena.
-//   jam:<CÓDIGO>      Jam: quien la crea es el anfitrión; los invitados (con cuenta) siguen lo que suena en
-//                     su propio dispositivo y le mandan canciones a su cola.
+//   jam:<CÓDIGO>      Jam: quien la crea es el anfitrión; los invitados (con cuenta o, desde 1.4.0, solo
+//                     con un nombre) siguen lo que suena en su propio dispositivo, le mandan canciones a su
+//                     cola, chatean y reaccionan.
 // El Worker ya comprobó la sesión: aquí llegan el usuario, su nombre y el dispositivo en cabeceras internas.
 // Solo se reenvían mensajes pequeños y conocidos; nada de esto se guarda salvo el último «estado» y el anfitrión.
 /* global WebSocketPair */
@@ -10,7 +11,11 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MAX_MENSAJE = 4096;
 const MAX_CONEXIONES = { cuenta: 10, jam: 30 };
-const TIPOS = new Set(['estado', 'orden', 'anadir', 'ping']);
+const TIPOS = new Set(['estado', 'orden', 'anadir', 'ping', 'chat', 'reaccion']);
+// v102: chat y reacciones del Jam (texto corto, como mucho un mensaje por segundo y medio por persona)
+const MAX_CHAT = 280;
+const PAUSA_CHAT_MS = 1500;
+const REACCIONES = new Set(['🔥', '❤️', '😂', '🙌', '😮', '👏', '💃', '🎉']);
 // poner: «sigue tú con esta canción en este segundo» (pasar lo que suena a otro dispositivo)
 const ACCIONES = new Set(['play', 'pause', 'next', 'prev', 'seek', 'poner']);
 const idCancion = (id) => typeof id === 'string' && /^[\w:./~%-]{1,200}$/.test(id);
@@ -43,7 +48,9 @@ export class Sala extends DurableObject {
       nombre: (request.headers.get('X-Nombre') || 'Alguien').slice(0, 40),
       disp: (request.headers.get('X-Dispositivo') || 'Dispositivo').slice(0, 60),
       anfitrion,
-      tipo
+      invitado: request.headers.get('X-Invitado') === '1',
+      tipo,
+      chat: 0
     };
     this.ctx.acceptWebSocket(servidor);
     servidor.serializeAttachment(yo);
@@ -54,7 +61,7 @@ export class Sala extends DurableObject {
 
   miembros() {
     return this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment()).filter(Boolean)
-      .map(({ id, nombre, disp, anfitrion }) => ({ id, nombre, disp, anfitrion }));
+      .map(({ id, nombre, disp, anfitrion, invitado }) => ({ id, nombre, disp, anfitrion, invitado: Boolean(invitado) }));
   }
 
   difundir(mensaje, excepto = null) {
@@ -94,6 +101,24 @@ export class Sala extends DurableObject {
         t: 'orden', de: yo.id, disp: yo.disp, accion: m.accion, pos: Math.max(0, Number(m.pos) || 0),
         ...(m.accion === 'poner' && idCancion(m.track) ? { track: m.track, cola: Array.isArray(m.cola) ? m.cola.filter(idCancion).slice(0, 100) : [] } : {})
       }));
+      return;
+    }
+
+    if (m.t === 'chat' || m.t === 'reaccion') {
+      if (yo.tipo !== 'jam') return;
+      const ahora = Date.now();
+      if (m.t === 'chat') {
+        const texto = String(m.texto || '').replace(/\p{Cc}/gu, ' ').trim().slice(0, MAX_CHAT);
+        if (!texto || ahora - (yo.chat || 0) < PAUSA_CHAT_MS) return;
+        yo.chat = ahora;
+        ws.serializeAttachment(yo);
+        this.difundir({ t: 'chat', de: yo.id, nombre: yo.nombre, texto, at: ahora });
+        return;
+      }
+      if (!REACCIONES.has(m.emoji) || ahora - (yo.reaccion || 0) < 400) return;
+      yo.reaccion = ahora;
+      ws.serializeAttachment(yo);
+      this.difundir({ t: 'reaccion', de: yo.id, nombre: yo.nombre, emoji: m.emoji, at: ahora });
       return;
     }
 

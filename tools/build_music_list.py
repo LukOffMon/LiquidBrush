@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Toda la música de Liquid Bullet en un TXT (musica-liquid.txt), con el máximo detalle.
+"""Toda la música de Liquid en un TXT (musica-liquid.txt), con el máximo detalle.
 
 Se ve y se descarga desde la Biblioteca de imágenes (imagenes.html → «Toda la música»).
 Por cada canción: título, artista y con quién canta, género(s) (el principal primero), playlist

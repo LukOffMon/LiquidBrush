@@ -1,6 +1,61 @@
 {
   "releases": [
     {
+      "version": "v103",
+      "date": "diciembre 2026",
+      "title": "Trae tus playlists de cualquier app",
+      "items": [
+        "Nuevo «Importar» en Playlists: sube el CSV de Spotify (Exportify), la lista exportada de Apple Music, un M3U, un TXT, o pega las canciones (una por línea).",
+        "Liquid busca cada canción en su biblioteca sin que importe cómo venga escrita («Remaster», «feat.», «Título - Artista» al revés…) y usa la duración para no confundirse de versión.",
+        "Lo que no está en la biblioteca se busca en Liquid ATK. Antes de crear nada ves qué encontró, qué hay que revisar y qué falta, y puedes desmarcar lo que no quieras.",
+        "Las que faltan se piden de una vez, en una sola petición.",
+        "Liquid ATK está siempre activo: es parte de Liquid y ya no se apaga."
+      ]
+    },
+    {
+      "version": "v102",
+      "date": "diciembre 2026",
+      "title": "Jam sin cuenta, con chat y reacciones",
+      "items": [
+        "A un Jam ya se entra sin cuenta: abre el enlace, escribe tu nombre y escuchas lo mismo que el anfitrión en tu teléfono, sin instalar nada.",
+        "Nuevo chat dentro del Jam: si tienes la hoja cerrada, los mensajes llegan como aviso y puedes responder desde ahí.",
+        "Reacciones (🔥 ❤️ 😂 🙌 😮 👏 💃 🎉) que suben flotando por la pantalla de todos, con el nombre de quien las manda.",
+        "El enlace para invitar es más corto: …/j/CÓDIGO."
+      ]
+    },
+    {
+      "version": "v101",
+      "date": "diciembre 2026",
+      "title": "La letra, palabra por palabra",
+      "items": [
+        "En la línea que suena, cada palabra se enciende justo cuando se canta y la que está sonando se va llenando de izquierda a derecha. También en la letra a pantalla completa.",
+        "Funciona con todas las letras sincronizadas: si la letra marca cada palabra, va al instante exacto (sale «Palabra a palabra»); si solo marca las líneas, Liquid reparte las palabras según lo que dura cada una.",
+        "Las intros y las partes instrumentales largas se ven como tres puntos que se van llenando hasta que vuelve la voz.",
+        "Con «Reducir movimiento» las palabras se encienden enteras, sin animación. Copiar y traducir la letra no incluyen los puntos."
+      ]
+    },
+    {
+      "version": "v100",
+      "date": "diciembre 2026",
+      "title": "YouTube en Liquid, con su reproductor oficial",
+      "items": [
+        "Nuevo: pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con título y artista limpios (sin «Official Video» ni «- Topic») y su miniatura.",
+        "Se escucha con el reproductor oficial de YouTube, siempre a la vista: en Sonando ocupa el sitio de la carátula y, con Sonando cerrada, flota en una esquina. YouTube puede mostrar sus anuncios.",
+        "Cola, letra, pantalla de bloqueo, favoritas, playlists y tu cuenta funcionan con estas canciones como con cualquier otra de Liquid ATK.",
+        "Nuevo ajuste en Ajustes → Liquid ATK: «Solo fuentes sin anuncios», para dejar YouTube fuera."
+      ]
+    },
+    {
+      "version": "v99",
+      "date": "diciembre 2026",
+      "title": "Ahora se llama Liquid",
+      "items": [
+        "Liquid Bullet pasa a llamarse solo Liquid: en la app, al instalarla, en los enlaces que compartes y en la pestaña del navegador.",
+        "No pierdes nada: tus favoritas, playlists, descargas y tu cuenta siguen exactamente donde estaban.",
+        "Con Liquid ATK encendido, la marca pasa a ser «Liquid ATK», como antes."
+      ]
+    },
+    {
       "version": "v98",
       "date": "noviembre 2026",
       "title": "Liquid Connect, Jam, passkeys, playlists colaborativas, Blend, DJ con voz y una app más ligera",

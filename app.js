@@ -1,5 +1,5 @@
 /* =========================================================
-   Liquid Bullet — lógica del reproductor
+   Liquid — lógica del reproductor
    ========================================================= */
 (() => {
   'use strict';
@@ -122,7 +122,7 @@
   })();
   /* ---------- Liquid Lab: sitio aparte (lab.html) ---------- */
   // Lab ya no es una pestaña de Liquid: tiene su propio sitio con el mismo algoritmo y la misma biblioteca.
-  // Lo que se guarda o se manda a escuchar desde Lab vuelve a Liquid Bullet con una «entrega»
+  // Lo que se guarda o se manda a escuchar desde Lab vuelve a Liquid con una «entrega»
   // (localStorage, mismo sitio web) que Liquid recoge al abrir.
   const LAB_MODE = document.documentElement.dataset.mode === 'lab';
   const LAB_URL = 'lab.html';
@@ -139,7 +139,7 @@
 
   // v91: en iPhone/iPad el título y el icono de la página no cambian con la canción. Firefox (y Chrome, Edge…)
   // en iOS crean el acceso de «Añadir a pantalla de inicio» con el título y el icono que la página tiene en ese
-  // momento: salía «▶ Canción · Artista — Liquid Bullet» con la portada de la canción en vez de Liquid Bullet
+  // momento: salía «▶ Canción · Artista — Liquid» con la portada de la canción en vez de Liquid
   const KEEP_APP_IDENTITY = DEVICE.apple;
 
   const OS_NAMES = { ios: 'iPhone (iOS)', ipados: 'iPad (iPadOS)', android: 'Android', windows: 'Windows', macos: 'Mac', chromeos: 'ChromeOS', linux: 'Linux', otro: 'otro sistema' };
@@ -353,7 +353,6 @@
     hiddenEmpty: $('hiddenEmpty'),
     hiddenShowAll: $('hiddenShowAll'),
     ultraToggle: $('ultraToggle'),
-    atkToggle: $('atkToggle'),
     atkAbout: $('atkAbout'),
     atkResults: $('atkResults'),
     radioPanel: $('radioPanel'),
@@ -659,9 +658,12 @@
       ultra: saved.ultra === true,
       // Liquid ATK: el buscador llega más allá de la biblioteca (Audius, Internet Archive, Jamendo)
       // Encendido de serie (v76): solo se apaga si lo desactivas en Ajustes → Liquid ATK
-      atk: saved.atk !== false,
+      // v103: Liquid ATK está siempre activo (decisión de Liquid): un «atk: false» guardado ya no lo apaga
+      atk: true,
       // Liquid ATK: lo que ya está en Liquid no se repite desde fuera (se puede ver con un toque)
       atkHideOwned: saved.atkHideOwned !== false,
+      // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
+      noAds: saved.noAds === true,
       lastBackup: Number(saved.lastBackup) || 0,
       backupNagAt: Number(saved.backupNagAt) || 0
     };
@@ -782,11 +784,11 @@
         anyOk = true;
         rows.push(...result.value);
       } else {
-        console.warn(`[LiquidBullet] Lista "${CONFIG.sources[i].name}" no disponible.`, result.reason);
+        console.warn(`[Liquid] Lista "${CONFIG.sources[i].name}" no disponible.`, result.reason);
       }
     });
     if (anyOk) return rows;
-    console.warn('[LiquidBullet] Ninguna lista respondió, se usa tracks.json.');
+    console.warn('[Liquid] Ninguna lista respondió, se usa tracks.json.');
     return fetchFromJson();
   }
 
@@ -1097,7 +1099,7 @@
         cached = JSON.parse(legacyRaw);
         cachedSig = await librarySignature(legacyRaw);
       } catch (error) {
-        console.warn('[LiquidBullet] Copia local de la biblioteca dañada; se descarga de nuevo.', error);
+        console.warn('[Liquid] Copia local de la biblioteca dañada; se descarga de nuevo.', error);
       }
     }
     let shown = false;
@@ -1145,7 +1147,7 @@
         }
       }
     } catch (error) {
-      console.error('[LiquidBullet] Error al cargar las canciones:', error);
+      console.error('[Liquid] Error al cargar las canciones:', error);
       if (shown) return;
       els.listInfo.textContent = '';
       els.npContext.textContent = 'Error de carga';
@@ -1175,8 +1177,12 @@
   // Las de Liquid ATK suenan solo con ATK encendido y con conexión (no se descargan)
   // Una ATK que falló al cargar (borrada o privada en su fuente) se da por caída 10 minutos: se salta sola
   const atkDead = (track) => Boolean(track?.deadAt && Date.now() - track.deadAt < 600000);
-  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) : navigator.onLine || isDownloaded(track));
-  const unplayableMessage = (track) => (track?.atk && settings.atk && atkDead(track)
+  // v100: «Solo fuentes sin anuncios» apaga las canciones que suenan con el reproductor de YouTube
+  const ytBlocked = (track) => track?.atkSource === 'yt' && settings.noAds === true;
+  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) && !ytBlocked(track) : navigator.onLine || isDownloaded(track));
+  const unplayableMessage = (track) => (track?.atk && settings.atk && ytBlocked(track)
+    ? 'Esta canción suena con el reproductor de YouTube y tienes activado «Solo fuentes sin anuncios».'
+    : track?.atk && settings.atk && atkDead(track)
     ? 'Esta canción ya no responde en su fuente (puede que la hayan quitado). Prueba otra versión.'
     : track?.atk && !settings.atk
     ? 'Esta canción es de Liquid ATK: actívalo en Ajustes para escucharla.'
@@ -1209,9 +1215,9 @@
     } catch (error) {
       // Navegación privada (Firefox, algunos Safari): no hay dónde guardar. v89: si ya se pudo leer antes,
       // es un fallo pasajero (iOS al volver de segundo plano): se conserva la lista y no se apagan las descargas
-      if (offline.readOnce) { console.warn('[LiquidBullet] No se pudieron releer las descargas.', error); return; }
+      if (offline.readOnce) { console.warn('[Liquid] No se pudieron releer las descargas.', error); return; }
       offline.supported = false;
-      console.warn('[LiquidBullet] No se pudieron leer las descargas.', error);
+      console.warn('[Liquid] No se pudieron leer las descargas.', error);
     }
   }
 
@@ -1436,7 +1442,7 @@
       }
     } catch { /* sin caché */ }
     upgradeOpaqueDownloads.running = false;
-    if (upgraded) console.info(`[LiquidBullet] ${upgraded} descargas pasadas a copia completa.`);
+    if (upgraded) console.info(`[Liquid] ${upgraded} descargas pasadas a copia completa.`);
   }
 
   // Hasta 3 intentos (1 s y 4 s de espera). No se reintenta lo que no va a cambiar: CORS, sin espacio,
@@ -1475,7 +1481,7 @@
       updateDownloadUI();
       return true;
     } catch (error) {
-      console.warn(`[LiquidBullet] No se pudo descargar «${track.title}».`, error);
+      console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
       if (!quiet) showToast(downloadErrorText(error, track));
       return false;
     }
@@ -1796,7 +1802,7 @@
           if (job.cancelled || job.paused) break;
           failed++;
           if (error.cors) blockedByCors++;
-          console.warn(`[LiquidBullet] No se pudo descargar «${track.title}».`, error);
+          console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
           if (error.name === 'QuotaExceededError') {
             job.noSpace = true;
             job.cancelled = true;
@@ -1976,7 +1982,7 @@
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(watchRegistration)
       .catch((error) => {
-        console.warn('[LiquidBullet] No se pudo activar el modo offline.', error);
+        console.warn('[Liquid] No se pudo activar el modo offline.', error);
       });
 
     els.updateNow?.addEventListener('click', applyUpdate);
@@ -1996,7 +2002,7 @@
     });
     els.updateLater?.addEventListener('click', () => {
       hideUpdateBanner();
-      showToast('Se actualizará la próxima vez que abras Liquid Bullet.');
+      showToast('Se actualizará la próxima vez que abras Liquid.');
     });
 
     const hadController = Boolean(navigator.serviceWorker.controller);
@@ -2195,7 +2201,7 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       library.catalog = await response.json();
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo cargar el catálogo de playlists.', error);
+      console.warn('[Liquid] No se pudo cargar el catálogo de playlists.', error);
     }
   }
 
@@ -2522,7 +2528,7 @@
 
   function exportPlaylists() {
     const data = {
-      app: 'Liquid Bullet',
+      app: 'Liquid',
       version: 1,
       exportedAt: new Date().toISOString(),
       playlists: library.local,
@@ -2531,7 +2537,7 @@
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `liquid-bullet-mis-playlists-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `liquid-mis-playlists-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -2561,36 +2567,9 @@
     showToast(`«${pl.name}» descargada como .m3u.`);
   }
 
-  // Importar una lista de texto o .m3u: cada línea «Artista - Título» se busca en tu biblioteca
-  function importTextPlaylist(name, text) {
-    const lines = text.split(/\r?\n/)
-      .map((line) => line.replace(/^#EXTINF:[^,]*,/, '').trim())
-      .filter((line) => line && !line.startsWith('#') && !/^https?:\/\//.test(line));
-    const ids = [];
-    let missing = 0;
-    lines.forEach((line) => {
-      const found = searchTracks(state.libraryTracks, line.replace(/\s+[-–—]\s+/g, ' ').replace(/\.(mp3|m4a|flac)$/i, ''))[0];
-      if (found && !ids.includes(found.id)) ids.push(found.id);
-      else if (!found) missing++;
-    });
-    if (!ids.length) {
-      showToast('No encontré ninguna de esas canciones en tu biblioteca.');
-      return;
-    }
-    const playlist = {
-      id: newId(), name: name.slice(0, 60) || 'Importada', emoji: 'ic:inbox',
-      color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
-      trackIds: ids, createdAt: Date.now()
-    };
-    library.local.push(playlist);
-    saveLocalPlaylists();
-    openPlaylist(`local:${playlist.id}`);
-    showToast(`«${playlist.name}»: ${songsLabel(ids.length)} encontradas${missing ? `, ${missing} no están en Liquid` : ''}.`);
-  }
-
   async function importPlaylists(file) {
     if (!/\.json$/i.test(file.name) && file.type !== 'application/json') {
-      importTextPlaylist(file.name.replace(/\.[^.]+$/, ''), await file.text());
+      await importador.archivo(file);
       return;
     }
     try {
@@ -2620,19 +2599,764 @@
       renderList();
       showToast(added ? `Importadas ${added} playlist${added === 1 ? '' : 's'}.` : 'No había playlists nuevas en el archivo.');
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo importar:', error);
-      showToast('Ese archivo no es una copia de seguridad de Liquid Bullet.');
+      console.warn('[Liquid] No se pudo importar:', error);
+      showToast('Ese archivo no es una copia de seguridad de Liquid.');
     }
   }
+
+  /* =========================================================
+     v103: importar playlists de cualquier app (F3)
+     Spotify (Exportify), Apple Music (exportar la lista), YouTube Music, Deezer, Tidal… vía CSV, M3U, texto
+     o pegando la lista. Cada canción se empareja con tu biblioteca por título y artista (sin «feat.»,
+     «Remaster»…), con su duración si la hay; las dudosas se enseñan para revisar y las que faltan se pueden
+     pedir de una vez. No se conecta con ninguna cuenta ajena: solo lee lo que tú traes.
+     ========================================================= */
+  const importador = (() => {
+    const UMBRAL_SI = 0.86;
+    const UMBRAL_DUDA = 0.62;
+    const MAX_ENTRADAS = 2000;
+    // Como mucho se buscan fuera 150 canciones por importación (las fuentes abiertas son de todos)
+    const MAX_ATK = 150;
+    const SERVICIOS = [
+      { re: /open\.spotify\.com|spotify:playlist/i, nombre: 'Spotify', como: 'Abre exportify.net, entra con Spotify y descarga la playlist como CSV. Después súbelo aquí.' },
+      { re: /music\.apple\.com|itunes\.apple\.com/i, nombre: 'Apple Music', como: 'En la app Música del Mac o PC: Archivo → Biblioteca → Exportar playlist (texto o M3U). En el iPhone, cópiala con TuneMyMusic a CSV.' },
+      { re: /music\.youtube\.com|youtube\.com\/playlist|youtu\.be/i, nombre: 'YouTube Music', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí (una canción por línea).' },
+      { re: /deezer\.com|deezer\.page\.link/i, nombre: 'Deezer', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí.' },
+      { re: /tidal\.com/i, nombre: 'Tidal', como: 'Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí.' },
+      { re: /soundcloud\.com/i, nombre: 'SoundCloud', como: 'Copia los títulos y pégalos aquí (una canción por línea, «Artista - Título»).' }
+    ];
+    const ui = { dialog: null };
+    let trabajo = 0;
+
+    /* --- Limpieza y parecido --- */
+    const RUIDO = /\s*[([][^)\]]*\b(feat|ft|with|con|prod|remaster(ed)?|remasterizad[oa]|version|versión|edit|live|en vivo|mono|stereo|deluxe|bonus|explicit|clean|official|video|audio|lyric[s]?)\b[^)\]]*[)\]]/gi;
+    const limpiar = (texto) => normalize(String(texto || '')
+      .replace(RUIDO, '')
+      .replace(/\s+[-–—]\s+((\d{4}\s+)?(digital\s+)?remaster(ed)?|live|en vivo|radio edit|single version|mono|stereo|bonus track)\b.*$/i, '')
+      .replace(/\s+\b(feat|ft)\.?\s.*$/i, ''))
+      .replace(/&/g, ' y ').replace(/\band\b/g, ' y ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const palabras = (texto) => texto.split(' ').filter(Boolean);
+    function parecido(a, b) {
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+      const pa = palabras(a);
+      const pb = palabras(b);
+      const sb = new Set(pb);
+      const comunes = pa.filter((w) => sb.has(w)).length;
+      const dice = (2 * comunes) / (pa.length + pb.length);
+      // «Hello» contra «Hello Goodbye»: contener no es lo mismo que ser igual
+      const contiene = (a.length >= 4 && b.includes(a)) || (b.length >= 4 && a.includes(b)) ? 0.8 : 0;
+      return Math.max(dice, contiene * Math.min(1, Math.min(a.length, b.length) / Math.max(a.length, b.length) + 0.35));
+    }
+    const artistasDe = (texto) => String(texto || '').split(/\s*(?:,|;|\/|&|\bx\b|\by\b|\band\b|\bfeat\.?|\bft\.?|\bwith\b)\s*/i).map(limpiar).filter(Boolean);
+    function parecidoArtista(entrada, track) {
+      const suyos = artistasDe(entrada);
+      if (!suyos.length) return null;
+      const todos = limpiar(`${track.knownArtist || ''} ${track.artist || ''}`);
+      const delTrack = artistasDe(`${track.knownArtist || ''},${track.artist || ''}`);
+      let mejor = 0;
+      for (const a of suyos) {
+        if (todos.includes(a) && a.length >= 2) return 1;
+        for (const b of delTrack) mejor = Math.max(mejor, parecido(a, b));
+      }
+      return mejor;
+    }
+
+    /* --- Índice de la biblioteca: palabra del título → canciones --- */
+    let indice = null;
+    function construirIndice() {
+      const tracks = state.libraryTracks || [];
+      if (indice?.tracks === tracks) return indice;
+      const porPalabra = new Map();
+      const titulos = tracks.map((t, i) => {
+        const titulo = limpiar(splitTitle(t.title).main || t.title);
+        new Set(palabras(titulo)).forEach((w) => {
+          if (!porPalabra.has(w)) porPalabra.set(w, []);
+          porPalabra.get(w).push(i);
+        });
+        return titulo;
+      });
+      indice = { tracks, porPalabra, titulos };
+      return indice;
+    }
+
+    function puntuar(entrada, track, titulo) {
+      const t = parecido(limpiar(entrada.titulo), titulo);
+      if (t < 0.4) return 0;
+      const a = parecidoArtista(entrada.artista, track);
+      let nota = a === null ? t * 0.88 : t * 0.62 + a * 0.38;
+      // Sin artista, un título de 1–3 letras («X», «Ay») no basta para estar seguros
+      if (a === null && limpiar(entrada.titulo).length < 4) nota = Math.min(nota, UMBRAL_SI - 0.01);
+      const dur = parseDuration(track.duration);
+      if (entrada.segundos && dur) {
+        const diferencia = Math.abs(entrada.segundos - dur);
+        if (diferencia <= 4) nota += a === null ? 0.12 : 0.04;
+        else if (diferencia > 20) nota -= 0.15;
+      }
+      return Math.min(1, nota);
+    }
+
+    function emparejar(entrada) {
+      const { tracks, porPalabra, titulos } = construirIndice();
+      const probar = (e) => {
+        const ws = palabras(limpiar(e.titulo));
+        // Candidatas: comparten la palabra menos común del título
+        const listas = ws.map((w) => porPalabra.get(w)).filter(Boolean).sort((x, y) => x.length - y.length);
+        const candidatas = new Set([...(listas[0] || []), ...(listas[1] || []).slice(0, 400)]);
+        let mejor = null;
+        candidatas.forEach((i) => {
+          const nota = puntuar(e, tracks[i], titulos[i]);
+          if (!mejor || nota > mejor.nota) mejor = { track: tracks[i], nota };
+        });
+        return mejor;
+      };
+      let mejor = probar(entrada);
+      // «Título - Artista» en vez de «Artista - Título»: se prueba también al revés
+      if (entrada.dudoso && entrada.artista) {
+        const alReves = probar({ ...entrada, titulo: entrada.artista, artista: entrada.titulo });
+        if (alReves && (!mejor || alReves.nota > mejor.nota)) mejor = alReves;
+      }
+      if (!mejor || mejor.nota < UMBRAL_DUDA) return { estado: 'falta' };
+      return { estado: mejor.nota >= UMBRAL_SI ? 'si' : 'duda', track: mejor.track, nota: mejor.nota };
+    }
+
+    /* --- Lectores --- */
+    function filasCsv(texto) {
+      const primera = texto.split(/\r?\n/, 1)[0];
+      const cuenta = (c) => primera.split(c).length;
+      const sep = [',', ';', '\t'].sort((a, b) => cuenta(b) - cuenta(a))[0];
+      const filas = [];
+      let fila = [];
+      let campo = '';
+      let comillas = false;
+      for (let i = 0; i < texto.length; i++) {
+        const c = texto[i];
+        if (comillas) {
+          if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+          else if (c === '"') comillas = false;
+          else campo += c;
+        } else if (c === '"' && !campo) comillas = true;
+        else if (c === sep) { fila.push(campo); campo = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && texto[i + 1] === '\n') i++;
+          fila.push(campo); filas.push(fila); fila = []; campo = '';
+        } else campo += c;
+      }
+      if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+      return filas.filter((f) => f.some((x) => x.trim()));
+    }
+    function segundosDe(valor) {
+      const v = String(valor || '').trim();
+      if (!v) return 0;
+      if (v.includes(':')) return parseDuration(v);
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      return n > 10000 ? Math.round(n / 1000) : Math.round(n);
+    }
+    function desdeCsv(texto) {
+      const filas = filasCsv(texto.replace(/^\uFEFF/, ''));
+      if (filas.length < 2) return null;
+      const cab = filas[0].map((h) => normalize(h).replace(/[^a-z0-9() ]/g, ' ').replace(/\s+/g, ' ').trim());
+      const buscar = (exactos, contiene, evitar = /artist|album|playlist|added|genre/) => {
+        let i = cab.findIndex((h) => exactos.includes(h));
+        if (i < 0 && contiene) i = cab.findIndex((h) => contiene.test(h) && !evitar.test(h));
+        return i;
+      };
+      const iTitulo = buscar(['track name', 'song name', 'title', 'titulo', 'cancion', 'song', 'track', 'name', 'nombre'], /track|song|title|titulo|cancion/);
+      const iArtista = buscar(['artist name(s)', 'artist name', 'artist names', 'artist', 'artists', 'artista', 'artistas', 'creator'], /artist/, /album/);
+      if (iTitulo < 0 || iArtista < 0) return null;
+      const iAlbum = cab.findIndex((h) => /^(album name|album|disco)$/.test(h));
+      const iDur = cab.findIndex((h) => /duration|duracion|length|time/.test(h));
+      return filas.slice(1).map((f) => ({
+        titulo: (f[iTitulo] || '').trim(), artista: (f[iArtista] || '').trim(),
+        album: iAlbum >= 0 ? (f[iAlbum] || '').trim() : '', segundos: iDur >= 0 ? segundosDe(f[iDur]) : 0
+      })).filter((e) => e.titulo);
+    }
+    // Una línea suelta: «Artista - Título», «Título by Artista», «Título\tArtista» o solo el título
+    function desdeLinea(linea, segundos = 0) {
+      const l = linea.replace(/^\s*(\d{1,4}[.)]\s+|[-*•]\s+)/, '').replace(/\.(mp3|m4a|flac|ogg|wav|aac)$/i, '').trim();
+      if (!l) return null;
+      const tab = l.split('\t').map((x) => x.trim()).filter(Boolean);
+      if (tab.length >= 2) return { titulo: tab[0], artista: tab[1], segundos };
+      const guion = l.split(/\s+[-–—]\s+/);
+      if (guion.length >= 2) return { artista: guion[0], titulo: guion.slice(1).join(' - '), segundos, dudoso: true };
+      const by = l.match(/^(.+?)\s+(?:by|de|·)\s+(.+)$/i);
+      if (by) return { titulo: by[1], artista: by[2], segundos, dudoso: true };
+      return { titulo: l, artista: '', segundos };
+    }
+    function desdeTexto(texto) {
+      const salida = [];
+      let segundos = 0;
+      let deExtinf = false;
+      texto.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw) => {
+        const linea = raw.trim();
+        if (!linea) return;
+        const extinf = linea.match(/^#EXTINF:\s*(-?\d+)[^,]*,(.*)$/i);
+        if (extinf) {
+          const e = desdeLinea(extinf[2], Math.max(0, Number(extinf[1]) || 0));
+          if (e) { salida.push(e); deExtinf = true; }
+          return;
+        }
+        if (linea.startsWith('#')) return;
+        // La línea que sigue a un #EXTINF es su archivo o dirección: la canción ya está apuntada
+        if (deExtinf) { deExtinf = false; return; }
+        // Ruta o dirección sin #EXTINF: vale el nombre del archivo
+        if (/^(https?:|file:|[a-z]:\\|\/)/i.test(linea) || /[\\/]/.test(linea)) {
+          if (/^https?:/i.test(linea)) return;
+          const e = desdeLinea(decodeURIComponent(linea.split(/[\\/]/).pop() || ''));
+          if (e) salida.push(e);
+          return;
+        }
+        deExtinf = false;
+        const e = desdeLinea(linea, segundos);
+        if (e) salida.push(e);
+      });
+      return salida;
+    }
+    function leer(texto, nombreArchivo = '') {
+      const csv = /\.csv$/i.test(nombreArchivo) || /^[^\n]*(track|song|title|titulo)[^\n]*[,;\t][^\n]*(artist)/i.test(texto.slice(0, 500));
+      const entradas = (csv && desdeCsv(texto)) || desdeTexto(texto);
+      // Sin repetidas y con un máximo
+      const vistas = new Set();
+      return entradas.filter((e) => {
+        const k = `${limpiar(e.artista)}|${limpiar(e.titulo)}`;
+        if (vistas.has(k)) return false;
+        vistas.add(k);
+        return true;
+      }).slice(0, MAX_ENTRADAS);
+    }
+    const servicioDe = (texto) => {
+      const enlaces = texto.split(/\s+/).filter((w) => /^https?:\/\//i.test(w));
+      if (!enlaces.length || enlaces.length < texto.split(/\r?\n/).filter((l) => l.trim()).length) return null;
+      return SERVICIOS.find((s) => s.re.test(enlaces[0])) || { nombre: 'ese enlace', como: 'Liquid no entra en cuentas de otras apps: exporta la playlist como CSV o copia sus canciones y pégalas aquí.' };
+    };
+
+    /* --- La hoja --- */
+    function hoja() {
+      if (ui.dialog) return ui.dialog;
+      const d = makeEl('dialog', 'sheet import-sheet');
+      d.setAttribute('aria-labelledby', 'importTitle');
+      const body = makeEl('div', 'sheet-body');
+      const titulo = makeEl('h2', 'sheet-title', 'Importar una playlist');
+      titulo.id = 'importTitle';
+      const paso = makeEl('div', 'import-step');
+      body.append(titulo, paso);
+      d.append(body);
+      d.addEventListener('click', (event) => {
+        if (event.target === d) { d.close(); return; }
+        const b = event.target.closest('[data-action]');
+        if (!b) return;
+        const accion = b.dataset.action;
+        if (accion === 'import-cerrar') d.close();
+        else if (accion === 'import-archivo') els.importInput.click();
+        else if (accion === 'import-atras') inicio();
+        else if (accion === 'import-crear') crear();
+        else if (accion === 'import-pedir') pedirFaltan();
+        else if (accion === 'import-todas') marcar(b.dataset.estado, true);
+      });
+      d.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.target;
+        if (!form.classList.contains('import-paste')) return;
+        const texto = form.elements.lista.value;
+        const servicio = servicioDe(texto);
+        const aviso = form.querySelector('.import-hint');
+        if (servicio) {
+          aviso.hidden = false;
+          aviso.textContent = `Liquid no entra en tu cuenta de ${servicio.nombre}. ${servicio.como}`;
+          return;
+        }
+        procesar(texto, '', form.elements.nombre.value.trim() || 'Importada');
+      });
+      d.addEventListener('close', () => { trabajo++; });
+      document.body.append(d);
+      ui.dialog = d;
+      ui.paso = paso;
+      return d;
+    }
+
+    function inicio() {
+      trabajo++;
+      const nodos = [];
+      nodos.push(makeEl('p', 'sheet-text', 'Trae tus playlists de Spotify, Apple Music, YouTube Music, Deezer, Tidal o cualquier otra app. Liquid busca cada canción en su biblioteca y te enseña lo que encontró antes de crear nada.'));
+      nodos.push(makeButton('btn btn-primary', 'import-archivo', 'Elegir un archivo CSV, M3U o de texto', 'upload', 'Elegir archivo (CSV, M3U, TXT)'));
+      const form = makeEl('form', 'import-paste');
+      const nombre = document.createElement('input');
+      nombre.className = 'import-input';
+      nombre.name = 'nombre';
+      nombre.maxLength = 60;
+      nombre.placeholder = 'Nombre de la playlist';
+      nombre.setAttribute('aria-label', 'Nombre de la playlist');
+      const lista = document.createElement('textarea');
+      lista.className = 'import-input import-textarea';
+      lista.name = 'lista';
+      lista.rows = 6;
+      lista.required = true;
+      lista.placeholder = 'O pega la lista, una canción por línea:\nDaft Punk - One More Time\nRosalía - Despechá';
+      lista.setAttribute('aria-label', 'Lista de canciones');
+      const aviso = makeEl('p', 'import-hint');
+      aviso.hidden = true;
+      aviso.setAttribute('role', 'status');
+      const buscar = makeButton('btn', 'import-buscar', 'Buscar estas canciones', 'search', 'Buscar');
+      buscar.type = 'submit';
+      form.append(nombre, lista, aviso, buscar);
+      nodos.push(form);
+      const ayuda = document.createElement('details');
+      ayuda.className = 'import-help';
+      ayuda.append(makeEl('summary', '', '¿Cómo saco mi playlist de otra app?'));
+      const ul = makeEl('ul', '');
+      SERVICIOS.slice(0, 5).forEach((s) => {
+        const li = makeEl('li', '');
+        li.append(makeEl('b', '', `${s.nombre}: `), document.createTextNode(s.como));
+        ul.append(li);
+      });
+      ayuda.append(ul);
+      nodos.push(ayuda);
+      const cerrar = makeButton('btn btn-ghost', 'import-cerrar', 'Cerrar', '', 'Cerrar');
+      const acciones = makeEl('div', 'sheet-actions');
+      acciones.append(cerrar);
+      nodos.push(acciones);
+      ui.paso.replaceChildren(...nodos);
+      ui.resultado = null;
+    }
+
+    function abrir() {
+      hoja();
+      inicio();
+      if (!ui.dialog.open) ui.dialog.showModal();
+    }
+
+    async function procesar(texto, archivo, nombre) {
+      hoja();
+      if (!ui.dialog.open) ui.dialog.showModal();
+      const entradas = leer(texto, archivo);
+      if (!entradas.length) {
+        inicio();
+        const aviso = ui.paso.querySelector('.import-hint');
+        aviso.hidden = false;
+        aviso.textContent = 'No encontré canciones en eso. Usa una canción por línea («Artista - Título») o un CSV con columnas de título y artista.';
+        return;
+      }
+      const mio = ++trabajo;
+      const progreso = makeEl('p', 'import-progress', `Buscando 0 de ${entradas.length}…`);
+      progreso.setAttribute('role', 'status');
+      ui.paso.replaceChildren(progreso);
+      const filas = [];
+      for (let i = 0; i < entradas.length; i++) {
+        filas.push({ entrada: entradas[i], ...emparejar(entradas[i]) });
+        // Cada 40 canciones se deja respirar a la pantalla
+        if (i % 40 === 39) {
+          progreso.textContent = `Buscando ${i + 1} de ${entradas.length}…`;
+          await new Promise((r) => setTimeout(r, 0));
+          if (mio !== trabajo) return;
+        }
+      }
+      // Lo que no está en la biblioteca se busca en Liquid ATK (siempre activo), unas pocas a la vez
+      const faltan = filas.filter((f) => f.estado === 'falta').slice(0, MAX_ATK);
+      if (faltan.length && navigator.onLine && atk.on()) {
+        let hechas = 0;
+        progreso.textContent = `Buscando en Liquid ATK 0 de ${faltan.length}…`;
+        const cola = [...faltan];
+        const obrero = async () => {
+          while (cola.length && mio === trabajo) {
+            const f = cola.shift();
+            Object.assign(f, await desdeAtk(f.entrada));
+            hechas++;
+            progreso.textContent = `Buscando en Liquid ATK ${hechas} de ${faltan.length}…`;
+          }
+        };
+        await Promise.all([obrero(), obrero(), obrero(), obrero()]);
+        if (mio !== trabajo) return;
+      }
+      ui.resultado = { nombre: nombre.slice(0, 60) || 'Importada', filas };
+      revisar();
+    }
+
+    // Una canción en Audius y Jamendo: la mejor coincidencia (mismo título, mismo artista, misma duración)
+    async function desdeAtk(entrada) {
+      const q = `${entrada.artista} ${limpiar(entrada.titulo)}`.trim();
+      const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined;
+      const listas = await Promise.all([atk.audius(q, signal).catch(() => []), atk.jamendo(q, signal).catch(() => [])]);
+      let mejor = null;
+      listas.flat().forEach((t) => {
+        const nota = puntuar(entrada, t, limpiar(splitTitle(t.title).main || t.title));
+        if (!mejor || nota > mejor.nota) mejor = { track: t, nota };
+      });
+      if (!mejor || mejor.nota < UMBRAL_DUDA) return { estado: 'falta' };
+      return { estado: mejor.nota >= UMBRAL_SI ? 'si' : 'duda', track: atk.register(mejor.track), nota: mejor.nota, atk: true };
+    }
+
+    function revisar() {
+      const { nombre, filas } = ui.resultado;
+      const n = (estado) => filas.filter((f) => f.estado === estado).length;
+      const nodos = [];
+      const campo = document.createElement('input');
+      campo.className = 'import-input import-name';
+      campo.maxLength = 60;
+      campo.value = nombre;
+      campo.setAttribute('aria-label', 'Nombre de la playlist');
+      campo.addEventListener('input', () => { ui.resultado.nombre = campo.value; });
+      nodos.push(campo);
+      const deAtk = filas.filter((f) => f.atk && f.estado !== 'falta').length;
+      nodos.push(makeEl('p', 'import-summary', `${n('si')} encontradas${deAtk ? ` (${deAtk} en Liquid ATK)` : ''} · ${n('duda')} por revisar · ${n('falta')} no están en Liquid`));
+      const lista = makeEl('ol', 'import-list');
+      const orden = { duda: 0, falta: 1, si: 2 };
+      filas.map((f, i) => ({ f, i })).sort((a, b) => orden[a.f.estado] - orden[b.f.estado] || a.i - b.i).forEach(({ f, i }) => {
+        const li = makeEl('li', `import-row is-${f.estado}`);
+        const caja = document.createElement('input');
+        caja.type = 'checkbox';
+        caja.className = 'import-check';
+        caja.checked = f.estado !== 'falta' ? f.marcada !== false : f.pedir !== false;
+        caja.dataset.i = String(i);
+        const original = `${f.entrada.artista ? `${f.entrada.artista} — ` : ''}${f.entrada.titulo}`;
+        caja.setAttribute('aria-label', f.estado === 'falta' ? `Pedir «${original}»` : `Incluir «${original}»`);
+        caja.addEventListener('change', () => {
+          if (f.estado === 'falta') f.pedir = caja.checked; else f.marcada = caja.checked;
+          botones();
+        });
+        const texto = makeEl('span', 'import-text');
+        texto.append(makeEl('span', 'import-original', original));
+        if (f.track) texto.append(makeEl('span', 'import-match', `${f.estado === 'duda' ? '¿Es esta? ' : '→ '}${f.track.title} · ${f.track.knownArtist || f.track.artist}${f.atk ? ' · Liquid ATK' : ''}`));
+        else texto.append(makeEl('span', 'import-match', 'No está en Liquid'));
+        li.append(caja, texto);
+        lista.append(li);
+      });
+      nodos.push(lista);
+      const acciones = makeEl('div', 'sheet-actions import-actions');
+      ui.crear = makeButton('btn btn-primary', 'import-crear', 'Crear la playlist', 'playlist-add', 'Crear playlist');
+      ui.pedir = makeButton('btn', 'import-pedir', 'Pedir las canciones que faltan', 'mail', 'Pedir las que faltan');
+      acciones.append(makeButton('btn btn-ghost', 'import-atras', 'Volver', '', 'Atrás'), ui.pedir, ui.crear);
+      nodos.push(acciones);
+      ui.paso.replaceChildren(...nodos);
+      botones();
+    }
+
+    const elegidas = () => ui.resultado.filas.filter((f) => f.track && f.estado !== 'falta' && f.marcada !== false);
+    const paraPedir = () => ui.resultado.filas.filter((f) => f.estado === 'falta' && f.pedir !== false);
+    function botones() {
+      const a = elegidas().length;
+      const b = paraPedir().length;
+      ui.crear.disabled = !a;
+      ui.crear.lastChild.textContent = a ? `Crear playlist (${a})` : 'Crear playlist';
+      ui.pedir.hidden = !b;
+      ui.pedir.lastChild.textContent = `Pedir las que faltan (${b})`;
+    }
+    function marcar(estado, valor) {
+      ui.resultado.filas.forEach((f) => { if (f.estado === estado) f.marcada = valor; });
+      revisar();
+    }
+
+    function crear() {
+      const ids = [...new Set(elegidas().map((f) => f.track.id))];
+      if (!ids.length) return;
+      const playlist = {
+        id: newId(), name: (ui.resultado.nombre || 'Importada').trim().slice(0, 60) || 'Importada', emoji: 'ic:inbox',
+        color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
+        trackIds: ids, createdAt: Date.now()
+      };
+      library.local.push(playlist);
+      saveLocalPlaylists();
+      const faltan = ui.resultado.filas.filter((f) => f.estado === 'falta').length;
+      ui.dialog.close();
+      openPlaylist(`local:${playlist.id}`);
+      showToast(`«${playlist.name}» creada con ${songsLabel(ids.length)}${faltan ? `; ${faltan} no están en Liquid` : ''}.`);
+    }
+
+    function pedirFaltan() {
+      const faltan = paraPedir();
+      if (!faltan.length) return;
+      const lineas = faltan.map((f) => `${f.entrada.artista ? `${f.entrada.artista} - ` : ''}${f.entrada.titulo}`);
+      ui.dialog.close();
+      pedir.abrirVarias(`${faltan.length} canciones de «${(ui.resultado.nombre || 'mi playlist').slice(0, 60)}»`, lineas);
+    }
+
+    // Archivo elegido: la copia de seguridad de Liquid va por su camino; lo demás, aquí
+    async function archivo(file) {
+      const nombre = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const texto = await file.text();
+      await procesar(texto, file.name, nombre);
+    }
+
+    return { abrir, archivo, leer, emparejar };
+  })();
 
   /* ---------- Transiciones DJ ---------- */
   // Dos reproductores: al final de cada canción la siguiente entra por el otro y se mezclan
   // con una curva de potencia constante. "Inteligente": la mezcla se acorta en canciones
   // cortas, no se usa con «repetir una» y al saltar a mano es un fundido rápido.
+  /* ---------- v100: reproductor oficial de YouTube como un reproductor más ----------
+     Las canciones «atk:yt:<id>» suenan con el reproductor oficial de YouTube (IFrame Player API), siempre
+     visible (≥200×200, como piden sus condiciones) y con lo que YouTube muestre. Nada de sacar su audio
+     aparte ni de quitarle anuncios. Este objeto imita lo que la app usa de un <audio> (play, pause,
+     currentTime, duration, volume, muted, src y sus eventos), así la cola, la letra, la pantalla de bloqueo,
+     Jam y las estadísticas funcionan igual. Sin ecualizador, sin volumen igualado y sin mezcla DJ. */
+  const YT_ORIGIN = 'https://www.youtube.com';
+  const ytApi = {
+    promise: null,
+    load() {
+      if (window.YT?.Player) return Promise.resolve(window.YT);
+      if (this.promise) return this.promise;
+      this.promise = new Promise((resolve, reject) => {
+        const before = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { before?.(); resolve(window.YT); };
+        const script = document.createElement('script');
+        script.src = `${YT_ORIGIN}/iframe_api`;
+        script.async = true;
+        script.onerror = () => { this.promise = null; reject(new Error('youtube')); };
+        document.head.append(script);
+      });
+      return this.promise;
+    }
+  };
+  class EmbedDeck extends EventTarget {
+    constructor() {
+      super();
+      this.player = null;
+      this.booting = null;
+      this.videoId = '';
+      this.srcValue = '';
+      this.isPaused = true;
+      this.isEnded = false;
+      this.time = 0;
+      this.length = NaN;
+      this.vol = 1;
+      this.isMuted = false;
+      this.rate = 1;
+      this.error = null;
+      this.readyState = 0;
+      this.networkState = 0;
+      this.preload = 'auto';
+      this.crossOrigin = null;
+      this.defaultPlaybackRate = 1;
+      this.preservesPitch = true;
+      this.buffered = { length: 0, start: () => 0, end: () => 0 };
+      this.ticker = 0;
+      this.wantPlay = false;
+      this.stage = null;
+    }
+    emit(type) { this.dispatchEvent(new Event(type)); }
+    get paused() { return this.isPaused; }
+    get ended() { return this.isEnded; }
+    get src() { return this.srcValue; }
+    set src(value) { this.setAttribute('src', value); }
+    get currentSrc() { return this.srcValue; }
+    get currentTime() { return this.time; }
+    set currentTime(value) {
+      const t = Math.max(0, Number(value) || 0);
+      this.time = t;
+      this.emit('seeking');
+      try { this.player?.seekTo?.(t, true); } catch { /* aún sin vídeo */ }
+      this.emit('timeupdate');
+      this.emit('seeked');
+    }
+    get duration() {
+      const d = Number(this.player?.getDuration?.()) || 0;
+      if (d > 0) this.length = d;
+      return this.length;
+    }
+    get volume() { return this.vol; }
+    set volume(value) {
+      const v = clamp(Number(value) || 0, 0, 1);
+      if (v === this.vol) return;
+      this.vol = v;
+      try { this.player?.setVolume?.(Math.round(v * 100)); } catch { /* sin reproductor */ }
+      this.emit('volumechange');
+    }
+    get muted() { return this.isMuted; }
+    set muted(value) {
+      const m = Boolean(value);
+      if (m === this.isMuted) return;
+      this.isMuted = m;
+      try { if (m) this.player?.mute?.(); else this.player?.unMute?.(); } catch { /* sin reproductor */ }
+      this.emit('volumechange');
+    }
+    get playbackRate() { return this.rate; }
+    set playbackRate(value) {
+      this.rate = Number(value) || 1;
+      try { this.player?.setPlaybackRate?.(this.rate); } catch { /* sin reproductor */ }
+      this.emit('ratechange');
+    }
+    getAttribute(name) { return name === 'src' ? this.srcValue || null : null; }
+    hasAttribute(name) { return name === 'src' && Boolean(this.srcValue); }
+    setAttribute(name, value) {
+      if (name !== 'src') return;
+      const next = String(value || '');
+      const nextId = (next.match(/^yt:([\w-]{11})$/) || [])[1] || '';
+      // La misma dirección otra vez (la app la repone al reintentar): no se reinicia ni se pierde el «reproducir»
+      if (nextId && nextId === this.videoId && next === this.srcValue && !this.error) return;
+      this.srcValue = next;
+      this.videoId = nextId;
+      this.isEnded = false;
+      this.time = 0;
+      this.length = NaN;
+      this.error = null;
+      this.readyState = 0;
+      this.wantPlay = false;
+      this.stopTicker();
+      this.emit('emptied');
+      if (!this.videoId) {
+        this.fail();
+        return;
+      }
+      this.showStage(true);
+      this.boot().then(() => {
+        if (!this.player || !this.videoId) return;
+        if (this.wantPlay) this.player.loadVideoById(this.videoId);
+        else this.player.cueVideoById(this.videoId);
+      }).catch(() => this.fail());
+    }
+    removeAttribute(name) {
+      if (name !== 'src') return;
+      this.srcValue = '';
+      this.videoId = '';
+      this.wantPlay = false;
+      this.stopTicker();
+      try { this.player?.stopVideo?.(); } catch { /* sin reproductor */ }
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.showStage(false);
+    }
+    // Con el reproductor ya creado, «load()» no vuelve a cargar el vídeo: perdería el segundo en que va
+    // (en un <audio>, la app lo usa para reintentar; aquí YouTube ya gestiona su propia carga)
+    load() { if (this.videoId && !this.player && !this.booting) this.setAttribute('src', this.srcValue); }
+    play() {
+      if (!this.videoId) return Promise.reject(new DOMException('Sin vídeo', 'NotSupportedError'));
+      this.wantPlay = true;
+      this.isEnded = false;
+      if (this.isPaused) { this.isPaused = false; this.emit('play'); }
+      try {
+        // Ya cargado y en pausa: sigue. Con el reproductor listo pero el vídeo aún sin preparar: se carga
+        // para sonar. Si el reproductor aún arranca, al estar listo se carga con «loadVideoById»
+        if (this.player?.playVideo && this.readyState > 0) this.player.playVideo();
+        else if (this.player?.loadVideoById && !this.booting) this.player.loadVideoById(this.videoId, this.time || 0);
+      } catch { /* aún sin reproductor */ }
+      return Promise.resolve();
+    }
+    pause() {
+      this.wantPlay = false;
+      try { this.player?.pauseVideo?.(); } catch { /* sin reproductor */ }
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.stopTicker();
+    }
+    fail(code = 3) {
+      this.error = { code, message: 'YouTube no deja reproducir este vídeo aquí' };
+      this.stopTicker();
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.emit('error');
+    }
+    startTicker() {
+      if (this.ticker) return;
+      this.ticker = setInterval(() => {
+        try { this.time = Number(this.player?.getCurrentTime?.()) || this.time; } catch { /* sin reproductor */ }
+        this.emit('timeupdate');
+      }, 250);
+    }
+    stopTicker() { clearInterval(this.ticker); this.ticker = 0; }
+    // La tarjeta visible: en Sonando ocupa el sitio de la carátula; con Sonando cerrada, flota en una esquina
+    showStage(on) {
+      if (!this.stage) {
+        this.stage = document.createElement('div');
+        this.stage.className = 'embed-stage';
+        this.stage.hidden = true;
+        // Nada encima del reproductor: sus controles y su marca quedan a la vista (el crédito va en el menú +)
+        const slot = document.createElement('div');
+        slot.id = 'embedStageSlot';
+        this.stage.append(slot);
+        document.body.append(this.stage);
+      }
+      this.stage.hidden = !on;
+      document.body.classList.toggle('has-embed', on);
+      const link = this.stage.querySelector('.embed-stage-credit');
+      if (link) link.href = this.videoId ? `${YT_ORIGIN}/watch?v=${this.videoId}` : YT_ORIGIN;
+      clearInterval(this.placer);
+      this.placer = 0;
+      if (on) {
+        this.place();
+        this.placer = setInterval(() => this.place(), 400);
+      }
+    }
+    // Encima de la carátula si se ve (Sonando abierta, o el panel del escritorio); si no, en una esquina
+    place() {
+      if (!this.stage || this.stage.hidden || document.hidden) return;
+      const cover = document.getElementById('cover');
+      const r = cover?.getBoundingClientRect();
+      const docked = Boolean(r && cover.offsetParent && r.width >= 200 && r.height >= 200 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth);
+      this.stage.classList.toggle('is-docked', docked);
+      const s = this.stage.style;
+      if (docked) {
+        s.left = `${Math.round(r.left)}px`;
+        s.top = `${Math.round(r.top)}px`;
+        s.width = `${Math.round(r.width)}px`;
+        s.height = `${Math.round(r.height)}px`;
+      } else {
+        s.left = s.top = s.width = s.height = '';
+      }
+    }
+    boot() {
+      if (this.player) return Promise.resolve();
+      if (this.booting) return this.booting;
+      this.showStage(true);
+      this.booting = ytApi.load().then((YT) => new Promise((resolve) => {
+        this.player = new YT.Player('embedStageSlot', {
+          width: '100%',
+          height: '100%',
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin, enablejsapi: 1 },
+          events: {
+            onReady: () => {
+              try {
+                this.player.setVolume(Math.round(this.vol * 100));
+                if (this.isMuted) this.player.mute();
+                this.player.setPlaybackRate(this.rate);
+              } catch { /* nada */ }
+              resolve();
+            },
+            onStateChange: (event) => this.onState(event.data),
+            onError: (event) => this.fail([100, 101, 150].includes(event.data) ? 3 : 4)
+          }
+        });
+      })).finally(() => { this.booting = null; });
+      return this.booting;
+    }
+    onState(s) {
+      // -1 sin empezar · 0 terminado · 1 sonando · 2 en pausa · 3 cargando · 5 listo
+      if (s === 5 || s === 1) {
+        if (this.readyState === 0) {
+          this.readyState = 4;
+          this.emit('loadedmetadata');
+          this.emit('durationchange');
+          this.emit('canplay');
+          if (this.wantPlay && s === 5) { try { this.player.playVideo(); } catch { /* nada */ } }
+        }
+      }
+      if (s === 1) {
+        if (this.isPaused) { this.isPaused = false; this.emit('play'); }
+        this.emit('playing');
+        this.emit('durationchange');
+        this.startTicker();
+      } else if (s === 2) {
+        this.stopTicker();
+        if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      } else if (s === 3) {
+        this.emit('waiting');
+      } else if (s === 0) {
+        this.stopTicker();
+        this.time = this.duration || this.time;
+        this.isEnded = true;
+        if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+        this.emit('ended');
+      }
+    }
+  }
+  const isEmbedTrack = (track) => typeof track?.src === 'string' && track.src.startsWith('yt:');
+
   // Dos reproductores normales y dos que pasan por el ecualizador (Web Audio: necesitan CORS)
   const plainDecks = [els.audio, els.audio2];
   const eqDecks = [els.audio3, els.audio4];
-  const decks = [...plainDecks, ...eqDecks];
+  // v100: y uno embebido (YouTube)
+  const embedDeck = new EmbedDeck();
+  const embedDecks = [embedDeck];
+  const decks = [...plainDecks, ...eqDecks, embedDeck];
   const dj = { enabled: false, fade: 6, transitioning: false, timer: null, outgoing: null };
   const deckGain = new Map(decks.map((deck) => [deck, 1]));
 
@@ -2688,7 +3412,7 @@
     const nextId = state.queue[state.queueIndex + 1];
     if (!nextId || nextId === preloader.id || !navigator.onLine) return;
     const track = getTrack(nextId);
-    if (!track?.src || isDownloaded(track)) return;
+    if (!track?.src || isDownloaded(track) || isEmbedTrack(track)) return;
     if (navigator.connection?.saveData || DEVICE.saveData) return;
     // iOS ignora la precarga de un reproductor que no suena y puede quitarle el audio al que sí suena
     if (IS_IOS) return;
@@ -2947,11 +3671,13 @@
   // Elige el reproductor para la siguiente canción (con o sin ecualizador) y, si toca, empieza la mezcla
   function prepareDeck(track, autoplay, fade) {
     const outgoing = els.audio;
-    let pool = wantsEq(track) && ensureEqGraph() ? eqDecks : plainDecks;
+    // v100: una canción de YouTube va siempre a su reproductor embebido (sin ecualizador ni mezcla)
+    const embed = isEmbedTrack(track);
+    let pool = embed ? embedDecks : wantsEq(track) && ensureEqGraph() ? eqDecks : plainDecks;
     const switchable = canSwitchDeck();
     // Sin poder cambiar: se sigue en el mismo reproductor (un reproductor normal sirve para cualquier canción)
-    if (!switchable && plainDecks.includes(outgoing)) pool = plainDecks;
-    const mixing = switchable && dj.enabled && fade > 0 && autoplay && !outgoing.paused && Boolean(outgoing.getAttribute('src'));
+    if (!embed && !switchable && plainDecks.includes(outgoing)) pool = plainDecks;
+    const mixing = !embed && !embedDecks.includes(outgoing) && switchable && dj.enabled && fade > 0 && autoplay && !outgoing.paused && Boolean(outgoing.getAttribute('src'));
     dj.transitioning = false;
     eq.swapFrom = null;
     if (mixing) {
@@ -4280,14 +5006,14 @@
       const result = labSection(lab.resultName ? `Receta · ${lab.resultName}` : 'Tu mezcla',
         `${songsLabel(lab.result.length)} · ${formatTotal(total)} · ${known} conocidas, ${lab.result.length - known} nuevas`);
       const bar = makeEl('div', 'lab-result-actions');
-      // En Liquid Lab los botones llevan la mezcla a Liquid Bullet (ahí suena y ahí se guarda)
+      // En Liquid Lab los botones llevan la mezcla a Liquid (ahí suena y ahí se guarda)
       const play = LAB_MODE
-        ? labButton('btn btn-primary', 'play', 'Escuchar la mezcla en Liquid Bullet', 'play', 'Escuchar en Liquid')
+        ? labButton('btn btn-primary', 'play', 'Escuchar la mezcla en Liquid', 'play', 'Escuchar en Liquid')
         : markPlayable(labButton('btn btn-primary', 'play', 'Reproducir la mezcla', 'play', 'Reproducir'), 'lab:result', 'la mezcla');
       bar.append(
         play,
-        labButton('btn', 'queue', LAB_MODE ? 'Añadir la mezcla a la cola de Liquid Bullet' : 'Añadir la mezcla a la cola', 'queue', 'A la cola'),
-        labButton('btn', 'save', LAB_MODE ? 'Guardar como playlist en tu Liquid Bullet' : 'Guardar como playlist', 'playlist-add', LAB_MODE ? 'Guardar en Liquid' : 'Guardar')
+        labButton('btn', 'queue', LAB_MODE ? 'Añadir la mezcla a la cola de Liquid' : 'Añadir la mezcla a la cola', 'queue', 'A la cola'),
+        labButton('btn', 'save', LAB_MODE ? 'Guardar como playlist en tu Liquid' : 'Guardar como playlist', 'playlist-add', LAB_MODE ? 'Guardar en Liquid' : 'Guardar')
       );
       const listEl = makeEl('ol', 'lab-result');
       lab.result.forEach((track) => {
@@ -4366,7 +5092,7 @@
   function handleLabAction(target) {
     const action = target.dataset.labAction;
     const value = target.dataset.value;
-    // En Liquid Lab no se reproduce aquí: la mezcla viaja a Liquid Bullet
+    // En Liquid Lab no se reproduce aquí: la mezcla viaja a Liquid
     if (LAB_MODE && ['play', 'play-from', 'queue', 'rec-play', 'save'].includes(action)) {
       labToLiquid(action, value);
       return;
@@ -4691,7 +5417,7 @@
   }
 
   const KIND_LABELS = {
-    system: 'Playlist de Liquid Bullet',
+    system: 'Playlist de Liquid',
     local: 'Solo en este dispositivo',
     auto: 'Automática'
   };
@@ -4755,7 +5481,8 @@
         makeButton('btn btn-primary', 'new-playlist', 'Crear una playlist nueva', 'playlist-add', 'Nueva'),
         ...(social.disponible() ? [makeButton('btn btn-small', 'blend-new', 'Crear un Blend: una playlist con tus gustos y los de otra persona', 'spark', 'Blend')] : []),
         makeButton('icon-btn', 'toggle-plview', asList ? 'Ver en cuadrícula' : 'Ver en lista', asList ? 'grid' : 'list'),
-        makeButton('icon-btn', 'import', 'Importar una copia de seguridad', 'upload'),
+        makeButton('btn btn-small', 'import-playlist', 'Importar una playlist de Spotify, Apple Music, YouTube u otra app', 'upload', 'Importar'),
+        makeButton('icon-btn', 'import', 'Restaurar una copia de seguridad de Liquid', 'cloud'),
         makeButton('icon-btn', 'export', 'Descargar una copia de seguridad de tus playlists', 'download')
       );
       const trashed = trashList().length;
@@ -5116,10 +5843,10 @@
     openShareSheet({
       kind: 'Canción',
       title: track.title,
-      subtitle: track.knownArtist || track.genre || 'Liquid Bullet',
+      subtitle: track.knownArtist || track.genre || 'Liquid',
       image: track.cover,
       linkTitle: `${track.title}${track.knownArtist ? ` · ${track.knownArtist}` : ''}`,
-      text: `Escucha «${track.title}»${who} en Liquid Bullet${at ? ` (desde el ${formatTime(at)})` : ''}`,
+      text: `Escucha «${track.title}»${who} en Liquid${at ? ` (desde el ${formatTime(at)})` : ''}`,
       url: `${appBase()}s/t-${shareSlug(track.id)}.html${at ? `#at=${at}` : ''}`
     });
   }
@@ -5140,10 +5867,10 @@
       kind: 'Verso',
       quote,
       title: splitTitle(track.title).main,
-      subtitle: track.knownArtist || track.artist || 'Liquid Bullet',
+      subtitle: track.knownArtist || track.artist || 'Liquid',
       image: track.cover,
       linkTitle: `${track.title}${track.knownArtist ? ` · ${track.knownArtist}` : ''}`,
-      text: `«${quote}» — ${splitTitle(track.title).main}${track.knownArtist ? `, de ${track.knownArtist}` : ''}. Escúchala en Liquid Bullet`,
+      text: `«${quote}» — ${splitTitle(track.title).main}${track.knownArtist ? `, de ${track.knownArtist}` : ''}. Escúchala en Liquid`,
       url: `${appBase()}s/t-${shareSlug(track.id)}.html`
     });
   }
@@ -5153,7 +5880,7 @@
     if (pl.kind === 'system' && pl.id) {
       openShareSheet({
         kind: 'Playlist', title: pl.name, subtitle: songsLabel(pl.trackIds.length), image: coverSrcOf(pl.cover, false),
-        linkTitle: pl.name, text: `Escucha la playlist «${pl.name}» en Liquid Bullet`, url: `${appBase()}s/p-${encodeURIComponent(pl.id)}.html`
+        linkTitle: pl.name, text: `Escucha la playlist «${pl.name}» en Liquid`, url: `${appBase()}s/p-${encodeURIComponent(pl.id)}.html`
       });
       return;
     }
@@ -5169,7 +5896,7 @@
     const first = playlistTracksOf(pl)[0];
     openShareSheet({
       kind: 'Playlist', title: pl.name, subtitle: songsLabel(ids.length), image: coverSrcOf(pl.cover, false) || first?.cover,
-      linkTitle: pl.name, text: `Te paso mi playlist «${pl.name}» de Liquid Bullet`, url: `${appBase()}s/mix.html#${hash}`
+      linkTitle: pl.name, text: `Te paso mi playlist «${pl.name}» de Liquid`, url: `${appBase()}s/mix.html#${hash}`
     });
   }
 
@@ -5240,7 +5967,7 @@
     if (link.track || link.slug) {
       const track = findTrack(link.track) || (link.slug && trackBySlug(link.slug));
       if (!track) {
-        if (final) { clearIncomingLink(); showToast('Esa canción ya no está en Liquid Bullet.'); }
+        if (final) { clearIncomingLink(); showToast('Esa canción ya no está en Liquid.'); }
         return;
       }
       const home = systemPlaylists().find((p) => p.trackIds.includes(track.id));
@@ -5265,7 +5992,7 @@
     if (link.playlist) {
       const pl = getPlaylist(`sys:${link.playlist}`);
       if (!pl) {
-        if (final) { clearIncomingLink(); showToast('Esa playlist ya no está en Liquid Bullet.'); }
+        if (final) { clearIncomingLink(); showToast('Esa playlist ya no está en Liquid.'); }
         return;
       }
       clearIncomingLink();
@@ -5277,7 +6004,7 @@
     if (!ids.length && !final) return;
     clearIncomingLink();
     if (!ids.length) {
-      showToast('Las canciones de esa playlist ya no están en Liquid Bullet.');
+      showToast('Las canciones de esa playlist ya no están en Liquid.');
       return;
     }
     const same = library.local.find((p) => p.name === link.mix && p.trackIds.join(',') === ids.join(','));
@@ -6570,7 +7297,7 @@
       ctx.textAlign = 'center';
       ctx.font = '800 34px Syne, Inter, system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText('Liquid Bullet', w / 2, h - 90);
+      ctx.fillText('Liquid', w / 2, h - 90);
       return;
     }
 
@@ -6607,7 +7334,7 @@
     ctx.fillText(data.kind.toUpperCase(), w / 2, y - 60);
     ctx.font = '800 34px Syne, Inter, system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.fillText('Liquid Bullet', w / 2, h - 90);
+    ctx.fillText('Liquid', w / 2, h - 90);
   }
 
   function openShareSheet(data) {
@@ -6782,7 +7509,7 @@
     const parts = [];
     if (pinned.length) parts.push(section('Fijadas', '', pinned));
     parts.push(
-      section('Playlists de Liquid Bullet', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', unpinned(systemPlaylists())),
+      section('Playlists de Liquid', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', unpinned(systemPlaylists())),
       section('Mis playlists', signedIn() ? '' : 'Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.', unpinned(localPlaylists()), newCard)
     );
     const autoLeft = unpinned(autos);
@@ -8031,7 +8758,7 @@
       this.queueIdle = Boolean(window.requestIdleCallback);
     },
     flushQueue() {
-      // Liquid Lab no tiene cola: no debe pisar la de Liquid Bullet al cerrarse
+      // Liquid Lab no tiene cola: no debe pisar la de Liquid al cerrarse
       if (LAB_MODE) return;
       if (this.queueTimer) {
         if (this.queueIdle) cancelIdleCallback(this.queueTimer); else clearTimeout(this.queueTimer);
@@ -8091,7 +8818,7 @@
       const autoplayAt = Number(storage.get(KEYS.resumeAutoplay, 0));
       if (autoplayAt && Date.now() - autoplayAt < 30000) {
         storage.set(KEYS.resumeAutoplay, 0);
-        showToast('Liquid Bullet se actualizó.');
+        showToast('Liquid se actualizó.');
         play({ quiet: true });
       } else if (time >= 1) {
         showToast(`Continúa «${splitTitle(track.title).main}» en ${formatTime(time)}. Toca reproducir.`);
@@ -8107,7 +8834,7 @@
   // audio va en modo CORS, que usa otra conexión: se abre la que de verdad se va a usar.
   const warmed = new Set();
   function warmConnection(track) {
-    if (!track?.src || /^(blob|data):/.test(track.src) || track.radio) return;
+    if (!track?.src || /^(blob|data|yt):/.test(track.src) || track.radio) return;
     const origin = originOf(track.src);
     if (!origin || origin === location.origin) return;
     const cors = wantsEq(track);
@@ -8176,7 +8903,7 @@
     document.body.classList.toggle('is-radio', Boolean(track.radio));
     updateAbout(track);
     renderPlaylistsWith(els.npIn, track);
-    state.docTitle = `${track.title} · ${track.artist} — Liquid Bullet`;
+    state.docTitle = `${track.title} · ${track.artist} — Liquid`;
     updateDocTitle();
     // Lectores de pantalla: se anuncia la canción nueva (solo si empieza a sonar)
     if (autoplay && els.announcer) els.announcer.textContent = `Sonando: ${track.title}, de ${track.knownArtist || track.artist}`;
@@ -8303,7 +9030,7 @@
       if (eqDecks.includes(deck) && error.name !== 'NotAllowedError') return;
       // Reanudación automática fallida (iOS no deja quitarle el audio a otra app): se reintenta al volver
       if (quiet) return;
-      console.error('[LiquidBullet] No se pudo reproducir:', error);
+      console.error('[Liquid] No se pudo reproducir:', error);
       if (error.name === 'NotAllowedError') {
         showToast('El navegador bloqueó la reproducción automática. Toca reproducir para escuchar.');
       } else if (!navigator.onLine && !isDownloaded(current)) {
@@ -8619,26 +9346,173 @@
   /* ---------- Letras (estáticas o sincronizadas en formato LRC) ---------- */
   const LRC_TIME = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 
+  // v101: LRC mejorado (A2): «[00:12.00] <00:12.00>Hola <00:12.40>mun<00:12.70>do <00:13.20>» marca cada palabra
+  const LRC_WORD = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
+  const lrcSeconds = (m) => Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) / 10 ** m[3].length : 0);
+  // Una línea partida en trozos que conservan su espacio final (así una sílaba suelta no lleva espacio)
+  const lyricPieces = (text) => (text.match(/\S+\s*/g) || []);
+  // Un hueco sin cantar de 8 s o más se ve como tres puntos que se van llenando
+  const LYRIC_GAP_S = 8;
+
+  function parseLyricWords(content, base) {
+    const marks = [...content.matchAll(LRC_WORD)];
+    if (!marks.length) return null;
+    const words = [];
+    let from = 0;
+    let at = base;
+    let end = null;
+    const take = (segment, time) => lyricPieces(segment).forEach((text) => words.push({ rel: time - base, text }));
+    for (const mark of marks) {
+      take(content.slice(from, mark.index), at);
+      at = lrcSeconds(mark);
+      from = mark.index + mark[0].length;
+    }
+    const tail = content.slice(from);
+    if (tail.trim()) take(tail, at);
+    else end = at - base; // la última marca sin texto detrás dice cuándo acaba la línea
+    if (!words.length) return null;
+    return { words, end };
+  }
+
   function parseLyrics(text) {
     if (!text || !text.trim()) return null;
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
     const synced = [];
+    let wordLevel = false;
 
     for (const raw of lines) {
       const stamps = [...raw.matchAll(LRC_TIME)];
       if (!stamps.length) continue;
-      const content = raw.replace(LRC_TIME, '').trim();
+      const content = raw.replace(LRC_TIME, '');
+      const marked = parseLyricWords(content.trim(), lrcSeconds(stamps[0]));
+      const clean = content.replace(LRC_WORD, '').replace(/\s+/g, ' ').trim();
+      if (marked) wordLevel = true;
       for (const stamp of stamps) {
-        const fraction = stamp[3] ? Number(stamp[3]) / 10 ** stamp[3].length : 0;
-        synced.push({ time: Number(stamp[1]) * 60 + Number(stamp[2]) + fraction, text: content });
+        const time = lrcSeconds(stamp);
+        const line = { time, text: clean };
+        // Las marcas de palabra son relativas: una línea repetida («[00:10][01:40] estribillo») las reusa
+        if (marked) {
+          line.words = marked.words.map((w) => ({ at: time + w.rel, text: w.text }));
+          if (marked.end !== null) line.end = time + marked.end;
+        }
+        synced.push(line);
       }
     }
 
     if (synced.length) {
       synced.sort((a, b) => a.time - b.time);
-      return { synced: true, lines: synced };
+      return { synced: true, wordLevel, lines: timeLyricLines(synced) };
     }
     return { synced: false, text: text.trim() };
+  }
+
+  // Calcula cuándo acaba cada línea y reparte sus palabras (por letras) cuando la letra no las marca.
+  // Añade los huecos instrumentales (intro y pausas largas) como líneas «gap» sin texto.
+  function timeLyricLines(lines) {
+    const out = [];
+    if (lines[0].time >= LYRIC_GAP_S) out.push({ time: 0, end: lines[0].time, text: '', gap: true });
+    lines.forEach((line, i) => {
+      const nextTime = lines[i + 1] ? lines[i + 1].time : line.time + LYRIC_GAP_S;
+      const room = Math.max(0.4, nextTime - line.time - 0.1);
+      if (!line.text) {
+        out.push({ ...line, end: nextTime, gap: true });
+        return;
+      }
+      if (line.words?.length) {
+        const last = line.words[line.words.length - 1].at;
+        line.end = Math.min(line.end ?? last + Math.min(1, nextTime - last), nextTime);
+      } else {
+        // Sin marcas: la línea dura lo que tarda en cantarse (≈11 letras/s), sin pasar de la siguiente
+        const pieces = lyricPieces(line.text);
+        const letters = pieces.reduce((sum, p) => sum + p.trim().length + 1, 0);
+        const span = Math.min(room, Math.max(1.4, letters * 0.09));
+        let at = line.time;
+        line.words = pieces.map((text) => {
+          const word = { at, text };
+          at += span * ((text.trim().length + 1) / letters);
+          return word;
+        });
+        line.end = line.time + span;
+        line.estimated = true;
+      }
+      out.push(line);
+      if (lines[i + 1] && lines[i + 1].text && nextTime - line.end >= LYRIC_GAP_S) {
+        out.push({ time: line.end + 0.5, end: nextTime, text: '', gap: true });
+      }
+    });
+    return out;
+  }
+
+  // Pinta una línea de letra: palabras en <span> (para el barrido) o tres puntos en los huecos
+  function fillLyricLine(p, line) {
+    if (line.gap) {
+      p.classList.add('lyric-gap');
+      p.setAttribute('aria-label', 'Parte instrumental');
+      p.replaceChildren(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+      return;
+    }
+    if (!line.words?.length) {
+      p.textContent = line.text || '· · ·';
+      return;
+    }
+    p.replaceChildren(...line.words.map((w) => makeEl('span', 'lw', w.text)));
+  }
+
+  // Barrido palabra por palabra de la línea que suena. «at» ya lleva el desfase de la canción.
+  // Sin animaciones (ajuste o sistema) cada palabra se enciende entera, sin degradado.
+  function paintLyricLine(p, line, at, smooth) {
+    if (!p || !line) return;
+    if (line.gap) {
+      const span = Math.max(0.5, (line.end ?? line.time + 4) - line.time);
+      const progress = clamp((at - line.time) / span, 0, 1);
+      const value = smooth ? progress.toFixed(3) : String(Math.floor(progress * 3) / 3);
+      if (p.style.getPropertyValue('--p') !== value) p.style.setProperty('--p', value);
+      return;
+    }
+    const words = line.words;
+    if (!words) return;
+    const spans = p.children;
+    for (let i = 0; i < words.length && i < spans.length; i++) {
+      const start = words[i].at;
+      const end = words[i + 1]?.at ?? line.end ?? start + 0.5;
+      let progress = at >= end ? 1 : at <= start ? 0 : (at - start) / Math.max(0.05, end - start);
+      if (!smooth && progress > 0) progress = 1;
+      const span = spans[i];
+      const mode = progress >= 1 ? 2 : progress > 0 ? 1 : 0;
+      if (span.lwMode !== mode) {
+        span.lwMode = mode;
+        span.classList.toggle('is-sung', mode === 2);
+        span.classList.toggle('is-singing', mode === 1);
+      }
+      if (mode === 1) span.style.setProperty('--p', `${(progress * 100).toFixed(1)}%`);
+    }
+  }
+
+  function clearLyricLine(p) {
+    if (!p) return;
+    p.style.removeProperty('--p');
+    for (const span of p.children) {
+      if (!span.lwMode) continue;
+      span.lwMode = 0;
+      span.classList.remove('is-sung', 'is-singing');
+      span.style.removeProperty('--p');
+    }
+  }
+
+  // Con Sonando o la letra grande a la vista y la música sonando, el barrido va a 60 fps;
+  // si no, basta con «timeupdate» (4 veces por segundo)
+  const lyricsSmooth = () => settings.motion !== false && !reducedMotion();
+  let lyricsFrame = 0;
+  function lyricsLoop() {
+    lyricsFrame = 0;
+    syncLyrics(els.audio.currentTime);
+    if (plus.ui.karaoke?.open) plus.syncKaraoke(els.audio.currentTime);
+  }
+  function ensureLyricsLoop() {
+    if (lyricsFrame || !state.lyrics?.synced || els.audio.paused || document.hidden || !lyricsSmooth()) return;
+    const karaoke = plus.ui.karaoke?.open;
+    if (!karaoke && !(els.lyricsPanel.open && els.lyricsBody.offsetParent)) return;
+    lyricsFrame = requestAnimationFrame(lyricsLoop);
   }
 
   // Busca la letra en LRCLIB (gratis, sin clave). Devuelve '' si no existe y null si falló la conexión.
@@ -8680,7 +9554,7 @@
       plus.dataset.delta = '0.5';
       parts.push(minus, makeEl('span', 'lyrics-offset', label), plus);
     }
-    const lyricText = state.lyrics ? (state.lyrics.synced ? state.lyrics.lines.map((l) => l.text).join('\n') : state.lyrics.text) : '';
+    const lyricText = state.lyrics ? (state.lyrics.synced ? state.lyrics.lines.filter((l) => !l.gap).map((l) => l.text).join('\n') : state.lyrics.text) : '';
     if (state.lyrics) {
       // Tamaño de la letra y copiarla
       const smaller = makeButton('btn btn-ghost lyrics-size', 'lyrics-size', 'Letra más pequeña', '', 'A−');
@@ -8768,7 +9642,7 @@
         }
       }
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo obtener la letra:', error);
+      console.warn('[Liquid] No se pudo obtener la letra:', error);
       return null;
     }
     lyricsCache.set(track.id, text);
@@ -8819,6 +9693,7 @@
     els.lyricsBody.replaceChildren();
     els.lyricsBody.scrollTop = 0;
     els.lyricsBadge.hidden = !state.lyrics?.synced;
+    els.lyricsBadge.textContent = state.lyrics?.wordLevel ? 'Palabra a palabra' : 'Sincronizada';
 
     if (!state.lyrics) {
       const p = document.createElement('p');
@@ -8841,7 +9716,7 @@
       const p = document.createElement('p');
       p.className = 'lyric-line';
       p.dataset.index = String(i);
-      p.textContent = line.text || '· · ·';
+      fillLyricLine(p, line);
       p.title = `Ir a ${formatTime(line.time)}`;
       fragment.appendChild(p);
     });
@@ -8870,22 +9745,27 @@
       if (lines[i].time <= time + 0.2 + lyricsOffset()) index = i;
       else break;
     }
-    if (index === state.activeLyric && !force) return;
-
-    const previous = els.lyricsBody.querySelector('.lyric-line.is-active');
-    if (previous) previous.classList.remove('is-active');
-    state.activeLyric = index;
-    if (index < 0) return;
-
-    const current = els.lyricsBody.children[index];
-    if (!current) return;
-    current.classList.add('is-active');
-
-    if (els.lyricsPanel.open && Date.now() - lyricsManualScroll > 4000) {
-      const body = els.lyricsBody;
-      const top = current.offsetTop - body.clientHeight / 2 + current.clientHeight / 2;
-      body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    const smooth = lyricsSmooth();
+    if (index !== state.activeLyric || force) {
+      const previous = els.lyricsBody.querySelector('.lyric-line.is-active');
+      if (previous) {
+        previous.classList.remove('is-active');
+        clearLyricLine(previous);
+      }
+      state.activeLyric = index;
+      const current = index >= 0 ? els.lyricsBody.children[index] : null;
+      if (current) {
+        current.classList.add('is-active');
+        if (els.lyricsPanel.open && Date.now() - lyricsManualScroll > 4000) {
+          const body = els.lyricsBody;
+          const top = current.offsetTop - body.clientHeight / 2 + current.clientHeight / 2;
+          body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      }
     }
+    // v101: palabra por palabra dentro de la línea que suena
+    if (index >= 0) paintLyricLine(els.lyricsBody.children[index], lines[index], time + lyricsOffset() + 0.05, smooth);
+    ensureLyricsLoop();
   }
 
   /* ---------- Fondo dinámico según la carátula ---------- */
@@ -9098,7 +9978,7 @@
       applyEqGains();
       return true;
     } catch (error) {
-      console.warn('[LiquidBullet] El ecualizador no está disponible en este navegador.', error);
+      console.warn('[Liquid] El ecualizador no está disponible en este navegador.', error);
       eq.ctx = null;
       return false;
     }
@@ -10019,10 +10899,10 @@
   }
 
   /* ---------- Interrupciones de audio (otra app con sonido, llamadas) ---------- */
-  // Si otra app con sonido (TikTok, Instagram, una llamada) le quita el audio a Liquid Bullet, el sistema
+  // Si otra app con sonido (TikTok, Instagram, una llamada) le quita el audio a Liquid, el sistema
   // pausa la música sin pasar por la app. Esa pausa se recuerda y la música vuelve sola en cuanto hay una
   // señal de que se puede: iOS avisa del fin de la interrupción (audioSession), Android devuelve el audio
-  // tras sonidos cortos (notificaciones) y, en cualquier caso, al volver a Liquid Bullet (aunque sea un
+  // tras sonidos cortos (notificaciones) y, en cualquier caso, al volver a Liquid (aunque sea un
   // instante) o con reproducir en la pantalla de bloqueo / notificación, sin abrir la app.
   // Lo que no se hace: reintentar en bucle desde segundo plano. En Android eso le quita el audio a la otra
   // app (TikTok se pausaría cada pocos segundos) y desactiva la reanudación propia del navegador.
@@ -10641,6 +11521,7 @@
         case 'add-all': openBulkAddDialog(getVisibleTracks().map((t) => t.id)); break;
         case 'open-trash': openTrash(); break;
         case 'import': els.importInput.click(); break;
+        case 'import-playlist': importador.abrir(); break;
         case 'edit-playlist': if (pl) editLocalPlaylist(pl.id); break;
         case 'delete-playlist': if (pl) deleteLocalPlaylist(pl.id); break;
         case 'colab-invite': if (pl) social.invitar(pl.id); break;
@@ -11421,27 +12302,27 @@
         return [
           share,
           'Desliza y elige «Añadir a pantalla de inicio».',
-          'Pulsa «Añadir» y abre Liquid Bullet desde su icono nuevo.'
+          'Pulsa «Añadir» y abre Liquid desde su icono nuevo.'
         ];
       }
       if (DEVICE.browser === 'samsung') {
         return [
           'Toca el menú ≡ (abajo a la derecha).',
           'Elige «Añadir página a» → «Pantalla de inicio».',
-          'Confirma y abre Liquid Bullet desde su icono nuevo.'
+          'Confirma y abre Liquid desde su icono nuevo.'
         ];
       }
       if (DEVICE.browser === 'firefox' && isAndroid) {
         return [
           'Toca el menú ⋮ (arriba o abajo a la derecha).',
           'Elige «Instalar» o «Añadir a pantalla de inicio».',
-          'Confirma y abre Liquid Bullet desde su icono nuevo.'
+          'Confirma y abre Liquid desde su icono nuevo.'
         ];
       }
       return [
         `Abre el menú del navegador (${isAndroid ? '⋮ arriba a la derecha' : '⋮ o ≡'}).`,
         'Elige «Instalar app» o «Añadir a pantalla de inicio».',
-        'Confirma y abre Liquid Bullet desde su icono nuevo.'
+        'Confirma y abre Liquid desde su icono nuevo.'
       ];
     }
 
@@ -11468,7 +12349,7 @@
       deferred = null;
       event.prompt();
       const choice = await event.userChoice.catch(() => null);
-      if (choice?.outcome === 'accepted') showToast('¡Listo! Liquid Bullet ya está en tu pantalla de inicio.');
+      if (choice?.outcome === 'accepted') showToast('¡Listo! Liquid ya está en tu pantalla de inicio.');
       render();
     }
 
@@ -11478,7 +12359,7 @@
       if (!deferred && !IS_IOS) return;
       info.hinted = true;
       storage.set(KEYS.install, info);
-      showToast(IS_IOS ? 'Instala Liquid Bullet en tu iPhone para que suene mejor.' : 'Instala Liquid Bullet como app.', {
+      showToast(IS_IOS ? 'Instala Liquid en tu iPhone para que suene mejor.' : 'Instala Liquid como app.', {
         label: IS_IOS ? 'Cómo' : 'Instalar',
         run: prompt
       });
@@ -11509,7 +12390,7 @@
   })();
 
   /* =========================================================
-     Cuenta de Liquid Bullet (opcional)
+     Cuenta de Liquid (opcional)
      - Sin cuenta, todo sigue igual: se guarda solo en este navegador.
      - Con cuenta, favoritas, playlists, escucha y ajustes viajan a cualquier dispositivo.
      - La contraseña se estira aquí (PBKDF2, 600.000 vueltas) y nunca sale en claro del teléfono.
@@ -11925,7 +12806,7 @@
               ${['inicial:#ff7ad9', ...OPCIONES_AVATAR]
                 .map((a, i) => `<button type="button" role="radio" aria-checked="${a === (d.avatar || 'inicial:#ff7ad9')}" class="cuenta-avatar-op" data-cuenta="avatar" data-avatar="${esc(a)}" aria-label="${i ? `Foto ${i}` : 'Tu inicial'}">${avatarHtml(a, d.nombre || d.correo)}</button>`).join('')}
             </div>
-            <label class="cuenta-check"><input type="checkbox" name="privacidad" required> <span>Acepto que mis favoritas, playlists, escucha y ajustes se guarden en el almacenamiento privado de Liquid Bullet. Puedo descargarlos o borrarlos cuando quiera.</span></label>
+            <label class="cuenta-check"><input type="checkbox" name="privacidad" required> <span>Acepto que mis favoritas, playlists, escucha y ajustes se guarden en el almacenamiento privado de Liquid. Puedo descargarlos o borrarlos cuando quiera.</span></label>
             <div class="cuenta-robot" aria-live="polite"></div>
             ${avisoSpam()}
             ${errorBox}
@@ -11939,7 +12820,7 @@
       codigo: (d) => `
         ${cabecera('Revisa tu correo', d.motivo === 'recuperar' ? 'recuperar' : 'alta-3')}
         <p class="cuenta-texto">Te enviamos un código de 6 dígitos a <b>${esc(ocultarCorreo(d.correo))}</b>.</p>
-        <p class="cuenta-aviso">${ico('mail')} <b>Puede tardar un minuto y llegar a Spam o Promociones</b>: búscalo como <i>Liquid Bullet</i> (${CORREO_REMITENTE}).</p>
+        <p class="cuenta-aviso">${ico('mail')} <b>Puede tardar un minuto y llegar a Spam o Promociones</b>: búscalo como <i>Liquid</i> (${CORREO_REMITENTE}).</p>
         <form class="cuenta-form" data-form="codigo" novalidate>
           <div class="cuenta-gotas" role="group" aria-label="Código de 6 dígitos">
             ${Array.from({ length: 6 }, (_, i) => `<input class="cuenta-gota" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito ${i + 1}" ${i === 0 ? 'autocomplete="one-time-code" autofocus' : 'autocomplete="off"'}>`).join('')}
@@ -13148,7 +14029,7 @@
           guardarYRepintar();
         } catch (error) { showToast(errorTexto(error)); return; }
       }
-      await compartirEnlace(p.name, `Añade canciones a «${p.name}» conmigo en Liquid Bullet`, enlace('unirse', p.colab.id));
+      await compartirEnlace(p.name, `Añade canciones a «${p.name}» conmigo en Liquid`, enlace('unirse', p.colab.id));
     }
 
     async function unirse(id) {
@@ -13260,13 +14141,13 @@
         library.local.push(p);
         guardarYRepintar();
         openPlaylist(`local:${p.id}`);
-        await compartirEnlace('Blend en Liquid Bullet', 'Hagamos un Blend: una playlist con lo que nos gusta a los dos', enlace('blend', r.blend.id));
+        await compartirEnlace('Blend en Liquid', 'Hagamos un Blend: una playlist con lo que nos gusta a los dos', enlace('blend', r.blend.id));
       } catch (error) { showToast(errorTexto(error)); }
     }
 
     async function invitarBlend(localId) {
       const p = findLocal(localId);
-      if (p?.blend) await compartirEnlace('Blend en Liquid Bullet', 'Únete a mi Blend en Liquid Bullet', enlace('blend', p.blend.id));
+      if (p?.blend) await compartirEnlace('Blend en Liquid', 'Únete a mi Blend en Liquid', enlace('blend', p.blend.id));
     }
 
     async function unirseBlend(id) {
@@ -13383,16 +14264,29 @@
     const reintentos = { cuenta: 0, jam: 0 };
     let ultimoEnvio = '';
     const ui = { btn: null, badge: null, dialog: null, list: null, jam: null, status: null };
-    const versionOk = () => { const v = storage.get('liquidbrush:cuentas-version', null)?.v || ''; const [a = 0, b = 0] = v.split('.').map(Number); return a > 1 || (a === 1 && b >= 3); };
+    const versionDesde = (menor) => { const v = storage.get('liquidbrush:cuentas-version', null)?.v || ''; const [a = 0, b = 0] = v.split('.').map(Number); return a > 1 || (a === 1 && b >= menor); };
+    const versionOk = () => versionDesde(3);
     const disponible = () => signedIn() && versionOk() && typeof WebSocket !== 'undefined' && !LAB_MODE;
+    // v102 (Worker 1.4.0): a un Jam se entra también sin cuenta, solo con un nombre
+    const sinCuentaOk = () => !signedIn() && versionDesde(4) && typeof WebSocket !== 'undefined' && !LAB_MODE;
+    const puedeJam = () => disponible() || sinCuentaOk();
+    const NOMBRE_KEY = 'liquidbrush:jam-nombre';
     const enJam = () => Boolean(salas.jam && estado.codigo);
     const invitado = () => enJam() && !estado.anfitrion;
+    // Chat del Jam: los últimos 60 mensajes, solo en memoria
+    const chat = [];
+    let chatSinLeer = 0;
+    let codigoPendiente = '';
+    const REACCIONES = ['🔥', '❤️', '😂', '🙌', '😮', '👏', '💃', '🎉'];
 
     async function abrir(tipo, codigo = '') {
-      if (!disponible() || salas[tipo]) return;
-      const pase = await cuenta.pase().catch(() => null);
+      if (salas[tipo]) return;
+      const comoInvitado = tipo === 'jam' && sinCuentaOk();
+      if (!disponible() && !comoInvitado) return;
+      const pase = comoInvitado ? 'invitado' : await cuenta.pase().catch(() => null);
       if (!pase) return;
-      const ruta = tipo === 'cuenta' ? '/salas/cuenta' : `/salas/jam/${encodeURIComponent(codigo)}`;
+      let ruta = tipo === 'cuenta' ? '/salas/cuenta' : `/salas/jam/${encodeURIComponent(codigo)}`;
+      if (comoInvitado) ruta += `?nombre=${encodeURIComponent(storage.get(NOMBRE_KEY, '') || 'Invitado')}`;
       let ws;
       try { ws = new WebSocket(`${WS_BASE}${ruta}`, ['liquid', pase]); } catch { return; }
       salas[tipo] = ws;
@@ -13410,7 +14304,7 @@
         }
         pintar();
         // Se vuelve a intentar con espera creciente mientras la app esté a la vista
-        if (!document.hidden && disponible() && (tipo === 'cuenta' || enJam())) {
+        if (!document.hidden && (tipo === 'cuenta' ? disponible() : enJam() || (estado.codigo && puedeJam()))) {
           reintentos[tipo] = Math.min(reintentos[tipo] + 1, 6);
           setTimeout(() => abrir(tipo, estado.codigo), 1000 * 2 ** reintentos[tipo]);
         }
@@ -13477,6 +14371,8 @@
         return;
       }
       if (m.t === 'orden' && tipo === 'cuenta') { obedecer(m); return; }
+      if (tipo === 'jam' && m.t === 'chat') { recibirChat(m); return; }
+      if (tipo === 'jam' && m.t === 'reaccion') { lanzarReaccion(m.emoji, m.de !== estado.yo.jam ? m.nombre : ''); return; }
       if (m.t === 'anadir' && tipo === 'jam' && estado.anfitrion) {
         const track = getTrack(m.id);
         if (!track) return;
@@ -13519,13 +14415,15 @@
     /* --- Lo que se ve --- */
     function pintar() {
       if (!ui.btn) return;
-      ui.btn.hidden = !disponible();
+      ui.btn.hidden = !disponible() && !enJam() && !codigoPendiente;
       const otros = estado.miembros.cuenta.filter((d) => d.id !== estado.yo.cuenta);
       const enJamN = enJam() ? estado.miembros.jam.length : 0;
       ui.badge.hidden = !otros.length && !enJamN;
-      ui.badge.textContent = enJamN ? 'Jam' : String(otros.length + 1);
+      ui.badge.textContent = chatSinLeer ? String(Math.min(chatSinLeer, 99)) : enJamN ? 'Jam' : String(otros.length + 1);
       ui.btn.classList.toggle('is-active', Boolean(enJamN));
+      ui.dialog?.classList.toggle('is-guest', !signedIn());
       if (!ui.dialog?.open) return;
+      if (enJam()) { chatSinLeer = 0; ui.badge.textContent = 'Jam'; }
       ui.status.textContent = !salas.cuenta ? 'Conectando con tus dispositivos…'
         : otros.length ? `Liquid está abierto en ${otros.length + 1} dispositivos tuyos.` : 'Abre Liquid con tu cuenta en otro dispositivo (el ordenador, la tablet) y aparecerá aquí.';
       const remoto = estado.remoto.cuenta;
@@ -13553,8 +14451,27 @@
       }));
       // Jam
       const caja = ui.jam;
+      if (!enJam() && codigoPendiente && !signedIn()) {
+        // v102: invitación sin cuenta: basta un nombre
+        const form = makeEl('form', 'jam-join');
+        const etiqueta = makeEl('label', 'jam-join-label', `Te invitaron al Jam ${codigoPendiente}. ¿Cómo te llamas?`);
+        const campo = document.createElement('input');
+        campo.className = 'input jam-name';
+        campo.name = 'nombre';
+        campo.maxLength = 24;
+        campo.autocomplete = 'nickname';
+        campo.placeholder = 'Tu nombre o apodo';
+        campo.value = storage.get(NOMBRE_KEY, '') || '';
+        campo.required = true;
+        etiqueta.htmlFor = campo.id = 'jamName';
+        const entrar = makeButton('btn btn-primary', 'jam-entrar', 'Entrar al Jam', 'spark', 'Entrar al Jam');
+        entrar.type = 'submit';
+        form.append(etiqueta, campo, entrar, makeEl('p', 'sheet-note', 'Sin cuenta y sin instalar nada. Escucharás lo mismo que el anfitrión, en tu teléfono.'), makeButton('btn btn-ghost', 'jam-cuenta', 'Iniciar sesión', '', 'Prefiero entrar con mi cuenta'));
+        caja.replaceChildren(form);
+        return;
+      }
       if (!enJam()) {
-        caja.replaceChildren(makeEl('p', 'sheet-note', 'Escuchad lo mismo a la vez, cada uno en su teléfono, y añadid canciones a una cola común.'), makeButton('btn btn-primary', 'jam-crear', 'Empezar un Jam', 'spark', 'Empezar un Jam'));
+        caja.replaceChildren(makeEl('p', 'sheet-note', 'Escuchad lo mismo a la vez, cada uno en su teléfono, y añadid canciones a una cola común. Quien entra no necesita cuenta.'), makeButton('btn btn-primary', 'jam-crear', 'Empezar un Jam', 'spark', 'Empezar un Jam'));
       } else {
         const gente = estado.miembros.jam.map((p) => `${p.nombre}${p.anfitrion ? ' (anfitrión)' : ''}`).join(', ') || 'Conectando…';
         const nodos = [makeEl('p', 'jam-code', `Código ${estado.codigo}`), makeEl('p', 'sheet-note', `En el Jam: ${gente}`)];
@@ -13565,7 +14482,38 @@
         if (estado.anfitrion) botones.append(makeButton('btn', 'jam-invitar', 'Invitar al Jam', 'share', 'Invitar'));
         botones.append(makeButton('btn btn-ghost', 'jam-salir', estado.anfitrion ? 'Terminar el Jam' : 'Salir del Jam', 'close', estado.anfitrion ? 'Terminar' : 'Salir'));
         nodos.push(botones);
+        // v102: reacciones y chat
+        const reacciones = makeEl('div', 'jam-reactions');
+        reacciones.setAttribute('role', 'group');
+        reacciones.setAttribute('aria-label', 'Reaccionar');
+        REACCIONES.forEach((emoji) => {
+          const b = makeButton('jam-reaction', 'jam-reaccion', `Reaccionar con ${emoji}`, '', emoji);
+          b.dataset.emoji = emoji;
+          reacciones.append(b);
+        });
+        const lista = makeEl('ol', 'jam-chat');
+        lista.setAttribute('aria-live', 'polite');
+        lista.setAttribute('aria-label', 'Chat del Jam');
+        lista.append(...(chat.length ? chat.map(lineaChat) : [makeEl('li', 'jam-chat-empty', 'Aún no ha escrito nadie. Di hola 👋')]));
+        const form = makeEl('form', 'jam-chat-form');
+        const campo = document.createElement('input');
+        campo.className = 'input jam-chat-input';
+        campo.name = 'texto';
+        campo.maxLength = 280;
+        campo.autocomplete = 'off';
+        campo.placeholder = 'Escribe al Jam…';
+        campo.setAttribute('aria-label', 'Mensaje para el Jam');
+        const enviar = makeButton('btn', 'jam-enviar', 'Enviar mensaje', '', 'Enviar');
+        enviar.type = 'submit';
+        form.append(campo, enviar);
+        nodos.push(reacciones, lista, form);
+        // Repintar cada 5 s no debe borrar lo que se está escribiendo
+        const escrito = caja.querySelector('.jam-chat-input');
+        const conFoco = document.activeElement === escrito;
+        if (escrito) campo.value = escrito.value;
         caja.replaceChildren(...nodos);
+        lista.scrollTop = lista.scrollHeight;
+        if (conFoco) campo.focus();
       }
     }
 
@@ -13581,15 +14529,54 @@
     }
 
     function invitarJam() {
-      const url = `${appBase()}?jam=${estado.codigo}`;
-      const texto = `Únete a mi Jam en Liquid Bullet (código ${estado.codigo})`;
-      if (navigator.share) navigator.share({ title: 'Jam en Liquid Bullet', text: texto, url }).catch(() => {});
+      // v102: enlace corto (…/j/CÓDIGO, lo resuelve 404.html); en local, el largo
+      const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+      const url = local ? `${appBase()}?jam=${estado.codigo}` : `${appBase()}j/${estado.codigo}`;
+      const texto = `Únete a mi Jam en Liquid (código ${estado.codigo}). No hace falta cuenta.`;
+      if (navigator.share) navigator.share({ title: 'Jam en Liquid', text: texto, url }).catch(() => {});
       else copyText(url, 'Enlace del Jam copiado: mándaselo a quien quieras.');
+    }
+
+    function lineaChat(m) {
+      const li = makeEl('li', `jam-chat-msg${m.de === estado.yo.jam ? ' is-me' : ''}`);
+      li.append(makeEl('b', 'jam-chat-name', m.de === estado.yo.jam ? 'Tú' : m.nombre), makeEl('span', 'jam-chat-text', m.texto));
+      return li;
+    }
+    function recibirChat(m) {
+      chat.push({ de: m.de, nombre: String(m.nombre || 'Alguien'), texto: String(m.texto || '') });
+      if (chat.length > 60) chat.shift();
+      if (!ui.dialog?.open && m.de !== estado.yo.jam) {
+        chatSinLeer += 1;
+        showToast(`${m.nombre}: ${m.texto}`, { label: 'Responder', run: () => { ui.dialog.showModal(); pintar(); ui.jam.querySelector('.jam-chat-input')?.focus(); } }, { background: true });
+      }
+      pintar();
+    }
+    // Una reacción sube flotando por la pantalla (sin animaciones: solo un aviso corto)
+    function lanzarReaccion(emoji, nombre = '') {
+      if (!REACCIONES.includes(emoji)) return;
+      if (!lyricsSmooth()) { if (nombre) showToast(`${nombre} ${emoji}`, null, { background: true }); return; }
+      const el = makeEl('span', 'jam-float', emoji);
+      el.setAttribute('aria-hidden', 'true');
+      el.style.left = `${10 + Math.random() * 80}%`;
+      el.style.setProperty('--drift', `${Math.round(Math.random() * 80 - 40)}px`);
+      if (nombre) el.dataset.name = nombre;
+      document.body.append(el);
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+      setTimeout(() => el.remove(), 4000);
     }
 
     function unirseJam(codigo) {
       const c = String(codigo || '').toUpperCase();
       if (!/^[A-Z2-9]{6}$/.test(c)) return;
+      // v102: sin cuenta, se pide solo un nombre (Worker 1.4.0 o más)
+      if (!signedIn() && sinCuentaOk()) {
+        codigoPendiente = c;
+        pintar();
+        if (!ui.dialog.open) ui.dialog.showModal();
+        pintar();
+        setTimeout(() => ui.jam.querySelector('.jam-name')?.focus(), 50);
+        return;
+      }
       if (!signedIn()) {
         storage.set('liquidbrush:invitacion', { tipo: 'jam', id: c });
         showToast('Te invitaron a un Jam: inicia sesión para unirte.', { label: 'Iniciar sesión', run: () => cuenta.abrir() });
@@ -13597,6 +14584,8 @@
       }
       estado.codigo = c;
       estado.yo.jam = null;
+      codigoPendiente = '';
+      chat.length = 0;
       storage.set(JAM_KEY, { codigo: c, t: Date.now() });
       abrir('jam', c);
       showToast(`Entrando en el Jam ${c}… Si no suena solo, toca ▶.`);
@@ -13608,6 +14597,8 @@
       estado.anfitrion = false;
       estado.miembros.jam = [];
       estado.remoto.jam = null;
+      chat.length = 0;
+      chatSinLeer = 0;
       storage.set(JAM_KEY, null);
       pintar();
       if (!silencio) showToast('Saliste del Jam.');
@@ -13654,14 +14645,46 @@
         else if (b.dataset.action === 'jam-crear') crearJam();
         else if (b.dataset.action === 'jam-invitar') invitarJam();
         else if (b.dataset.action === 'jam-salir') salirJam();
+        else if (b.dataset.action === 'jam-reaccion') { mandar('jam', { t: 'reaccion', emoji: b.dataset.emoji }); haptic(8); }
+        else if (b.dataset.action === 'jam-cuenta') { storage.set('liquidbrush:invitacion', { tipo: 'jam', id: codigoPendiente }); ui.dialog.close(); cuenta.abrir(); }
+      });
+      ui.dialog.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.target;
+        if (form.classList.contains('jam-join')) {
+          const nombre = form.elements.nombre.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+          if (!nombre) return;
+          storage.set(NOMBRE_KEY, nombre);
+          const c = codigoPendiente;
+          codigoPendiente = '';
+          estado.codigo = c;
+          estado.yo.jam = null;
+          chat.length = 0;
+          storage.set(JAM_KEY, { codigo: c, t: Date.now() });
+          abrir('jam', c);
+          showToast(`Entrando en el Jam ${c}… Si no suena solo, toca ▶.`);
+          pintar();
+          return;
+        }
+        if (form.classList.contains('jam-chat-form')) {
+          const texto = form.elements.texto.value.trim();
+          if (!texto || !enJam()) return;
+          mandar('jam', { t: 'chat', texto: texto.slice(0, 280) });
+          form.elements.texto.value = '';
+        }
       });
       // Lo que suena, a los demás: al cambiar y cada 20 s mientras suena
       decks.forEach((deck) => ['playing', 'pause', 'seeked'].forEach((ev) => deck.addEventListener(ev, () => { if (deck === els.audio) publicar(true); })));
       setInterval(() => { if (!document.hidden && !els.audio.paused) publicar(); if (ui.dialog.open) pintar(); }, 5000);
       const arrancar = () => {
-        if (!disponible()) { pintar(); return; }
-        abrir('cuenta');
         const jam = storage.get(JAM_KEY, null);
+        if (!disponible()) {
+          // Invitado sin cuenta que vuelve a la app: sigue en su Jam
+          if (sinCuentaOk() && jam?.codigo && Date.now() - (jam.t || 0) < 12 * 3600000 && !salas.jam) { estado.codigo = jam.codigo; abrir('jam', jam.codigo); }
+          pintar();
+          return;
+        }
+        abrir('cuenta');
         if (jam?.codigo && Date.now() - (jam.t || 0) < 12 * 3600000 && !salas.jam) { estado.codigo = jam.codigo; abrir('jam', jam.codigo); }
         pintar();
       };
@@ -13671,7 +14694,9 @@
         if (document.hidden) { ocultaDesde = Date.now(); setTimeout(() => { if (document.hidden && Date.now() - ocultaDesde >= 300000 && els.audio.paused) cerrar('cuenta'); }, 300000); }
         else arrancar();
       });
-      window.addEventListener('liquid:cuenta', () => { if (!signedIn()) { cerrar('cuenta'); salirJam(true); } else arrancar(); });
+      window.addEventListener('liquid:cuenta', () => {
+        if (!signedIn()) { cerrar('cuenta'); if (!sinCuentaOk()) salirJam(true); pintar(); } else { if (enJam() && !estado.anfitrion) { cerrar('jam'); setTimeout(() => abrir('jam', estado.codigo), 300); } arrancar(); }
+      });
       window.addEventListener('online', arrancar);
       const params = new URLSearchParams(location.search);
       const jamUrl = params.get('jam');
@@ -13875,7 +14900,20 @@
       ui.dialog.addEventListener('click', (event) => { if (event.target === ui.dialog) ui.dialog.close(); });
     }
 
-    return { abrir, init, revisarLlegadas };
+    // v103: las canciones que faltan al importar una playlist, en una sola petición
+    function abrirVarias(titulo, lineas) {
+      abrir('');
+      ui.cancion.value = String(titulo).slice(0, 120);
+      ui.artista.value = 'Varios';
+      let texto = 'Faltan en Liquid:\n';
+      for (const linea of lineas) {
+        if ((texto + linea).length > 980) { texto += '…'; break; }
+        texto += `${linea}\n`;
+      }
+      ui.mensaje.value = texto.trim();
+    }
+
+    return { abrir, abrirVarias, init, revisarLlegadas };
   })();
 
 
@@ -13884,7 +14922,7 @@
     const isPhone = () => window.matchMedia('(max-width: 860px)').matches;
     // Cada paso puede señalar una parte de la app (distinta en móvil y en ordenador)
     const STEPS = [
-      { icon: 'note', title: 'Bienvenido a Liquid Bullet',
+      { icon: 'note', title: 'Bienvenido a Liquid',
         text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString('es')} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
       { icon: 'search', title: 'Biblioteca y búsqueda',
         text: () => 'Busca por canción, artista o estilo. Las píldoras de arriba filtran (descargadas, favoritas, sin escuchar, por estilo) y puedes ordenar la lista como quieras.',
@@ -14147,7 +15185,7 @@
         `Navegador: ${navigator.userAgent}`,
         `Pantalla: ${window.innerWidth}×${window.innerHeight} · tema ${document.documentElement.dataset.theme}`
       ].join('\n');
-      els.errorReport.href = `mailto:officiallukamon@gmail.com?subject=${encodeURIComponent('Liquid Bullet: informe de errores')}&body=${encodeURIComponent(body.slice(0, 1800))}`;
+      els.errorReport.href = `mailto:officiallukamon@gmail.com?subject=${encodeURIComponent('Liquid: informe de errores')}&body=${encodeURIComponent(body.slice(0, 1800))}`;
       els.errorReport.querySelector('span').textContent = `Enviar informe de errores (${list.length})`;
     }
   };
@@ -14499,7 +15537,7 @@
     const blob = new Blob(['﻿' + rows.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `liquid-bullet-historial-${dayKey()}.csv`;
+    link.download = `liquid-historial-${dayKey()}.csv`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -14786,7 +15824,7 @@
       if (size) { stepLyricsSize(Number(size.dataset.delta)); return; }
       if (event.target.closest('[data-action="lyrics-share"]') && state.lyrics) { shareVerse(); return; }
       if (event.target.closest('[data-action="lyrics-copy"]') && state.lyrics) {
-        const text = state.lyrics.synced ? state.lyrics.lines.map((l) => l.text).join('\n') : state.lyrics.text;
+        const text = state.lyrics.synced ? state.lyrics.lines.filter((l) => !l.gap).map((l) => l.text).join('\n') : state.lyrics.text;
         const track = state.currentTrack;
         copyText(`${track ? `${track.title} · ${track.knownArtist || track.artist}\n\n` : ''}${text}`, 'Letra copiada.');
       }
@@ -15030,7 +16068,7 @@
     // 1 · Portada
     slides.push({ track: top(2), wait: true, render: (box) => {
       box.append(
-        rz('p', 'rz-kicker', 'Liquid Bullet presenta', 0.2),
+        rz('p', 'rz-kicker', 'Liquid presenta', 0.2),
         rz('h1', 'rz-mega rz-melt', `Tu Año Líquido`, 0.5),
         rz('p', 'rz-year', String(d.year), 0.9),
         rz('p', 'rz-lead', `${numberEs(mins)} minutos de música se derritieron este año. Esto es lo que dicen de ti.`, 1.4)
@@ -15354,7 +16392,7 @@
       ctx.fillText('lukoffmon.github.io/LiquidBrush', 90, 1850);
       return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo dibujar la tarjeta del resumen:', error);
+      console.warn('[Liquid] No se pudo dibujar la tarjeta del resumen:', error);
       return null;
     }
   }
@@ -15442,7 +16480,7 @@
     const file = new File([blob], `tu-ano-liquido-${resumen.data.year}.png`, { type: 'image/png' });
     try {
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Tu Año Líquido ${resumen.data.year}`, text: 'Mi año en Liquid Bullet' });
+        await navigator.share({ files: [file], title: `Tu Año Líquido ${resumen.data.year}`, text: 'Mi año en Liquid' });
         return;
       }
     } catch (error) {
@@ -15691,6 +16729,10 @@
         verified: Boolean(d.verified),
         // Subida de la comunidad del Archive (no de una colección de confianza)
         ...(d.community && !d.verified ? { unverified: true } : {}),
+        // v100: YouTube trae su propia miniatura
+        ...(d.src === 'yt' && /^yt:[\w-]{11}$/.test(d.url || '')
+          ? { cover: `https://i.ytimg.com/vi/${d.url.slice(3)}/hqdefault.jpg`, thumb: `https://i.ytimg.com/vi/${d.url.slice(3)}/mqdefault.jpg` }
+          : {}),
         credit: d.credit || null
       };
     },
@@ -15781,8 +16823,49 @@
         const data = await this.json(`https://api.openverse.org/v1/audio/${encodeURIComponent(raw)}/`);
         return data?.id ? this.fromOpenverse(data) : null;
       }
+      if (src === 'yt') return this.youtube(raw);
       // Hearthis.at no tiene consulta por id: sus canciones viajan con los datos guardados en este navegador
       return null;
+    },
+
+    /* --- v100: YouTube, con su reproductor oficial ---
+       Pegar un enlace de YouTube o YouTube Music en Buscar la trae: título, canal y miniatura llegan por
+       oEmbed (público, sin clave). Suena en el reproductor embebido (EmbedDeck), visible y tal cual. */
+    youtubeId(text) {
+      const s = String(text || '').trim();
+      const m = s.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i);
+      return m ? m[1] : '';
+    },
+    // «Artista - Canción (Official Video)» y canales «Artista - Topic» / «ArtistaVEVO» → canción y artista limpios
+    youtubeNames(title, channel) {
+      let t = this.text(title);
+      let a = this.text(channel).replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim();
+      t = t.replace(/\s*[([](?:official\s*)?(?:music\s*)?(?:video|audio|lyrics?|lyric video|visualizer|video oficial|audio oficial|letra|hd|4k|remaster(?:ed)?|4k remaster)[^)\]]*[)\]]/gi, '').trim();
+      const dash = t.split(/\s+[-–—]\s+/);
+      if (dash.length >= 2) { a = dash[0].trim(); t = dash.slice(1).join(' - ').trim(); }
+      return { title: t || this.text(title), artist: a };
+    },
+    fromYouTube({ id, title, channel, seconds = 0 }) {
+      if (!/^[\w-]{11}$/.test(id || '')) return null;
+      const names = this.youtubeNames(title, channel);
+      return this.make({
+        id: `atk:yt:${id}`,
+        src: 'yt',
+        title: names.title,
+        artist: names.artist,
+        album: '',
+        seconds,
+        url: `yt:${id}`,
+        genre: '',
+        popularity: 0,
+        verified: true,
+        credit: { author: this.text(channel), license: 'Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube', link: `${YT_ORIGIN}/watch?v=${id}`, service: 'YouTube' }
+      });
+    },
+    async youtube(id, signal) {
+      if (!/^[\w-]{11}$/.test(id || '')) return null;
+      const data = await this.json(`${YT_ORIGIN}/oembed?format=json&url=${encodeURIComponent(`${YT_ORIGIN}/watch?v=${id}`)}`, signal, 7000);
+      return data?.title ? this.fromYouTube({ id, title: data.title, channel: data.author_name || '' }) : null;
     },
 
     // v90: las tendencias (unos 100 KB por estilo, 5 estilos al abrir Inicio) se guardan unas horas en el
@@ -16019,7 +17102,7 @@
       // Lo no verificado va detrás de lo original
       if (t.unverified) s -= 10;
       s += Math.min(12, Math.log10(1 + t.popularity) * 2);
-      s += { au: 3,ja: 2, ht: 1, ia: 0, ov: 0 }[t.atkSource] || 0;
+      s += { au: 3, ja: 2, ht: 1, ia: 0, ov: 0, yt: 0 }[t.atkSource] || 0;
       return s;
     },
     // Lo que Liquid ya tiene (título + artista) y los artistas de su catálogo
@@ -16256,8 +17339,31 @@
         c.busy = false;
       }
     },
+    // v100: un enlace de YouTube pegado en Buscar: esa canción, con su reproductor oficial
+    async runYouTube(q, qn, id) {
+      const controller = new AbortController();
+      const entry = { q, qn, lists: {}, ranked: [], owned: [], tracks: [], shown: this.PAGE, done: false, failed: false, at: Date.now(), artist: null, signal: controller.signal, cur: {} };
+      this.pending = { qn, controller };
+      this.results.set(qn, entry);
+      this.render();
+      let track = null;
+      try { if (!settings.noAds) track = await this.youtube(id, controller.signal); } catch { /* YouTube no respondió */ }
+      if (controller.signal.aborted) return;
+      if (track) {
+        entry.lists.yt = [track];
+        entry.ranked = [this.register(track)];
+        entry.tracks = entry.ranked.slice();
+      }
+      entry.done = true;
+      entry.at = Date.now();
+      entry.failed = !track && !settings.noAds;
+      if (this.pending?.qn === qn) this.pending = null;
+      this.refresh(qn);
+    },
     async run(q, qn) {
       if (!this.on() || !navigator.onLine) { this.render(); return; }
+      const ytId = this.youtubeId(q);
+      if (ytId) { await this.runYouTube(q, qn, ytId); return; }
       const controller = new AbortController();
       const entry = { q, qn, lists: {}, ranked: [], owned: [], tracks: [], shown: this.PAGE, done: false, failed: false, at: Date.now(), artist: null, signal: controller.signal };
       entry.cur = this.cursors(entry, controller.signal);
@@ -16750,7 +17856,7 @@
       const on = this.on();
       document.documentElement.classList.toggle('atk', on);
       const brand = document.querySelector('.brand-name span');
-      if (brand && !LAB_MODE) brand.textContent = on ? 'ATK' : 'Bullet';
+      if (brand && !LAB_MODE) brand.textContent = on ? 'ATK' : '';
       if (this.ui.toggle) this.ui.toggle.checked = on;
     },
     set(on) {
@@ -16768,7 +17874,7 @@
         if (state.currentTrack?.atk && !els.audio.paused) pauseByUser();
       }
       renderList();
-      showToast(on ? 'Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.' : 'Liquid ATK desactivado: vuelves a Liquid Bullet.');
+      showToast(on ? 'Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.' : 'Liquid ATK desactivado: vuelves a Liquid.');
     },
     intro(on) {
       if (!settings.motion || settings.ultra || reducedMotion()) return;
@@ -16777,7 +17883,7 @@
       box.setAttribute('aria-hidden', 'true');
       const word = makeEl('div', 'atk-intro-word');
       const swap = makeEl('span', 'atk-intro-swap');
-      swap.append(makeEl('span', 'atk-intro-old', on ? 'BULLET' : 'ATK'), makeEl('span', 'atk-intro-new', on ? 'ATK' : 'BULLET'));
+      swap.append(makeEl('span', 'atk-intro-old', on ? '' : 'ATK'), makeEl('span', 'atk-intro-new', on ? 'ATK' : ''));
       word.append(makeEl('span', 'atk-intro-liquid', 'LIQUID'), swap);
       box.append(makeEl('span', 'atk-intro-glow'), makeEl('span', 'atk-intro-line'), word, makeEl('span', 'atk-intro-sub', on ? 'Más allá de tu biblioteca' : 'Tu biblioteca, como siempre'));
       const close = () => {
@@ -16877,13 +17983,25 @@
       this.load();
       if (LAB_MODE) return;
       this.ui.results = els.atkResults;
-      this.ui.toggle = els.atkToggle;
-      els.atkToggle?.addEventListener('change', () => this.set(els.atkToggle.checked));
       els.atkAbout?.addEventListener('click', () => this.openAbout());
       this.ui.ownedToggle = document.getElementById('atkOwnedToggle');
       if (this.ui.ownedToggle) {
         this.ui.ownedToggle.checked = this.hideOwned();
         this.ui.ownedToggle.addEventListener('change', () => this.setHideOwned(this.ui.ownedToggle.checked));
+      }
+      // v100: «Solo fuentes sin anuncios» (sin YouTube)
+      const noAds = document.getElementById('noAdsToggle');
+      if (noAds) {
+        noAds.checked = settings.noAds === true;
+        noAds.addEventListener('change', () => {
+          settings.noAds = noAds.checked;
+          saveSettings();
+          // Lo ya buscado se olvida: la próxima búsqueda respeta el ajuste
+          this.results.forEach((e, key) => { if (e.lists?.yt) this.results.delete(key); });
+          if (settings.noAds && state.currentTrack?.atkSource === 'yt' && !els.audio.paused) pauseByUser();
+          renderList();
+          showToast(settings.noAds ? 'Solo fuentes sin anuncios: YouTube queda fuera.' : 'YouTube vuelve a sonar con su reproductor oficial.');
+        });
       }
       this.apply();
       if (this.on()) setTimeout(() => this.hydrate(), 1500);
@@ -17463,7 +18581,8 @@
       this.kLines = null;
       if (ly?.synced) {
         box.replaceChildren(...ly.lines.map((line) => {
-          const p = makeEl('p', 'karaoke-line', line.text || '♪');
+          const p = makeEl('p', 'karaoke-line');
+          fillLyricLine(p, line);
           p.dataset.time = String(line.time);
           return p;
         }));
@@ -17484,13 +18603,16 @@
       for (let i = 0; i < lines.length; i++) {
         if (Number(lines[i].dataset.time) <= at + 0.15) index = i; else break;
       }
-      if (index === this.kActive) return;
+      if (index >= 0) paintLyricLine(lines[index], state.lyrics.lines[index], at + 0.05, lyricsSmooth());
+      if (index === this.kActive) { ensureLyricsLoop(); return; }
       lines[this.kActive]?.classList.remove('is-active');
+      clearLyricLine(lines[this.kActive]);
       this.kActive = index;
       const el = lines[index];
       if (!el) return;
       el.classList.add('is-active');
       el.scrollIntoView({ block: 'center', behavior: settings.motion && !reducedMotion() ? 'smooth' : 'auto' });
+      ensureLyricsLoop();
     },
 
     /* --- Modo coche: tres botones enormes y nada más --- */

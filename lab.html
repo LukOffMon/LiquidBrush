@@ -3,25 +3,25 @@
 <html lang="es" data-theme="chrome" data-mode="lab">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-FkhbWxYT2E8/A3iq/ZnqTGhSXtdKPbSPsccaTioEdmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-FkhbWxYT2E8/A3iq/ZnqTGhSXtdKPbSPsccaTioEdmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid Bullet.">
+  <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta name="theme-color" content="#100d1c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Liquid Bullet">
+  <meta name="apple-mobile-web-app-title" content="Liquid">
   <meta name="format-detection" content="telephone=no">
-  <title>Liquid Lab — el laboratorio de mezclas de Liquid Bullet</title>
-  <meta property="og:site_name" content="Liquid Bullet">
+  <title>Liquid Lab — el laboratorio de mezclas de Liquid</title>
+  <meta property="og:site_name" content="Liquid">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Liquid Lab">
-  <meta property="og:description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid Bullet.">
+  <meta property="og:description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta property="og:url" content="https://lukoffmon.github.io/LiquidBrush/lab.html">
   <meta property="og:image" content="https://lukoffmon.github.io/LiquidBrush/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Liquid Bullet: música que se derrite">
+  <meta property="og:image:alt" content="Liquid: música que se derrite">
   <meta property="og:locale" content="es_ES">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Liquid Lab">
@@ -31,7 +31,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="dark light">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid Bullet","alternateName":"Liquid","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, surrealista y cromado: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, surrealista y cromado: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=94">
+  <link rel="stylesheet" href="styles.min.css?v=99">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -354,12 +354,12 @@
   <div class="app">
     <!-- Barra superior -->
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Volver a Liquid Bullet">
+      <a class="brand" href="./" aria-label="Volver a Liquid">
         <img class="brand-logo" src="logo.svg" alt="" width="36" height="36">
         <span class="brand-name">Liquid<span>Lab</span></span>
       </a>
       <div class="topbar-actions">
-      <a class="btn lab-back" href="./" aria-label="Volver a Liquid Bullet"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg><span>Volver a Liquid</span></a>
+      <a class="btn lab-back" href="./" aria-label="Volver a Liquid"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg><span>Volver a Liquid</span></a>
       <span id="offlinePill" class="offline-pill" role="status" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-cloud-off"></use></svg> Sin conexión
       </span>
@@ -387,7 +387,7 @@
         <div class="np-info">
           <div class="np-text">
             <button id="npContext" class="np-eyebrow np-context" type="button" title="Ir a lo que suena">Cargando biblioteca…</button>
-            <h1 id="npTitle" class="np-title">Liquid Bullet</h1>
+            <h1 id="npTitle" class="np-title">Liquid</h1>
             <p id="npArtist" class="np-artist">Música que se derrite en tus oídos.</p>
             <p id="npAlbum" class="np-album"></p>
           </div>
@@ -437,7 +437,7 @@
         <div id="npIn" class="pl-in" hidden></div>
 
         <!-- Atajo de contacto: ideas, mensajes o reportar errores -->
-        <a class="contact-link" href="mailto:officiallukamon@gmail.com?subject=Liquid%20Bullet%3A%20ideas%2C%20contacto%20o%20errores">
+        <a class="contact-link" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">
           <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg>
           <span class="contact-text">
             <span class="contact-title">¿Ideas o algún error?</span>
@@ -492,14 +492,14 @@
         <header class="lab-hero" aria-labelledby="labHeroTitle">
           <p class="lab-hero-eyebrow">Liquid Lab</p>
           <h1 id="labHeroTitle" class="lab-hero-title">Tu laboratorio de mezclas</h1>
-          <p class="lab-hero-text">Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid Bullet como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.</p>
+          <p class="lab-hero-text">Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.</p>
         </header>
         <div id="labPanel" class="lab" hidden></div>
         <ul id="trackList" class="track-list"></ul>
         <section id="atkResults" class="atk-results" aria-label="Resultados de Liquid ATK" aria-live="polite" hidden></section>
         <nav id="alphaRail" class="alpha-rail" aria-label="Índice alfabético" hidden></nav>
         </div>
-        <input id="importInput" type="file" accept="application/json,.json,.m3u,.m3u8,.txt,text/plain,audio/x-mpegurl" hidden>
+        <input id="importInput" type="file" accept="application/json,.json,.csv,text/csv,.m3u,.m3u8,.txt,text/plain,audio/x-mpegurl" hidden>
       </section>
     </main>
 
@@ -878,20 +878,26 @@
 
       <section class="settings-group settings-atk" aria-labelledby="setAtkTitle">
         <h3 id="setAtkTitle" class="settings-group-title">Liquid ATK</h3>
-        <label class="setting switch">
+        <div class="setting">
           <span class="setting-text">
-            <span class="setting-name">Modo ATK</span>
-            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Tus playlists, mixes y radios de Liquid no cambian. Viene encendido: apágalo aquí para volver a Liquid Bullet.</span>
+            <span class="setting-name">Liquid ATK · siempre activo</span>
+            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.</span>
           </span>
-          <input id="atkToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
+        </div>
         <label class="setting switch">
           <span class="setting-text">
             <span class="setting-name">Ocultar lo que ya está en Liquid</span>
             <span class="setting-hint">Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».</span>
           </span>
           <input id="atkOwnedToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Solo fuentes sin anuncios</span>
+            <span class="setting-hint">Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.</span>
+          </span>
+          <input id="noAdsToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
         <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">Acerca de ATK y créditos</button>
@@ -957,8 +963,8 @@
 
       <section class="settings-group" aria-labelledby="setAppTitle">
         <h3 id="setAppTitle" class="settings-group-title">App en tu teléfono</h3>
-        <p id="installNote" class="sheet-note">Instala Liquid Bullet como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
-        <button id="installBtn" class="btn" type="button" hidden>Instalar Liquid Bullet</button>
+        <p id="installNote" class="sheet-note">Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
+        <button id="installBtn" class="btn" type="button" hidden>Instalar Liquid</button>
         <ol id="installSteps" class="install-steps" hidden></ol>
       </section>
 
@@ -992,7 +998,7 @@
           <summary>Novedades de esta versión</summary>
           <div id="whatsNewBody" class="update-notes"></div>
         </details>
-        <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%20Bullet%3A%20ideas%2C%20contacto%20o%20errores">
+        <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">
           <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Escribir a officiallukamon@gmail.com
         </a>
         <p class="sheet-note">Ideas, mensajes o errores que encuentres: escribe a ese correo.</p>
@@ -1004,7 +1010,7 @@
           <summary>Privacidad: qué se guarda y dónde</summary>
           <p id="privacyLocalNote" class="sheet-note">Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan <strong>solo en este navegador</strong> mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.</p>
           <p class="sheet-note">La app solo se conecta a los servidores de la música (Cloudflare R2), a LRCLIB para buscar letras (envía título, artista y duración) y a Google Fonts para las letras tipográficas. No hay publicidad ni analítica.</p>
-          <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid Bullet en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
+          <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
         </details>
       </section>
 
@@ -1078,7 +1084,7 @@
   </dialog>
 
   <!-- Cuenta (opcional): crear, entrar, recuperar y tu cuenta -->
-  <dialog id="cuentaDialog" class="sheet cuenta-sheet" aria-label="Tu cuenta de Liquid Bullet">
+  <dialog id="cuentaDialog" class="sheet cuenta-sheet" aria-label="Tu cuenta de Liquid">
     <div id="cuentaBody" class="sheet-body cuenta-body"></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1086,7 +1092,7 @@
   <div id="updateBanner" class="update-banner" role="alert" hidden>
     <img class="update-logo" src="icon-192.png" alt="" width="40" height="40">
     <div class="update-text">
-      <strong>Hay una versión nueva de Liquid Bullet</strong>
+      <strong>Hay una versión nueva de Liquid</strong>
       <span>Actualiza para tener las últimas mejoras. Sigues donde ibas.</span>
     </div>
     <div class="update-actions">
@@ -1102,6 +1108,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=97" defer></script>
+  <script src="app.min.js?v=102" defer></script>
 </body>
 </html>
