@@ -1,5 +1,5 @@
 /* =========================================================
-   Liquid Bullet — lógica del reproductor
+   Liquid — lógica del reproductor
    ========================================================= */
 (() => {
   'use strict';
@@ -122,7 +122,7 @@
   })();
   /* ---------- Liquid Lab: sitio aparte (lab.html) ---------- */
   // Lab ya no es una pestaña de Liquid: tiene su propio sitio con el mismo algoritmo y la misma biblioteca.
-  // Lo que se guarda o se manda a escuchar desde Lab vuelve a Liquid Bullet con una «entrega»
+  // Lo que se guarda o se manda a escuchar desde Lab vuelve a Liquid con una «entrega»
   // (localStorage, mismo sitio web) que Liquid recoge al abrir.
   const LAB_MODE = document.documentElement.dataset.mode === 'lab';
   const LAB_URL = 'lab.html';
@@ -139,7 +139,7 @@
 
   // v91: en iPhone/iPad el título y el icono de la página no cambian con la canción. Firefox (y Chrome, Edge…)
   // en iOS crean el acceso de «Añadir a pantalla de inicio» con el título y el icono que la página tiene en ese
-  // momento: salía «▶ Canción · Artista — Liquid Bullet» con la portada de la canción en vez de Liquid Bullet
+  // momento: salía «▶ Canción · Artista — Liquid» con la portada de la canción en vez de Liquid
   const KEEP_APP_IDENTITY = DEVICE.apple;
 
   const OS_NAMES = { ios: 'iPhone (iOS)', ipados: 'iPad (iPadOS)', android: 'Android', windows: 'Windows', macos: 'Mac', chromeos: 'ChromeOS', linux: 'Linux', otro: 'otro sistema' };
@@ -782,11 +782,11 @@
         anyOk = true;
         rows.push(...result.value);
       } else {
-        console.warn(`[LiquidBullet] Lista "${CONFIG.sources[i].name}" no disponible.`, result.reason);
+        console.warn(`[Liquid] Lista "${CONFIG.sources[i].name}" no disponible.`, result.reason);
       }
     });
     if (anyOk) return rows;
-    console.warn('[LiquidBullet] Ninguna lista respondió, se usa tracks.json.');
+    console.warn('[Liquid] Ninguna lista respondió, se usa tracks.json.');
     return fetchFromJson();
   }
 
@@ -1097,7 +1097,7 @@
         cached = JSON.parse(legacyRaw);
         cachedSig = await librarySignature(legacyRaw);
       } catch (error) {
-        console.warn('[LiquidBullet] Copia local de la biblioteca dañada; se descarga de nuevo.', error);
+        console.warn('[Liquid] Copia local de la biblioteca dañada; se descarga de nuevo.', error);
       }
     }
     let shown = false;
@@ -1145,7 +1145,7 @@
         }
       }
     } catch (error) {
-      console.error('[LiquidBullet] Error al cargar las canciones:', error);
+      console.error('[Liquid] Error al cargar las canciones:', error);
       if (shown) return;
       els.listInfo.textContent = '';
       els.npContext.textContent = 'Error de carga';
@@ -1209,9 +1209,9 @@
     } catch (error) {
       // Navegación privada (Firefox, algunos Safari): no hay dónde guardar. v89: si ya se pudo leer antes,
       // es un fallo pasajero (iOS al volver de segundo plano): se conserva la lista y no se apagan las descargas
-      if (offline.readOnce) { console.warn('[LiquidBullet] No se pudieron releer las descargas.', error); return; }
+      if (offline.readOnce) { console.warn('[Liquid] No se pudieron releer las descargas.', error); return; }
       offline.supported = false;
-      console.warn('[LiquidBullet] No se pudieron leer las descargas.', error);
+      console.warn('[Liquid] No se pudieron leer las descargas.', error);
     }
   }
 
@@ -1436,7 +1436,7 @@
       }
     } catch { /* sin caché */ }
     upgradeOpaqueDownloads.running = false;
-    if (upgraded) console.info(`[LiquidBullet] ${upgraded} descargas pasadas a copia completa.`);
+    if (upgraded) console.info(`[Liquid] ${upgraded} descargas pasadas a copia completa.`);
   }
 
   // Hasta 3 intentos (1 s y 4 s de espera). No se reintenta lo que no va a cambiar: CORS, sin espacio,
@@ -1475,7 +1475,7 @@
       updateDownloadUI();
       return true;
     } catch (error) {
-      console.warn(`[LiquidBullet] No se pudo descargar «${track.title}».`, error);
+      console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
       if (!quiet) showToast(downloadErrorText(error, track));
       return false;
     }
@@ -1796,7 +1796,7 @@
           if (job.cancelled || job.paused) break;
           failed++;
           if (error.cors) blockedByCors++;
-          console.warn(`[LiquidBullet] No se pudo descargar «${track.title}».`, error);
+          console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
           if (error.name === 'QuotaExceededError') {
             job.noSpace = true;
             job.cancelled = true;
@@ -1976,7 +1976,7 @@
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(watchRegistration)
       .catch((error) => {
-        console.warn('[LiquidBullet] No se pudo activar el modo offline.', error);
+        console.warn('[Liquid] No se pudo activar el modo offline.', error);
       });
 
     els.updateNow?.addEventListener('click', applyUpdate);
@@ -1996,7 +1996,7 @@
     });
     els.updateLater?.addEventListener('click', () => {
       hideUpdateBanner();
-      showToast('Se actualizará la próxima vez que abras Liquid Bullet.');
+      showToast('Se actualizará la próxima vez que abras Liquid.');
     });
 
     const hadController = Boolean(navigator.serviceWorker.controller);
@@ -2195,7 +2195,7 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       library.catalog = await response.json();
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo cargar el catálogo de playlists.', error);
+      console.warn('[Liquid] No se pudo cargar el catálogo de playlists.', error);
     }
   }
 
@@ -2522,7 +2522,7 @@
 
   function exportPlaylists() {
     const data = {
-      app: 'Liquid Bullet',
+      app: 'Liquid',
       version: 1,
       exportedAt: new Date().toISOString(),
       playlists: library.local,
@@ -2531,7 +2531,7 @@
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `liquid-bullet-mis-playlists-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `liquid-mis-playlists-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -2620,8 +2620,8 @@
       renderList();
       showToast(added ? `Importadas ${added} playlist${added === 1 ? '' : 's'}.` : 'No había playlists nuevas en el archivo.');
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo importar:', error);
-      showToast('Ese archivo no es una copia de seguridad de Liquid Bullet.');
+      console.warn('[Liquid] No se pudo importar:', error);
+      showToast('Ese archivo no es una copia de seguridad de Liquid.');
     }
   }
 
@@ -4280,14 +4280,14 @@
       const result = labSection(lab.resultName ? `Receta · ${lab.resultName}` : 'Tu mezcla',
         `${songsLabel(lab.result.length)} · ${formatTotal(total)} · ${known} conocidas, ${lab.result.length - known} nuevas`);
       const bar = makeEl('div', 'lab-result-actions');
-      // En Liquid Lab los botones llevan la mezcla a Liquid Bullet (ahí suena y ahí se guarda)
+      // En Liquid Lab los botones llevan la mezcla a Liquid (ahí suena y ahí se guarda)
       const play = LAB_MODE
-        ? labButton('btn btn-primary', 'play', 'Escuchar la mezcla en Liquid Bullet', 'play', 'Escuchar en Liquid')
+        ? labButton('btn btn-primary', 'play', 'Escuchar la mezcla en Liquid', 'play', 'Escuchar en Liquid')
         : markPlayable(labButton('btn btn-primary', 'play', 'Reproducir la mezcla', 'play', 'Reproducir'), 'lab:result', 'la mezcla');
       bar.append(
         play,
-        labButton('btn', 'queue', LAB_MODE ? 'Añadir la mezcla a la cola de Liquid Bullet' : 'Añadir la mezcla a la cola', 'queue', 'A la cola'),
-        labButton('btn', 'save', LAB_MODE ? 'Guardar como playlist en tu Liquid Bullet' : 'Guardar como playlist', 'playlist-add', LAB_MODE ? 'Guardar en Liquid' : 'Guardar')
+        labButton('btn', 'queue', LAB_MODE ? 'Añadir la mezcla a la cola de Liquid' : 'Añadir la mezcla a la cola', 'queue', 'A la cola'),
+        labButton('btn', 'save', LAB_MODE ? 'Guardar como playlist en tu Liquid' : 'Guardar como playlist', 'playlist-add', LAB_MODE ? 'Guardar en Liquid' : 'Guardar')
       );
       const listEl = makeEl('ol', 'lab-result');
       lab.result.forEach((track) => {
@@ -4366,7 +4366,7 @@
   function handleLabAction(target) {
     const action = target.dataset.labAction;
     const value = target.dataset.value;
-    // En Liquid Lab no se reproduce aquí: la mezcla viaja a Liquid Bullet
+    // En Liquid Lab no se reproduce aquí: la mezcla viaja a Liquid
     if (LAB_MODE && ['play', 'play-from', 'queue', 'rec-play', 'save'].includes(action)) {
       labToLiquid(action, value);
       return;
@@ -4691,7 +4691,7 @@
   }
 
   const KIND_LABELS = {
-    system: 'Playlist de Liquid Bullet',
+    system: 'Playlist de Liquid',
     local: 'Solo en este dispositivo',
     auto: 'Automática'
   };
@@ -5116,10 +5116,10 @@
     openShareSheet({
       kind: 'Canción',
       title: track.title,
-      subtitle: track.knownArtist || track.genre || 'Liquid Bullet',
+      subtitle: track.knownArtist || track.genre || 'Liquid',
       image: track.cover,
       linkTitle: `${track.title}${track.knownArtist ? ` · ${track.knownArtist}` : ''}`,
-      text: `Escucha «${track.title}»${who} en Liquid Bullet${at ? ` (desde el ${formatTime(at)})` : ''}`,
+      text: `Escucha «${track.title}»${who} en Liquid${at ? ` (desde el ${formatTime(at)})` : ''}`,
       url: `${appBase()}s/t-${shareSlug(track.id)}.html${at ? `#at=${at}` : ''}`
     });
   }
@@ -5140,10 +5140,10 @@
       kind: 'Verso',
       quote,
       title: splitTitle(track.title).main,
-      subtitle: track.knownArtist || track.artist || 'Liquid Bullet',
+      subtitle: track.knownArtist || track.artist || 'Liquid',
       image: track.cover,
       linkTitle: `${track.title}${track.knownArtist ? ` · ${track.knownArtist}` : ''}`,
-      text: `«${quote}» — ${splitTitle(track.title).main}${track.knownArtist ? `, de ${track.knownArtist}` : ''}. Escúchala en Liquid Bullet`,
+      text: `«${quote}» — ${splitTitle(track.title).main}${track.knownArtist ? `, de ${track.knownArtist}` : ''}. Escúchala en Liquid`,
       url: `${appBase()}s/t-${shareSlug(track.id)}.html`
     });
   }
@@ -5153,7 +5153,7 @@
     if (pl.kind === 'system' && pl.id) {
       openShareSheet({
         kind: 'Playlist', title: pl.name, subtitle: songsLabel(pl.trackIds.length), image: coverSrcOf(pl.cover, false),
-        linkTitle: pl.name, text: `Escucha la playlist «${pl.name}» en Liquid Bullet`, url: `${appBase()}s/p-${encodeURIComponent(pl.id)}.html`
+        linkTitle: pl.name, text: `Escucha la playlist «${pl.name}» en Liquid`, url: `${appBase()}s/p-${encodeURIComponent(pl.id)}.html`
       });
       return;
     }
@@ -5169,7 +5169,7 @@
     const first = playlistTracksOf(pl)[0];
     openShareSheet({
       kind: 'Playlist', title: pl.name, subtitle: songsLabel(ids.length), image: coverSrcOf(pl.cover, false) || first?.cover,
-      linkTitle: pl.name, text: `Te paso mi playlist «${pl.name}» de Liquid Bullet`, url: `${appBase()}s/mix.html#${hash}`
+      linkTitle: pl.name, text: `Te paso mi playlist «${pl.name}» de Liquid`, url: `${appBase()}s/mix.html#${hash}`
     });
   }
 
@@ -5240,7 +5240,7 @@
     if (link.track || link.slug) {
       const track = findTrack(link.track) || (link.slug && trackBySlug(link.slug));
       if (!track) {
-        if (final) { clearIncomingLink(); showToast('Esa canción ya no está en Liquid Bullet.'); }
+        if (final) { clearIncomingLink(); showToast('Esa canción ya no está en Liquid.'); }
         return;
       }
       const home = systemPlaylists().find((p) => p.trackIds.includes(track.id));
@@ -5265,7 +5265,7 @@
     if (link.playlist) {
       const pl = getPlaylist(`sys:${link.playlist}`);
       if (!pl) {
-        if (final) { clearIncomingLink(); showToast('Esa playlist ya no está en Liquid Bullet.'); }
+        if (final) { clearIncomingLink(); showToast('Esa playlist ya no está en Liquid.'); }
         return;
       }
       clearIncomingLink();
@@ -5277,7 +5277,7 @@
     if (!ids.length && !final) return;
     clearIncomingLink();
     if (!ids.length) {
-      showToast('Las canciones de esa playlist ya no están en Liquid Bullet.');
+      showToast('Las canciones de esa playlist ya no están en Liquid.');
       return;
     }
     const same = library.local.find((p) => p.name === link.mix && p.trackIds.join(',') === ids.join(','));
@@ -6570,7 +6570,7 @@
       ctx.textAlign = 'center';
       ctx.font = '800 34px Syne, Inter, system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText('Liquid Bullet', w / 2, h - 90);
+      ctx.fillText('Liquid', w / 2, h - 90);
       return;
     }
 
@@ -6607,7 +6607,7 @@
     ctx.fillText(data.kind.toUpperCase(), w / 2, y - 60);
     ctx.font = '800 34px Syne, Inter, system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.fillText('Liquid Bullet', w / 2, h - 90);
+    ctx.fillText('Liquid', w / 2, h - 90);
   }
 
   function openShareSheet(data) {
@@ -6782,7 +6782,7 @@
     const parts = [];
     if (pinned.length) parts.push(section('Fijadas', '', pinned));
     parts.push(
-      section('Playlists de Liquid Bullet', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', unpinned(systemPlaylists())),
+      section('Playlists de Liquid', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', unpinned(systemPlaylists())),
       section('Mis playlists', signedIn() ? '' : 'Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.', unpinned(localPlaylists()), newCard)
     );
     const autoLeft = unpinned(autos);
@@ -8031,7 +8031,7 @@
       this.queueIdle = Boolean(window.requestIdleCallback);
     },
     flushQueue() {
-      // Liquid Lab no tiene cola: no debe pisar la de Liquid Bullet al cerrarse
+      // Liquid Lab no tiene cola: no debe pisar la de Liquid al cerrarse
       if (LAB_MODE) return;
       if (this.queueTimer) {
         if (this.queueIdle) cancelIdleCallback(this.queueTimer); else clearTimeout(this.queueTimer);
@@ -8091,7 +8091,7 @@
       const autoplayAt = Number(storage.get(KEYS.resumeAutoplay, 0));
       if (autoplayAt && Date.now() - autoplayAt < 30000) {
         storage.set(KEYS.resumeAutoplay, 0);
-        showToast('Liquid Bullet se actualizó.');
+        showToast('Liquid se actualizó.');
         play({ quiet: true });
       } else if (time >= 1) {
         showToast(`Continúa «${splitTitle(track.title).main}» en ${formatTime(time)}. Toca reproducir.`);
@@ -8176,7 +8176,7 @@
     document.body.classList.toggle('is-radio', Boolean(track.radio));
     updateAbout(track);
     renderPlaylistsWith(els.npIn, track);
-    state.docTitle = `${track.title} · ${track.artist} — Liquid Bullet`;
+    state.docTitle = `${track.title} · ${track.artist} — Liquid`;
     updateDocTitle();
     // Lectores de pantalla: se anuncia la canción nueva (solo si empieza a sonar)
     if (autoplay && els.announcer) els.announcer.textContent = `Sonando: ${track.title}, de ${track.knownArtist || track.artist}`;
@@ -8303,7 +8303,7 @@
       if (eqDecks.includes(deck) && error.name !== 'NotAllowedError') return;
       // Reanudación automática fallida (iOS no deja quitarle el audio a otra app): se reintenta al volver
       if (quiet) return;
-      console.error('[LiquidBullet] No se pudo reproducir:', error);
+      console.error('[Liquid] No se pudo reproducir:', error);
       if (error.name === 'NotAllowedError') {
         showToast('El navegador bloqueó la reproducción automática. Toca reproducir para escuchar.');
       } else if (!navigator.onLine && !isDownloaded(current)) {
@@ -8768,7 +8768,7 @@
         }
       }
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo obtener la letra:', error);
+      console.warn('[Liquid] No se pudo obtener la letra:', error);
       return null;
     }
     lyricsCache.set(track.id, text);
@@ -9098,7 +9098,7 @@
       applyEqGains();
       return true;
     } catch (error) {
-      console.warn('[LiquidBullet] El ecualizador no está disponible en este navegador.', error);
+      console.warn('[Liquid] El ecualizador no está disponible en este navegador.', error);
       eq.ctx = null;
       return false;
     }
@@ -10019,10 +10019,10 @@
   }
 
   /* ---------- Interrupciones de audio (otra app con sonido, llamadas) ---------- */
-  // Si otra app con sonido (TikTok, Instagram, una llamada) le quita el audio a Liquid Bullet, el sistema
+  // Si otra app con sonido (TikTok, Instagram, una llamada) le quita el audio a Liquid, el sistema
   // pausa la música sin pasar por la app. Esa pausa se recuerda y la música vuelve sola en cuanto hay una
   // señal de que se puede: iOS avisa del fin de la interrupción (audioSession), Android devuelve el audio
-  // tras sonidos cortos (notificaciones) y, en cualquier caso, al volver a Liquid Bullet (aunque sea un
+  // tras sonidos cortos (notificaciones) y, en cualquier caso, al volver a Liquid (aunque sea un
   // instante) o con reproducir en la pantalla de bloqueo / notificación, sin abrir la app.
   // Lo que no se hace: reintentar en bucle desde segundo plano. En Android eso le quita el audio a la otra
   // app (TikTok se pausaría cada pocos segundos) y desactiva la reanudación propia del navegador.
@@ -11421,27 +11421,27 @@
         return [
           share,
           'Desliza y elige «Añadir a pantalla de inicio».',
-          'Pulsa «Añadir» y abre Liquid Bullet desde su icono nuevo.'
+          'Pulsa «Añadir» y abre Liquid desde su icono nuevo.'
         ];
       }
       if (DEVICE.browser === 'samsung') {
         return [
           'Toca el menú ≡ (abajo a la derecha).',
           'Elige «Añadir página a» → «Pantalla de inicio».',
-          'Confirma y abre Liquid Bullet desde su icono nuevo.'
+          'Confirma y abre Liquid desde su icono nuevo.'
         ];
       }
       if (DEVICE.browser === 'firefox' && isAndroid) {
         return [
           'Toca el menú ⋮ (arriba o abajo a la derecha).',
           'Elige «Instalar» o «Añadir a pantalla de inicio».',
-          'Confirma y abre Liquid Bullet desde su icono nuevo.'
+          'Confirma y abre Liquid desde su icono nuevo.'
         ];
       }
       return [
         `Abre el menú del navegador (${isAndroid ? '⋮ arriba a la derecha' : '⋮ o ≡'}).`,
         'Elige «Instalar app» o «Añadir a pantalla de inicio».',
-        'Confirma y abre Liquid Bullet desde su icono nuevo.'
+        'Confirma y abre Liquid desde su icono nuevo.'
       ];
     }
 
@@ -11468,7 +11468,7 @@
       deferred = null;
       event.prompt();
       const choice = await event.userChoice.catch(() => null);
-      if (choice?.outcome === 'accepted') showToast('¡Listo! Liquid Bullet ya está en tu pantalla de inicio.');
+      if (choice?.outcome === 'accepted') showToast('¡Listo! Liquid ya está en tu pantalla de inicio.');
       render();
     }
 
@@ -11478,7 +11478,7 @@
       if (!deferred && !IS_IOS) return;
       info.hinted = true;
       storage.set(KEYS.install, info);
-      showToast(IS_IOS ? 'Instala Liquid Bullet en tu iPhone para que suene mejor.' : 'Instala Liquid Bullet como app.', {
+      showToast(IS_IOS ? 'Instala Liquid en tu iPhone para que suene mejor.' : 'Instala Liquid como app.', {
         label: IS_IOS ? 'Cómo' : 'Instalar',
         run: prompt
       });
@@ -11509,7 +11509,7 @@
   })();
 
   /* =========================================================
-     Cuenta de Liquid Bullet (opcional)
+     Cuenta de Liquid (opcional)
      - Sin cuenta, todo sigue igual: se guarda solo en este navegador.
      - Con cuenta, favoritas, playlists, escucha y ajustes viajan a cualquier dispositivo.
      - La contraseña se estira aquí (PBKDF2, 600.000 vueltas) y nunca sale en claro del teléfono.
@@ -11925,7 +11925,7 @@
               ${['inicial:#ff7ad9', ...OPCIONES_AVATAR]
                 .map((a, i) => `<button type="button" role="radio" aria-checked="${a === (d.avatar || 'inicial:#ff7ad9')}" class="cuenta-avatar-op" data-cuenta="avatar" data-avatar="${esc(a)}" aria-label="${i ? `Foto ${i}` : 'Tu inicial'}">${avatarHtml(a, d.nombre || d.correo)}</button>`).join('')}
             </div>
-            <label class="cuenta-check"><input type="checkbox" name="privacidad" required> <span>Acepto que mis favoritas, playlists, escucha y ajustes se guarden en el almacenamiento privado de Liquid Bullet. Puedo descargarlos o borrarlos cuando quiera.</span></label>
+            <label class="cuenta-check"><input type="checkbox" name="privacidad" required> <span>Acepto que mis favoritas, playlists, escucha y ajustes se guarden en el almacenamiento privado de Liquid. Puedo descargarlos o borrarlos cuando quiera.</span></label>
             <div class="cuenta-robot" aria-live="polite"></div>
             ${avisoSpam()}
             ${errorBox}
@@ -11939,7 +11939,7 @@
       codigo: (d) => `
         ${cabecera('Revisa tu correo', d.motivo === 'recuperar' ? 'recuperar' : 'alta-3')}
         <p class="cuenta-texto">Te enviamos un código de 6 dígitos a <b>${esc(ocultarCorreo(d.correo))}</b>.</p>
-        <p class="cuenta-aviso">${ico('mail')} <b>Puede tardar un minuto y llegar a Spam o Promociones</b>: búscalo como <i>Liquid Bullet</i> (${CORREO_REMITENTE}).</p>
+        <p class="cuenta-aviso">${ico('mail')} <b>Puede tardar un minuto y llegar a Spam o Promociones</b>: búscalo como <i>Liquid</i> (${CORREO_REMITENTE}).</p>
         <form class="cuenta-form" data-form="codigo" novalidate>
           <div class="cuenta-gotas" role="group" aria-label="Código de 6 dígitos">
             ${Array.from({ length: 6 }, (_, i) => `<input class="cuenta-gota" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito ${i + 1}" ${i === 0 ? 'autocomplete="one-time-code" autofocus' : 'autocomplete="off"'}>`).join('')}
@@ -13148,7 +13148,7 @@
           guardarYRepintar();
         } catch (error) { showToast(errorTexto(error)); return; }
       }
-      await compartirEnlace(p.name, `Añade canciones a «${p.name}» conmigo en Liquid Bullet`, enlace('unirse', p.colab.id));
+      await compartirEnlace(p.name, `Añade canciones a «${p.name}» conmigo en Liquid`, enlace('unirse', p.colab.id));
     }
 
     async function unirse(id) {
@@ -13260,13 +13260,13 @@
         library.local.push(p);
         guardarYRepintar();
         openPlaylist(`local:${p.id}`);
-        await compartirEnlace('Blend en Liquid Bullet', 'Hagamos un Blend: una playlist con lo que nos gusta a los dos', enlace('blend', r.blend.id));
+        await compartirEnlace('Blend en Liquid', 'Hagamos un Blend: una playlist con lo que nos gusta a los dos', enlace('blend', r.blend.id));
       } catch (error) { showToast(errorTexto(error)); }
     }
 
     async function invitarBlend(localId) {
       const p = findLocal(localId);
-      if (p?.blend) await compartirEnlace('Blend en Liquid Bullet', 'Únete a mi Blend en Liquid Bullet', enlace('blend', p.blend.id));
+      if (p?.blend) await compartirEnlace('Blend en Liquid', 'Únete a mi Blend en Liquid', enlace('blend', p.blend.id));
     }
 
     async function unirseBlend(id) {
@@ -13582,8 +13582,8 @@
 
     function invitarJam() {
       const url = `${appBase()}?jam=${estado.codigo}`;
-      const texto = `Únete a mi Jam en Liquid Bullet (código ${estado.codigo})`;
-      if (navigator.share) navigator.share({ title: 'Jam en Liquid Bullet', text: texto, url }).catch(() => {});
+      const texto = `Únete a mi Jam en Liquid (código ${estado.codigo})`;
+      if (navigator.share) navigator.share({ title: 'Jam en Liquid', text: texto, url }).catch(() => {});
       else copyText(url, 'Enlace del Jam copiado: mándaselo a quien quieras.');
     }
 
@@ -13884,7 +13884,7 @@
     const isPhone = () => window.matchMedia('(max-width: 860px)').matches;
     // Cada paso puede señalar una parte de la app (distinta en móvil y en ordenador)
     const STEPS = [
-      { icon: 'note', title: 'Bienvenido a Liquid Bullet',
+      { icon: 'note', title: 'Bienvenido a Liquid',
         text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString('es')} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
       { icon: 'search', title: 'Biblioteca y búsqueda',
         text: () => 'Busca por canción, artista o estilo. Las píldoras de arriba filtran (descargadas, favoritas, sin escuchar, por estilo) y puedes ordenar la lista como quieras.',
@@ -14147,7 +14147,7 @@
         `Navegador: ${navigator.userAgent}`,
         `Pantalla: ${window.innerWidth}×${window.innerHeight} · tema ${document.documentElement.dataset.theme}`
       ].join('\n');
-      els.errorReport.href = `mailto:officiallukamon@gmail.com?subject=${encodeURIComponent('Liquid Bullet: informe de errores')}&body=${encodeURIComponent(body.slice(0, 1800))}`;
+      els.errorReport.href = `mailto:officiallukamon@gmail.com?subject=${encodeURIComponent('Liquid: informe de errores')}&body=${encodeURIComponent(body.slice(0, 1800))}`;
       els.errorReport.querySelector('span').textContent = `Enviar informe de errores (${list.length})`;
     }
   };
@@ -14499,7 +14499,7 @@
     const blob = new Blob(['﻿' + rows.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `liquid-bullet-historial-${dayKey()}.csv`;
+    link.download = `liquid-historial-${dayKey()}.csv`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -15030,7 +15030,7 @@
     // 1 · Portada
     slides.push({ track: top(2), wait: true, render: (box) => {
       box.append(
-        rz('p', 'rz-kicker', 'Liquid Bullet presenta', 0.2),
+        rz('p', 'rz-kicker', 'Liquid presenta', 0.2),
         rz('h1', 'rz-mega rz-melt', `Tu Año Líquido`, 0.5),
         rz('p', 'rz-year', String(d.year), 0.9),
         rz('p', 'rz-lead', `${numberEs(mins)} minutos de música se derritieron este año. Esto es lo que dicen de ti.`, 1.4)
@@ -15354,7 +15354,7 @@
       ctx.fillText('lukoffmon.github.io/LiquidBrush', 90, 1850);
       return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     } catch (error) {
-      console.warn('[LiquidBullet] No se pudo dibujar la tarjeta del resumen:', error);
+      console.warn('[Liquid] No se pudo dibujar la tarjeta del resumen:', error);
       return null;
     }
   }
@@ -15442,7 +15442,7 @@
     const file = new File([blob], `tu-ano-liquido-${resumen.data.year}.png`, { type: 'image/png' });
     try {
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Tu Año Líquido ${resumen.data.year}`, text: 'Mi año en Liquid Bullet' });
+        await navigator.share({ files: [file], title: `Tu Año Líquido ${resumen.data.year}`, text: 'Mi año en Liquid' });
         return;
       }
     } catch (error) {
@@ -16750,7 +16750,7 @@
       const on = this.on();
       document.documentElement.classList.toggle('atk', on);
       const brand = document.querySelector('.brand-name span');
-      if (brand && !LAB_MODE) brand.textContent = on ? 'ATK' : 'Bullet';
+      if (brand && !LAB_MODE) brand.textContent = on ? 'ATK' : '';
       if (this.ui.toggle) this.ui.toggle.checked = on;
     },
     set(on) {
@@ -16768,7 +16768,7 @@
         if (state.currentTrack?.atk && !els.audio.paused) pauseByUser();
       }
       renderList();
-      showToast(on ? 'Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.' : 'Liquid ATK desactivado: vuelves a Liquid Bullet.');
+      showToast(on ? 'Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.' : 'Liquid ATK desactivado: vuelves a Liquid.');
     },
     intro(on) {
       if (!settings.motion || settings.ultra || reducedMotion()) return;
@@ -16777,7 +16777,7 @@
       box.setAttribute('aria-hidden', 'true');
       const word = makeEl('div', 'atk-intro-word');
       const swap = makeEl('span', 'atk-intro-swap');
-      swap.append(makeEl('span', 'atk-intro-old', on ? 'BULLET' : 'ATK'), makeEl('span', 'atk-intro-new', on ? 'ATK' : 'BULLET'));
+      swap.append(makeEl('span', 'atk-intro-old', on ? '' : 'ATK'), makeEl('span', 'atk-intro-new', on ? 'ATK' : ''));
       word.append(makeEl('span', 'atk-intro-liquid', 'LIQUID'), swap);
       box.append(makeEl('span', 'atk-intro-glow'), makeEl('span', 'atk-intro-line'), word, makeEl('span', 'atk-intro-sub', on ? 'Más allá de tu biblioteca' : 'Tu biblioteca, como siempre'));
       const close = () => {

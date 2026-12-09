@@ -1,5 +1,5 @@
 /* =========================================================
-   Liquid Bullet — estilos
+   Liquid — estilos
    ========================================================= */
 
 /* Color dinámico (tomado de la carátula). Al registrarlo como <color>
@@ -9780,7 +9780,7 @@ body.is-private .np-eyebrow::after {
   letter-spacing: normal;
 }
 
-/* ---------- La entrada de ATK: «Bullet» se funde y «ATK» golpea ---------- */
+/* ---------- La entrada de ATK: «Liquid» se queda y «ATK» golpea ---------- */
 .atk-intro {
   position: fixed;
   inset: 0;

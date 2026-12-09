@@ -1,4 +1,4 @@
-// Recorridos principales de Liquid Bullet en móvil y escritorio.
+// Recorridos principales de Liquid en móvil y escritorio.
 // No dependen del audio (los MP3 viven en Cloudflare R2): prueban la interfaz y la lógica.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -1144,7 +1144,7 @@ test.describe('v68: Liquid ATK', () => {
     await page.locator('label:has(#atkToggle)').click();
     await expect(page.locator('#atkToggle')).not.toBeChecked();
     await expect(page.locator('html')).not.toHaveClass(/\batk\b/);
-    await expect(page.locator('.brand-name')).toHaveText('LiquidBullet');
+    await expect(page.locator('.brand-name')).toHaveText('Liquid');
     await expect(page.locator('.toast')).toContainText('Liquid ATK desactivado');
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('liquidbrush:settings'))).atk).toBe(false);
     await page.keyboard.press('Escape');
@@ -1154,7 +1154,7 @@ test.describe('v68: Liquid ATK', () => {
     // Apagado: buscar no llama a ninguna fuente de fuera, y sigue apagado al volver a abrir
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
-    await expect(page.locator('.brand-name')).toHaveText('LiquidBullet');
+    await expect(page.locator('.brand-name')).toHaveText('Liquid');
     seen.length = 0;
     await page.fill('#searchInput', 'banda prueba');
     await expect(page.locator('#listInfo')).toContainText('resultado');
@@ -2077,7 +2077,7 @@ test.describe('v91: «Continúa donde lo dejaste», compartir y playlists', () =
     expect(pls.find((p) => p.name === 'Vieja').trackIds).toEqual([NEW]);
   });
 
-  test('en iPhone (Firefox) el título y el icono siguen siendo los de Liquid Bullet al cargar una canción', async ({ browser }) => {
+  test('en iPhone (Firefox) el título y el icono siguen siendo los de Liquid al cargar una canción', async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/133.0 Mobile/15E148 Safari/605.1.15'
@@ -2088,7 +2088,7 @@ test.describe('v91: «Continúa donde lo dejaste», compartir y playlists', () =
     await page.goto('./');
     await expect(page.locator('#miniTitle')).not.toHaveText('Sin reproducción');
     await page.evaluate(() => document.querySelector('#playBtn').click());
-    await expect(page).toHaveTitle('Liquid Bullet');
+    await expect(page).toHaveTitle('Liquid');
     await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', 'logo.svg');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('sizes', '180x180');
     await context.close();

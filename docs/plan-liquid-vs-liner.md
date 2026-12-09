@@ -1,0 +1,254 @@
+# Liquid vs Liner — estrategia, prompt magistral y plan
+
+> v2 · 9 dic 2026 · Rama base: `feat/liquid-supera-spotify` (v98)
+> Referencia: Liner (tryliner.tech · github.com/tryliner/desktop)
+
+---
+
+## 0. El descubrimiento: dónde se gana de verdad
+
+Pregunta: ¿por qué alguien elegiría Liner? La respuesta tiene seis razones y solo una es difícil.
+
+| Razón para elegir Liner | ¿Es su ventaja de verdad? |
+|---|---|
+| 1. **«Está cualquier canción»** | Sí, y es la grande. Pero se apoya en YouTube saltándose su protección contra bots: es frágil (se rompe con cada cambio de YouTube) y Liquid no puede copiarla |
+| 2. Letras por palabra | Se puede igualar y superar |
+| 3. Importar playlists por URL | Se puede igualar y superar |
+| 4. Funciones de app de escritorio (overlay, Discord, teclas) | Casi todo existe en la web; Discord se supera con otra cosa |
+| 5. Salas y amigos | Liner cobra por crear salas; Liquid lo da gratis |
+| 6. Visuales | Se puede igualar |
+
+**La conclusión:** Liner apuesta todo a **una sola fuente de audio, la suya**. Liquid no puede ganar con «una fuente más grande», pero sí con la estrategia contraria:
+
+> **Liquid suena allí donde está tu música de forma legal, y en todas esas fuentes le pone lo mejor: letras, biblioteca, social, estadísticas, móvil y offline.**
+
+Son tres palancas, y las tres son estructurales: Liner no puede copiarlas sin rehacer su producto.
+
+1. **Capa universal de fuentes.** Se buscan juntas y se elige la mejor para cada canción:
+   - Liquid R2
+   - ATK (Audius, Archive, Jamendo, Hearthis, Openverse)
+   - archivos propios
+   - SoundCloud (widget oficial)
+   - YouTube (embed oficial)
+   - Apple Music para quien ya lo paga (MusicKit)
+
+   Liner tiene una sola fuente; Liquid tendrá seis y sin romper ninguna regla.
+2. **Letras palabra por palabra para el 100 % del catálogo propio.** Como Liquid tiene los MP3 de R2, puede **calcular** la sincronía de cada palabra sin depender de nadie: alineación forzada (forced alignment) en un script, sin conexión. Liner depende de lo que traigan sus 9 proveedores. Donde Liquid no tiene el audio (los embeds), hay un editor «toca para sincronizar» de la comunidad, que devuelve lo mejorado a LRCLIB para que lo tenga todo el mundo.
+3. **Sin fricción y viral.** Para usar Liner hay que bajar una app de escritorio (no hay app para el móvil) y pagar para crear salas. Con Liquid se abre un enlace y suena en el acto, en cualquier dispositivo y sin cuenta. Cada canción, playlist o Jam compartida funciona como una landing que ya suena, y cada invitación a una Jam trae gente nueva. Liner no puede competir con eso hasta que tenga web.
+
+Y dos ventajas que ya tienes: **todo gratis** (Liner cobra Plus por perfil, límites y salas) y **estabilidad** (Liquid no se rompe cuando YouTube cambia algo).
+
+### Lo que se comprobó (dic 2026)
+
+- **Spotify: descartado como fuente.** Desde feb 2026, el modo de desarrollo exige Premium al dueño, admite **5 usuarios** y la cuota ampliada es solo para empresas grandes. Solo sirve para leer playlists públicas al importar, y eso sin la API.
+- **Apple Music (MusicKit JS):** reproduce la canción completa a quien tiene suscripción, pero hace falta Apple Developer ($99 al año) y la parte del DRM falla en algunos navegadores Chromium. Queda opcional, en P2.
+- **YouTube IFrame API:** es legal y está todo, pero el reproductor tiene que verse (≥200×200) y lleva sus anuncios. En iOS se para con la pantalla bloqueada. Las letras funcionan igual, porque `getCurrentTime()` da el tiempo.
+- **Descartado (decisión del dueño, 9 dic 2026):** Liquid ya no usa la música de un PC como servidor (Navidrome, Jellyfin, Subsonic ni similares). Esa idea queda fuera del plan.
+- **Palabra por palabra en el navegador:** transformers.js trae Whisper con `return_timestamps: 'word'`. Es aproximado; para letra conocida es mejor la alineación CTC al estilo whisperX, en un script fuera de la app.
+
+---
+
+## 1. Prompt magistral (para pegar en una sesión nueva)
+
+```
+Eres el ingeniero principal de Liquid, una PWA de música (C:\Users\Offic\LiquidBrush, rama
+feat/liquid-supera-spotify). El producto se llama solo «Liquid». Las claves `liquidbrush:*`,
+el repo y los buckets NO se renombran.
+
+TESIS
+Liner gana porque «está todo», gracias a una sola fuente: YouTube sin su protección contra
+bots, frágil e imposible de copiar legalmente. Liquid gana al revés: suena donde está tu música
+de forma legal (R2, ATK, archivos, SoundCloud, embed oficial de YouTube y
+Apple Music para quien lo paga) y en todas pone lo mejor: letras palabra por palabra, biblioteca
+única, social gratis, móvil, offline y enlaces que suenan al abrirlos sin instalar nada.
+Objetivo: que no exista ni una sola razón para elegir Liner.
+
+LÍNEAS ROJAS
+1. La licencia de Liner prohíbe los forks competidores y extraer sus algoritmos: se estudia qué
+   hace, no se copia código, textos, assets, nombres ni un diseño idéntico.
+2. Nada de saltarse protecciones (botguard, poToken, firma «n», secretos de Spotify), nada de
+   proxys de audio de terceros. Solo APIs públicas, embeds oficiales, fuentes con licencia y
+   archivos del usuario. Los embeds se muestran como exigen sus condiciones.
+3. Liquid sigue siendo web (PWA). Sin tiendas ni Electron.
+4. Sin preguntar no se publica, no se hace push a main, no se borran datos ni se gasta dinero.
+
+CÓMO TRABAJAR
+- cekmecon_open_project (proyecto LiquidBrush) y leer docs/plan-liquid-vs-liner.md.
+- Fase por fase y cada fase en cortes pequeños: cambio + prueba Playwright + `npm run check`
+  + `npm run lint` + `npm run minify` + novedades.json + bump_version (una vez por versión).
+- El código nuevo va en módulos aparte (js/sources/*, js/lyrics/*, js/import/*), no dentro de app.js.
+- Verificar a 375 px y a 1280 px, con «reducir movimiento» y en ultraligero; captura como prueba.
+- Cada corte: decisión, lección y log en cekmecon.
+
+«MEJOR QUE LINER» = para cada razón de la sección 0: paridad, más una ventaja medible, más una
+prueba automática. La fase final entrega la tabla de evidencias.
+```
+
+---
+
+## 2. Arquitectura nueva: la capa de fuentes
+
+```
+Track (identidad única: ISRC → MusicBrainz → «artista|título|duración»)
+  └─ resolve(track) → [ {source, ref, quality, cost, needsVisible, canEQ, canOffline} … ]
+        prioridad: local > Liquid R2 > ATK > Apple (si hay sesión)
+                   > SoundCloud > YouTube embed
+Source  { search(q), resolve(track), play(ref), pause(), seek(t), time(), on(ended|error) }
+Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y emite el tiempo,
+        que usan las letras, Jam, scrobbling y estadísticas
+```
+
+- **Fuentes con audio propio** (R2, ATK y local) → Web Audio completo: ecualizador, LUFS, transiciones DJ, offline.
+- **Fuentes embed** (YouTube, SoundCloud, Apple) → solo control y tiempo. Llevan la etiqueta «Vía YouTube»; ecualizador y DJ quedan desactivados. Las letras sí funcionan.
+- Ajuste para quien prefiere no ver anuncios: **«Solo fuentes sin anuncios»**. Así el principio «sin anuncios» sigue en manos de cada usuario.
+
+---
+
+## 3. Matriz de brechas (manda)
+
+✅ ya está · 🟡 parcial · ❌ falta · ⭐ ventaja de Liquid
+
+| # | Capacidad | Liner | Liquid hoy | Meta «mejor que Liner» | Fase |
+|---|---|---|---|---|---|
+| 1 | Catálogo | 1 fuente enorme y frágil | 🟡 R2 + ATK | 6 fuentes legales, plan B automático, «siempre funciona» ⭐ | F1 |
+| 2 | Letras por palabra | Según el proveedor | 🟡 por línea | 100 % del catálogo propio por palabra (alineación); embeds: interpolación + editor comunitario → LRCLIB | F2 |
+| 3 | Renderer de letras | Canvas a 60 fps | 🟡 DOM | Canvas, karaoke, traducción, romanización, accesible | F2 |
+| 4 | Importar por URL | 5 servicios | ❌ | Spotify, Apple, Deezer, SoundCloud, YouTube, .m3u/CSV **y playlists públicas de Liner**; resuelve contra 6 fuentes | F3 |
+| 5 | Compartir | Enlace que pide la app | ✅ | El enlace suena al instante en el navegador, con OG y QR ⭐ | F4 |
+| 6 | Salas | Hasta 50, crear cuesta Plus | 🟡 Jam | Gratis, por enlace, sin instalar, en el móvil, chat y reacciones ⭐ | F4 |
+| 7 | Archivos locales | Sí | ❌ | Soltar o elegir carpeta, OPFS, ID3, también en Android | F5 |
+| 8 | Servidor propio | No | — | **Fuera del plan** (Liquid no usa PCs como servidor) | — |
+| 9 | Visuales | WebGL | 🟡 | WebGL2 propio + plan B en CSS | F6 |
+| 10 | Overlay/miniplayer | Ventana | ❌ | Document PiP con letras | F6 |
+| 11 | Amigos y perfil | Perfil completo, con Plus | 🟡 | Todo gratis, privacidad por módulo, 108 hitos ⭐ | F7 |
+| 12 | Discord | Rich Presence | ❌ | **Jam como Discord Activity** (sala dentro del canal de voz) + Last.fm/ListenBrainz ⭐ | F7 |
+| 13 | Inicio | Ola + Daily Mix | ✅ | Ajustes de la ola a la vista | F7 |
+| 14 | Ecualizador, volumen, DJ | Ecualizador | ✅ ⭐ | Mantener | — |
+| 15 | Atajos y teclas | Sí | 🟡 | Grabador + MediaSession | F8 |
+| 16 | Idiomas | 11 | ❌ | es, en y pt primero, después más | F8 |
+| 17 | Diagnóstico | Sí | 🟡 | «¿Por qué no suena?» por fuente | F8 |
+| 18 | Offline | Caché | ✅ ⭐ | `storage.persist` | F8 |
+| 19 | Privacidad | Docs | 🟡 | PRIVACY y STORAGE públicos | F8 |
+| 20 | Precio | Plus a $4 | ⭐ | Gratis, todo | — |
+| 21 | Móvil | No | ⭐ PWA | Navegación y gestos pulidos | F4 |
+| 22 | Landing | tryliner.tech | 🟡 | Landing que suena + tabla de evidencias | F9 |
+
+---
+
+## 4. Plan por fases (orden según el impacto en «por qué elegirían Liner»)
+
+### F0 — Renombre a «Liquid» (v99) · S
+- La UI, el manifest, OG, el README y la 404 dicen «Liquid»; las claves se quedan como están.
+- ✔ `grep -ri bullet` solo encuentra el histórico y las claves.
+
+### F1 — Capa de fuentes + embed de YouTube (v100) · L — *quita la razón nº 1*
+1. Interfaz `Source` y el resolvedor; mover R2 y ATK a esa interfaz **sin cambiar lo que se ve**.
+2. `SourceYouTube` con la IFrame API oficial, con el reproductor visible en la barra o la pantalla completa (≥200×200). Búsqueda con YouTube Data API v3 (clave restringida por dominio; cuota de 10 k al día) o, como alternativa, `/search` en el Worker con caché.
+3. `SourceSoundCloud` con el Widget API oficial.
+4. Plan B silencioso: si una fuente falla, prueba la siguiente; añadir el ajuste «Solo fuentes sin anuncios».
+- ✔ Las pruebas actuales pasan sin cambios. Una canción que no está en R2 ni en ATK suena vía YouTube. Si la fuente se corta, en ≤2 s suena por otra.
+
+### F2 — Letras palabra por palabra (v101) · L
+1. Modelo único: líneas → palabras → sílabas, cada una con `t0`/`t1`.
+2. `tools/align_lyrics.py`: alinear la letra con el audio de R2 (CTC/whisperX, sin conexión) → `s/<id>.words.json`. Se ejecuta en el mismo flujo que `build_catalog`.
+3. Renderer en Canvas: barrido por palabra, puntos en los instrumentales, tocar para saltar, karaoke, offset por canción.
+4. Embeds: LRCLIB por línea más interpolación. Editor «toca para sincronizar» → Worker → publicar en LRCLIB (con su API y su prueba de trabajo).
+5. Traducción y romanización (opt-in) y lectura accesible.
+- ✔ Error medio <80 ms en un set de 20 canciones anotadas a mano; 60 fps en un móvil de gama media.
+
+### F3 — Migración (v102) · L
+- Detectar la fuente al pegar la URL: Spotify, Apple, Deezer, SoundCloud, YouTube, Liner público, .m3u o CSV. Solo datos públicos, con proxy en el Worker cuando CORS lo exija.
+- Resolver contra las 6 fuentes, revisar antes de importar, tarjeta de progreso; lo que falte va a «Pídela» en un solo envío.
+- ✔ Fixtures sin red para cada fuente; ≥95 % de las canciones con alguna fuente que suene.
+
+### F4 — Distribución sin fricción (v103) · M — *la palanca que Liner no tiene*
+- `/t/<id>`, `/p/<id>` y `/j/<code>`: cada enlace abre, suena y tiene OG (render en el Worker).
+- Jam por enlace o QR, sin cuenta para quien entra, con chat y reacciones; pulir la navegación en el móvil.
+- ✔ Un e2e con dos navegadores: el invitado entra sin sesión y suena sincronizado a <300 ms.
+
+### F5 — Tu música, donde esté (v104) · M
+- Archivos locales (soltar o elegir carpeta, OPFS, ID3). Solo en ese dispositivo; nada de PCs como servidor.
+- ✔ Sin red, un MP3 local suena y aparece al buscar.
+
+### F6 — Visual (v105) · M
+- Fondo líquido en WebGL2 con colores de la portada (plan B en CSS).
+- Document PiP con letras.
+- ✔ Sin WebGL, sale el plan B y la consola queda limpia; con reducir movimiento, todo queda quieto.
+
+### F7 — Social gratis (v106) · L
+- Amigos y «escuchando ahora» (opt-in).
+- Perfil con módulos y privacidad por módulo.
+- Last.fm y ListenBrainz.
+- **Jam como Discord Activity** con el Embedded App SDK oficial (P2: para que sea pública hace falta que Discord la apruebe).
+
+### F8 — Plataforma (v107) · M
+- i18n con es, en y pt.
+- Grabador de atajos.
+- Diagnóstico por fuente.
+- `storage.persist`.
+- Documentos PRIVACY y STORAGE.
+
+### F9 — Landing y veredicto (v108) · M
+- Landing que **suena** (demo de letras en vivo), «Trae tu música de cualquier sitio», «Gratis. Todo.», privacidad.
+- Tabla final Liquid vs. Liner: las 22 filas, cada una con su evidencia. Lighthouse móvil ≥95.
+
+---
+
+## 5. Decisiones del dueño (antes de F1)
+
+1. **Embed de YouTube:** ✔ recomendado. Encendido por defecto como fuente de respaldo y que cada usuario lo pueda apagar con «Solo fuentes sin anuncios». ¿Sí?
+2. **Clave de YouTube Data API:** crearla en Google Cloud (gratis, 10 k unidades al día). Si no, búsqueda solo por el Worker con caché.
+3. **Apple Music (MusicKit):** cuesta $99 al año de Apple Developer. ¿Ahora, más adelante o nunca?
+4. **Traducción de letras:** con qué servicio, o ninguno.
+
+## 6. Riesgos
+
+- Cuota de YouTube Data API → caché en el Worker y resolver por ISRC/título antes de buscar.
+- En iOS, YouTube embed se para con la pantalla bloqueada → avisar y preferir las fuentes con audio propio en iOS.
+- Las páginas públicas de Spotify y Apple cambian → un parser aislado con fixtures; si falla, avisa sin romper la app.
+- La alineación necesita GPU o tiempo → se hace por lotes y solo con lo nuevo; queda en el repo como JSON.
+- Suite de Playwright inestable → `--workers=1` antes de culpar al cambio.
+
+---
+
+## 7. Decisiones tomadas por la dirección (9 dic 2026)
+
+El dueño delegó las decisiones. Estas son las tomadas:
+
+1. **Fuera del plan:** Liquid no usa la música de un PC como servidor (Navidrome, Jellyfin, Subsonic ni similares).
+2. **YouTube (embed oficial):** sí. Fuente de respaldo encendida por defecto, con «Solo fuentes sin anuncios» en Ajustes. La búsqueda va por el Worker con YouTube Data API v3 y caché. Mientras no haya clave, la fuente queda dormida sin romper nada.
+3. **SoundCloud (widget oficial):** sí, en F1.
+4. **Apple Music:** más adelante (cuesta $99 al año).
+5. **Traducción de letras:** más adelante; F2 empieza sin ella.
+6. **Orden:** F0 → F1 → F2 → F4 → F3 → F6 → F7 → F8 → F9. La distribución (enlaces que suenan) se adelanta porque es la palanca que Liner no tiene.
+7. **Las líneas rojas se mantienen:** cero código de Liner, cero saltarse protecciones. No es timidez: es lo que mantiene vivo a Liquid cuando a otros les caen las denuncias.
+
+---
+
+## 8. Diseño técnico de F1 (escrito tras leer app.js v99)
+
+**Lo que hay hoy.** `els.audio` no es fijo. Va cambiando entre los decks:
+- `plainDecks`: los decks normales.
+- `eqDecks = [els.audio3, els.audio4]`: los que pasan por el ecualizador, en modo CORS.
+
+`prepareDeck(track)` (≈ línea 2948) elige el grupo de decks y hace el crossfade; `routeDeckForEq` (≈ 9171) mueve la canción entre grupos. En total hay 127 usos de `els.audio`, casi todos `currentTime` (31) y `paused` (24).
+
+**El plan: un deck que imita un `<audio>`.**
+- `js/sources/embed-deck.js` → `class EmbedDeck extends EventTarget`, que envuelve `YT.Player` (o `SC.Widget`):
+  - Expone `play()` (Promise), `pause()`, `currentTime` (get/set → `seekTo`), `duration`, `paused`, `ended`, `muted`, `volume`, `playbackRate`, `src` / `getAttribute('src')`, `load()`, `error`, `readyState`.
+  - Emite `play`, `playing`, `pause`, `timeupdate` (cada 250 ms con `getCurrentTime()`), `durationchange`, `loadedmetadata`, `canplay`, `waiting`, `ended`, `error`.
+- Un tercer grupo, `embedDecks = [embedDeck]`. En `prepareDeck`, si `track.embed` → `pool = embedDecks`; `canSwitchDeck()` devuelve false con embeds, así que no hay crossfade; `wantsEq()` devuelve false.
+- `audioSrc(track)` → `yt:<videoId>` o `sc:<url>`; el deck lo traduce a `loadVideoById` o `widget.load`.
+- El reproductor visible va en un contenedor `#embedStage` (≥200×200) en Sonando, que se muestra solo cuando el deck activo es un embed.
+- Letras, MediaSession, Jam y estadísticas no cambian: leen `els.audio.currentTime` y los eventos.
+- `loud.measure` y el ecualizador ignoran los embeds (no tienen audio propio).
+
+**Las canciones de YouTube, sin clave de API (ya funciona sin nada externo).**
+- Pegar en Buscar un enlace de YouTube o de YouTube Music → `oEmbed` (sin clave) da el título y el autor → canción `atk`-like con id `yt:<videoId>`, portada `i.ytimg.com`, letra de LRCLIB.
+- Importar playlists de YouTube (F3) usa la misma vía.
+- **La búsqueda libre** («cualquier canción por nombre») necesita YouTube Data API v3: la clave la tiene que crear el dueño en Google Cloud (es crear una cuenta o un proyecto: no lo puede hacer Claude). Se guarda como secreto del Worker (`YT_API_KEY`) y el Worker sirve `/yt/search` con caché de 7 días en KV.
+- CSP: añadir `frame-src https://www.youtube-nocookie.com https://w.soundcloud.com` y `script-src https://www.youtube.com https://w.soundcloud.com` (y `img-src` ya admite https).
+
+**Pruebas.**
+- Un `YT` falso, inyectado con `page.addInitScript`, simula el reproductor y verifica: la carga, que la letra avanza con el tiempo, la pausa, el salto a la siguiente y que no hay ecualizador ni crossfade.
+- Ninguna prueba depende de la red real.

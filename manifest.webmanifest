@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Liquid Bullet",
-  "short_name": "Liquid Bullet",
+  "name": "Liquid",
+  "short_name": "Liquid",
   "description": "Música que se derrite: tu reproductor web personal, surrealista y cromado.",
   "lang": "es",
   "dir": "ltr",
@@ -106,7 +106,7 @@
       "sizes": "1440x900",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "Liquid Bullet en el escritorio"
+      "label": "Liquid en el escritorio"
     }
   ],
   "share_target": {

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Genera lab.html (Liquid Lab, el sitio aparte de Lab) a partir de index.html.
 
-Liquid Lab usa el mismo app.js y styles.css que Liquid Bullet (mismo algoritmo, misma biblioteca,
+Liquid Lab usa el mismo app.js y styles.css que Liquid (mismo algoritmo, misma biblioteca,
 mismas playlists guardadas en el navegador o en la cuenta), pero se abre como un sitio propio:
 sin reproductor, sin pestañas y con su portada. Lo que se guarda o se manda a escuchar desde Lab
-vuelve a Liquid Bullet (app.js: LAB_MODE y la «entrega» liquidbrush:lab-handoff).
+vuelve a Liquid (app.js: LAB_MODE y la «entrega» liquidbrush:lab-handoff).
 
   python3 tools/build_lab.py           # escribe lab.html
   python3 tools/build_lab.py --check   # falla si lab.html no está al día con index.html
@@ -19,13 +19,13 @@ INDEX = ROOT / 'index.html'
 LAB = ROOT / 'lab.html'
 
 SITE = 'https://lukoffmon.github.io/LiquidBrush/'
-TITLE = 'Liquid Lab — el laboratorio de mezclas de Liquid Bullet'
-DESCRIPTION = 'Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid Bullet.'
+TITLE = 'Liquid Lab — el laboratorio de mezclas de Liquid'
+DESCRIPTION = 'Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.'
 
 HERO = """        <header class="lab-hero" aria-labelledby="labHeroTitle">
           <p class="lab-hero-eyebrow">Liquid Lab</p>
           <h1 id="labHeroTitle" class="lab-hero-title">Tu laboratorio de mezclas</h1>
-          <p class="lab-hero-text">Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid Bullet como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.</p>
+          <p class="lab-hero-text">Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.</p>
         </header>
 """
 
@@ -39,22 +39,22 @@ def replace_once(text, old, new):
 def build():
     html = INDEX.read_text(encoding='utf-8')
     html = replace_once(html, '<html lang="es" data-theme="chrome">', '<html lang="es" data-theme="chrome" data-mode="lab">')
-    html = replace_once(html, '<title>Liquid Bullet</title>', f'<title>{TITLE}</title>')
-    html = replace_once(html, '<meta name="description" content="Liquid Bullet — música que se derrite: tu reproductor web personal, surrealista y cromado.">',
+    html = replace_once(html, '<title>Liquid</title>', f'<title>{TITLE}</title>')
+    html = replace_once(html, '<meta name="description" content="Liquid — música que se derrite: tu reproductor web personal, surrealista y cromado.">',
                         f'<meta name="description" content="{DESCRIPTION}">')
-    html = replace_once(html, '<meta property="og:title" content="Liquid Bullet">', '<meta property="og:title" content="Liquid Lab">')
+    html = replace_once(html, '<meta property="og:title" content="Liquid">', '<meta property="og:title" content="Liquid Lab">')
     html = replace_once(html, '<meta property="og:description" content="Música que se derrite: tu reproductor web personal, surrealista y cromado.">',
                         f'<meta property="og:description" content="{DESCRIPTION}">')
     html = replace_once(html, f'<meta property="og:url" content="{SITE}">', f'<meta property="og:url" content="{SITE}lab.html">')
-    html = replace_once(html, '<meta name="twitter:title" content="Liquid Bullet">', '<meta name="twitter:title" content="Liquid Lab">')
+    html = replace_once(html, '<meta name="twitter:title" content="Liquid">', '<meta name="twitter:title" content="Liquid Lab">')
     html = replace_once(html, f'<link rel="canonical" href="{SITE}">', f'<link rel="canonical" href="{SITE}lab.html">')
-    # Marca: «Liquid Lab», y el logo lleva de vuelta a Liquid Bullet
-    html = replace_once(html, '<a class="brand" href="./" aria-label="Liquid Bullet, inicio">', '<a class="brand" href="./" aria-label="Volver a Liquid Bullet">')
-    html = replace_once(html, '<span class="brand-name">Liquid<span>Bullet</span></span>', '<span class="brand-name">Liquid<span>Lab</span></span>')
+    # Marca: «Liquid Lab», y el logo lleva de vuelta a Liquid
+    html = replace_once(html, '<a class="brand" href="./" aria-label="Liquid, inicio">', '<a class="brand" href="./" aria-label="Volver a Liquid">')
+    html = replace_once(html, '<span class="brand-name">Liquid<span></span></span>', '<span class="brand-name">Liquid<span>Lab</span></span>')
     html = replace_once(html, '      <div class="topbar-actions">',
-                        '      <div class="topbar-actions">\n      <a class="btn lab-back" href="./" aria-label="Volver a Liquid Bullet"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg><span>Volver a Liquid</span></a>')
+                        '      <div class="topbar-actions">\n      <a class="btn lab-back" href="./" aria-label="Volver a Liquid"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg><span>Volver a Liquid</span></a>')
     html = replace_once(html, '        <div id="labPanel" class="lab" hidden></div>', HERO + '        <div id="labPanel" class="lab" hidden></div>')
-    # Radio es solo de Liquid Bullet: Lab no lleva su pestaña, su botón ni su panel
+    # Radio es solo de Liquid: Lab no lleva su pestaña, su botón ni su panel
     html = replace_once(html, '''            <button class="tab tab-radio" type="button" role="tab" aria-controls="libraryView" data-view="radio" aria-selected="false">
               <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg> Radio
             </button>

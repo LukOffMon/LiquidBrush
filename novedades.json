@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v99",
+      "date": "diciembre 2026",
+      "title": "Ahora se llama Liquid",
+      "items": [
+        "Liquid Bullet pasa a llamarse solo Liquid: en la app, al instalarla, en los enlaces que compartes y en la pestaña del navegador.",
+        "No pierdes nada: tus favoritas, playlists, descargas y tu cuenta siguen exactamente donde estaban.",
+        "Con Liquid ATK encendido, la marca pasa a ser «Liquid ATK», como antes."
+      ]
+    },
+    {
       "version": "v98",
       "date": "noviembre 2026",
       "title": "Liquid Connect, Jam, passkeys, playlists colaborativas, Blend, DJ con voz y una app más ligera",
