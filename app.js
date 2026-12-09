@@ -13812,16 +13812,29 @@
     const reintentos = { cuenta: 0, jam: 0 };
     let ultimoEnvio = '';
     const ui = { btn: null, badge: null, dialog: null, list: null, jam: null, status: null };
-    const versionOk = () => { const v = storage.get('liquidbrush:cuentas-version', null)?.v || ''; const [a = 0, b = 0] = v.split('.').map(Number); return a > 1 || (a === 1 && b >= 3); };
+    const versionDesde = (menor) => { const v = storage.get('liquidbrush:cuentas-version', null)?.v || ''; const [a = 0, b = 0] = v.split('.').map(Number); return a > 1 || (a === 1 && b >= menor); };
+    const versionOk = () => versionDesde(3);
     const disponible = () => signedIn() && versionOk() && typeof WebSocket !== 'undefined' && !LAB_MODE;
+    // v102 (Worker 1.4.0): a un Jam se entra también sin cuenta, solo con un nombre
+    const sinCuentaOk = () => !signedIn() && versionDesde(4) && typeof WebSocket !== 'undefined' && !LAB_MODE;
+    const puedeJam = () => disponible() || sinCuentaOk();
+    const NOMBRE_KEY = 'liquidbrush:jam-nombre';
     const enJam = () => Boolean(salas.jam && estado.codigo);
     const invitado = () => enJam() && !estado.anfitrion;
+    // Chat del Jam: los últimos 60 mensajes, solo en memoria
+    const chat = [];
+    let chatSinLeer = 0;
+    let codigoPendiente = '';
+    const REACCIONES = ['🔥', '❤️', '😂', '🙌', '😮', '👏', '💃', '🎉'];
 
     async function abrir(tipo, codigo = '') {
-      if (!disponible() || salas[tipo]) return;
-      const pase = await cuenta.pase().catch(() => null);
+      if (salas[tipo]) return;
+      const comoInvitado = tipo === 'jam' && sinCuentaOk();
+      if (!disponible() && !comoInvitado) return;
+      const pase = comoInvitado ? 'invitado' : await cuenta.pase().catch(() => null);
       if (!pase) return;
-      const ruta = tipo === 'cuenta' ? '/salas/cuenta' : `/salas/jam/${encodeURIComponent(codigo)}`;
+      let ruta = tipo === 'cuenta' ? '/salas/cuenta' : `/salas/jam/${encodeURIComponent(codigo)}`;
+      if (comoInvitado) ruta += `?nombre=${encodeURIComponent(storage.get(NOMBRE_KEY, '') || 'Invitado')}`;
       let ws;
       try { ws = new WebSocket(`${WS_BASE}${ruta}`, ['liquid', pase]); } catch { return; }
       salas[tipo] = ws;
@@ -13839,7 +13852,7 @@
         }
         pintar();
         // Se vuelve a intentar con espera creciente mientras la app esté a la vista
-        if (!document.hidden && disponible() && (tipo === 'cuenta' || enJam())) {
+        if (!document.hidden && (tipo === 'cuenta' ? disponible() : enJam() || (estado.codigo && puedeJam()))) {
           reintentos[tipo] = Math.min(reintentos[tipo] + 1, 6);
           setTimeout(() => abrir(tipo, estado.codigo), 1000 * 2 ** reintentos[tipo]);
         }
@@ -13906,6 +13919,8 @@
         return;
       }
       if (m.t === 'orden' && tipo === 'cuenta') { obedecer(m); return; }
+      if (tipo === 'jam' && m.t === 'chat') { recibirChat(m); return; }
+      if (tipo === 'jam' && m.t === 'reaccion') { lanzarReaccion(m.emoji, m.de !== estado.yo.jam ? m.nombre : ''); return; }
       if (m.t === 'anadir' && tipo === 'jam' && estado.anfitrion) {
         const track = getTrack(m.id);
         if (!track) return;
@@ -13948,13 +13963,15 @@
     /* --- Lo que se ve --- */
     function pintar() {
       if (!ui.btn) return;
-      ui.btn.hidden = !disponible();
+      ui.btn.hidden = !disponible() && !enJam() && !codigoPendiente;
       const otros = estado.miembros.cuenta.filter((d) => d.id !== estado.yo.cuenta);
       const enJamN = enJam() ? estado.miembros.jam.length : 0;
       ui.badge.hidden = !otros.length && !enJamN;
-      ui.badge.textContent = enJamN ? 'Jam' : String(otros.length + 1);
+      ui.badge.textContent = chatSinLeer ? String(Math.min(chatSinLeer, 99)) : enJamN ? 'Jam' : String(otros.length + 1);
       ui.btn.classList.toggle('is-active', Boolean(enJamN));
+      ui.dialog?.classList.toggle('is-guest', !signedIn());
       if (!ui.dialog?.open) return;
+      if (enJam()) { chatSinLeer = 0; ui.badge.textContent = 'Jam'; }
       ui.status.textContent = !salas.cuenta ? 'Conectando con tus dispositivos…'
         : otros.length ? `Liquid está abierto en ${otros.length + 1} dispositivos tuyos.` : 'Abre Liquid con tu cuenta en otro dispositivo (el ordenador, la tablet) y aparecerá aquí.';
       const remoto = estado.remoto.cuenta;
@@ -13982,8 +13999,27 @@
       }));
       // Jam
       const caja = ui.jam;
+      if (!enJam() && codigoPendiente && !signedIn()) {
+        // v102: invitación sin cuenta: basta un nombre
+        const form = makeEl('form', 'jam-join');
+        const etiqueta = makeEl('label', 'jam-join-label', `Te invitaron al Jam ${codigoPendiente}. ¿Cómo te llamas?`);
+        const campo = document.createElement('input');
+        campo.className = 'input jam-name';
+        campo.name = 'nombre';
+        campo.maxLength = 24;
+        campo.autocomplete = 'nickname';
+        campo.placeholder = 'Tu nombre o apodo';
+        campo.value = storage.get(NOMBRE_KEY, '') || '';
+        campo.required = true;
+        etiqueta.htmlFor = campo.id = 'jamName';
+        const entrar = makeButton('btn btn-primary', 'jam-entrar', 'Entrar al Jam', 'spark', 'Entrar al Jam');
+        entrar.type = 'submit';
+        form.append(etiqueta, campo, entrar, makeEl('p', 'sheet-note', 'Sin cuenta y sin instalar nada. Escucharás lo mismo que el anfitrión, en tu teléfono.'), makeButton('btn btn-ghost', 'jam-cuenta', 'Iniciar sesión', '', 'Prefiero entrar con mi cuenta'));
+        caja.replaceChildren(form);
+        return;
+      }
       if (!enJam()) {
-        caja.replaceChildren(makeEl('p', 'sheet-note', 'Escuchad lo mismo a la vez, cada uno en su teléfono, y añadid canciones a una cola común.'), makeButton('btn btn-primary', 'jam-crear', 'Empezar un Jam', 'spark', 'Empezar un Jam'));
+        caja.replaceChildren(makeEl('p', 'sheet-note', 'Escuchad lo mismo a la vez, cada uno en su teléfono, y añadid canciones a una cola común. Quien entra no necesita cuenta.'), makeButton('btn btn-primary', 'jam-crear', 'Empezar un Jam', 'spark', 'Empezar un Jam'));
       } else {
         const gente = estado.miembros.jam.map((p) => `${p.nombre}${p.anfitrion ? ' (anfitrión)' : ''}`).join(', ') || 'Conectando…';
         const nodos = [makeEl('p', 'jam-code', `Código ${estado.codigo}`), makeEl('p', 'sheet-note', `En el Jam: ${gente}`)];
@@ -13994,7 +14030,38 @@
         if (estado.anfitrion) botones.append(makeButton('btn', 'jam-invitar', 'Invitar al Jam', 'share', 'Invitar'));
         botones.append(makeButton('btn btn-ghost', 'jam-salir', estado.anfitrion ? 'Terminar el Jam' : 'Salir del Jam', 'close', estado.anfitrion ? 'Terminar' : 'Salir'));
         nodos.push(botones);
+        // v102: reacciones y chat
+        const reacciones = makeEl('div', 'jam-reactions');
+        reacciones.setAttribute('role', 'group');
+        reacciones.setAttribute('aria-label', 'Reaccionar');
+        REACCIONES.forEach((emoji) => {
+          const b = makeButton('jam-reaction', 'jam-reaccion', `Reaccionar con ${emoji}`, '', emoji);
+          b.dataset.emoji = emoji;
+          reacciones.append(b);
+        });
+        const lista = makeEl('ol', 'jam-chat');
+        lista.setAttribute('aria-live', 'polite');
+        lista.setAttribute('aria-label', 'Chat del Jam');
+        lista.append(...(chat.length ? chat.map(lineaChat) : [makeEl('li', 'jam-chat-empty', 'Aún no ha escrito nadie. Di hola 👋')]));
+        const form = makeEl('form', 'jam-chat-form');
+        const campo = document.createElement('input');
+        campo.className = 'input jam-chat-input';
+        campo.name = 'texto';
+        campo.maxLength = 280;
+        campo.autocomplete = 'off';
+        campo.placeholder = 'Escribe al Jam…';
+        campo.setAttribute('aria-label', 'Mensaje para el Jam');
+        const enviar = makeButton('btn', 'jam-enviar', 'Enviar mensaje', '', 'Enviar');
+        enviar.type = 'submit';
+        form.append(campo, enviar);
+        nodos.push(reacciones, lista, form);
+        // Repintar cada 5 s no debe borrar lo que se está escribiendo
+        const escrito = caja.querySelector('.jam-chat-input');
+        const conFoco = document.activeElement === escrito;
+        if (escrito) campo.value = escrito.value;
         caja.replaceChildren(...nodos);
+        lista.scrollTop = lista.scrollHeight;
+        if (conFoco) campo.focus();
       }
     }
 
@@ -14010,15 +14077,54 @@
     }
 
     function invitarJam() {
-      const url = `${appBase()}?jam=${estado.codigo}`;
-      const texto = `Únete a mi Jam en Liquid (código ${estado.codigo})`;
+      // v102: enlace corto (…/j/CÓDIGO, lo resuelve 404.html); en local, el largo
+      const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+      const url = local ? `${appBase()}?jam=${estado.codigo}` : `${appBase()}j/${estado.codigo}`;
+      const texto = `Únete a mi Jam en Liquid (código ${estado.codigo}). No hace falta cuenta.`;
       if (navigator.share) navigator.share({ title: 'Jam en Liquid', text: texto, url }).catch(() => {});
       else copyText(url, 'Enlace del Jam copiado: mándaselo a quien quieras.');
+    }
+
+    function lineaChat(m) {
+      const li = makeEl('li', `jam-chat-msg${m.de === estado.yo.jam ? ' is-me' : ''}`);
+      li.append(makeEl('b', 'jam-chat-name', m.de === estado.yo.jam ? 'Tú' : m.nombre), makeEl('span', 'jam-chat-text', m.texto));
+      return li;
+    }
+    function recibirChat(m) {
+      chat.push({ de: m.de, nombre: String(m.nombre || 'Alguien'), texto: String(m.texto || '') });
+      if (chat.length > 60) chat.shift();
+      if (!ui.dialog?.open && m.de !== estado.yo.jam) {
+        chatSinLeer += 1;
+        showToast(`${m.nombre}: ${m.texto}`, { label: 'Responder', run: () => { ui.dialog.showModal(); pintar(); ui.jam.querySelector('.jam-chat-input')?.focus(); } }, { background: true });
+      }
+      pintar();
+    }
+    // Una reacción sube flotando por la pantalla (sin animaciones: solo un aviso corto)
+    function lanzarReaccion(emoji, nombre = '') {
+      if (!REACCIONES.includes(emoji)) return;
+      if (!lyricsSmooth()) { if (nombre) showToast(`${nombre} ${emoji}`, null, { background: true }); return; }
+      const el = makeEl('span', 'jam-float', emoji);
+      el.setAttribute('aria-hidden', 'true');
+      el.style.left = `${10 + Math.random() * 80}%`;
+      el.style.setProperty('--drift', `${Math.round(Math.random() * 80 - 40)}px`);
+      if (nombre) el.dataset.name = nombre;
+      document.body.append(el);
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+      setTimeout(() => el.remove(), 4000);
     }
 
     function unirseJam(codigo) {
       const c = String(codigo || '').toUpperCase();
       if (!/^[A-Z2-9]{6}$/.test(c)) return;
+      // v102: sin cuenta, se pide solo un nombre (Worker 1.4.0 o más)
+      if (!signedIn() && sinCuentaOk()) {
+        codigoPendiente = c;
+        pintar();
+        if (!ui.dialog.open) ui.dialog.showModal();
+        pintar();
+        setTimeout(() => ui.jam.querySelector('.jam-name')?.focus(), 50);
+        return;
+      }
       if (!signedIn()) {
         storage.set('liquidbrush:invitacion', { tipo: 'jam', id: c });
         showToast('Te invitaron a un Jam: inicia sesión para unirte.', { label: 'Iniciar sesión', run: () => cuenta.abrir() });
@@ -14026,6 +14132,8 @@
       }
       estado.codigo = c;
       estado.yo.jam = null;
+      codigoPendiente = '';
+      chat.length = 0;
       storage.set(JAM_KEY, { codigo: c, t: Date.now() });
       abrir('jam', c);
       showToast(`Entrando en el Jam ${c}… Si no suena solo, toca ▶.`);
@@ -14037,6 +14145,8 @@
       estado.anfitrion = false;
       estado.miembros.jam = [];
       estado.remoto.jam = null;
+      chat.length = 0;
+      chatSinLeer = 0;
       storage.set(JAM_KEY, null);
       pintar();
       if (!silencio) showToast('Saliste del Jam.');
@@ -14083,14 +14193,46 @@
         else if (b.dataset.action === 'jam-crear') crearJam();
         else if (b.dataset.action === 'jam-invitar') invitarJam();
         else if (b.dataset.action === 'jam-salir') salirJam();
+        else if (b.dataset.action === 'jam-reaccion') { mandar('jam', { t: 'reaccion', emoji: b.dataset.emoji }); haptic(8); }
+        else if (b.dataset.action === 'jam-cuenta') { storage.set('liquidbrush:invitacion', { tipo: 'jam', id: codigoPendiente }); ui.dialog.close(); cuenta.abrir(); }
+      });
+      ui.dialog.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const form = event.target;
+        if (form.classList.contains('jam-join')) {
+          const nombre = form.elements.nombre.value.replace(/\s+/g, ' ').trim().slice(0, 24);
+          if (!nombre) return;
+          storage.set(NOMBRE_KEY, nombre);
+          const c = codigoPendiente;
+          codigoPendiente = '';
+          estado.codigo = c;
+          estado.yo.jam = null;
+          chat.length = 0;
+          storage.set(JAM_KEY, { codigo: c, t: Date.now() });
+          abrir('jam', c);
+          showToast(`Entrando en el Jam ${c}… Si no suena solo, toca ▶.`);
+          pintar();
+          return;
+        }
+        if (form.classList.contains('jam-chat-form')) {
+          const texto = form.elements.texto.value.trim();
+          if (!texto || !enJam()) return;
+          mandar('jam', { t: 'chat', texto: texto.slice(0, 280) });
+          form.elements.texto.value = '';
+        }
       });
       // Lo que suena, a los demás: al cambiar y cada 20 s mientras suena
       decks.forEach((deck) => ['playing', 'pause', 'seeked'].forEach((ev) => deck.addEventListener(ev, () => { if (deck === els.audio) publicar(true); })));
       setInterval(() => { if (!document.hidden && !els.audio.paused) publicar(); if (ui.dialog.open) pintar(); }, 5000);
       const arrancar = () => {
-        if (!disponible()) { pintar(); return; }
-        abrir('cuenta');
         const jam = storage.get(JAM_KEY, null);
+        if (!disponible()) {
+          // Invitado sin cuenta que vuelve a la app: sigue en su Jam
+          if (sinCuentaOk() && jam?.codigo && Date.now() - (jam.t || 0) < 12 * 3600000 && !salas.jam) { estado.codigo = jam.codigo; abrir('jam', jam.codigo); }
+          pintar();
+          return;
+        }
+        abrir('cuenta');
         if (jam?.codigo && Date.now() - (jam.t || 0) < 12 * 3600000 && !salas.jam) { estado.codigo = jam.codigo; abrir('jam', jam.codigo); }
         pintar();
       };
@@ -14100,7 +14242,9 @@
         if (document.hidden) { ocultaDesde = Date.now(); setTimeout(() => { if (document.hidden && Date.now() - ocultaDesde >= 300000 && els.audio.paused) cerrar('cuenta'); }, 300000); }
         else arrancar();
       });
-      window.addEventListener('liquid:cuenta', () => { if (!signedIn()) { cerrar('cuenta'); salirJam(true); } else arrancar(); });
+      window.addEventListener('liquid:cuenta', () => {
+        if (!signedIn()) { cerrar('cuenta'); if (!sinCuentaOk()) salirJam(true); pintar(); } else { if (enJam() && !estado.anfitrion) { cerrar('jam'); setTimeout(() => abrir('jam', estado.codigo), 300); } arrancar(); }
+      });
       window.addEventListener('online', arrancar);
       const params = new URLSearchParams(location.search);
       const jamUrl = params.get('jam');

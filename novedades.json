@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v102",
+      "date": "diciembre 2026",
+      "title": "Jam sin cuenta, con chat y reacciones",
+      "items": [
+        "A un Jam ya se entra sin cuenta: abre el enlace, escribe tu nombre y escuchas lo mismo que el anfitrión en tu teléfono, sin instalar nada.",
+        "Nuevo chat dentro del Jam: si tienes la hoja cerrada, los mensajes llegan como aviso y puedes responder desde ahí.",
+        "Reacciones (🔥 ❤️ 😂 🙌 😮 👏 💃 🎉) que suben flotando por la pantalla de todos, con el nombre de quien las manda.",
+        "El enlace para invitar es más corto: …/j/CÓDIGO."
+      ]
+    },
+    {
       "version": "v101",
       "date": "diciembre 2026",
       "title": "La letra, palabra por palabra",

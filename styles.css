@@ -11238,3 +11238,152 @@ body.is-radio #lyricsBtn {
 @media (min-width: 900px) {
   .embed-stage { bottom: 112px; right: 20px; }
 }
+
+/* ---------- v102: Jam sin cuenta, chat y reacciones ---------- */
+.connect-sheet.is-guest #connectStatus,
+.connect-sheet.is-guest #connectList,
+.connect-sheet.is-guest .connect-subtitle:first-of-type {
+  display: none;
+}
+
+.jam-join {
+  display: grid;
+  gap: 10px;
+}
+
+.jam-join-label {
+  font-weight: 700;
+}
+
+.jam-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.jam-reaction {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.jam-reaction:active {
+  transform: scale(0.88);
+}
+
+.jam-chat {
+  display: grid;
+  gap: 6px;
+  max-height: 200px;
+  margin: 12px 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.jam-chat-msg {
+  display: grid;
+  justify-items: start;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  overflow-wrap: anywhere;
+}
+
+.jam-chat-msg.is-me {
+  justify-self: end;
+  justify-items: end;
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.jam-chat-name {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.jam-chat-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.jam-chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.jam-chat-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Reacción que sube flotando por la pantalla */
+.jam-float {
+  position: fixed;
+  bottom: 120px;
+  z-index: 90;
+  font-size: 2.4rem;
+  pointer-events: none;
+  animation: jam-float 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.jam-float[data-name]::after {
+  content: attr(data-name);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+@keyframes jam-float {
+  0% { opacity: 0; transform: translate(0, 20px) scale(0.6); }
+  15% { opacity: 1; transform: translate(0, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--drift, 0), -45vh) scale(1); }
+}
+
+.jam-name,
+.jam-chat-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.jam-name:focus,
+.jam-chat-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* El chat y la pregunta del nombre, con la letra de lectura (no la decorativa de la interfaz) */
+.jam-join-label,
+.jam-chat-msg,
+.jam-chat-name,
+.jam-chat-text {
+  font-family: var(--song-font, var(--font));
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.jam-chat-name {
+  font-weight: 700;
+}

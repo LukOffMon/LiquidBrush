@@ -20,7 +20,7 @@ async function cuenta(nombre, ip) {
 
 // Un cliente: abre el WebSocket y guarda los mensajes; espera(t) devuelve el próximo de ese tipo
 function cliente(ruta, pase, disp) {
-  const ws = new WebSocket(`${WS}${ruta}?disp=${encodeURIComponent(disp)}`, ['liquid', pase]);
+  const ws = new WebSocket(`${WS}${ruta}${ruta.includes('?') ? '&' : '?'}disp=${encodeURIComponent(disp)}`, ['liquid', pase]);
   const cola = [];
   const esperas = [];
   ws.onmessage = (e) => {
@@ -101,6 +101,32 @@ assert.ok(await anfitriona.nada('estado'), 'un invitado no cambia lo que suena')
 invitado.enviar({ t: 'anadir', id: 'db4:d' });
 const a = await anfitriona.espera('anadir');
 assert.equal(a.id, 'db4:d'); assert.equal(a.de, 'Beto');
+
+// --- v102 (1.4.0): invitado sin cuenta, chat y reacciones ---
+const sinCuenta = cliente(`/salas/jam/${codigo}?nombre=${encodeURIComponent('  Carla <b>  ')}`, 'invitado', 'Android · Chrome');
+await sinCuenta.abierto;
+const bc = await sinCuenta.espera('bienvenida');
+assert.equal(bc.anfitrion, false);
+assert.equal(bc.estado.track, 'pepper:c', 'el invitado sin cuenta recibe lo que suena');
+const yoCarla = bc.miembros.find((x) => x.id === bc.yo);
+assert.equal(yoCarla.nombre, 'Carla b', 'el nombre se limpia');
+assert.equal(yoCarla.invitado, true);
+sinCuenta.enviar({ t: 'estado', track: 'x:intruso', pos: 0, sonando: true });
+assert.ok(await anfitriona.nada('estado'), 'un invitado sin cuenta no cambia lo que suena');
+sinCuenta.enviar({ t: 'chat', texto: '¡Qué temazo!' });
+const ch = await anfitriona.espera('chat');
+assert.equal(ch.texto, '¡Qué temazo!'); assert.equal(ch.nombre, 'Carla b');
+assert.equal((await sinCuenta.espera('chat')).texto, '¡Qué temazo!', 'quien escribe también recibe su mensaje');
+sinCuenta.enviar({ t: 'chat', texto: 'spam' });
+assert.ok(await anfitriona.nada('chat'), 'dos mensajes seguidos: el segundo no pasa');
+invitado.enviar({ t: 'reaccion', emoji: '🔥' });
+assert.equal((await sinCuenta.espera('reaccion')).emoji, '🔥');
+invitado.enviar({ t: 'reaccion', emoji: '💩' });
+assert.ok(await sinCuenta.nada('reaccion', 700), 'una reacción fuera de la lista no llega');
+// Sin cuenta solo se entra en un Jam, nunca en la sala de una cuenta
+const colado = new WebSocket(`${WS}/salas/cuenta`, ['liquid', 'invitado']);
+assert.ok(await new Promise((res) => { colado.onerror = () => res(true); colado.onopen = () => res(false); }), 'invitado no entra en Connect');
+sinCuenta.ws.close();
 
 const malo = new WebSocket(`${WS}/salas/jam/ZZZZZZ`, ['liquid', beto]);
 const noEntra = await new Promise((res) => { malo.onerror = () => res(true); malo.onopen = () => res(false); });

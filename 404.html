@@ -10,6 +10,9 @@
 <script>
   // Enlaces compartidos viejos (la canción o la playlist cambió de id): se abren en la app igualmente
   (function () {
+    // v102: enlace corto de un Jam (…/j/CÓDIGO) → la app con ?jam=CÓDIGO
+    var j = /^(.*\/)j\/([A-Za-z2-9]{6})\/?$/.exec(location.pathname);
+    if (j) { location.replace(j[1] + '?jam=' + j[2].toUpperCase()); return; }
     var m = /\/s\/([tp])-([^/]+)\.html$/.exec(location.pathname);
     if (!m) return;
     var base = location.pathname.slice(0, location.pathname.indexOf('/s/') + 1);
