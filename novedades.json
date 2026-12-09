@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v100",
+      "date": "diciembre 2026",
+      "title": "YouTube en Liquid, con su reproductor oficial",
+      "items": [
+        "Nuevo: pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con título y artista limpios (sin «Official Video» ni «- Topic») y su miniatura.",
+        "Se escucha con el reproductor oficial de YouTube, siempre a la vista: en Sonando ocupa el sitio de la carátula y, con Sonando cerrada, flota en una esquina. YouTube puede mostrar sus anuncios.",
+        "Cola, letra, pantalla de bloqueo, favoritas, playlists y tu cuenta funcionan con estas canciones como con cualquier otra de Liquid ATK.",
+        "Nuevo ajuste en Ajustes → Liquid ATK: «Solo fuentes sin anuncios», para dejar YouTube fuera."
+      ]
+    },
+    {
       "version": "v99",
       "date": "diciembre 2026",
       "title": "Ahora se llama Liquid",

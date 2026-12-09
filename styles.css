@@ -11149,3 +11149,34 @@ body.is-radio #lyricsBtn {
   gap: 8px;
   margin-top: 10px;
 }
+
+/* ---------- v100: reproductor oficial de YouTube (siempre a la vista, ≥200×200) ---------- */
+.embed-stage {
+  position: fixed;
+  right: 12px;
+  bottom: calc(156px + env(safe-area-inset-bottom));
+  width: 200px;
+  height: 200px;
+  z-index: 58;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+.embed-stage.is-docked {
+  right: auto;
+  bottom: auto;
+  z-index: 65;
+  border-radius: var(--radius-lg, 18px);
+}
+.embed-stage[hidden] { display: none; }
+.embed-stage iframe,
+.embed-stage #embedStageSlot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+@media (min-width: 900px) {
+  .embed-stage { bottom: 112px; right: 20px; }
+}

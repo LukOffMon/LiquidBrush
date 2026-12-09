@@ -662,6 +662,8 @@
       atk: saved.atk !== false,
       // Liquid ATK: lo que ya está en Liquid no se repite desde fuera (se puede ver con un toque)
       atkHideOwned: saved.atkHideOwned !== false,
+      // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
+      noAds: saved.noAds === true,
       lastBackup: Number(saved.lastBackup) || 0,
       backupNagAt: Number(saved.backupNagAt) || 0
     };
@@ -1175,8 +1177,12 @@
   // Las de Liquid ATK suenan solo con ATK encendido y con conexión (no se descargan)
   // Una ATK que falló al cargar (borrada o privada en su fuente) se da por caída 10 minutos: se salta sola
   const atkDead = (track) => Boolean(track?.deadAt && Date.now() - track.deadAt < 600000);
-  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) : navigator.onLine || isDownloaded(track));
-  const unplayableMessage = (track) => (track?.atk && settings.atk && atkDead(track)
+  // v100: «Solo fuentes sin anuncios» apaga las canciones que suenan con el reproductor de YouTube
+  const ytBlocked = (track) => track?.atkSource === 'yt' && settings.noAds === true;
+  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) && !ytBlocked(track) : navigator.onLine || isDownloaded(track));
+  const unplayableMessage = (track) => (track?.atk && settings.atk && ytBlocked(track)
+    ? 'Esta canción suena con el reproductor de YouTube y tienes activado «Solo fuentes sin anuncios».'
+    : track?.atk && settings.atk && atkDead(track)
     ? 'Esta canción ya no responde en su fuente (puede que la hayan quitado). Prueba otra versión.'
     : track?.atk && !settings.atk
     ? 'Esta canción es de Liquid ATK: actívalo en Ajustes para escucharla.'
@@ -2629,10 +2635,278 @@
   // Dos reproductores: al final de cada canción la siguiente entra por el otro y se mezclan
   // con una curva de potencia constante. "Inteligente": la mezcla se acorta en canciones
   // cortas, no se usa con «repetir una» y al saltar a mano es un fundido rápido.
+  /* ---------- v100: reproductor oficial de YouTube como un reproductor más ----------
+     Las canciones «atk:yt:<id>» suenan con el reproductor oficial de YouTube (IFrame Player API), siempre
+     visible (≥200×200, como piden sus condiciones) y con lo que YouTube muestre. Nada de sacar su audio
+     aparte ni de quitarle anuncios. Este objeto imita lo que la app usa de un <audio> (play, pause,
+     currentTime, duration, volume, muted, src y sus eventos), así la cola, la letra, la pantalla de bloqueo,
+     Jam y las estadísticas funcionan igual. Sin ecualizador, sin volumen igualado y sin mezcla DJ. */
+  const YT_ORIGIN = 'https://www.youtube.com';
+  const ytApi = {
+    promise: null,
+    load() {
+      if (window.YT?.Player) return Promise.resolve(window.YT);
+      if (this.promise) return this.promise;
+      this.promise = new Promise((resolve, reject) => {
+        const before = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { before?.(); resolve(window.YT); };
+        const script = document.createElement('script');
+        script.src = `${YT_ORIGIN}/iframe_api`;
+        script.async = true;
+        script.onerror = () => { this.promise = null; reject(new Error('youtube')); };
+        document.head.append(script);
+      });
+      return this.promise;
+    }
+  };
+  class EmbedDeck extends EventTarget {
+    constructor() {
+      super();
+      this.player = null;
+      this.booting = null;
+      this.videoId = '';
+      this.srcValue = '';
+      this.isPaused = true;
+      this.isEnded = false;
+      this.time = 0;
+      this.length = NaN;
+      this.vol = 1;
+      this.isMuted = false;
+      this.rate = 1;
+      this.error = null;
+      this.readyState = 0;
+      this.networkState = 0;
+      this.preload = 'auto';
+      this.crossOrigin = null;
+      this.defaultPlaybackRate = 1;
+      this.preservesPitch = true;
+      this.buffered = { length: 0, start: () => 0, end: () => 0 };
+      this.ticker = 0;
+      this.wantPlay = false;
+      this.stage = null;
+    }
+    emit(type) { this.dispatchEvent(new Event(type)); }
+    get paused() { return this.isPaused; }
+    get ended() { return this.isEnded; }
+    get src() { return this.srcValue; }
+    set src(value) { this.setAttribute('src', value); }
+    get currentSrc() { return this.srcValue; }
+    get currentTime() { return this.time; }
+    set currentTime(value) {
+      const t = Math.max(0, Number(value) || 0);
+      this.time = t;
+      this.emit('seeking');
+      try { this.player?.seekTo?.(t, true); } catch { /* aún sin vídeo */ }
+      this.emit('timeupdate');
+      this.emit('seeked');
+    }
+    get duration() {
+      const d = Number(this.player?.getDuration?.()) || 0;
+      if (d > 0) this.length = d;
+      return this.length;
+    }
+    get volume() { return this.vol; }
+    set volume(value) {
+      const v = clamp(Number(value) || 0, 0, 1);
+      if (v === this.vol) return;
+      this.vol = v;
+      try { this.player?.setVolume?.(Math.round(v * 100)); } catch { /* sin reproductor */ }
+      this.emit('volumechange');
+    }
+    get muted() { return this.isMuted; }
+    set muted(value) {
+      const m = Boolean(value);
+      if (m === this.isMuted) return;
+      this.isMuted = m;
+      try { if (m) this.player?.mute?.(); else this.player?.unMute?.(); } catch { /* sin reproductor */ }
+      this.emit('volumechange');
+    }
+    get playbackRate() { return this.rate; }
+    set playbackRate(value) {
+      this.rate = Number(value) || 1;
+      try { this.player?.setPlaybackRate?.(this.rate); } catch { /* sin reproductor */ }
+      this.emit('ratechange');
+    }
+    getAttribute(name) { return name === 'src' ? this.srcValue || null : null; }
+    hasAttribute(name) { return name === 'src' && Boolean(this.srcValue); }
+    setAttribute(name, value) {
+      if (name !== 'src') return;
+      const next = String(value || '');
+      const nextId = (next.match(/^yt:([\w-]{11})$/) || [])[1] || '';
+      // La misma dirección otra vez (la app la repone al reintentar): no se reinicia ni se pierde el «reproducir»
+      if (nextId && nextId === this.videoId && next === this.srcValue && !this.error) return;
+      this.srcValue = next;
+      this.videoId = nextId;
+      this.isEnded = false;
+      this.time = 0;
+      this.length = NaN;
+      this.error = null;
+      this.readyState = 0;
+      this.wantPlay = false;
+      this.stopTicker();
+      this.emit('emptied');
+      if (!this.videoId) {
+        this.fail();
+        return;
+      }
+      this.showStage(true);
+      this.boot().then(() => {
+        if (!this.player || !this.videoId) return;
+        if (this.wantPlay) this.player.loadVideoById(this.videoId);
+        else this.player.cueVideoById(this.videoId);
+      }).catch(() => this.fail());
+    }
+    removeAttribute(name) {
+      if (name !== 'src') return;
+      this.srcValue = '';
+      this.videoId = '';
+      this.wantPlay = false;
+      this.stopTicker();
+      try { this.player?.stopVideo?.(); } catch { /* sin reproductor */ }
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.showStage(false);
+    }
+    // Con el reproductor ya creado, «load()» no vuelve a cargar el vídeo: perdería el segundo en que va
+    // (en un <audio>, la app lo usa para reintentar; aquí YouTube ya gestiona su propia carga)
+    load() { if (this.videoId && !this.player && !this.booting) this.setAttribute('src', this.srcValue); }
+    play() {
+      if (!this.videoId) return Promise.reject(new DOMException('Sin vídeo', 'NotSupportedError'));
+      this.wantPlay = true;
+      this.isEnded = false;
+      if (this.isPaused) { this.isPaused = false; this.emit('play'); }
+      try {
+        // Ya cargado y en pausa: sigue. Con el reproductor listo pero el vídeo aún sin preparar: se carga
+        // para sonar. Si el reproductor aún arranca, al estar listo se carga con «loadVideoById»
+        if (this.player?.playVideo && this.readyState > 0) this.player.playVideo();
+        else if (this.player?.loadVideoById && !this.booting) this.player.loadVideoById(this.videoId, this.time || 0);
+      } catch { /* aún sin reproductor */ }
+      return Promise.resolve();
+    }
+    pause() {
+      this.wantPlay = false;
+      try { this.player?.pauseVideo?.(); } catch { /* sin reproductor */ }
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.stopTicker();
+    }
+    fail(code = 3) {
+      this.error = { code, message: 'YouTube no deja reproducir este vídeo aquí' };
+      this.stopTicker();
+      if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      this.emit('error');
+    }
+    startTicker() {
+      if (this.ticker) return;
+      this.ticker = setInterval(() => {
+        try { this.time = Number(this.player?.getCurrentTime?.()) || this.time; } catch { /* sin reproductor */ }
+        this.emit('timeupdate');
+      }, 250);
+    }
+    stopTicker() { clearInterval(this.ticker); this.ticker = 0; }
+    // La tarjeta visible: en Sonando ocupa el sitio de la carátula; con Sonando cerrada, flota en una esquina
+    showStage(on) {
+      if (!this.stage) {
+        this.stage = document.createElement('div');
+        this.stage.className = 'embed-stage';
+        this.stage.hidden = true;
+        // Nada encima del reproductor: sus controles y su marca quedan a la vista (el crédito va en el menú +)
+        const slot = document.createElement('div');
+        slot.id = 'embedStageSlot';
+        this.stage.append(slot);
+        document.body.append(this.stage);
+      }
+      this.stage.hidden = !on;
+      document.body.classList.toggle('has-embed', on);
+      const link = this.stage.querySelector('.embed-stage-credit');
+      if (link) link.href = this.videoId ? `${YT_ORIGIN}/watch?v=${this.videoId}` : YT_ORIGIN;
+      clearInterval(this.placer);
+      this.placer = 0;
+      if (on) {
+        this.place();
+        this.placer = setInterval(() => this.place(), 400);
+      }
+    }
+    // Encima de la carátula si se ve (Sonando abierta, o el panel del escritorio); si no, en una esquina
+    place() {
+      if (!this.stage || this.stage.hidden || document.hidden) return;
+      const cover = document.getElementById('cover');
+      const r = cover?.getBoundingClientRect();
+      const docked = Boolean(r && cover.offsetParent && r.width >= 200 && r.height >= 200 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth);
+      this.stage.classList.toggle('is-docked', docked);
+      const s = this.stage.style;
+      if (docked) {
+        s.left = `${Math.round(r.left)}px`;
+        s.top = `${Math.round(r.top)}px`;
+        s.width = `${Math.round(r.width)}px`;
+        s.height = `${Math.round(r.height)}px`;
+      } else {
+        s.left = s.top = s.width = s.height = '';
+      }
+    }
+    boot() {
+      if (this.player) return Promise.resolve();
+      if (this.booting) return this.booting;
+      this.showStage(true);
+      this.booting = ytApi.load().then((YT) => new Promise((resolve) => {
+        this.player = new YT.Player('embedStageSlot', {
+          width: '100%',
+          height: '100%',
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin, enablejsapi: 1 },
+          events: {
+            onReady: () => {
+              try {
+                this.player.setVolume(Math.round(this.vol * 100));
+                if (this.isMuted) this.player.mute();
+                this.player.setPlaybackRate(this.rate);
+              } catch { /* nada */ }
+              resolve();
+            },
+            onStateChange: (event) => this.onState(event.data),
+            onError: (event) => this.fail([100, 101, 150].includes(event.data) ? 3 : 4)
+          }
+        });
+      })).finally(() => { this.booting = null; });
+      return this.booting;
+    }
+    onState(s) {
+      // -1 sin empezar · 0 terminado · 1 sonando · 2 en pausa · 3 cargando · 5 listo
+      if (s === 5 || s === 1) {
+        if (this.readyState === 0) {
+          this.readyState = 4;
+          this.emit('loadedmetadata');
+          this.emit('durationchange');
+          this.emit('canplay');
+          if (this.wantPlay && s === 5) { try { this.player.playVideo(); } catch { /* nada */ } }
+        }
+      }
+      if (s === 1) {
+        if (this.isPaused) { this.isPaused = false; this.emit('play'); }
+        this.emit('playing');
+        this.emit('durationchange');
+        this.startTicker();
+      } else if (s === 2) {
+        this.stopTicker();
+        if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+      } else if (s === 3) {
+        this.emit('waiting');
+      } else if (s === 0) {
+        this.stopTicker();
+        this.time = this.duration || this.time;
+        this.isEnded = true;
+        if (!this.isPaused) { this.isPaused = true; this.emit('pause'); }
+        this.emit('ended');
+      }
+    }
+  }
+  const isEmbedTrack = (track) => typeof track?.src === 'string' && track.src.startsWith('yt:');
+
   // Dos reproductores normales y dos que pasan por el ecualizador (Web Audio: necesitan CORS)
   const plainDecks = [els.audio, els.audio2];
   const eqDecks = [els.audio3, els.audio4];
-  const decks = [...plainDecks, ...eqDecks];
+  // v100: y uno embebido (YouTube)
+  const embedDeck = new EmbedDeck();
+  const embedDecks = [embedDeck];
+  const decks = [...plainDecks, ...eqDecks, embedDeck];
   const dj = { enabled: false, fade: 6, transitioning: false, timer: null, outgoing: null };
   const deckGain = new Map(decks.map((deck) => [deck, 1]));
 
@@ -2688,7 +2962,7 @@
     const nextId = state.queue[state.queueIndex + 1];
     if (!nextId || nextId === preloader.id || !navigator.onLine) return;
     const track = getTrack(nextId);
-    if (!track?.src || isDownloaded(track)) return;
+    if (!track?.src || isDownloaded(track) || isEmbedTrack(track)) return;
     if (navigator.connection?.saveData || DEVICE.saveData) return;
     // iOS ignora la precarga de un reproductor que no suena y puede quitarle el audio al que sí suena
     if (IS_IOS) return;
@@ -2947,11 +3221,13 @@
   // Elige el reproductor para la siguiente canción (con o sin ecualizador) y, si toca, empieza la mezcla
   function prepareDeck(track, autoplay, fade) {
     const outgoing = els.audio;
-    let pool = wantsEq(track) && ensureEqGraph() ? eqDecks : plainDecks;
+    // v100: una canción de YouTube va siempre a su reproductor embebido (sin ecualizador ni mezcla)
+    const embed = isEmbedTrack(track);
+    let pool = embed ? embedDecks : wantsEq(track) && ensureEqGraph() ? eqDecks : plainDecks;
     const switchable = canSwitchDeck();
     // Sin poder cambiar: se sigue en el mismo reproductor (un reproductor normal sirve para cualquier canción)
-    if (!switchable && plainDecks.includes(outgoing)) pool = plainDecks;
-    const mixing = switchable && dj.enabled && fade > 0 && autoplay && !outgoing.paused && Boolean(outgoing.getAttribute('src'));
+    if (!embed && !switchable && plainDecks.includes(outgoing)) pool = plainDecks;
+    const mixing = !embed && !embedDecks.includes(outgoing) && switchable && dj.enabled && fade > 0 && autoplay && !outgoing.paused && Boolean(outgoing.getAttribute('src'));
     dj.transitioning = false;
     eq.swapFrom = null;
     if (mixing) {
@@ -8107,7 +8383,7 @@
   // audio va en modo CORS, que usa otra conexión: se abre la que de verdad se va a usar.
   const warmed = new Set();
   function warmConnection(track) {
-    if (!track?.src || /^(blob|data):/.test(track.src) || track.radio) return;
+    if (!track?.src || /^(blob|data|yt):/.test(track.src) || track.radio) return;
     const origin = originOf(track.src);
     if (!origin || origin === location.origin) return;
     const cors = wantsEq(track);
@@ -15691,6 +15967,10 @@
         verified: Boolean(d.verified),
         // Subida de la comunidad del Archive (no de una colección de confianza)
         ...(d.community && !d.verified ? { unverified: true } : {}),
+        // v100: YouTube trae su propia miniatura
+        ...(d.src === 'yt' && /^yt:[\w-]{11}$/.test(d.url || '')
+          ? { cover: `https://i.ytimg.com/vi/${d.url.slice(3)}/hqdefault.jpg`, thumb: `https://i.ytimg.com/vi/${d.url.slice(3)}/mqdefault.jpg` }
+          : {}),
         credit: d.credit || null
       };
     },
@@ -15781,8 +16061,49 @@
         const data = await this.json(`https://api.openverse.org/v1/audio/${encodeURIComponent(raw)}/`);
         return data?.id ? this.fromOpenverse(data) : null;
       }
+      if (src === 'yt') return this.youtube(raw);
       // Hearthis.at no tiene consulta por id: sus canciones viajan con los datos guardados en este navegador
       return null;
+    },
+
+    /* --- v100: YouTube, con su reproductor oficial ---
+       Pegar un enlace de YouTube o YouTube Music en Buscar la trae: título, canal y miniatura llegan por
+       oEmbed (público, sin clave). Suena en el reproductor embebido (EmbedDeck), visible y tal cual. */
+    youtubeId(text) {
+      const s = String(text || '').trim();
+      const m = s.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i);
+      return m ? m[1] : '';
+    },
+    // «Artista - Canción (Official Video)» y canales «Artista - Topic» / «ArtistaVEVO» → canción y artista limpios
+    youtubeNames(title, channel) {
+      let t = this.text(title);
+      let a = this.text(channel).replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim();
+      t = t.replace(/\s*[([](?:official\s*)?(?:music\s*)?(?:video|audio|lyrics?|lyric video|visualizer|video oficial|audio oficial|letra|hd|4k|remaster(?:ed)?|4k remaster)[^)\]]*[)\]]/gi, '').trim();
+      const dash = t.split(/\s+[-–—]\s+/);
+      if (dash.length >= 2) { a = dash[0].trim(); t = dash.slice(1).join(' - ').trim(); }
+      return { title: t || this.text(title), artist: a };
+    },
+    fromYouTube({ id, title, channel, seconds = 0 }) {
+      if (!/^[\w-]{11}$/.test(id || '')) return null;
+      const names = this.youtubeNames(title, channel);
+      return this.make({
+        id: `atk:yt:${id}`,
+        src: 'yt',
+        title: names.title,
+        artist: names.artist,
+        album: '',
+        seconds,
+        url: `yt:${id}`,
+        genre: '',
+        popularity: 0,
+        verified: true,
+        credit: { author: this.text(channel), license: 'Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube', link: `${YT_ORIGIN}/watch?v=${id}`, service: 'YouTube' }
+      });
+    },
+    async youtube(id, signal) {
+      if (!/^[\w-]{11}$/.test(id || '')) return null;
+      const data = await this.json(`${YT_ORIGIN}/oembed?format=json&url=${encodeURIComponent(`${YT_ORIGIN}/watch?v=${id}`)}`, signal, 7000);
+      return data?.title ? this.fromYouTube({ id, title: data.title, channel: data.author_name || '' }) : null;
     },
 
     // v90: las tendencias (unos 100 KB por estilo, 5 estilos al abrir Inicio) se guardan unas horas en el
@@ -16019,7 +16340,7 @@
       // Lo no verificado va detrás de lo original
       if (t.unverified) s -= 10;
       s += Math.min(12, Math.log10(1 + t.popularity) * 2);
-      s += { au: 3,ja: 2, ht: 1, ia: 0, ov: 0 }[t.atkSource] || 0;
+      s += { au: 3, ja: 2, ht: 1, ia: 0, ov: 0, yt: 0 }[t.atkSource] || 0;
       return s;
     },
     // Lo que Liquid ya tiene (título + artista) y los artistas de su catálogo
@@ -16256,8 +16577,31 @@
         c.busy = false;
       }
     },
+    // v100: un enlace de YouTube pegado en Buscar: esa canción, con su reproductor oficial
+    async runYouTube(q, qn, id) {
+      const controller = new AbortController();
+      const entry = { q, qn, lists: {}, ranked: [], owned: [], tracks: [], shown: this.PAGE, done: false, failed: false, at: Date.now(), artist: null, signal: controller.signal, cur: {} };
+      this.pending = { qn, controller };
+      this.results.set(qn, entry);
+      this.render();
+      let track = null;
+      try { if (!settings.noAds) track = await this.youtube(id, controller.signal); } catch { /* YouTube no respondió */ }
+      if (controller.signal.aborted) return;
+      if (track) {
+        entry.lists.yt = [track];
+        entry.ranked = [this.register(track)];
+        entry.tracks = entry.ranked.slice();
+      }
+      entry.done = true;
+      entry.at = Date.now();
+      entry.failed = !track && !settings.noAds;
+      if (this.pending?.qn === qn) this.pending = null;
+      this.refresh(qn);
+    },
     async run(q, qn) {
       if (!this.on() || !navigator.onLine) { this.render(); return; }
+      const ytId = this.youtubeId(q);
+      if (ytId) { await this.runYouTube(q, qn, ytId); return; }
       const controller = new AbortController();
       const entry = { q, qn, lists: {}, ranked: [], owned: [], tracks: [], shown: this.PAGE, done: false, failed: false, at: Date.now(), artist: null, signal: controller.signal };
       entry.cur = this.cursors(entry, controller.signal);
@@ -16884,6 +17228,20 @@
       if (this.ui.ownedToggle) {
         this.ui.ownedToggle.checked = this.hideOwned();
         this.ui.ownedToggle.addEventListener('change', () => this.setHideOwned(this.ui.ownedToggle.checked));
+      }
+      // v100: «Solo fuentes sin anuncios» (sin YouTube)
+      const noAds = document.getElementById('noAdsToggle');
+      if (noAds) {
+        noAds.checked = settings.noAds === true;
+        noAds.addEventListener('change', () => {
+          settings.noAds = noAds.checked;
+          saveSettings();
+          // Lo ya buscado se olvida: la próxima búsqueda respeta el ajuste
+          this.results.forEach((e, key) => { if (e.lists?.yt) this.results.delete(key); });
+          if (settings.noAds && state.currentTrack?.atkSource === 'yt' && !els.audio.paused) pauseByUser();
+          renderList();
+          showToast(settings.noAds ? 'Solo fuentes sin anuncios: YouTube queda fuera.' : 'YouTube vuelve a sonar con su reproductor oficial.');
+        });
       }
       this.apply();
       if (this.on()) setTimeout(() => this.hydrate(), 1500);
