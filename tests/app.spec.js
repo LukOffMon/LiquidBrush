@@ -1448,6 +1448,13 @@ test.describe('v73: Liquid ATK afinado y pulido general', () => {
 
   test('con las fuentes caídas avisa y deja reintentar', async ({ page }) => {
     let caidas = true;
+    // v110: Buscar también pregunta a YouTube (Worker /yt/buscar y, sin clave, MusicBrainz). Sin red real:
+    // caídas con el resto; al volver, el Worker sin clave (503) y MusicBrainz sin resultados
+    await page.route(/liquid-cuentas\.liquidbulletofficial\.workers\.dev\/yt\/|musicbrainz\.org/, (route) => {
+      if (caidas) return route.abort();
+      if (/musicbrainz/.test(route.request().url())) return route.fulfill({ json: { recordings: [] } });
+      return route.fulfill({ status: 503, json: { error: 'sin clave' } });
+    });
     await page.route(/api\.audius\.co|archive\.org|api\.jamendo\.com|api-v2\.hearthis\.at|api\.openverse\.org/, (route) => {
       const url = route.request().url();
       if (caidas) return route.abort();
