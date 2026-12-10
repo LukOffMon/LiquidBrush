@@ -76,7 +76,9 @@ export class Sala extends DurableObject {
     if (!m || !TIPOS.has(m.t)) return;
     const yo = ws.deserializeAttachment();
     if (!yo) return;
-    if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+    // v104 (1.5.0): el pong lleva la hora del servidor y devuelve la del cliente, para que el Jam calcule
+    // la diferencia de relojes y todos suenen en el mismo segundo (menos de 300 ms de diferencia)
+    if (m.t === 'ping') { ws.send(JSON.stringify({ t: 'pong', c: Number(m.c) || 0, s: Date.now() })); return; }
 
     if (m.t === 'estado') {
       // En un Jam solo el anfitrión dice qué suena; en tu cuenta, cualquiera de tus dispositivos

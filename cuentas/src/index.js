@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;

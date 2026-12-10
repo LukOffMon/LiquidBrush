@@ -256,6 +256,7 @@
     textSizeSelect: $('textSizeSelect'),
     plViewSelect: $('plViewSelect'),
     motionToggle: $('motionToggle'),
+    liquidoToggle: $('liquidoToggle'),
     hapticsToggle: $('hapticsToggle'),
     hapticsHint: $('hapticsHint'),
     eqPreset: $('eqPreset'),
@@ -639,6 +640,7 @@
       textSize: TEXT_SIZES.includes(saved.textSize) ? saved.textSize : 'system',
       plView: saved.plView === 'list' ? 'list' : 'grid',
       motion: saved.motion !== false,
+      liquido: saved.liquido !== false,
       haptics: saved.haptics !== false,
       eq: { preset: typeof saved.eq?.preset === 'string' ? saved.eq.preset : 'flat', gains },
       // Velocidad de reproducción (0.75×–1.5×) y fundido corto al pausar/reanudar
@@ -9176,6 +9178,8 @@
 
   function setPlayingUI(isPlaying) {
     document.body.classList.toggle('is-playing', isPlaying);
+    liquido.sync();
+    plus.syncPipState?.();
     setIcon(els.playBtn, isPlaying ? 'pause' : 'play');
     els.playBtn.setAttribute('aria-label', isPlaying ? 'Pausar' : 'Reproducir');
     syncPlaybackState(true);
@@ -9507,10 +9511,12 @@
     lyricsFrame = 0;
     syncLyrics(els.audio.currentTime);
     if (plus.ui.karaoke?.open) plus.syncKaraoke(els.audio.currentTime);
+    if (plus.pip) plus.syncPip(els.audio.currentTime);
   }
   function ensureLyricsLoop() {
+    // La ventana flotante se ve aunque esta pestaña esté oculta: entonces la letra sigue con «timeupdate»
     if (lyricsFrame || !state.lyrics?.synced || els.audio.paused || document.hidden || !lyricsSmooth()) return;
-    const karaoke = plus.ui.karaoke?.open;
+    const karaoke = plus.ui.karaoke?.open || plus.pip;
     if (!karaoke && !(els.lyricsPanel.open && els.lyricsBody.offsetParent)) return;
     lyricsFrame = requestAnimationFrame(lyricsLoop);
   }
@@ -9688,6 +9694,7 @@
     state.lyrics = parseLyrics(text);
     state.activeLyric = -1;
     if (plus.ui.karaoke?.open) plus.renderKaraoke();
+    if (plus.pip) plus.renderPip();
     if (typeof text === 'string' && text && state.currentTrack) delete state.currentTrack.lyricsHay;
     queueMicrotask(updateLyricsTools);
     els.lyricsBody.replaceChildren();
@@ -9768,6 +9775,242 @@
     ensureLyricsLoop();
   }
 
+  /* ---------- v105: fondo líquido con los colores de la portada ----------
+     Un lienzo WebGL2 pequeño (240 px de ancho como mucho: el navegador lo estira y queda suave) detrás de todo.
+     Solo se mueve mientras suena la música y la pestaña se ve, a 30 fotogramas por segundo como mucho, y los
+     colores pasan de una portada a otra en un segundo y medio. Plan B en CSS (tres manchas quietas con los
+     mismos colores) si no hay WebGL2 o se pierde el contexto. Con «Reducir movimiento», sin animaciones o en
+     Ultraligero no se mueve: un solo fotograma quieto (o nada, en Ultraligero o con el ajuste apagado). */
+  const liquido = (() => {
+    const VERT = `#version 300 es
+in vec2 p;
+void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+    const FRAG = `#version 300 es
+precision mediump float;
+uniform vec2 r;
+uniform float t;
+uniform vec3 c0;
+uniform vec3 c1;
+uniform vec3 c2;
+uniform vec3 base;
+out vec4 o;
+float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 q) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 giro = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int k = 0; k < 4; k++) { v += a * n(q); q = giro * q * 2.03 + 7.1; a *= 0.5; }
+  return v;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / r;
+  vec2 q = uv * vec2(r.x / r.y, 1.0) * 1.6;
+  vec2 w = vec2(fbm(q + t * 0.05), fbm(q + vec2(5.2, 1.3) - t * 0.04));
+  float a = fbm(q + 2.2 * w + t * 0.03);
+  float b = fbm(q * 1.3 - 1.7 * w + vec2(3.1, -2.0) - t * 0.025);
+  vec3 col = mix(c0, c1, smoothstep(0.3, 0.7, a));
+  col = mix(col, c2, smoothstep(0.45, 0.8, b) * 0.85);
+  float v = smoothstep(1.2, 0.15, length(uv - vec2(0.5, 0.62)) * 1.3);
+  o = vec4(mix(base, col, 0.25 + 0.75 * v), 1.0);
+}`;
+    const capa = { el: null, canvas: null, gl: null, u: null, css: false };
+    const ahora = { colores: null, desde: null, hacia: null, cambio: 0 };
+    let t = Math.random() * 100;
+    let frame = 0;
+    let ultimo = 0;
+
+    // En el Surrealista no: su escena (sol, nubes, suelo) lo taparía entero y la gráfica trabajaría para nada
+    const activo = () => settings.liquido !== false && !settings.ultra && document.documentElement.dataset.theme !== 'chrome';
+    const quieto = () => settings.motion === false || reducedMotion();
+    const hex = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(', ')})`;
+    const deCss = (valor, fallback) => {
+      const m = /rgba?\(([^)]+)\)/.exec(valor) || [];
+      if (m[1]) return m[1].split(',').slice(0, 3).map((x) => Number(x) / 255);
+      const h = /^#?([0-9a-f]{6})$/i.exec(String(valor).trim());
+      if (h) return [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16) / 255);
+      return fallback;
+    };
+    // Fondo del tema y si es claro: los colores se oscurecen (o aclaran) para que el texto se siga leyendo
+    function fondoTema() {
+      const css = getComputedStyle(document.documentElement);
+      const base = deCss(css.getPropertyValue('--bg'), [0.06, 0.06, 0.08]);
+      const claro = 0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2] > 0.5;
+      return { base, claro };
+    }
+    function tonos(colores) {
+      const { base, claro } = fondoTema();
+      const tono = (c) => (claro ? c.map((x, i) => x * 0.42 + base[i] * 0.58) : c.map((x, i) => x * 0.62 + base[i] * 0.15));
+      return { base, cs: colores.map(tono) };
+    }
+
+    function crear() {
+      if (capa.el) return;
+      const el = document.createElement('div');
+      el.className = 'liquid-bg';
+      el.setAttribute('aria-hidden', 'true');
+      const canvas = document.createElement('canvas');
+      el.append(canvas);
+      document.querySelector('.bg-glow')?.after(el);
+      capa.el = el;
+      capa.canvas = canvas;
+      let gl;
+      try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' }); } catch { gl = null; }
+      if (!gl || !programa(gl)) { planB(); return; }
+      canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); planB(); });
+    }
+    function programa(gl) {
+      const sh = (tipo, src) => {
+        const x = gl.createShader(tipo);
+        gl.shaderSource(x, src);
+        gl.compileShader(x);
+        return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null;
+      };
+      const v = sh(gl.VERTEX_SHADER, VERT);
+      const f = sh(gl.FRAGMENT_SHADER, FRAG);
+      if (!v || !f) return false;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, v);
+      gl.attachShader(prog, f);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      capa.u = Object.fromEntries(['r', 't', 'c0', 'c1', 'c2', 'base'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+      capa.gl = gl;
+      return true;
+    }
+    function planB() {
+      capa.gl = null;
+      capa.css = true;
+      capa.el?.classList.add('is-css');
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pintar();
+    }
+    function medir() {
+      const c = capa.canvas;
+      const ancho = Math.max(64, Math.min(240, Math.round(innerWidth / 5)));
+      const alto = Math.max(64, Math.round(ancho * innerHeight / Math.max(1, innerWidth)));
+      if (c.width !== ancho || c.height !== alto) { c.width = ancho; c.height = alto; }
+    }
+    function mezcla() {
+      if (!ahora.hacia) return null;
+      const k = ahora.desde && !quieto() ? Math.min(1, (performance.now() - ahora.cambio) / 1500) : 1;
+      const e = k * k * (3 - 2 * k);
+      ahora.colores = ahora.hacia.map((c, i) => c.map((x, j) => (ahora.desde ? ahora.desde[i][j] : x) * (1 - e) + x * e));
+      return k;
+    }
+    function pintar() {
+      if (!capa.el) return 1;
+      const k = mezcla() ?? 1;
+      if (!ahora.colores) return k;
+      const { base, cs } = tonos(ahora.colores);
+      if (capa.css || !capa.gl) {
+        cs.forEach((c, i) => capa.el.style.setProperty(`--liquid-${i + 1}`, hex(c)));
+        return 1;
+      }
+      const gl = capa.gl;
+      medir();
+      gl.viewport(0, 0, capa.canvas.width, capa.canvas.height);
+      gl.uniform2f(capa.u.r, capa.canvas.width, capa.canvas.height);
+      gl.uniform1f(capa.u.t, t);
+      cs.forEach((c, i) => gl.uniform3f(capa.u[`c${i}`], c[0], c[1], c[2]));
+      gl.uniform3f(capa.u.base, base[0], base[1], base[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return k;
+    }
+    function bucle(ms) {
+      frame = 0;
+      if (!capa.gl || !activo()) return;
+      const mover = !quieto() && document.body.classList.contains('is-playing') && !document.hidden;
+      if (ms - ultimo >= 33) {
+        if (mover) t += Math.min(0.1, (ms - (ultimo || ms)) / 1000);
+        ultimo = ms;
+        const k = pintar();
+        if (!mover && k >= 1) { ultimo = 0; return; }
+      }
+      frame = requestAnimationFrame(bucle);
+    }
+    function sync() {
+      if (!activo()) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (capa.el) capa.el.hidden = true;
+        return;
+      }
+      crear();
+      capa.el.hidden = false;
+      if (capa.css) { pintar(); return; }
+      if (!frame) frame = requestAnimationFrame(bucle);
+    }
+    // Tres colores (0–255) de la portada; sin portada legible, los del tema
+    function colores(rgbs) {
+      let lista = (rgbs || []).filter(Boolean).map((c) => c.map((x) => x / 255));
+      if (!lista.length) {
+        const css = getComputedStyle(document.documentElement);
+        lista = [deCss(css.getPropertyValue('--accent-2'), [0.54, 0.7, 1]), deCss(css.getPropertyValue('--accent'), [0.9, 0.9, 0.95])];
+      }
+      while (lista.length < 3) lista.push(lista[lista.length - 1].map((x, i) => Math.min(1, x * (i === lista.length % 3 ? 1.25 : 0.8))));
+      ahora.desde = ahora.colores;
+      ahora.hacia = lista.slice(0, 3);
+      ahora.cambio = performance.now();
+      sync();
+      if (capa.gl && !frame) frame = requestAnimationFrame(bucle);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+    // Al cambiar de tema: encender o apagar, y volver a teñir con el fondo del tema nuevo
+    new MutationObserver(() => { if (ahora.hacia) colores(ahora.hacia.map((c) => c.map((x) => x * 255))); else sync(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    addEventListener('resize', () => { if (capa.gl && !frame) frame = requestAnimationFrame(bucle); });
+    return { sync, colores, get modo() { return !capa.el || capa.el.hidden ? 'apagado' : capa.css ? 'css' : 'webgl'; } };
+  })();
+
+  // v105: hasta tres colores distintos de la portada (por tonos), del más presente al menos
+  function extractPalette(image) {
+    try {
+      const size = 40;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      const cubos = Array.from({ length: 12 }, () => ({ r: 0, g: 0, b: 0, w: 0 }));
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 128) continue;
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const luz = (max + min) / 510;
+        if (luz < 0.1 || luz > 0.92) continue;
+        const sat = max === 0 ? 0 : (max - min) / max;
+        if (sat < 0.15) continue;
+        let hue = 0;
+        if (max === r) hue = ((g - b) / (max - min)) % 6;
+        else if (max === g) hue = (b - r) / (max - min) + 2;
+        else hue = (r - g) / (max - min) + 4;
+        const cubo = cubos[Math.floor(((hue * 60 + 360) % 360) / 30)];
+        const w = sat * sat;
+        cubo.r += r * w; cubo.g += g * w; cubo.b += b * w; cubo.w += w;
+      }
+      return cubos.filter((c) => c.w > 0.5).sort((a, b) => b.w - a.w).slice(0, 3)
+        .map((c) => [c.r / c.w, c.g / c.w, c.b / c.w]);
+    } catch {
+      return [];
+    }
+  }
+
   /* ---------- Fondo dinámico según la carátula ---------- */
   const colorCache = new Map();
 
@@ -9779,19 +10022,23 @@
     document.body.style.removeProperty('--dyn');
   }
 
+  const paletteCache = new Map();
   function updateDynamicColor(track) {
     if (settings.ultra) {
       resetDynamicColor();
+      liquido.sync();
       return;
     }
     if (track.hue !== null && track.hue !== undefined) {
       applyDynamicColor(hslToRgb(track.hue / 360, 0.65, 0.5));
+      liquido.colores([hslToRgb(track.hue / 360, 0.65, 0.5), hslToRgb(((track.hue + 40) % 360) / 360, 0.6, 0.45), hslToRgb(((track.hue + 320) % 360) / 360, 0.55, 0.4)]);
       return;
     }
     if (colorCache.has(track.id)) {
       const cached = colorCache.get(track.id);
       if (cached) applyDynamicColor(cached);
       else resetDynamicColor();
+      liquido.colores(paletteCache.get(track.id) || (cached ? [cached] : null));
       return;
     }
 
@@ -9802,14 +10049,19 @@
     probe.decoding = 'async';
     probe.onload = () => {
       const rgb = extractColor(probe);
+      const paleta = extractPalette(probe);
       colorCache.set(track.id, rgb);
+      paletteCache.set(track.id, paleta.length ? paleta : null);
       if (state.currentTrack?.id !== track.id) return;
       if (rgb) applyDynamicColor(rgb);
       else resetDynamicColor();
+      liquido.colores(paleta.length ? paleta : rgb ? [rgb] : null);
     };
     probe.onerror = () => {
       colorCache.set(track.id, null);
-      if (state.currentTrack?.id === track.id) resetDynamicColor();
+      if (state.currentTrack?.id !== track.id) return;
+      resetDynamicColor();
+      liquido.colores(null);
     };
     probe.src = track.cover;
   }
@@ -11920,6 +12172,13 @@
       settings.motion = els.motionToggle.checked;
       saveSettings();
       applyLook();
+      liquido.sync();
+    });
+    els.liquidoToggle?.addEventListener('change', () => {
+      settings.liquido = els.liquidoToggle.checked;
+      saveSettings();
+      if (settings.liquido && state.currentTrack) updateDynamicColor(state.currentTrack);
+      else liquido.sync();
     });
     els.hapticsToggle.addEventListener('change', () => {
       settings.haptics = els.hapticsToggle.checked;
@@ -14290,7 +14549,10 @@
       let ws;
       try { ws = new WebSocket(`${WS_BASE}${ruta}`, ['liquid', pase]); } catch { return; }
       salas[tipo] = ws;
-      ws.onopen = () => { reintentos[tipo] = 0; };
+      ws.onopen = () => {
+        reintentos[tipo] = 0;
+        if (tipo === 'jam') medirReloj(ws);
+      };
       ws.onmessage = (e) => { try { recibir(tipo, JSON.parse(e.data)); } catch { /* mensaje raro */ } };
       ws.onclose = (e) => {
         if (salas[tipo] !== ws) return;
@@ -14341,12 +14603,13 @@
     }
 
     function recibir(tipo, m) {
+      if (m.t === 'pong') { anotarPong(m); return; }
       if (m.t === 'bienvenida') {
         estado.yo[tipo] = m.yo;
         estado.miembros[tipo] = m.miembros || [];
         if (tipo === 'jam') {
           estado.anfitrion = Boolean(m.anfitrion);
-          if (!estado.anfitrion && m.estado) seguir(m.estado);
+          if (!estado.anfitrion && m.estado) { estado.remoto.jam = m.estado; seguir(m.estado); }
           if (estado.anfitrion) publicar(true);
         } else estado.remoto.cuenta = m.estado;
         pintar();
@@ -14383,17 +14646,72 @@
     }
 
     // Jam (invitado): misma canción y mismo segundo que el anfitrión (se corrige si hay más de 3 s de diferencia)
+    /* v104: sincronía fina del Jam (menos de 300 ms).
+       1) Reloj: varios ping/pong al entrar (y cada 30 s); vale la medida con el viaje más corto:
+          diferencia = hora del servidor + medio viaje − hora local. Con un Worker anterior a 1.5.0 (pong
+          sin hora) se queda en 0, como antes.
+       2) Cada segundo se compara dónde va el invitado con dónde va el anfitrión: con más de 1 s se salta;
+          entre 0,12 y 1 s se acelera o frena un poco (hasta un 8 %: unos 0,3 s en 4 s), sin cortes; por debajo de 0,04 s, a su ritmo. */
+    const reloj = { diferencia: 0, viaje: Infinity, timer: 0 };
+    const ahoraServidor = () => Date.now() + reloj.diferencia;
+    function medirReloj(ws) {
+      reloj.viaje = Infinity;
+      let n = 0;
+      const ping = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: Date.now() })); };
+      const rafaga = setInterval(() => { ping(); if (++n >= 5) clearInterval(rafaga); }, 250);
+      clearInterval(reloj.timer);
+      reloj.timer = setInterval(() => { if (salas.jam === ws) ping(); else clearInterval(reloj.timer); }, 30000);
+    }
+    function anotarPong(m) {
+      if (!m.s || !m.c) return;
+      const ahora = Date.now();
+      const viaje = ahora - m.c;
+      if (viaje < 0 || viaje > 5000) return;
+      // Cada medida nueva vale si su viaje fue más corto (o si la anterior ya es vieja)
+      if (viaje <= reloj.viaje * 1.2 || !reloj.medido || ahora - reloj.medido > 120000) {
+        reloj.diferencia = m.s + viaje / 2 - ahora;
+        reloj.viaje = viaje;
+        reloj.medido = ahora;
+      }
+    }
+    // Dónde debería ir ahora el invitado según lo último que contó el anfitrión
+    function destinoDe(e) {
+      return e.pos + (e.sonando ? Math.max(0, ahoraServidor() - (e.at || ahoraServidor())) / 1000 : 0);
+    }
+    let ajuste = 0;
+    function ajustarRitmo(rate) {
+      if (els.audio.playbackRate !== rate) els.audio.playbackRate = rate;
+    }
+    function corregir() {
+      const e = estado.remoto.jam;
+      if (!invitado() || !e?.track || state.currentTrack?.id !== e.track || !e.sonando || els.audio.paused || state.isSeeking) {
+        ajustarRitmo(settings.speed || 1);
+        return;
+      }
+      const deriva = (els.audio.currentTime || 0) - destinoDe(e);
+      estado.deriva = deriva;
+      if (Math.abs(deriva) > 1) { seekTo(destinoDe(e)); ajustarRitmo(1); return; }
+      if (Math.abs(deriva) > 0.12) ajustarRitmo(1 - clamp(deriva * 0.4, -0.08, 0.08));
+      else if (Math.abs(deriva) < 0.04) ajustarRitmo(1);
+    }
+    function vigilarSincronia(on) {
+      clearInterval(ajuste);
+      ajuste = on ? setInterval(corregir, 1000) : 0;
+      if (!on) ajustarRitmo(settings.speed || 1);
+    }
+
     function seguir(e) {
       if (!e?.track) return;
       const track = getTrack(e.track);
       if (!track) { showToast('El anfitrión pone una canción que no está en tu Liquid.', null, { background: true }); return; }
-      const destino = e.pos + (e.sonando ? (Date.now() - (e.at || Date.now())) / 1000 : 0);
+      const destino = destinoDe(e);
       if (state.currentTrack?.id !== track.id) {
         playCollection([track, ...(e.cola || []).map(getTrack).filter(Boolean)], track.id, `Jam · ${estado.codigo}`, `jam:${estado.codigo}`);
         state.pendingSeek = destino;
-      } else if (Math.abs((els.audio.currentTime || 0) - destino) > 3) seekTo(destino);
+      } else if (Math.abs((els.audio.currentTime || 0) - destino) > 2) seekTo(destino);
       if (e.sonando && els.audio.paused) play().catch?.(() => {});
       else if (!e.sonando && !els.audio.paused) pauseByUser();
+      if (!ajuste) vigilarSincronia(true);
     }
 
     // Connect: órdenes que llegan desde otro dispositivo tuyo
@@ -14593,6 +14911,7 @@
 
     function salirJam(silencio = false) {
       cerrar('jam');
+      vigilarSincronia(false);
       estado.codigo = '';
       estado.anfitrion = false;
       estado.miembros.jam = [];
@@ -15199,6 +15518,7 @@
     els.textSizeSelect.value = settings.textSize;
     els.plViewSelect.value = settings.plView;
     els.motionToggle.checked = settings.motion;
+    if (els.liquidoToggle) els.liquidoToggle.checked = settings.liquido !== false;
     const canVibrate = typeof navigator.vibrate === 'function';
     els.hapticsToggle.checked = settings.haptics && canVibrate;
     els.hapticsToggle.disabled = !canVibrate;
@@ -18524,6 +18844,7 @@
       // Solo al llegar al final (si la persona se va antes del principio, se la deja llegar sola)
       if (l.b !== null && time >= l.b && time < l.b + 3) seekTo(l.a);
       if (this.ui.karaoke?.open) this.syncKaraoke(time);
+      if (this.pip) this.syncPip(time);
     },
 
     /* --- Pantalla encendida mientras está abierta la letra grande o el modo coche --- */
@@ -18615,6 +18936,127 @@
       ensureLyricsLoop();
     },
 
+    /* --- v105: letra en una ventana flotante (Document Picture-in-Picture), siempre encima de las demás --- */
+    pip: null,
+    async openPip() {
+      if (!('documentPictureInPicture' in window)) return;
+      if (this.pip) { this.pip.focus?.(); return; }
+      if (!state.currentTrack) { showToast('Pon una canción para ver su letra en una ventana flotante.'); return; }
+      let w;
+      try {
+        w = await window.documentPictureInPicture.requestWindow({ width: 360, height: 480 });
+      } catch {
+        showToast('El navegador no ha dejado abrir la ventana flotante.');
+        return;
+      }
+      const doc = w.document;
+      // Mismo aspecto: hojas de estilo, tema e iconos
+      [...document.querySelectorAll('link[rel="stylesheet"], style')].forEach((n) => doc.head.append(n.cloneNode(true)));
+      [...document.documentElement.attributes].forEach((a) => doc.documentElement.setAttribute(a.name, a.value));
+      doc.title = 'Letra · Liquid';
+      const sprite = document.querySelector('symbol')?.closest('svg');
+      if (sprite) doc.body.append(sprite.cloneNode(true));
+      doc.body.className = `pip-body ${document.body.classList.contains('is-playing') ? 'is-playing' : ''}`;
+      const style = document.body.getAttribute('style');
+      if (style) doc.body.setAttribute('style', style);
+      const raiz = makeEl('div', 'pip-lyrics');
+      const cab = makeEl('div', 'pip-head');
+      const cover = document.createElement('img');
+      cover.className = 'pip-cover';
+      cover.alt = '';
+      const txt = makeEl('div', 'pip-text');
+      txt.append(makeEl('p', 'pip-title'), makeEl('p', 'pip-artist'));
+      cab.append(cover, txt);
+      const lineas = makeEl('div', 'pip-lines karaoke-lines');
+      lineas.addEventListener('click', (event) => {
+        const line = event.target.closest('[data-time]');
+        if (line) seekTo(Number(line.dataset.time));
+      });
+      const ctrl = makeEl('div', 'pip-controls');
+      const boton = (accion, label, icon, run) => {
+        const b = makeButton(`icon-btn pip-btn pip-${accion}`, `pip-${accion}`, label, icon);
+        b.addEventListener('click', run);
+        return b;
+      };
+      ctrl.append(boton('prev', 'Canción anterior', 'prev', () => prev()), boton('play', 'Reproducir o pausar', 'play', () => togglePlay()), boton('next', 'Canción siguiente', 'next', () => next(true)));
+      raiz.append(cab, lineas, ctrl);
+      doc.body.append(raiz);
+      w.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') { event.preventDefault(); togglePlay(); }
+        if (event.code === 'ArrowRight') next(true);
+        if (event.code === 'ArrowLeft') prev();
+      });
+      w.addEventListener('pagehide', () => {
+        this.pip = null;
+        this.pLines = null;
+        this.ui.buttons?.pip?.setAttribute('aria-pressed', 'false');
+      });
+      this.pip = w;
+      this.ui.buttons?.pip?.setAttribute('aria-pressed', 'true');
+      flushPendingLyrics();
+      this.renderPip();
+      this.syncPip(els.audio.currentTime || 0);
+    },
+    renderPip() {
+      const w = this.pip;
+      const track = state.currentTrack;
+      if (!w || !track) return;
+      const doc = w.document;
+      const cover = doc.querySelector('.pip-cover');
+      cover.src = fitSrc(track.thumb || track.cover, 56);
+      doc.querySelector('.pip-title').textContent = splitTitle(track.title).main;
+      doc.querySelector('.pip-artist').textContent = track.knownArtist || track.artist;
+      const box = doc.querySelector('.pip-lines');
+      const ly = state.lyrics;
+      this.pLines = null;
+      if (ly?.synced) {
+        box.replaceChildren(...ly.lines.map((line) => {
+          const p = makeEl('p', 'karaoke-line');
+          fillLyricLine(p, line);
+          p.dataset.time = String(line.time);
+          return p;
+        }));
+        this.pLines = [...box.children];
+      } else if (ly?.text) {
+        box.replaceChildren(...ly.text.split('\n').map((text) => makeEl('p', 'karaoke-line is-plain', text || ' ')));
+      } else {
+        box.replaceChildren(makeEl('p', 'karaoke-line is-plain is-empty', 'Todavía no hay letra para esta canción.'));
+      }
+      this.pActive = -1;
+      box.scrollTop = 0;
+      this.syncPipState();
+    },
+    syncPipState() {
+      const w = this.pip;
+      if (!w) return;
+      const playing = document.body.classList.contains('is-playing');
+      w.document.body.classList.toggle('is-playing', playing);
+      const b = w.document.querySelector('.pip-play');
+      if (b) {
+        setIcon(b, playing ? 'pause' : 'play');
+        b.setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir');
+      }
+    },
+    syncPip(time) {
+      const lines = this.pLines;
+      if (!lines || !state.lyrics?.synced) return;
+      const at = time + lyricsOffset();
+      let index = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (Number(lines[i].dataset.time) <= at + 0.15) index = i; else break;
+      }
+      if (index >= 0) paintLyricLine(lines[index], state.lyrics.lines[index], at + 0.05, lyricsSmooth());
+      if (index === this.pActive) return;
+      lines[this.pActive]?.classList.remove('is-active');
+      clearLyricLine(lines[this.pActive]);
+      this.pActive = index;
+      const el = lines[index];
+      if (!el) return;
+      el.classList.add('is-active');
+      const box = el.parentElement;
+      box.scrollTo({ top: Math.max(0, el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2), behavior: lyricsSmooth() ? 'smooth' : 'auto' });
+    },
+
     /* --- Modo coche: tres botones enormes y nada más --- */
     openCar() {
       if (!this.ui.car) {
@@ -18695,6 +19137,7 @@
       this.setFavicon(track);
       if (this.ui.car?.open) this.syncCar();
       if (this.ui.karaoke?.open) this.renderKaraoke();
+      if (this.pip) this.renderPip();
     },
 
     /* --- Racha y minutos de hoy --- */
@@ -19080,6 +19523,8 @@
       };
       const buttons = {
         karaoke: chip('plus-karaoke', 'Letra a pantalla completa (K)', 'lyrics', 'Letra grande', () => this.openKaraoke()),
+        // v105: solo donde el navegador tiene ventanas flotantes con página (Chrome y Edge de escritorio)
+        ...('documentPictureInPicture' in window ? { pip: chip('plus-pip', 'Letra en una ventana flotante, encima de las demás apps', 'lyrics', 'Letra flotante', () => this.openPip()) } : {}),
         loop: chip('plus-loop', 'Bucle A–B: repetir un trozo (B)', 'repeat-alt', 'Bucle A–B', () => this.cycleLoop()),
         car: chip('plus-car', 'Modo coche: botones enormes (G)', 'car', 'Modo coche', () => this.openCar()),
         private: chip('plus-private', 'Sesión privada: lo que suene no cuenta para tus estadísticas ni recomendaciones', 'eye-off', 'Sesión privada', () => {
@@ -19089,7 +19534,8 @@
       };
       buttons.loop.setAttribute('aria-pressed', 'false');
       buttons.private.setAttribute('aria-pressed', 'false');
-      row.append(buttons.karaoke, buttons.loop, buttons.car, buttons.private);
+      buttons.pip?.setAttribute('aria-pressed', 'false');
+      row.append(...[buttons.karaoke, buttons.pip, buttons.loop, buttons.car, buttons.private].filter(Boolean));
       this.ui.buttons = buttons;
 
       // «Luego»: lo siguiente de la cola

@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "v105",
+      "date": "diciembre 2026",
+      "title": "Fondo líquido y letra flotante",
+      "items": [
+        "El fondo se mueve como un líquido con los colores de la portada mientras suena, y cambia de color con cada canción.",
+        "Gasta muy poco: se dibuja en pequeño, se para en pausa o con la pestaña oculta, y en «Reducir movimiento» se queda quieto. Se apaga en Ajustes › Fondo líquido.",
+        "Nuevo «Letra flotante» (Chrome y Edge de escritorio): la letra palabra por palabra en una ventana pequeña siempre encima, con anterior, pausa y siguiente."
+      ]
+    },
+    {
+      "version": "v104",
+      "date": "diciembre 2026",
+      "title": "El Jam suena a la vez",
+      "items": [
+        "En un Jam, tu Liquid y el del anfitrión suenan en el mismo segundo: menos de 300 ms de diferencia.",
+        "Liquid mide la diferencia entre los relojes al entrar y cada 30 s, y corrige acelerando o frenando un poco, sin cortes ni saltos."
+      ]
+    },
+    {
       "version": "v103",
       "date": "diciembre 2026",
       "title": "Trae tus playlists de cualquier app",

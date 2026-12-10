@@ -264,6 +264,8 @@ El dueño delegó las decisiones. Estas son las tomadas:
 | F2 · Letras palabra por palabra (v101) | ✅ Hecho | LRC mejorado `<mm:ss>` y reparto por letras cuando solo hay líneas; barrido a 60 fps en Sonando y en la letra grande; intros y pausas ≥8 s como puntos; `tests/lyrics.spec.js` (8/8); probado con una letra real de LRCLIB |
 | F4 · Distribución (v102, primer corte) | ✅ Worker 1.4.0 desplegado | Worker 1.4.0: Jam sin cuenta (solo nombre, con freno por IP), chat y reacciones; enlace corto `/j/CÓDIGO` vía 404.html; `cuentas/test/salas.e2e.mjs` y `tests/jam.spec.js` en verde contra el Worker local. **Falta desplegar el Worker** (con permiso del dueño): sin él, la app sigue como antes (1.3.0) |
 | F3 · Importar (v103, primer corte) | ✅ Hecho | CSV (Exportify, TuneMyMusic, Soundiiz), M3U/M3U8, TXT y lista pegada; emparejado por título/artista/duración con índice por palabras; lo que falta se busca en ATK (Audius y Jamendo, 4 a la vez, máx. 150); revisión antes de crear; «Pedir las que faltan» en una sola petición; un enlace de Spotify/Apple/YouTube… explica cómo exportarlo. `tests/import.spec.js` (6/6). Además, ATK queda **siempre activo** por decisión del dueño |
+| F4 · Jam sincronizado (v104) | 🟡 App hecha; Worker 1.5.0 sin desplegar | Reloj por ping/pong (el pong trae la hora del servidor; vale la medida de viaje más corto), corrección cada segundo: salto si hay más de 1 s, ±8 % de velocidad entre 0,25 y 1 s. Con el Worker 1.4.0 sigue como antes (diferencia 0). `tests/jam.spec.js` comprueba < 300 ms |
+| F6 · Visual (v105, primer corte) | ✅ Hecho | Fondo líquido WebGL2 (fbm con giro, ≤240 px, ≤30 fps, solo sonando y visible; tres colores por tonos de la portada; transición de 1,5 s) con plan B en CSS si no hay WebGL2 o se pierde el contexto; quieto con «Reducir movimiento»; no corre con el tema Surrealista ni en Ultraligero; ajuste «Fondo líquido». Letra en Document PiP con controles. `tests/visual.spec.js` (9 + 1 saltada en móvil) |
 
 **Lo que falta de F1:**
 - **Búsqueda libre por nombre en YouTube.** Necesita una clave de YouTube Data API v3. Tiene que crearla el dueño en Google Cloud (el proyecto es gratis). Después: secreto `YT_API_KEY` en el Worker `cuentas` y la ruta `/yt/search`, con caché KV de 7 días y límite por IP. Mientras no la haya, se pega el enlace.
@@ -274,4 +276,4 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 **Lo que falta de F3:** leer enlaces públicos sin exportar (necesita un proxy en el Worker); importar varias playlists de una vez (ZIP de Exportify).
 
-**Siguiente fase según el orden decidido:** F6, visual.
+**Siguiente fase según el orden decidido:** F7, social.
