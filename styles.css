@@ -11788,3 +11788,22 @@ body.is-radio #lyricsBtn {
 .shortcut-key.is-cambiada { border-color: var(--accent); color: var(--accent); }
 .shortcut-key.is-grabando { border-style: dashed; border-color: var(--accent); color: var(--accent); animation: amigo-pulso 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .shortcut-key.is-grabando { animation: none; } }
+
+/* v109 (F5): Tus archivos */
+.archivos-elegir { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+.archivos-elegir .btn { flex: 1 1 200px; justify-content: center; }
+.archivos-progreso:empty, .archivos-resumen:empty { display: none; }
+.archivos-progreso { margin: 16px 0 4px; display: grid; gap: 8px; }
+.archivos-cuenta { margin: 0; font-weight: 700; }
+.archivos-actual { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archivos-progreso .btn { justify-self: start; }
+.archivos-barra { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--text, #fff) 14%, transparent); overflow: hidden; }
+.archivos-barra i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease; }
+.archivos-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--text, #fff) 12%, transparent); }
+.archivos-total { margin: 0 auto 0 0; font-weight: 700; }
+.soltar-capa { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg, #0b0912) 72%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; }
+.soltar-capa[hidden] { display: none; }
+.soltar-caja { display: grid; justify-items: center; gap: 10px; max-width: 420px; padding: 36px 30px; text-align: center; border: 2px dashed var(--accent); border-radius: 28px; background: color-mix(in srgb, var(--bg, #0b0912) 85%, transparent); color: var(--text); }
+.soltar-caja .icon { width: 48px; height: 48px; color: var(--accent); }
+.soltar-caja strong { font-size: 1.35rem; }
+.soltar-caja span { opacity: .8; font-family: var(--ui-font, var(--font)); }

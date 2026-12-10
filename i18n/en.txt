@@ -378,6 +378,7 @@ the song
 Add all to a playlist
 They're all there
 Recommend it again
+Remove from your files
 Remove download
 You don't have your own playlists yet. Create a new one to start.
 Already here
@@ -590,6 +591,8 @@ Restore deleted playlists
 Play all
 Shuffle play
 Add all these songs to a playlist
+Add music from this device
+Your files
 Sort the library
 Back to Playlists
 This playlist no longer exists.
@@ -1182,6 +1185,7 @@ Try again when the connection is better.
 Try another version of the song (search for it by name).
 a live radio station
 external source
+your files, on this device
 your download, on this device
 the Liquid library
 Liquid library
@@ -1364,6 +1368,36 @@ It's melting…
 Come back anytime
 Watch it again
 Watch it
+
+
+
+
+
+Songs are already being added: wait for it to finish.
+This browser can't save files (private browsing?).
+There are no songs there. Liquid reads MP3, M4A, AAC, FLAC, OGG, Opus and WAV.
+1 was already there.
+1 can't be played in this browser.
+There's no space left on this device for more.
+Stopped.
+See them
+Nothing was added.
+Your files were removed from Liquid.
+
+Drop your music here
+Songs or whole folders. They're saved only on this device.
+Add the music you have on this device. It plays with everything Liquid has, offline too. It's saved only here: nothing is uploaded to the internet.
+Choose songs from this device
+Choose songs
+Choose a folder with music
+Choose a folder
+You can also drop songs or folders onto the window.
+Stop adding
+
+See your files in the Library
+See them in the Library
+Remove all your songs from Liquid
+Remove all
 
 Plays with YouTube's official player, exactly as YouTube serves it
 All rights reserved by its author
@@ -2142,6 +2176,15 @@ See your Liquid Year {1}
 It arrives December 25: {2} day{3} to go. Everything you listen to until then counts.
 Watch your Liquid Year {1} again
 Your Liquid Year {1} is here.
+Added «{1}».
+{1} added.
+{1} were already there.
+{1} can't be played in this browser.
+Remove «{1}» from Liquid? The copy Liquid saved on this device is deleted; your original file isn't touched.
+Removed «{1}».
+Remove {1} from Liquid ({2})? The copies Liquid saved on this device are deleted; your original files aren't touched.
+Adding {1} of {2}…
+{1} · {2} on this device
 
 License {1}
 

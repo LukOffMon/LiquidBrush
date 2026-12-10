@@ -1,4 +1,4 @@
-# Veredicto: Liquid frente a Liner (v108, diciembre 2026)
+# Veredicto: Liquid frente a Liner (v109, diciembre 2026)
 
 Esta es la tabla final del plan (`plan-liquid-vs-liner.md`, sección 3). Cada fila dice qué tiene Liner y qué tiene Liquid. Cada afirmación sobre Liquid apunta a su prueba: un test de Playwright que se ejecuta en cada cambio, o el archivo donde está hecho.
 
@@ -14,7 +14,7 @@ Leyenda: **Gana** = Liquid hace más o lo hace mejor · **Empate** = lo mismo ·
 | 4 | Importar | URL de 5 servicios | CSV de Exportify, M3U, TXT o pegar; emparejado con «Remaster» y «feat.», ATK para las que faltan, revisión antes de crear | **Pierde (por poco)** | `tests/import.spec.js`. Falta **pegar la URL de una playlist pública** sin exportarla antes (necesita un proxy en el Worker) |
 | 5 | Compartir | Enlace que pide instalar la app | El enlace suena al instante en el navegador; páginas `s/` con miniatura | **Gana** | `tools/` (páginas `s/`), `tests/app.spec.js` |
 | 6 | Salas | Hasta 50; crear una cuesta Plus | Jam gratis, por enlace, sin cuenta, en el móvil, con chat y reacciones; sincronizado a menos de 0,1 s | **Gana** | `tests/jam.spec.js`, `tests/salas.spec.js`. La sincronía fina necesita el **Worker 1.5.0** desplegado |
-| 7 | Archivos locales | Sí | No | **Pierde** | Es la fase F5, la siguiente |
+| 7 | Archivos locales | Sí, en el ordenador | Elegir canciones o una carpeta, o soltarlas en la ventana; etiquetas y portada de MP3, M4A, FLAC y Ogg; suenan sin conexión, en Android, iPhone y ordenador. Liquid guarda una copia en el navegador (ocupa espacio; el original no se toca) | **Gana** | `tests/archivos.spec.js` |
 | 8 | Servidor propio | No | No | **Fuera** | Decisión del dueño: Liquid no usa PCs como servidor |
 | 9 | Visuales | WebGL | Fondo líquido WebGL2 con los colores de la portada, plan B en CSS, quieto con «Reducir movimiento» | **Gana** | `tests/visual.spec.js` |
 | 10 | Miniplayer | Ventana aparte | Letra flotante con Document PiP: palabra por palabra, siempre encima, con controles | **Gana** | `tests/visual.spec.js` |
@@ -33,20 +33,19 @@ Leyenda: **Gana** = Liquid hace más o lo hace mejor · **Empate** = lo mismo ·
 
 ## Recuento
 
-- **Gana:** 14 (5, 6, 9, 10, 11, 13, 14, 15, 17, 18, 20, 21, 22 y la 19 por poco).
+- **Gana:** 15 (5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 20, 21, 22 y la 19 por poco).
 - **Empate:** 2 (2 y 3).
-- **Pierde:** 5 (1 y 4 por poco; 7, 12 y 16).
+- **Pierde:** 4 (1 y 4 por poco; 12 y 16).
 - **Fuera:** 1 (8).
 
 ## Qué falta para que no quede ninguna razón
 
 | Fila | Qué falta | Quién |
 |---|---|---|
-| 7 | Archivos locales (F5): soltar o elegir carpeta, OPFS, ID3 | Se puede hacer ya |
 | 1 | Buscar en YouTube por nombre | El dueño: clave de YouTube Data API v3 (gratis) |
 | 4 | Importar pegando la URL de una playlist pública | Proxy en el Worker; desplegar con permiso |
 | 12 | Discord Activity y Last.fm | El dueño: registrar la app en Discord; clave y secreto de Last.fm |
 | 16 | Más idiomas | Traducir `i18n/xx.txt`; mejor con hablantes nativos |
 | 6 y 11 | Que funcionen en producción | El dueño: desplegar el Worker 1.6.0 (con la migración 0003) |
 
-Con F5 hecho y las claves del dueño, Liquid gana o empata en todas las filas salvo la 16 (idiomas). La 16 es trabajo de traducción, no de código.
+Con F5 hecho (v109), lo que queda depende sobre todo del dueño: con sus claves y el proxy desplegado, Liquid gana o empata en todas las filas salvo la 16 (idiomas). La 16 es trabajo de traducción, no de código.

@@ -378,6 +378,7 @@
 = Añadir todas a una playlist
 = Ya están todas
 = Volver a recomendarla
+= Quitar de tus archivos
 = Quitar la descarga
 = Aún no tienes playlists propias. Crea una nueva para empezar.
 = Ya está aquí
@@ -590,6 +591,8 @@
 = Reproducir todo
 = Reproducir en aleatorio
 = Añadir todas estas canciones a una playlist
+= Añadir música de este dispositivo
+= Tus archivos
 = Ordenar la biblioteca
 = Volver a Playlists
 = Esta playlist ya no existe.
@@ -1182,6 +1185,7 @@
 = Prueba otra versión de la canción (búscala por su nombre).
 = una radio en directo
 = fuente externa
+= tus archivos, en este dispositivo
 = tu descarga, en este dispositivo
 = la biblioteca de Liquid
 = Biblioteca de Liquid
@@ -1364,6 +1368,36 @@
 = Vuelve cuando quieras
 = Volver a verlo
 = Verlo
+= ALBUM ARTIST
+= ©nam
+= ©ART
+= ©alb
+= ©gen
+= Ya se están añadiendo canciones: espera a que termine.
+= Este navegador no deja guardar archivos (¿navegación privada?).
+= Ahí no hay canciones. Liquid lee MP3, M4A, AAC, FLAC, OGG, Opus y WAV.
+= 1 ya estaba.
+= 1 no se puede reproducir en este navegador.
+= No queda espacio en este dispositivo para más.
+= Parado.
+= Verlas
+= No se añadió nada.
+= Tus archivos se quitaron de Liquid.
+= Files
+= Suelta tu música aquí
+= Canciones o carpetas enteras. Se guardan solo en este dispositivo.
+= Añade la música que tienes en este dispositivo. Suena con todo lo de Liquid, también sin conexión. Se guarda solo aquí: nada se sube a internet.
+= Elegir canciones de este dispositivo
+= Elegir canciones
+= Elegir una carpeta con música
+= Elegir una carpeta
+= También puedes soltar canciones o carpetas en la ventana.
+= Parar de añadir
+= Parar
+= Ver tus archivos en la Biblioteca
+= Verlas en la Biblioteca
+= Quitar todas tus canciones de Liquid
+= Quitar todas
 = mediatype:(audio OR etree) AND -collection:(fringe OR deemphasize OR stream_only OR librivoxaudio OR audio_bookspoetry OR podcasts OR audio_podcast OR podcasts_mirror OR oldtimeradio OR radioprograms OR audio_news OR audio_religion)
 = Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube
 = Todos los derechos reservados por su autor
@@ -2142,6 +2176,15 @@
 ~ Llega el 25 de diciembre: falta{1} {2} día{3}. Todo lo que escuches hasta entonces cuenta.
 ~ Volver a ver tu Año Líquido {1}
 ~ Tu Año Líquido {1} ya está aquí.
+~ Añadida «{1}».
+~ {1} añadidas.
+~ {1} ya estaban.
+~ {1} no se pueden reproducir en este navegador.
+~ ¿Quitar «{1}» de Liquid? Se borra la copia que Liquid guardó en este dispositivo; tu archivo original no se toca.
+~ Quitada «{1}».
+~ ¿Quitar {1} de Liquid ({2})? Se borran las copias que Liquid guardó en este dispositivo; tus archivos originales no se tocan.
+~ Añadiendo {1} de {2}…
+~ {1} · {2} en este dispositivo
 ~ creator:("{1}")
 ~ Licencia {1}
 ~ Liquid ATK · {1}

@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v109",
+      "date": "diciembre 2026",
+      "title": "Tus archivos",
+      "items": [
+        "Nuevo «Tus archivos» en la Biblioteca: añade la música que tienes en el teléfono o el ordenador. Elige canciones, una carpeta entera o suéltalas en la ventana.",
+        "Liquid lee el título, el artista, el álbum y la portada de cada archivo (MP3, M4A, FLAC, OGG, Opus y WAV). Si no los tiene, los saca del nombre.",
+        "Suenan como cualquier canción de Liquid: con ecualizador, transiciones de DJ, en tus playlists y sin conexión. Las encuentras al buscar.",
+        "Se guardan solo en este dispositivo y no se sube nada. Se quitan desde su menú + o todas a la vez."
+      ]
+    },
+    {
       "version": "v108",
       "date": "diciembre 2026",
       "title": "Nueva página de bienvenida",

@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v108';
+const VERSION = 'v109';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=104',
-  'app.min.js?v=107',
+  'styles.min.css?v=105',
+  'app.min.js?v=108',
   'favicon.png',
   'logo.svg',
   'manifest.webmanifest',
@@ -298,6 +298,15 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+
+  // v109: tus archivos viven solo en este dispositivo (la app los toca como blob:). Si algo pide su dirección,
+  // se entrega la copia guardada; nunca se pregunta a la red (no existen ahí)
+  if (url.origin === self.location.origin && url.pathname.startsWith(`${new URL('./', self.location.href).pathname}mis-archivos/`)) {
+    event.respondWith(caches.open('liquidbrush-archivos')
+      .then((cache) => cache.match(request.url))
+      .then((res) => res || new Response('', { status: 404 })));
+    return;
+  }
 
   // Emisoras en directo y streams de Liquid ATK (audio de otros sitios que no es un MP3): no pasan por aquí.
   // Nunca se descargan, y un directo sin fin no debe depender de que el service worker siga despierto

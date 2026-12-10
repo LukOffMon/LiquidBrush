@@ -378,6 +378,7 @@ a música
 Adicionar todas a uma playlist
 Já estão todas
 Voltar a recomendar
+Remover dos seus arquivos
 Remover download
 Você ainda não tem playlists próprias. Crie uma nova para começar.
 Já está aqui
@@ -590,6 +591,8 @@ Recuperar playlists apagadas
 Tocar tudo
 Tocar no aleatório
 Adicionar todas estas músicas a uma playlist
+Adicionar música deste dispositivo
+Seus arquivos
 Ordenar a biblioteca
 Voltar para Playlists
 Esta playlist não existe mais.
@@ -1182,6 +1185,7 @@ Tente de novo quando a conexão melhorar.
 Tente outra versão da música (busque pelo nome).
 uma rádio ao vivo
 fonte externa
+seus arquivos, neste dispositivo
 seu download, neste dispositivo
 a biblioteca do Liquid
 Biblioteca do Liquid
@@ -1364,6 +1368,36 @@ Está derretendo…
 Volte quando quiser
 Ver de novo
 Ver
+
+
+
+
+
+Já estão sendo adicionadas músicas: espere terminar.
+Este navegador não deixa salvar arquivos (navegação privada?).
+Não há músicas aí. O Liquid lê MP3, M4A, AAC, FLAC, OGG, Opus e WAV.
+1 já estava.
+1 não pode ser tocada neste navegador.
+Não há mais espaço neste dispositivo.
+Parado.
+Ver
+Nada foi adicionado.
+Seus arquivos foram removidos do Liquid.
+
+Solte sua música aqui
+Músicas ou pastas inteiras. Ficam salvas só neste dispositivo.
+Adicione a música que você tem neste dispositivo. Ela toca com tudo do Liquid, também sem internet. Fica salva só aqui: nada é enviado para a internet.
+Escolher músicas deste dispositivo
+Escolher músicas
+Escolher uma pasta com música
+Escolher uma pasta
+Você também pode soltar músicas ou pastas na janela.
+Parar de adicionar
+
+Ver seus arquivos na Biblioteca
+Ver na Biblioteca
+Remover todas as suas músicas do Liquid
+Remover todas
 
 Toca com o player oficial do YouTube, do jeito que o YouTube entrega
 Todos os direitos reservados pelo autor
@@ -2142,6 +2176,15 @@ Ver seu Ano Líquido {1}
 Chega em 25 de dezembro: falta{1} {2} dia{3}. Tudo o que você ouvir até lá conta.
 Rever seu Ano Líquido {1}
 Seu Ano Líquido {1} chegou.
+Adicionada «{1}».
+{1} adicionadas.
+{1} já estavam.
+{1} não podem ser tocadas neste navegador.
+Remover «{1}» do Liquid? A cópia que o Liquid salvou neste dispositivo é apagada; seu arquivo original não é tocado.
+Removida «{1}».
+Remover {1} do Liquid ({2})? As cópias que o Liquid salvou neste dispositivo são apagadas; seus arquivos originais não são tocados.
+Adicionando {1} de {2}…
+{1} · {2} neste dispositivo
 
 Licença {1}
 

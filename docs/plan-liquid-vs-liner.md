@@ -116,7 +116,7 @@ Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y em
 | 4 | Importar por URL | 5 servicios | ❌ | Spotify, Apple, Deezer, SoundCloud, YouTube, .m3u/CSV **y playlists públicas de Liner**; resuelve contra 6 fuentes | F3 |
 | 5 | Compartir | Enlace que pide la app | ✅ | El enlace suena al instante en el navegador, con OG y QR ⭐ | F4 |
 | 6 | Salas | Hasta 50, crear cuesta Plus | 🟡 Jam | Gratis, por enlace, sin instalar, en el móvil, chat y reacciones ⭐ | F4 |
-| 7 | Archivos locales | Sí | ❌ | Soltar o elegir carpeta, OPFS, ID3, también en Android | F5 |
+| 7 | Archivos locales | Sí | ✅ ⭐ | Elegir canciones o carpeta, o soltarlas; etiquetas (ID3, MP4, FLAC, Ogg) y portada; sin conexión; también en Android e iPhone | F5 |
 | 8 | Servidor propio | No | — | **Fuera del plan** (Liquid no usa PCs como servidor) | — |
 | 9 | Visuales | WebGL | 🟡 | WebGL2 propio + plan B en CSS | F6 |
 | 10 | Overlay/miniplayer | Ventana | ❌ | Document PiP con letras | F6 |
@@ -287,4 +287,6 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 **Lo que falta de F9:** medir Lighthouse móvil (meta ≥ 95); decidir si la raíz del sitio enseña la bienvenida a quien llega desde un buscador.
 
-**Siguiente:** F5, archivos locales (soltar o elegir carpeta, OPFS, ID3). Es la fila 7, la única derrota que no depende del dueño.
+| F5 · Tus archivos (v109) | ✅ Hecho | Elegir canciones, elegir carpeta (`webkitdirectory`) o soltarlas en la ventana (también carpetas). Etiquetas propias sin librerías: ID3v2.2/2.3/2.4 (con desincronización y portada delantera), ID3v1, MP4/M4A (con `moov` al final), FLAC (Vorbis comments, PICTURE, duración) y Ogg/Opus; si no hay, del nombre «Artista - Título» y de las carpetas. Se guardan en Cache Storage (`liquidbrush-archivos`) en vez de OPFS: funciona igual en iPhone, entra en «Proteger mis datos» y el service worker no lo borra. Cada copia lleva sus datos en una cabecera, así que la lista rápida (IndexedDB) se rehace si se pierde. Entran en la Biblioteca, la búsqueda, Artistas, Stats y las playlists; filtro «Tus archivos»; suenan desde el dispositivo (blob:) con ecualizador y DJ; se quitan una a una o todas. Lo que el navegador no sabe reproducir no se guarda. `tests/archivos.spec.js` en verde |
+
+**Siguiente:** lo que queda depende del dueño (fusionar el PR, desplegar el Worker, claves de YouTube, Last.fm y Discord). Sin bloqueo: medir Lighthouse, modo TV, QR del Jam, más idiomas.
