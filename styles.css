@@ -11727,3 +11727,64 @@ body.is-radio #lyricsBtn {
   letter-spacing: normal;
 }
 .amigos-box .amigo-now span.amigo-now-when { text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* =========================================================
+   v107: «¿Por qué no suena?» y «Proteger mis datos»
+   ========================================================= */
+.storage-protect { margin-top: 6px; }
+.diag-veredicto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--song-font, var(--font));
+}
+.diag-veredicto[data-estado="fallo"] { border-color: color-mix(in srgb, var(--danger, #ff5d7a) 60%, var(--border)); }
+.diag-veredicto[data-estado="aviso"] { border-color: color-mix(in srgb, #ffcf5a 60%, var(--border)); }
+.diag-veredicto[data-estado="ok"] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.diag-veredicto-texto { font-weight: 700; }
+.diag-arreglo { grid-column: 2; font-size: 0.86rem; color: var(--text-muted); }
+.diag-lista { display: grid; gap: 6px; }
+.diag-lista .connect-subtitle { margin: 12px 0 2px; }
+.diag-fila { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-family: var(--song-font, var(--font)); }
+.diag-texto { display: grid; min-width: 0; }
+.diag-nombre { font-weight: 600; font-size: 0.9rem; }
+.diag-detalle { font-size: 0.82rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.diag-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font: 800 0.75rem/1 var(--song-font, var(--font));
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text-muted);
+}
+[data-estado="ok"] > .diag-icono { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+[data-estado="aviso"] > .diag-icono { background: color-mix(in srgb, #ffcf5a 25%, transparent); color: #ffcf5a; }
+[data-estado="fallo"] > .diag-icono { background: color-mix(in srgb, var(--danger, #ff5d7a) 25%, transparent); color: var(--danger, #ff5d7a); }
+[data-estado="espera"] > .diag-icono { animation: amigo-pulso 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-estado="espera"] > .diag-icono { animation: none; } }
+/* v107: atajos que se pueden cambiar */
+#shortcutsDialog .shortcuts { max-height: none; overflow: visible; }
+.shortcut-key {
+  min-width: 34px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 700 0.78rem/1.4 var(--song-font, var(--font));
+  cursor: pointer;
+}
+.shortcut-key:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.shortcut-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shortcut-key.is-cambiada { border-color: var(--accent); color: var(--accent); }
+.shortcut-key.is-grabando { border-style: dashed; border-color: var(--accent); color: var(--accent); animation: amigo-pulso 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .shortcut-key.is-grabando { animation: none; } }

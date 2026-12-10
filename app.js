@@ -666,6 +666,10 @@
       atkHideOwned: saved.atkHideOwned !== false,
       // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
       noAds: saved.noAds === true,
+      // v107: atajos grabados por la persona ({ tecla de siempre: tecla elegida })
+      atajos: saved.atajos && typeof saved.atajos === 'object' && !Array.isArray(saved.atajos)
+        ? Object.fromEntries(Object.entries(saved.atajos).filter(([a, b]) => /^[A-Za-z]+$/.test(a) && /^[A-Za-z]+$/.test(String(b))))
+        : {},
       lastBackup: Number(saved.lastBackup) || 0,
       backupNagAt: Number(saved.backupNagAt) || 0
     };
@@ -1661,6 +1665,16 @@
     });
   }
 
+  // v107: pedir almacenamiento persistente. Chrome y Edge lo conceden sin preguntar (según el uso);
+  // Firefox lo pregunta, así que ahí solo se pide cuando la persona toca «Proteger mis datos».
+  async function protegerDatos(aMano = false) {
+    try {
+      if (!navigator.storage?.persist || (await navigator.storage.persisted?.())) return Boolean(await navigator.storage?.persisted?.());
+      if (!aMano && !navigator.userAgentData) return false;
+      return await navigator.storage.persist();
+    } catch { return false; }
+  }
+
   // Ajustes → Descargas: espacio usado y borrar todo
   async function renderStorageInfo() {
     if (!els.storageInfo) return;
@@ -1672,16 +1686,29 @@
     await refreshDownloads();
     const count = offline.downloaded.size;
     let text = count ? `${songsLabel(count)} descargada${count === 1 ? '' : 's'}` : 'No tienes canciones descargadas';
+    let protegido = null;
     try {
       const estimate = await navigator.storage?.estimate?.();
       if (estimate?.usage) {
         text += ` · la app ocupa ${formatBytes(estimate.usage)}`;
         if (estimate.quota) text += ` de ${formatBytes(estimate.quota)} disponibles`;
       }
-      const persisted = await navigator.storage?.persisted?.();
-      if (persisted) text += ' · protegidas contra el borrado automático';
+      protegido = await navigator.storage?.persisted?.();
+      if (protegido) text += ` · ${count ? 'protegidas' : 'tus datos están protegidos'} contra el borrado automático`;
     } catch { /* sin estimación */ }
     els.storageInfo.textContent = `${text}.`;
+    // v107: sin protección, el navegador puede borrar tus playlists, favoritas e historial cuando falta espacio
+    if (protegido === false && typeof navigator.storage?.persist === 'function') {
+      const b = makeButton('btn btn-small storage-protect', 'storage-protect', 'Pedir al navegador que no borre tus datos', 'lock', 'Proteger mis datos');
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const ok = await protegerDatos(true);
+        showToast(ok ? 'Listo: el navegador no borrará tus datos ni tus descargas aunque falte espacio.'
+          : 'El navegador no lo concede todavía. Suele darlo al instalar Liquid como app o al usarla a menudo.');
+        renderStorageInfo();
+      });
+      els.storageInfo.append(' ', b);
+    }
     // En iPhone/iPad: qué servidores de música aún no dejan descargar (se pregunta a cada uno una vez)
     if (IS_IOS && navigator.onLine) {
       await Promise.all(CONFIG.sources.map((source) => {
@@ -8330,6 +8357,7 @@
     if (added) state.favorites.add(id);
     else state.favorites.delete(id);
     storage.set(KEYS.favorites, [...state.favorites]);
+    if (added && state.favorites.size === 1) protegerDatos();
 
     if (state.view === 'favorites') {
       renderList();
@@ -9041,7 +9069,7 @@
       } else if (!navigator.onLine && !isDownloaded(current)) {
         showToast('Sin conexión: esta canción no está descargada.');
       } else {
-        showToast('No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.');
+        showToast('No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.', { label: '¿Por qué?', run: () => diagnostico.abrir() });
       }
     }
   }
@@ -11560,7 +11588,7 @@ void main() {
       const title = state.currentTrack?.title ?? 'la canción';
       if (navigator.onLine && wasPlaying && errorSkips < 3 && state.queue.length > 1) {
         errorSkips++;
-        showToast(`No se pudo cargar «${title}»: pasamos a la siguiente.`, null, { background: true });
+        showToast(`No se pudo cargar «${title}»: pasamos a la siguiente.`, { label: '¿Por qué?', run: () => diagnostico.abrir() }, { background: true });
         setTimeout(() => next(false, 0), 1200);
         return;
       }
@@ -12501,7 +12529,7 @@ void main() {
       if (target.closest('[role="tablist"], .alpha-rail')) return;
 
       if (event.key === '?') { event.preventDefault(); openShortcuts(); return; }
-      switch (event.code) {
+      switch (atajoCodigo(event)) {
         case 'Space': event.preventDefault(); togglePlay(); break;
         case 'KeyF': if (state.currentTrack) toggleFavorite(state.currentTrack.id); break;
         case 'KeyA': if (state.currentTrack) openAddDialog(state.currentTrack.id); break;
@@ -16644,15 +16672,343 @@ void main() {
     row.classList.toggle('fade-r', max > 4 && row.scrollLeft < max - 4);
   }
 
-  const SHORTCUTS = [
-    ['Espacio', 'Reproducir / pausa'], ['← →', 'Atrás / adelante 5 s'], ['Mayús + ← →', 'Canción anterior / siguiente'],
-    ['N · P', 'Siguiente / anterior'], ['Mayús + ↑ ↓', 'Volumen'], ['M', 'Silenciar'], ['0 – 9', 'Saltar al 0 %, 10 %… de la canción'],
-    ['F', 'Me gusta a la que suena'], ['A', 'Menú de la que suena (playlist, cola, radio…)'], ['C', 'Ir a la que suena en la lista'],
-    ['X', 'Una canción al azar'], ['S', 'Aleatorio'], ['R', 'Repetir'], ['D', 'Transiciones DJ'], ['L', 'Letra'], ['Q', 'A continuación'],
-    ['T', 'Temporizador'], ['K', 'Letra a pantalla completa'], ['B', 'Bucle A–B (principio, final, quitar)'], ['G', 'Modo coche'], ['Mayús + , .', 'Velocidad'], ['/', 'Buscar'], ['↓ en el buscador', 'Ir a los resultados'],
+  /* =========================================================
+     v107: «¿Por qué no suena?». Comprueba en unos segundos, y en paralelo, todo lo que puede dejar
+     una canción sin sonar: la conexión, cada servidor de la biblioteca, las fuentes de Liquid ATK,
+     YouTube, las letras, el servidor de cuentas, el volumen, el navegador y la canción que falla.
+     Da un veredicto en palabras normales y se puede copiar el informe. No manda nada a nadie.
+     ========================================================= */
+  const diagnostico = (() => {
+    const ESTADOS = { ok: '✓', aviso: '!', fallo: '✕', espera: '…', info: 'i' };
+    let dialog = null;
+    let filas = [];
+    let ronda = 0;
+
+    // Una petición con límite de tiempo. «no-cors»: basta con saber que el servidor responde
+    async function responde(url, { ms = 7000, cors = false } = {}) {
+      const control = new AbortController();
+      const reloj = setTimeout(() => control.abort(), ms);
+      const inicio = performance.now();
+      try {
+        const r = await fetch(url, { mode: cors ? 'cors' : 'no-cors', cache: 'no-store', signal: control.signal, ...(cors ? {} : { headers: { Range: 'bytes=0-1' } }) });
+        const t = Math.round(performance.now() - inicio);
+        control.abort(); // no hace falta el resto del archivo
+        if (cors && !r.ok) return { ok: false, t, error: `respondió ${r.status}` };
+        return { ok: true, t, r };
+      } catch (error) {
+        return { ok: false, t: Math.round(performance.now() - inicio), error: error?.name === 'AbortError' ? 'no respondió a tiempo' : 'no se pudo conectar' };
+      } finally {
+        clearTimeout(reloj);
+      }
+    }
+
+    const lento = (t) => (t > 2500 ? ` (lento: ${(t / 1000).toFixed(1)} s)` : ` (${t} ms)`);
+
+    function comprobaciones() {
+      const lista = [];
+      const enLinea = navigator.onLine;
+      const add = (grupo, nombre, prueba) => lista.push({ grupo, nombre, prueba });
+
+      add('Tu dispositivo', 'Conexión a internet', async () => {
+        if (!enLinea) {
+          const descargadas = offline.downloaded?.size || 0;
+          return { estado: 'fallo', texto: `Sin conexión. Solo suenan las canciones descargadas${descargadas ? ` (tienes ${descargadas})` : ' (no tienes ninguna)'}.`, arreglo: 'Conéctate a una red o descarga canciones para escucharlas sin conexión.' };
+        }
+        const c = navigator.connection;
+        if (c?.saveData) return { estado: 'aviso', texto: 'Conectado, con «Ahorro de datos» activado: Liquid no descarga nada por su cuenta.' };
+        if (['slow-2g', '2g'].includes(c?.effectiveType)) return { estado: 'aviso', texto: 'Conectado, pero la red es muy lenta (2G): las canciones pueden tardar en empezar.' };
+        return { estado: 'ok', texto: 'Conectado.' };
+      });
+
+      add('Tu dispositivo', 'Volumen de Liquid', async () => {
+        if (els.audio?.muted || state.volume === 0) return { estado: 'fallo', texto: 'Liquid está en silencio o con el volumen a 0.', arreglo: 'Sube el volumen en la barra del reproductor (o pulsa M).' };
+        if (sleep.end && sleep.gain < 1) return { estado: 'aviso', texto: 'El temporizador está bajando el volumen para pausar.' };
+        if (state.volume < 0.15) return { estado: 'aviso', texto: `El volumen de Liquid está muy bajo (${Math.round(state.volume * 100)} %).` };
+        return { estado: 'ok', texto: `Al ${Math.round(state.volume * 100)} %. Si no oyes nada, sube también el volumen del teléfono o del ordenador y mira a qué altavoz o Bluetooth va el sonido.` };
+      });
+
+      add('Tu dispositivo', 'Navegador', async () => {
+        const a = document.createElement('audio');
+        const mp3 = a.canPlayType('audio/mpeg');
+        if (!mp3) return { estado: 'fallo', texto: 'Este navegador no reproduce MP3.', arreglo: 'Prueba con Chrome, Edge, Firefox o Safari actualizados.' };
+        const politica = navigator.getAutoplayPolicy?.('mediaelement');
+        if (politica === 'disallowed') return { estado: 'aviso', texto: 'Este navegador no deja sonar nada hasta que tocas la página.', arreglo: 'Toca ▶ una vez: a partir de ahí suena solo.' };
+        if (state.wantsPlay && els.audio?.paused && state.currentTrack && !state.userPaused) return { estado: 'aviso', texto: 'El navegador paró el sonido (pasa al bloquear el teléfono o al abrir otra app de audio).', arreglo: 'Toca ▶ para seguir.' };
+        return { estado: 'ok', texto: 'Reproduce MP3 sin problema.' };
+      });
+
+      add('Lo que suena', 'La canción actual', async () => {
+        const t = state.currentTrack;
+        if (!t) return { estado: 'info', texto: 'No hay ninguna canción puesta.' };
+        const nombre = `«${splitTitle(t.title).main || t.title}»`;
+        if (!t.radio && !isPlayable(t)) return { estado: 'fallo', texto: `${nombre}: ${unplayableMessage(t)}` };
+        const e = els.audio?.error;
+        if (e) {
+          const porque = { 1: 'se canceló la carga', 2: 'falló la red a mitad', 3: 'el archivo está dañado o no se puede leer', 4: 'el servidor no la da o el formato no vale' }[e.code] || 'error desconocido';
+          return { estado: 'fallo', texto: `${nombre} no carga: ${porque}.`, arreglo: e.code === 2 ? 'Vuelve a intentarlo cuando la conexión vaya mejor.' : 'Prueba otra versión de la canción (búscala por su nombre).' };
+        }
+        const de = t.radio ? 'una radio en directo' : t.atk ? `Liquid ATK (${t.atkSource || 'fuente externa'})` : isDownloaded(t) ? 'tu descarga, en este dispositivo' : 'la biblioteca de Liquid';
+        if (els.audio && !els.audio.paused && els.audio.readyState >= 3) return { estado: 'ok', texto: `${nombre} está sonando, desde ${de}.` };
+        if (els.audio && els.audio.readyState < 3 && state.wantsPlay) return { estado: 'aviso', texto: `${nombre} todavía está cargando, desde ${de}.` };
+        return { estado: 'ok', texto: `${nombre} está lista, desde ${de}.` };
+      });
+
+      // Cada servidor de la biblioteca, con una canción suya
+      CONFIG.sources.forEach((fuente, i) => {
+        add('Biblioteca de Liquid', `Servidor de música ${i + 1}`, async () => {
+          if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+          const muestra = state.tracks.find((t) => t.id.startsWith(`${fuente.name}:`));
+          if (!muestra) return { estado: 'info', texto: 'Sin canciones cargadas de este servidor todavía.' };
+          const r = await responde(muestra.src);
+          return r.ok ? { estado: r.t > 2500 ? 'aviso' : 'ok', texto: `Responde${lento(r.t)}.` }
+            : { estado: 'fallo', fuente: fuente.name, texto: `No responde: ${r.error}. Sus canciones no van a sonar ahora.`, arreglo: 'Suele arreglarse solo en unos minutos. Mientras, suenan las del resto de servidores y tus descargas.' };
+        });
+      });
+
+      // Liquid ATK: una búsqueda corta en cada fuente
+      const atkFuentes = [['Audius', 'audius'], ['Jamendo', 'jamendo'], ['hearthis.at', 'hearthis'], ['Internet Archive', 'archive'], ['Openverse', 'openverse']];
+      atkFuentes.forEach(([nombre, metodo]) => {
+        add('Liquid ATK', nombre, async () => {
+          if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+          if (typeof atk[metodo] !== 'function') return { estado: 'info', texto: 'No disponible.' };
+          const control = new AbortController();
+          const reloj = setTimeout(() => control.abort(), 8000);
+          const inicio = performance.now();
+          try {
+            await atk[metodo]('love', control.signal);
+            const t = Math.round(performance.now() - inicio);
+            return { estado: t > 4000 ? 'aviso' : 'ok', texto: `Responde${lento(t)}.` };
+          } catch {
+            return { estado: 'aviso', texto: 'No responde ahora. Sus canciones no suenan, pero el resto sí.' };
+          } finally {
+            clearTimeout(reloj);
+          }
+        });
+      });
+
+      add('Otras fuentes', 'YouTube', async () => {
+        if (settings.noAds) return { estado: 'info', texto: 'Apagado por ti («Solo fuentes sin anuncios»): sus canciones no suenan.' };
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+        const r = await responde('https://www.youtube-nocookie.com/favicon.ico');
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: 'No responde: puede que tu red o un bloqueador lo impidan.', arreglo: 'Si usas un bloqueador de anuncios, deja pasar youtube-nocookie.com para las canciones de YouTube.' };
+      });
+
+      add('Otras fuentes', 'Letras (LRCLIB)', async () => {
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: solo salen las letras ya guardadas.' };
+        const r = await responde('https://lrclib.net/api/search?q=hello', { cors: true });
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: `No responde (${r.error}): las letras nuevas no salen, la música suena igual.` };
+      });
+
+      add('Otras fuentes', 'Servidor de cuentas', async () => {
+        if (!signedIn()) return { estado: 'info', texto: 'Sin sesión iniciada: no hace falta para escuchar.' };
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: tus cambios se guardan y se sincronizan al volver.' };
+        const r = await responde(`${CUENTA_API}/`, { cors: true });
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: 'No responde: no afecta a la música; la sincronización espera.' };
+      });
+
+      add('Lo que suena', 'Últimos fallos', async () => {
+        const recientes = errorLog.list().filter((e) => Date.now() - Date.parse(e.t) < 86400000).slice(0, 3);
+        if (!recientes.length) return { estado: 'ok', texto: 'Ningún fallo en las últimas 24 horas.' };
+        return { estado: 'info', texto: recientes.map((e) => e.m).join(' · ').slice(0, 300) };
+      });
+      return lista;
+    }
+
+    function veredicto() {
+      // Primero la causa (sin red, en silencio, un servidor caído) y después el síntoma (la canción no carga)
+      const prioridad = (f) => (f.nombre === 'Conexión a internet' ? 0 : f.nombre === 'Volumen de Liquid' ? 1 : f.grupo === 'Biblioteca de Liquid' ? 2 : 3);
+      const ordenadas = [...filas].sort((a, b) => prioridad(a) - prioridad(b));
+      const fallo = ordenadas.find((f) => f.estado === 'fallo');
+      const aviso = ordenadas.find((f) => f.estado === 'aviso');
+      const pendientes = filas.some((f) => f.estado === 'espera');
+      if (fallo) {
+        // Si la canción que suena es de ese servidor, se dice
+        const t = state.currentTrack;
+        const suya = fallo.fuente && t?.id?.startsWith(`${fallo.fuente}:`) ? ` Por eso no suena «${splitTitle(t.title).main || t.title}».` : '';
+        return { estado: 'fallo', texto: `${fallo.nombre}: ${fallo.texto}${suya}`, arreglo: fallo.arreglo || '' };
+      }
+      if (pendientes) return { estado: 'espera', texto: 'Comprobando…', arreglo: '' };
+      if (aviso) return { estado: 'aviso', texto: `${aviso.nombre}: ${aviso.texto}`, arreglo: aviso.arreglo || '' };
+      return { estado: 'ok', texto: 'Todo responde bien.', arreglo: 'Si aun así no oyes nada: sube el volumen del dispositivo, mira a qué altavoz o Bluetooth va el sonido y prueba otra canción.' };
+    }
+
+    function pintar() {
+      if (!dialog) return;
+      const v = veredicto();
+      const caja = dialog.querySelector('.diag-veredicto');
+      caja.dataset.estado = v.estado;
+      caja.replaceChildren(makeEl('span', 'diag-icono', ESTADOS[v.estado]), makeEl('span', 'diag-veredicto-texto', v.texto));
+      if (v.arreglo) caja.append(makeEl('span', 'diag-arreglo', v.arreglo));
+      const lista = dialog.querySelector('.diag-lista');
+      const nodos = [];
+      let grupo = '';
+      filas.forEach((f) => {
+        if (f.grupo !== grupo) { grupo = f.grupo; nodos.push(makeEl('h3', 'connect-subtitle', grupo)); }
+        const fila = makeEl('div', 'diag-fila');
+        fila.dataset.estado = f.estado;
+        const texto = makeEl('span', 'diag-texto');
+        texto.append(makeEl('span', 'diag-nombre', f.nombre), makeEl('span', 'diag-detalle', f.texto));
+        fila.append(makeEl('span', 'diag-icono', ESTADOS[f.estado]), texto);
+        nodos.push(fila);
+      });
+      lista.replaceChildren(...nodos);
+      dialog.querySelector('[data-diag="copiar"]').disabled = filas.some((f) => f.estado === 'espera');
+    }
+
+    async function comprobar() {
+      const mia = ++ronda;
+      const lista = comprobaciones();
+      filas = lista.map((c) => ({ grupo: c.grupo, nombre: c.nombre, estado: 'espera', texto: 'Comprobando…' }));
+      pintar();
+      await Promise.all(lista.map(async (c, i) => {
+        let r;
+        try { r = await c.prueba(); } catch { r = { estado: 'aviso', texto: 'No se pudo comprobar.' }; }
+        if (mia !== ronda) return;
+        filas[i] = { ...filas[i], ...r };
+        pintar();
+      }));
+    }
+
+    function informe() {
+      const v = veredicto();
+      return [`Liquid · ¿Por qué no suena? · ${new Date().toLocaleString('es')}`, `${deviceSummary()}`, `Veredicto: ${v.texto}`, '',
+        ...filas.map((f) => `[${ESTADOS[f.estado]}] ${f.grupo} › ${f.nombre}: ${f.texto}`)].join('\n');
+    }
+
+    function abrir() {
+      if (!dialog) {
+        dialog = document.createElement('dialog');
+        dialog.id = 'diagDialog';
+        dialog.className = 'sheet diag-sheet';
+        dialog.setAttribute('aria-labelledby', 'diagTitle');
+        const body = makeEl('div', 'sheet-body');
+        const titulo = makeEl('h2', 'sheet-title', '¿Por qué no suena?');
+        titulo.id = 'diagTitle';
+        const veredictoCaja = makeEl('p', 'diag-veredicto');
+        veredictoCaja.setAttribute('role', 'status');
+        veredictoCaja.setAttribute('aria-live', 'polite');
+        const acciones = makeEl('div', 'sheet-actions');
+        const otra = makeEl('button', 'btn btn-ghost', 'Comprobar otra vez');
+        otra.type = 'button';
+        otra.dataset.diag = 'otra';
+        const copiar = makeEl('button', 'btn btn-ghost', 'Copiar informe');
+        copiar.type = 'button';
+        copiar.dataset.diag = 'copiar';
+        const cerrar = makeEl('button', 'btn', 'Cerrar');
+        cerrar.type = 'button';
+        cerrar.dataset.diag = 'cerrar';
+        acciones.append(otra, copiar, cerrar);
+        body.append(titulo, makeEl('p', 'sheet-text', 'Liquid comprueba todo lo que puede dejar una canción sin sonar. No se manda nada a nadie.'), veredictoCaja, makeEl('div', 'diag-lista'), acciones);
+        dialog.append(body);
+        dialog.addEventListener('click', (event) => {
+          if (event.target === dialog) { dialog.close(); return; }
+          const b = event.target.closest('[data-diag]');
+          if (!b) return;
+          if (b.dataset.diag === 'cerrar') dialog.close();
+          else if (b.dataset.diag === 'otra') comprobar();
+          else if (b.dataset.diag === 'copiar') copyText(informe(), 'Informe copiado: pégalo en un correo si quieres ayuda.');
+        });
+        document.body.append(dialog);
+      }
+      els.settingsDialog?.open && els.settingsDialog.close();
+      if (!dialog.open) dialog.showModal();
+      comprobar();
+    }
+
+    return { abrir, informe: () => informe() };
+  })();
+
+  /* --- v107: atajos que se pueden cambiar. Cada acción tiene su tecla de siempre (código físico, como
+     KeyL) y la persona puede grabar otra. Los manejadores de teclado traducen la tecla pulsada a la de
+     siempre con atajoCodigo(), así que no cambian. Flechas, números y combinaciones con Mayús son fijas. --- */
+  const ATAJOS = [
+    ['Space', 'Reproducir / pausa'], ['KeyN', 'Siguiente'], ['KeyP', 'Anterior'], ['KeyF', 'Me gusta a la que suena'],
+    ['KeyA', 'Menú de la que suena (playlist, cola, radio…)'], ['KeyC', 'Ir a la que suena en la lista'], ['KeyX', 'Una canción al azar'],
+    ['KeyS', 'Aleatorio'], ['KeyR', 'Repetir'], ['KeyM', 'Silenciar'], ['KeyD', 'Transiciones DJ'], ['KeyL', 'Letra'],
+    ['KeyQ', 'A continuación'], ['KeyT', 'Temporizador'], ['KeyK', 'Letra a pantalla completa'], ['KeyB', 'Bucle A–B (principio, final, quitar)'],
+    ['KeyG', 'Modo coche'], ['Slash', 'Buscar']
+  ];
+  const ATAJOS_FIJOS = [
+    ['← →', 'Atrás / adelante 5 s'], ['Mayús + ← →', 'Canción anterior / siguiente'], ['Mayús + ↑ ↓', 'Volumen'],
+    ['0 – 9', 'Saltar al 0 %, 10 %… de la canción'], ['Mayús + , .', 'Velocidad'], ['↓ en el buscador', 'Ir a los resultados'],
     ['Intro en el buscador', 'Reproducir el primer resultado'], ['Mayús + clic en una canción', 'Al final de la cola'],
     ['Ctrl / ⌘ + clic', 'Reproducir a continuación'], ['?', 'Esta ayuda'], ['Esc', 'Cerrar Sonando']
   ];
+  // Teclas que no se pueden usar: ya hacen algo fijo o el navegador las necesita
+  const TECLA_RESERVADA = /^(Arrow|Digit|Numpad|Shift|Control|Alt|Meta|OS|Tab|Enter|Escape|Backspace|Delete|CapsLock|F\d|Comma$|Period$|ContextMenu|Home$|End$|PageUp|PageDown)/;
+
+  // settings.atajos: { tecla de siempre: tecla elegida }
+  const atajosElegidos = () => (settings.atajos && typeof settings.atajos === 'object' ? settings.atajos : {});
+  let atajosInverso = null;
+  function atajoCodigo(event) {
+    const code = event.code;
+    if (!atajosInverso) {
+      atajosInverso = new Map();
+      Object.entries(atajosElegidos()).forEach(([de, a]) => { if (de !== a) atajosInverso.set(a, de); });
+    }
+    if (atajosInverso.has(code)) return atajosInverso.get(code);
+    // La tecla de siempre de una acción que ahora tiene otra ya no hace nada
+    const propia = atajosElegidos()[code];
+    if (propia && propia !== code) return '';
+    return code;
+  }
+  const teclaDe = (accion) => atajosElegidos()[accion] || accion;
+  function nombreTecla(code) {
+    const especiales = { Space: 'Espacio', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<' };
+    return especiales[code] || code.replace(/^Key/, '');
+  }
+
+  function grabarAtajo(accion, boton) {
+    boton.classList.add('is-grabando');
+    boton.textContent = 'Pulsa una tecla…';
+    const fin = () => {
+      document.removeEventListener('keydown', alPulsar, true);
+      boton.classList.remove('is-grabando');
+    };
+    const alPulsar = (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      fin();
+      if (event.code === 'Escape') { pintarAtajos(); return; }
+      if (event.ctrlKey || event.metaKey || event.altKey || TECLA_RESERVADA.test(event.code) || !event.code) {
+        showToast(`«${event.key}» no se puede usar: ya hace algo fijo. Prueba con una letra.`);
+        pintarAtajos();
+        return;
+      }
+      const elegidos = { ...atajosElegidos() };
+      // Si otra acción usaba esa tecla, se intercambian
+      const otra = ATAJOS.find(([a]) => a !== accion && teclaDe(a) === event.code);
+      if (otra) elegidos[otra[0]] = teclaDe(accion);
+      elegidos[accion] = event.code;
+      Object.keys(elegidos).forEach((k) => { if (elegidos[k] === k) delete elegidos[k]; });
+      settings.atajos = elegidos;
+      atajosInverso = null;
+      saveSettings();
+      if (otra) showToast(`Intercambiadas: «${otra[1]}» pasa a ${nombreTecla(teclaDe(otra[0]))}.`);
+      pintarAtajos();
+      document.querySelector(`[data-atajo="${accion}"]`)?.focus();
+    };
+    document.addEventListener('keydown', alPulsar, true);
+  }
+
+  function pintarAtajos() {
+    const tabla = document.querySelector('#shortcutsDialog .shortcuts-editables');
+    if (!tabla) return;
+    tabla.replaceChildren(...ATAJOS.map(([accion, que]) => {
+      const row = makeEl('div', 'shortcut is-editable');
+      const dt = makeEl('dt');
+      const b = makeEl('button', 'shortcut-key', nombreTecla(teclaDe(accion)));
+      b.type = 'button';
+      b.dataset.atajo = accion;
+      b.setAttribute('aria-label', `${que}: tecla ${nombreTecla(teclaDe(accion))}. Pulsa para cambiarla`);
+      if (teclaDe(accion) !== accion) b.classList.add('is-cambiada');
+      dt.append(b);
+      row.append(dt, makeEl('dd', '', que));
+      return row;
+    }));
+    const restaurar = document.querySelector('#shortcutsDialog [data-atajos="restaurar"]');
+    if (restaurar) restaurar.hidden = !Object.keys(atajosElegidos()).length;
+  }
 
   function openShortcuts() {
     let dialog = document.getElementById('shortcutsDialog');
@@ -16664,8 +17020,9 @@ void main() {
       const body = makeEl('div', 'sheet-body');
       const title = makeEl('h2', 'sheet-title', 'Atajos de teclado');
       title.id = 'shortcutsTitle';
-      const table = makeEl('dl', 'shortcuts');
-      SHORTCUTS.forEach(([keys, what]) => {
+      const editables = makeEl('dl', 'shortcuts shortcuts-editables');
+      const fijos = makeEl('dl', 'shortcuts');
+      ATAJOS_FIJOS.forEach(([keys, what]) => {
         const row = makeEl('div', 'shortcut');
         const dt = makeEl('dt');
         keys.split(/( \+ | · | – )/).forEach((part) => {
@@ -16673,18 +17030,34 @@ void main() {
           else if (part) dt.append(makeEl('kbd', '', part));
         });
         row.append(dt, makeEl('dd', '', what));
-        table.append(row);
+        fijos.append(row);
       });
       const actions = makeEl('div', 'sheet-actions');
+      const restaurar = makeEl('button', 'btn btn-ghost', 'Restaurar las de siempre');
+      restaurar.type = 'button';
+      restaurar.dataset.atajos = 'restaurar';
       const close = makeEl('button', 'btn', 'Cerrar');
       close.type = 'button';
       close.addEventListener('click', () => dialog.close());
-      actions.append(close);
-      body.append(title, makeEl('p', 'sheet-text', 'Funcionan en cualquier vista, salvo mientras escribes.'), table, actions);
+      actions.append(restaurar, close);
+      body.append(title, makeEl('p', 'sheet-text', 'Funcionan en cualquier vista, salvo mientras escribes. Toca una tecla para cambiarla por otra.'),
+        editables, makeEl('h3', 'connect-subtitle', 'Fijos'), fijos, actions);
       dialog.append(body);
-      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) { dialog.close(); return; }
+        const b = event.target.closest('[data-atajo]');
+        if (b) { grabarAtajo(b.dataset.atajo, b); return; }
+        if (event.target.closest('[data-atajos="restaurar"]')) {
+          settings.atajos = {};
+          atajosInverso = null;
+          saveSettings();
+          pintarAtajos();
+          showToast('Atajos de siempre restaurados.');
+        }
+      });
       document.body.append(dialog);
     }
+    pintarAtajos();
     dialog.showModal();
   }
 
@@ -16916,6 +17289,7 @@ void main() {
 
     // Ayuda de Ajustes: atajos de teclado
     if (els.shortcutsBtn) els.shortcutsBtn.addEventListener('click', () => { els.settingsDialog?.close(); openShortcuts(); });
+    document.getElementById('diagBtn')?.addEventListener('click', () => diagnostico.abrir());
   }
 
   /* =========================================================
@@ -20306,10 +20680,11 @@ void main() {
         if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
         if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         const open = document.querySelector('dialog[open]');
-        if (event.code === 'KeyK' && (!open || open === this.ui.karaoke)) {
+        const code = atajoCodigo(event);
+        if (code === 'KeyK' && (!open || open === this.ui.karaoke)) {
           if (this.ui.karaoke?.open) this.ui.karaoke.close(); else this.openKaraoke();
-        } else if (event.code === 'KeyB' && (!open || open === this.ui.karaoke)) this.cycleLoop();
-        else if (event.code === 'KeyG' && (!open || open === this.ui.car)) {
+        } else if (code === 'KeyB' && (!open || open === this.ui.karaoke)) this.cycleLoop();
+        else if (code === 'KeyG' && (!open || open === this.ui.car)) {
           if (this.ui.car?.open) this.ui.car.close(); else this.openCar();
         } else if (event.code === 'Space' && open === this.ui.karaoke && !event.target.closest('button')) { event.preventDefault(); togglePlay(); }
       });
@@ -20395,6 +20770,8 @@ void main() {
     updateNav();
     updateOnlineStatus();
     registerServiceWorker();
+    // Con algo que guardar (favoritas, playlists, historial), que el navegador no lo borre por falta de espacio
+    setTimeout(() => { if (state.favorites.size || library.local.length || Object.keys(listen.log).length > 1) protegerDatos(); }, 8000);
     loadTracks().catch(() => {});
     // Descargas que se quedaron a medias (app cerrada, teléfono bloqueado): siguen solas
     if (!LAB_MODE) setTimeout(resumeDownloads, 3000);
