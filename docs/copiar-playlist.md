@@ -62,6 +62,12 @@ Liquid reconoce el paquete por `formato` y `version`. Si un paquete de una versi
 
 ## El motor
 
-Vive en el repo `CuauhtemocUca`, en `playlist-mp3/` (rama `feat/liquid-motor`): `liquid_motor.py`, el `Dockerfile` y `docker-compose.yml`. En su README están la instalación en un servidor (Docker y Cloudflare Tunnel, sin abrir puertos), las claves y los límites. **No está desplegado.** Para usar Copiar hay que encenderlo en un servidor propio y poner su dirección y su clave en Copiar → Motor.
+Vive en el repo `CuauhtemocUca`, en `playlist-mp3/`: `liquid_motor.py`, `windows/` (laptop o PC con Windows) y `oracle/` (servidor gratis), además del `Dockerfile` y `docker-compose.yml`. Hay tres formas de encenderlo:
+
+- **En una laptop con Windows** (lo más sencillo, gratis y sin tarjeta). En PowerShell: `irm https://raw.githubusercontent.com/LukOffMon/CuauhtemocUca/main/playlist-mp3/windows/instalar.ps1 | iex`. Instala todo, deja el acceso directo «Motor de Liquid» y lo publica con Tailscale Funnel en `https://<laptop>.ts.net`. Solo copia mientras la laptop está encendida.
+- **En Oracle Cloud Always Free**: `oracle/README.md` (o `oracle/crear-maquina.ps1` desde Windows).
+- **En cualquier servidor con Docker**: la sección «Motor de Liquid» de su README.
+
+Después, pon la dirección y una clave en Copiar → Motor.
 
 Pruebas: `tests/copiar.spec.js` (Liquid, con un motor falso) y `playlist-mp3/tests/test_motor.py` (motor, con yt-dlp y Deezer falsos).
