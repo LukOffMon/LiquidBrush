@@ -19915,7 +19915,7 @@ void main() {
       try { zip = await zipLector.leer(file); } catch { showToast(`«${file.name}» no se pudo abrir: el ZIP está dañado o incompleto.`); return true; }
       const man = zip.entradas.filter((e) => /(^|\/)liquid\.json$/.test(e.nombre)).sort((a, b) => a.nombre.length - b.nombre.length)[0];
       if (!man) { showToast(`«${file.name}» no es un paquete de Liquid (no trae liquid.json).`); return false; }
-      let m = null;
+      let m;
       try { m = JSON.parse(await (await zip.datos(man)).text()); } catch { m = null; }
       if (!this.valido(m)) { showToast('Ese paquete es de una versión de Liquid más nueva o está dañado. Actualiza Liquid y vuelve a intentarlo.'); return true; }
       if (Number(m.version) > PAQUETE_VERSION) showToast('Ese paquete es de una versión más nueva: entra lo que esta versión entiende.');
@@ -19939,7 +19939,7 @@ void main() {
     async desdeCarpeta(entradas) {
       const man = entradas.find((e) => /(^|\/)liquid\.json$/i.test(e.ruta || e.file.name));
       if (!man) return false;
-      let m = null;
+      let m;
       try { m = JSON.parse(await man.file.text()); } catch { m = null; }
       if (!this.valido(m)) return false;
       const porNombre = new Map();
