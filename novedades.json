@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v106",
+      "date": "diciembre 2026",
+      "title": "Amigos y «escuchando ahora»",
+      "items": [
+        "Nuevo «Amigos»: elige tu @nombre en Liquid, añade a tus amigos y acepta sus solicitudes. Tu correo no lo ve nadie.",
+        "Ve lo que suena en el Liquid de tus amigos, en directo, y ponlo en el tuyo con un toque.",
+        "Tu perfil con tus artistas y canciones del mes y tus hitos, para compartir con un enlace. Tú eliges quién ve cada parte: nadie, tus amigos o todos. «Escuchando ahora» empieza apagado.",
+        "Con la sesión privada encendida no se comparte nada.",
+        "Nuevo en Ajustes: apunta lo que escuchas en ListenBrainz (abierto y gratuito) para tener tu historial también fuera de Liquid."
+      ]
+    },
+    {
       "version": "v105",
       "date": "diciembre 2026",
       "title": "Fondo líquido y letra flotante",

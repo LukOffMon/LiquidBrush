@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=101">
+  <link rel="stylesheet" href="styles.min.css?v=102">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -313,6 +313,7 @@
     <symbol id="i-feather" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M20.2 3.8C16 2.4 9.6 4.5 6.5 9.6c-1.3 2.2-1.9 4.7-1.9 7.1L2 19.3 3.4 20.7l2.6-2.6c2.4 0 4.9-.6 7.1-1.9 2.3-1.4 4.2-3.5 5.3-5.8H14l5-2.2c.6-1.4 1-2.9 1.2-4.4z"/></symbol>
     <symbol id="i-thumb-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 10h4v11H2zm6 11h9.2a2 2 0 0 0 2-1.6l1.6-7.4A2 2 0 0 0 18.8 9.6H14l.9-4.3A1.9 1.9 0 0 0 11.6 4L8 9z"/></symbol>
     <symbol id="i-repeat-alt" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+    <symbol id="i-friends" viewBox="0 0 24 24"><path d="M16 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-8 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm0 2c-2.9 0-7 1.4-7 4.2V20h14v-2.8C15 14.4 10.9 13 8 13zm8 0c-.4 0-.8 0-1.2.1 1.3.9 2.2 2.2 2.2 4.1V20h6v-2.8c0-2.8-4.1-4.2-7-4.2z"/></symbol>
     <symbol id="i-user-plus" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.6 0-8 1.8-8 5v2h12.3A6 6 0 0 1 14 14.4c-1.2-.3-2.6-.4-4-.4zm9-1v3h3v2h-3v3h-2v-3h-3v-2h3v-3z"/></symbol>
     <symbol id="i-trend-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 17.6L9.2 11.4l4 4L19.6 9H16V7h7v7h-2v-3.6l-7.8 7.8-4-4L4.4 19z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></symbol>
@@ -557,6 +558,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-devices"></use></svg>
           <span id="connectBadge" class="connect-badge" hidden></span>
         </button>
+        <button id="amigosBtn" class="icon-btn amigos-btn" type="button" aria-label="Amigos" title="Amigos" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-friends"></use></svg>
+          <span id="amigosBadge" class="connect-badge amigos-badge" hidden></span>
+        </button>
         <button id="lyricsBtn" class="icon-btn" type="button" aria-label="Ver letra" title="Ver letra (L)">
           <svg class="icon" aria-hidden="true"><use href="#i-lyrics"></use></svg>
         </button>
@@ -709,6 +714,17 @@
       <ul id="connectList" class="connect-list"></ul>
       <h3 class="connect-subtitle">Jam</h3>
       <div id="jamBox" class="jam-box"></div>
+      <div class="sheet-actions">
+        <button class="btn" type="button" data-close>Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- v106: amigos, «escuchando ahora» y perfiles -->
+  <dialog id="amigosDialog" class="sheet connect-sheet amigos-sheet" aria-labelledby="amigosTitle">
+    <div class="sheet-body">
+      <h2 id="amigosTitle" class="sheet-title"><svg class="icon" aria-hidden="true"><use href="#i-friends"></use></svg> Amigos</h2>
+      <div id="amigosBox" class="amigos-box" aria-live="polite"></div>
       <div class="sheet-actions">
         <button class="btn" type="button" data-close>Cerrar</button>
       </div>
@@ -969,6 +985,11 @@
         </label>
       </section>
 
+      <section class="settings-group" aria-labelledby="setLbTitle">
+        <h3 id="setLbTitle" class="settings-group-title">Tu historial en ListenBrainz</h3>
+        <div id="lbSettings"></div>
+      </section>
+
       <section class="settings-group" aria-labelledby="setAppTitle">
         <h3 id="setAppTitle" class="settings-group-title">App en tu teléfono</h3>
         <p id="installNote" class="sheet-note">Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
@@ -1116,6 +1137,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=104" defer></script>
+  <script src="app.min.js?v=105" defer></script>
 </body>
 </html>
