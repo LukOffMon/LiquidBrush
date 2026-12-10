@@ -8,7 +8,7 @@ import { webcrypto as crypto } from 'node:crypto';
 const BASE = 'http://127.0.0.1:8787';
 const WS = 'ws://127.0.0.1:8787';
 
-function silentWav(seconds = 60, rate = 8000) {
+function silentWav(seconds = 90, rate = 8000) {
   const data = Buffer.alloc(seconds * rate * 2);
   const header = Buffer.alloc(44);
   header.write('RIFF', 0); header.writeUInt32LE(36 + data.length, 4); header.write('WAVE', 8);
@@ -60,7 +60,15 @@ test('un invitado sin cuenta entra al Jam con su nombre, suena lo del anfitrión
     return route.fulfill({ response, body: html });
   });
   const wav = silentWav();
-  await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav }));
+  // Con «Range» (como R2): así el invitado puede saltar al segundo del anfitrión
+  await page.route(/r2\.dev/, (route) => {
+    const rango = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || '');
+    if (!rango) return route.fulfill({ status: 200, contentType: 'audio/wav', body: wav, headers: { 'Accept-Ranges': 'bytes' } });
+    const desde = Number(rango[1]);
+    const hasta = rango[2] ? Math.min(Number(rango[2]), wav.length - 1) : wav.length - 1;
+    return route.fulfill({ status: 206, contentType: 'audio/wav', body: wav.subarray(desde, hasta + 1),
+      headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${desde}-${hasta}/${wav.length}` } });
+  });
   await page.route(/lrclib\.net|api\.audius\.co|archive\.org|api\.jamendo\.com|hearthis\.at|api\.openverse\.org/, (route) => route.abort());
   await page.route('https://liquid-cuentas.liquidbulletofficial.workers.dev/', (route) => route.fulfill({ json: { ok: true, servicio: 'liquid-cuentas', version: '1.4.0' } }));
 
@@ -69,7 +77,8 @@ test('un invitado sin cuenta entra al Jam con su nombre, suena lo del anfitrión
   await expect(page.locator('#libCount')).not.toHaveText('0');
   const cancion = await page.locator('.track').nth(4).evaluate((li) => ({ id: li.dataset.id, title: li.querySelector('.track-title, .track-name')?.textContent || '' }));
   const host = await anfitrion();
-  host.enviar({ t: 'estado', track: cancion.id, pos: 2, sonando: true, cola: [] });
+  const inicio = Date.now();
+  host.enviar({ t: 'estado', track: cancion.id, pos: 20, sonando: true, cola: [] });
 
   // El enlace del Jam abre la hoja con el nombre (sin cuenta)
   await page.goto(`./?jam=${host.codigo}`);
@@ -83,6 +92,17 @@ test('un invitado sin cuenta entra al Jam con su nombre, suena lo del anfitrión
   await expect(page.locator('body')).toHaveClass(/is-playing/, { timeout: 10000 });
   await expect.poll(() => page.evaluate(() => document.querySelector('.player-track, #miniTitle')?.textContent || '')).toContain(cancion.title.trim().slice(0, 12));
   await expect.poll(() => host.recibidos.filter((m) => m.t === 'miembros').flatMap((m) => m.miembros).some((x) => x.nombre === 'Carla' && x.invitado)).toBe(true);
+
+  // v104: suena en el mismo segundo que el anfitrión (menos de 300 ms de diferencia)
+  const deriva = () => page.evaluate((t0) => {
+    const a = [...document.querySelectorAll('audio')].find((x) => !x.paused && x.getAttribute('src'));
+    return a ? Math.abs(a.currentTime - (20 + (Date.now() - t0) / 1000)) : 99;
+  }, inicio);
+  await expect.poll(deriva, { timeout: 15000, intervals: [500] }).toBeLessThan(0.3);
+  // …y en unos segundos, acelerando o frenando un poco, queda a menos de 0,1 s
+  await expect.poll(deriva, { timeout: 8000, intervals: [500] }).toBeLessThan(0.1);
+  await page.waitForTimeout(1500);
+  expect(await deriva()).toBeLessThan(0.15);
 
   // Chat en los dos sentidos
   await expect(page.locator('.jam-chat-input')).toBeVisible();

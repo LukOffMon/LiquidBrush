@@ -102,6 +102,13 @@ invitado.enviar({ t: 'anadir', id: 'db4:d' });
 const a = await anfitriona.espera('anadir');
 assert.equal(a.id, 'db4:d'); assert.equal(a.de, 'Beto');
 
+// --- v104 (1.5.0): el pong trae la hora del servidor y devuelve la del cliente ---
+const antes = Date.now();
+invitado.enviar({ t: 'ping', c: antes });
+const pong = await invitado.espera('pong');
+assert.equal(pong.c, antes, 'el pong devuelve la hora del cliente');
+assert.ok(Math.abs(pong.s - Date.now()) < 2000, 'y trae la hora del servidor');
+
 // --- v102 (1.4.0): invitado sin cuenta, chat y reacciones ---
 const sinCuenta = cliente(`/salas/jam/${codigo}?nombre=${encodeURIComponent('  Carla <b>  ')}`, 'invitado', 'Android · Chrome');
 await sinCuenta.abierto;

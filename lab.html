@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=99">
+  <link rel="stylesheet" href="styles.min.css?v=105">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -272,6 +272,7 @@
     <symbol id="i-download-done" viewBox="0 0 24 24"><path d="M5 18h14v2H5v-2zm4.6-2.7L5 10.7l2-1.9 2.6 2.6L17 4l2 2-9.4 9.3z"/></symbol>
     <symbol id="i-playlist-add" viewBox="0 0 24 24"><path d="M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
     <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
@@ -313,6 +314,7 @@
     <symbol id="i-feather" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M20.2 3.8C16 2.4 9.6 4.5 6.5 9.6c-1.3 2.2-1.9 4.7-1.9 7.1L2 19.3 3.4 20.7l2.6-2.6c2.4 0 4.9-.6 7.1-1.9 2.3-1.4 4.2-3.5 5.3-5.8H14l5-2.2c.6-1.4 1-2.9 1.2-4.4z"/></symbol>
     <symbol id="i-thumb-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 10h4v11H2zm6 11h9.2a2 2 0 0 0 2-1.6l1.6-7.4A2 2 0 0 0 18.8 9.6H14l.9-4.3A1.9 1.9 0 0 0 11.6 4L8 9z"/></symbol>
     <symbol id="i-repeat-alt" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+    <symbol id="i-friends" viewBox="0 0 24 24"><path d="M16 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-8 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm0 2c-2.9 0-7 1.4-7 4.2V20h14v-2.8C15 14.4 10.9 13 8 13zm8 0c-.4 0-.8 0-1.2.1 1.3.9 2.2 2.2 2.2 4.1V20h6v-2.8c0-2.8-4.1-4.2-7-4.2z"/></symbol>
     <symbol id="i-user-plus" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.6 0-8 1.8-8 5v2h12.3A6 6 0 0 1 14 14.4c-1.2-.3-2.6-.4-4-.4zm9-1v3h3v2h-3v3h-2v-3h-3v-2h3v-3z"/></symbol>
     <symbol id="i-trend-up" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 17.6L9.2 11.4l4 4L19.6 9H16V7h7v7h-2v-3.6l-7.8 7.8-4-4L4.4 19z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></symbol>
@@ -557,6 +559,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-devices"></use></svg>
           <span id="connectBadge" class="connect-badge" hidden></span>
         </button>
+        <button id="amigosBtn" class="icon-btn amigos-btn" type="button" aria-label="Amigos" title="Amigos" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-friends"></use></svg>
+          <span id="amigosBadge" class="connect-badge amigos-badge" hidden></span>
+        </button>
         <button id="lyricsBtn" class="icon-btn" type="button" aria-label="Ver letra" title="Ver letra (L)">
           <svg class="icon" aria-hidden="true"><use href="#i-lyrics"></use></svg>
         </button>
@@ -709,6 +715,17 @@
       <ul id="connectList" class="connect-list"></ul>
       <h3 class="connect-subtitle">Jam</h3>
       <div id="jamBox" class="jam-box"></div>
+      <div class="sheet-actions">
+        <button class="btn" type="button" data-close>Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- v106: amigos, «escuchando ahora» y perfiles -->
+  <dialog id="amigosDialog" class="sheet connect-sheet amigos-sheet" aria-labelledby="amigosTitle">
+    <div class="sheet-body">
+      <h2 id="amigosTitle" class="sheet-title"><svg class="icon" aria-hidden="true"><use href="#i-friends"></use></svg> Amigos</h2>
+      <div id="amigosBox" class="amigos-box" aria-live="polite"></div>
       <div class="sheet-actions">
         <button class="btn" type="button" data-close>Cerrar</button>
       </div>
@@ -925,6 +942,13 @@
         </label>
         <label class="setting">
           <span class="setting-text">
+            <span class="setting-name">Idioma</span>
+            <span class="setting-hint">Language · Idioma</span>
+          </span>
+          <select id="idiomaSelect" class="setting-select" translate="no"></select>
+        </label>
+        <label class="setting">
+          <span class="setting-text">
             <span class="setting-name">Tamaño del texto</span>
             <span class="setting-hint">«Del sistema» sigue el tamaño de letra de tu móvil.</span>
           </span>
@@ -951,6 +975,14 @@
           <input id="motionToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Fondo líquido</span>
+            <span class="setting-hint">El fondo se mueve con los colores de la portada mientras suena. Sin animaciones se queda quieto; con el tema Surrealista no se ve.</span>
+          </span>
+          <input id="liquidoToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
         <label class="setting switch" id="hapticsRow">
           <span class="setting-text">
             <span class="setting-name">Vibración</span>
@@ -959,6 +991,11 @@
           <input id="hapticsToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setLbTitle">
+        <h3 id="setLbTitle" class="settings-group-title">Tu historial en ListenBrainz</h3>
+        <div id="lbSettings"></div>
       </section>
 
       <section class="settings-group" aria-labelledby="setAppTitle">
@@ -993,6 +1030,7 @@
       <section class="settings-group" aria-labelledby="setHelpTitle">
         <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
         <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
+        <button id="diagBtn" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
         <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
         <details id="whatsNew" class="privacy-note">
           <summary>Novedades de esta versión</summary>
@@ -1009,7 +1047,8 @@
         <details class="privacy-note">
           <summary>Privacidad: qué se guarda y dónde</summary>
           <p id="privacyLocalNote" class="sheet-note">Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan <strong>solo en este navegador</strong> mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.</p>
-          <p class="sheet-note">La app solo se conecta a los servidores de la música (Cloudflare R2), a LRCLIB para buscar letras (envía título, artista y duración) y a Google Fonts para las letras tipográficas. No hay publicidad ni analítica.</p>
+          <p class="sheet-note">La app se conecta a los servidores de la música (Cloudflare R2), a las fuentes de Liquid ATK (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) con lo que buscas, al reproductor oficial de YouTube (se apaga con «Solo fuentes sin anuncios»), a LRCLIB para las letras (título, artista y duración) y a Google Fonts. No hay publicidad ni analítica.</p>
+          <p class="sheet-note"><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacidad completa</a> · <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md" target="_blank" rel="noopener">Qué se guarda en tu dispositivo</a></p>
           <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
         </details>
       </section>
@@ -1108,6 +1147,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=102" defer></script>
+  <script src="app.min.js?v=108" defer></script>
 </body>
 </html>

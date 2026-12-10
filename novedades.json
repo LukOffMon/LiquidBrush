@@ -1,6 +1,69 @@
 {
   "releases": [
     {
+      "version": "v109",
+      "date": "diciembre 2026",
+      "title": "Tus archivos",
+      "items": [
+        "Nuevo «Tus archivos» en la Biblioteca: añade la música que tienes en el teléfono o el ordenador. Elige canciones, una carpeta entera o suéltalas en la ventana.",
+        "Liquid lee el título, el artista, el álbum y la portada de cada archivo (MP3, M4A, FLAC, OGG, Opus y WAV). Si no los tiene, los saca del nombre.",
+        "Suenan como cualquier canción de Liquid: con ecualizador, transiciones de DJ, en tus playlists y sin conexión. Las encuentras al buscar.",
+        "Se guardan solo en este dispositivo y no se sube nada. Se quitan desde su menú + o todas a la vez."
+      ]
+    },
+    {
+      "version": "v108",
+      "date": "diciembre 2026",
+      "title": "Nueva página de bienvenida",
+      "items": [
+        "Liquid tiene página de bienvenida en español, inglés y portugués, con una demo que suena: pulsa ▶ y la letra se enciende palabra por palabra.",
+        "En «Tu cuenta», «Qué es Liquid» lleva a la bienvenida en tu idioma.",
+        "La review completa y las capturas están al día."
+      ]
+    },
+    {
+      "version": "v107",
+      "date": "diciembre 2026",
+      "title": "Liquid en inglés y portugués",
+      "items": [
+        "Liquid ya habla inglés y portugués, además de español. Si llegas nuevo, sale en el idioma de tu navegador; se cambia en Ajustes › Idioma. Los títulos y artistas no se tocan.",
+        "«Comprobar que todo funciona» ahora dice primero la causa: si un servidor de música está caído, te dice que por eso no suena tu canción.",
+        "Los atajos de teclado se pueden cambiar: pulsa el atajo en Ajustes y luego la tecla nueva. Si ya estaba ocupada, se intercambian.",
+        "Nuevo «Proteger mis datos»: pide al navegador que no borre tu biblioteca, favoritas y descargas cuando falte espacio."
+      ]
+    },
+    {
+      "version": "v106",
+      "date": "diciembre 2026",
+      "title": "Amigos y «escuchando ahora»",
+      "items": [
+        "Nuevo «Amigos»: elige tu @nombre en Liquid, añade a tus amigos y acepta sus solicitudes. Tu correo no lo ve nadie.",
+        "Ve lo que suena en el Liquid de tus amigos, en directo, y ponlo en el tuyo con un toque.",
+        "Tu perfil con tus artistas y canciones del mes y tus hitos, para compartir con un enlace. Tú eliges quién ve cada parte: nadie, tus amigos o todos. «Escuchando ahora» empieza apagado.",
+        "Con la sesión privada encendida no se comparte nada.",
+        "Nuevo en Ajustes: apunta lo que escuchas en ListenBrainz (abierto y gratuito) para tener tu historial también fuera de Liquid."
+      ]
+    },
+    {
+      "version": "v105",
+      "date": "diciembre 2026",
+      "title": "Fondo líquido y letra flotante",
+      "items": [
+        "El fondo se mueve como un líquido con los colores de la portada mientras suena, y cambia de color con cada canción.",
+        "Gasta muy poco: se dibuja en pequeño, se para en pausa o con la pestaña oculta, y en «Reducir movimiento» se queda quieto. Se apaga en Ajustes › Fondo líquido.",
+        "Nuevo «Letra flotante» (Chrome y Edge de escritorio): la letra palabra por palabra en una ventana pequeña siempre encima, con anterior, pausa y siguiente."
+      ]
+    },
+    {
+      "version": "v104",
+      "date": "diciembre 2026",
+      "title": "El Jam suena a la vez",
+      "items": [
+        "En un Jam, tu Liquid y el del anfitrión suenan en el mismo segundo: menos de 300 ms de diferencia.",
+        "Liquid mide la diferencia entre los relojes al entrar y cada 30 s, y corrige acelerando o frenando un poco, sin cortes ni saltos."
+      ]
+    },
+    {
       "version": "v103",
       "date": "diciembre 2026",
       "title": "Trae tus playlists de cualquier app",

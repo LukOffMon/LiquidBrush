@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.6.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -762,6 +762,219 @@ async function blend(env, request, id, accion) {
   throw new ErrorApi('metodo', 405);
 }
 
+/* ---------- v106: amigos, «escuchando ahora» y perfil con privacidad por módulo ----------
+   Cada persona elige un alias (@nombre): con él la añaden y se abre su perfil. Nunca sale el correo.
+   Privacidad por módulo ('nadie' | 'amigos' | 'todos'); «escuchando ahora» empieza apagado.
+   Lo que se enseña del gusto (artistas, canciones, hitos) lo publica la propia app: el servidor no lee la música de nadie. */
+const MODULOS = { escuchando: 'nadie', gusto: 'amigos', hitos: 'amigos' };
+const NIVELES = ['nadie', 'amigos', 'todos'];
+const AMIGOS_MAX = 300;
+const PENDIENTES_MAX = 50;
+const ESCAPARATE_MAX = 16 * 1024;
+const ESCUCHA_VIVA = 12 * MIN;       // «escuchando ahora» si llegó hace menos de esto
+const ESCUCHA_RECIENTE = 6 * HORA;   // después, «escuchó hace…» hasta este límite
+
+const aliasLimpio = (texto) => String(texto || '').trim().replace(/^@/, '').toLowerCase();
+const aliasValido = (alias) => /^[a-z0-9_.]{3,24}$/.test(alias) && !/^[._]|[._]$|\.\./.test(alias);
+const RESERVADOS = new Set(['liquid', 'admin', 'soporte', 'support', 'ayuda', 'help', 'oficial', 'official', 'root', 'sistema']);
+const textoCorto = (t, max) => String(t || '').replace(/[\p{Cc}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max);
+const urlSegura = (u) => { const s = String(u || ''); return /^https:\/\/[^\s"'<>]{1,400}$/.test(s) ? s : ''; };
+
+function privacidadLimpia(valor, base = MODULOS) {
+  const p = { ...base };
+  if (valor && typeof valor === 'object') Object.keys(MODULOS).forEach((k) => { if (NIVELES.includes(valor[k])) p[k] = valor[k]; });
+  return p;
+}
+
+function cancionLimpia(c) {
+  if (!c || typeof c !== 'object' || !idCancionValido(c.i)) return null;
+  const ti = textoCorto(c.ti, 120);
+  if (!ti) return null;
+  return { i: c.i, ti, ar: textoCorto(c.ar, 120), c: urlSegura(c.c) };
+}
+
+function escaparateLimpio(valor) {
+  const e = valor && typeof valor === 'object' ? valor : {};
+  const limpio = {
+    a: Array.isArray(e.a) ? e.a.map((a) => textoCorto(a, 80)).filter(Boolean).slice(0, 10) : [],
+    t: Array.isArray(e.t) ? e.t.map(cancionLimpia).filter(Boolean).slice(0, 10) : [],
+    h: Math.max(0, Math.min(10000, Math.floor(Number(e.h) || 0))),
+    m: Math.max(0, Math.min(1e8, Math.floor(Number(e.m) || 0)))
+  };
+  const texto = JSON.stringify(limpio);
+  if (texto.length > ESCAPARATE_MAX) throw new ErrorApi('demasiado_grande', 413);
+  return texto;
+}
+
+// El pase es opcional en el perfil público: sin él se ve solo lo que es para «todos»
+async function autenticarOpcional(env, request) {
+  if (!/^Bearer\s+\S/i.test(request.headers.get('Authorization') || '')) return null;
+  try { return (await autenticar(env, request)).usuario; } catch { return null; }
+}
+
+const leerPerfil = (env, usuario) => env.DB.prepare('SELECT * FROM perfiles WHERE usuario = ?1').bind(usuario).first();
+const perfilPorAlias = (env, alias) =>
+  env.DB.prepare('SELECT p.*, u.nombre, u.avatar FROM perfiles p JOIN usuarios u ON u.id = p.usuario WHERE p.alias = ?1').bind(alias).first();
+
+async function relacion(env, a, b) {
+  const fila = await env.DB.prepare('SELECT de, aceptada FROM amistades WHERE (de = ?1 AND para = ?2) OR (de = ?2 AND para = ?1)').bind(a, b).first();
+  if (!fila) return 'ninguna';
+  if (fila.aceptada) return 'amigos';
+  return iguales(new Uint8Array(fila.de), a) ? 'enviada' : 'recibida';
+}
+
+function escuchaVisible(fila, t = ahora()) {
+  if (!fila.escucha || !fila.escucha_fecha) return null;
+  const hace = t - fila.escucha_fecha;
+  if (hace > ESCUCHA_RECIENTE) return null;
+  const e = JSON.parse(fila.escucha);
+  return { ...e, s: Boolean(e.s) && hace <= ESCUCHA_VIVA, hace };
+}
+
+const puedeVer = (nivel, quien) => nivel === 'todos' || (nivel === 'amigos' && (quien === 'amigos' || quien === 'yo')) || quien === 'yo';
+
+function vistaPerfil(fila, quien) {
+  const p = privacidadLimpia(JSON.parse(fila.privacidad || '{}'));
+  const e = JSON.parse(fila.escaparate || '{}');
+  const vista = { alias: fila.alias, nombre: fila.nombre || fila.alias, avatar: fila.avatar || null, relacion: quien };
+  if (puedeVer(p.escuchando, quien)) vista.escuchando = escuchaVisible(fila);
+  if (puedeVer(p.gusto, quien)) vista.gusto = { a: e.a || [], t: e.t || [], m: e.m || 0 };
+  if (puedeVer(p.hitos, quien)) vista.hitos = e.h || 0;
+  return vista;
+}
+
+async function socialYo(env, request) {
+  const { usuario } = await autenticar(env, request);
+  if (request.method === 'PUT') {
+    const b = await cuerpo(request);
+    const actual = await leerPerfil(env, usuario);
+    const t = ahora();
+    let alias = actual?.alias || null;
+    if ('alias' in b) {
+      const nuevo = aliasLimpio(b.alias);
+      if (!aliasValido(nuevo) || RESERVADOS.has(nuevo)) throw new ErrorApi('alias_invalido');
+      if (nuevo !== alias) {
+        const ocupado = await env.DB.prepare('SELECT 1 FROM perfiles WHERE alias = ?1').bind(nuevo).first();
+        if (ocupado) throw new ErrorApi('alias_ocupado', 409);
+        await frenoIp(env, request, 'alias');
+      }
+      alias = nuevo;
+    }
+    if (!alias) throw new ErrorApi('alias_invalido');
+    const privacidad = JSON.stringify(privacidadLimpia(b.privacidad, actual ? privacidadLimpia(JSON.parse(actual.privacidad || '{}')) : MODULOS));
+    const escaparate = 'escaparate' in b ? escaparateLimpio(b.escaparate) : actual?.escaparate || '{}';
+    // Si apagas «escuchando ahora», lo último que sonó se borra en el acto
+    const apagado = JSON.parse(privacidad).escuchando === 'nadie';
+    try {
+      await env.DB.prepare(
+        `INSERT INTO perfiles (usuario, alias, privacidad, escaparate, actualizado) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (usuario) DO UPDATE SET alias = excluded.alias, privacidad = excluded.privacidad, escaparate = excluded.escaparate,
+           actualizado = excluded.actualizado, escucha = CASE WHEN ?6 THEN NULL ELSE escucha END, escucha_fecha = CASE WHEN ?6 THEN NULL ELSE escucha_fecha END`
+      ).bind(usuario, alias, privacidad, escaparate, t, apagado ? 1 : 0).run();
+    } catch (error) {
+      if (/UNIQUE/i.test(String(error?.message))) throw new ErrorApi('alias_ocupado', 409);
+      throw error;
+    }
+  }
+  const fila = await env.DB.prepare('SELECT p.*, u.nombre, u.avatar FROM perfiles p JOIN usuarios u ON u.id = p.usuario WHERE p.usuario = ?1').bind(usuario).first();
+  if (!fila) return json(env, request, { ok: true, perfil: null, privacidad: MODULOS });
+  return json(env, request, { ok: true, perfil: vistaPerfil(fila, 'yo'), privacidad: privacidadLimpia(JSON.parse(fila.privacidad || '{}')) });
+}
+
+async function socialEscuchando(env, request) {
+  const { usuario } = await autenticar(env, request);
+  const b = await cuerpo(request);
+  const fila = await leerPerfil(env, usuario);
+  if (!fila) return json(env, request, { ok: true, guardado: false });
+  const p = privacidadLimpia(JSON.parse(fila.privacidad || '{}'));
+  const c = cancionLimpia(b);
+  // Apagado: no se guarda nada (y se borra lo que hubiera)
+  if (p.escuchando === 'nadie' || !c) {
+    await env.DB.prepare('UPDATE perfiles SET escucha = NULL, escucha_fecha = NULL WHERE usuario = ?1').bind(usuario).run();
+    return json(env, request, { ok: true, guardado: false });
+  }
+  await env.DB.prepare('UPDATE perfiles SET escucha = ?1, escucha_fecha = ?2 WHERE usuario = ?3')
+    .bind(JSON.stringify({ ...c, s: b.s === false ? 0 : 1 }), ahora(), usuario).run();
+  return json(env, request, { ok: true, guardado: true });
+}
+
+async function socialAmigos(env, request) {
+  const { usuario } = await autenticar(env, request);
+  if (request.method === 'POST') {
+    await frenoIp(env, request, 'amigos');
+    const b = await cuerpo(request);
+    const yo = await leerPerfil(env, usuario);
+    if (!yo) throw new ErrorApi('sin_alias', 409);
+    const otro = await perfilPorAlias(env, aliasLimpio(b.alias));
+    if (!otro) throw new ErrorApi('no_encontrado', 404);
+    const otroId = new Uint8Array(otro.usuario);
+    if (iguales(otroId, usuario)) throw new ErrorApi('eres_tu');
+    const r = await relacion(env, usuario, otroId);
+    if (r === 'recibida') {
+      // Te lo había pedido: pedirlo de vuelta es aceptarlo
+      await env.DB.prepare('UPDATE amistades SET aceptada = ?1 WHERE de = ?2 AND para = ?3').bind(ahora(), otroId, usuario).run();
+    } else if (r === 'ninguna') {
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM amistades WHERE de = ?1 AND aceptada IS NULL').bind(usuario).first();
+      if ((n?.n || 0) >= PENDIENTES_MAX) throw new ErrorApi('demasiadas', 429);
+      const m = await env.DB.prepare('SELECT COUNT(*) AS n FROM amistades WHERE (de = ?1 OR para = ?1) AND aceptada IS NOT NULL').bind(usuario).first();
+      if ((m?.n || 0) >= AMIGOS_MAX) throw new ErrorApi('demasiados', 429);
+      await env.DB.prepare('INSERT OR IGNORE INTO amistades (de, para, aceptada, creada) VALUES (?1, ?2, NULL, ?3)').bind(usuario, otroId, ahora()).run();
+    }
+    return json(env, request, { ok: true, relacion: await relacion(env, usuario, otroId) }, r === 'ninguna' ? 201 : 200);
+  }
+  const t = ahora();
+  const { results } = await env.DB.prepare(
+    `SELECT a.de, a.aceptada, p.*, u.nombre, u.avatar FROM amistades a
+       JOIN perfiles p ON p.usuario = CASE WHEN a.de = ?1 THEN a.para ELSE a.de END
+       JOIN usuarios u ON u.id = p.usuario
+     WHERE a.de = ?1 OR a.para = ?1 LIMIT ?2`
+  ).bind(usuario, AMIGOS_MAX + PENDIENTES_MAX * 2).all();
+  const amigos = [];
+  const recibidas = [];
+  const enviadas = [];
+  results.forEach((f) => {
+    if (f.aceptada) {
+      const v = vistaPerfil(f, 'amigos');
+      amigos.push({ alias: v.alias, nombre: v.nombre, avatar: v.avatar, escuchando: v.escuchando ?? null });
+    } else {
+      const corto = { alias: f.alias, nombre: f.nombre || f.alias, avatar: f.avatar || null };
+      (iguales(new Uint8Array(f.de), usuario) ? enviadas : recibidas).push(corto);
+    }
+  });
+  // Primero quien suena ahora; luego quien sonó hace menos; luego por nombre
+  const orden = (a) => (a.escuchando ? (a.escuchando.s ? 0 : 1) * 1e9 + a.escuchando.hace : 2e9);
+  amigos.sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, 'es'));
+  return json(env, request, { ok: true, amigos, recibidas, enviadas, t });
+}
+
+async function socialAmigo(env, request, aliasTexto, accion) {
+  const { usuario } = await autenticar(env, request);
+  const otro = await perfilPorAlias(env, aliasLimpio(decodeURIComponent(aliasTexto)));
+  if (!otro) throw new ErrorApi('no_encontrado', 404);
+  const otroId = new Uint8Array(otro.usuario);
+  if (accion === 'aceptar' && request.method === 'POST') {
+    const r = await env.DB.prepare('UPDATE amistades SET aceptada = ?1 WHERE de = ?2 AND para = ?3 AND aceptada IS NULL').bind(ahora(), otroId, usuario).run();
+    if (!r.meta?.changes) throw new ErrorApi('no_encontrado', 404);
+    return json(env, request, { ok: true, relacion: 'amigos' });
+  }
+  if (!accion && request.method === 'DELETE') {
+    // Rechazar, cancelar o dejar de ser amigos: lo mismo para las dos direcciones
+    await env.DB.prepare('DELETE FROM amistades WHERE (de = ?1 AND para = ?2) OR (de = ?2 AND para = ?1)').bind(usuario, otroId).run();
+    return json(env, request, { ok: true, relacion: 'ninguna' });
+  }
+  throw new ErrorApi('metodo', 405);
+}
+
+async function socialPerfil(env, request, aliasTexto) {
+  await frenoIp(env, request, 'perfil');
+  const fila = await perfilPorAlias(env, aliasLimpio(decodeURIComponent(aliasTexto)));
+  if (!fila) throw new ErrorApi('no_encontrado', 404);
+  const yo = await autenticarOpcional(env, request);
+  const otroId = new Uint8Array(fila.usuario);
+  const quien = !yo ? 'nadie' : iguales(otroId, yo) ? 'yo' : await relacion(env, yo, otroId);
+  return json(env, request, { ok: true, perfil: vistaPerfil(fila, quien) });
+}
+
 /* ---------- v98: Liquid Connect y Jam (salas en tiempo real, src/sala.js) ----------
    El navegador no deja poner Authorization en un WebSocket: el pase viaja como subprotocolo
    («liquid, <pase>»). Dura 15 minutos y nunca va en la URL (no queda en ningún registro). */
@@ -1000,6 +1213,14 @@ export default {
       if (ruta === '/jam' && m === 'POST') return await crearJam(env, request);
       const sala = ruta.match(/^\/salas\/(cuenta|jam)(?:\/(\w+))?$/);
       if (sala && m === 'GET') return await entrarSala(env, request, sala[1], sala[2], url);
+      // v106: amigos, «escuchando ahora» y perfil
+      if (ruta === '/social/yo' && (m === 'GET' || m === 'PUT')) return await socialYo(env, request);
+      if (ruta === '/social/escuchando' && m === 'PUT') return await socialEscuchando(env, request);
+      if (ruta === '/social/amigos' && (m === 'GET' || m === 'POST')) return await socialAmigos(env, request);
+      const ami = ruta.match(/^\/social\/amigos\/([^/]{1,80})(?:\/(aceptar))?$/);
+      if (ami) return await socialAmigo(env, request, ami[1], ami[2] || '');
+      const per = ruta.match(/^\/social\/perfil\/([^/]{1,80})$/);
+      if (per && m === 'GET') return await socialPerfil(env, request, per[1]);
       if (ruta === '/admin/prueba-correo' && m === 'POST') return await pruebaCorreo(env, request);
       return fallo(env, request, 'no_encontrado', 404);
     } catch (error) {

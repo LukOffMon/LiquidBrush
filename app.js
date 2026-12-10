@@ -256,6 +256,7 @@
     textSizeSelect: $('textSizeSelect'),
     plViewSelect: $('plViewSelect'),
     motionToggle: $('motionToggle'),
+    liquidoToggle: $('liquidoToggle'),
     hapticsToggle: $('hapticsToggle'),
     hapticsHint: $('hapticsHint'),
     eqPreset: $('eqPreset'),
@@ -639,6 +640,7 @@
       textSize: TEXT_SIZES.includes(saved.textSize) ? saved.textSize : 'system',
       plView: saved.plView === 'list' ? 'list' : 'grid',
       motion: saved.motion !== false,
+      liquido: saved.liquido !== false,
       haptics: saved.haptics !== false,
       eq: { preset: typeof saved.eq?.preset === 'string' ? saved.eq.preset : 'flat', gains },
       // Velocidad de reproducción (0.75×–1.5×) y fundido corto al pausar/reanudar
@@ -664,11 +666,26 @@
       atkHideOwned: saved.atkHideOwned !== false,
       // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
       noAds: saved.noAds === true,
+      // v107: idioma de la app ('' = sin elegir todavía)
+      idioma: ['es', 'en', 'pt'].includes(saved.idioma) ? saved.idioma : '',
+      // v107: atajos grabados por la persona ({ tecla de siempre: tecla elegida })
+      atajos: saved.atajos && typeof saved.atajos === 'object' && !Array.isArray(saved.atajos)
+        ? Object.fromEntries(Object.entries(saved.atajos).filter(([a, b]) => /^[A-Za-z]+$/.test(a) && /^[A-Za-z]+$/.test(String(b))))
+        : {},
       lastBackup: Number(saved.lastBackup) || 0,
       backupNagAt: Number(saved.backupNagAt) || 0
     };
   })();
   const saveSettings = () => storage.set(KEYS.settings, settings);
+  // v107: idioma de la app. Quien ya usaba Liquid sigue en español; quien llega nuevo, en el de su navegador
+  const IDIOMA = (() => {
+    if (['es', 'en', 'pt'].includes(settings.idioma)) return settings.idioma;
+    if (storage.get(KEYS.settings, null)) return 'es';
+    const nav = (navigator.languages || [navigator.language || 'es']).map((l) => String(l).slice(0, 2).toLowerCase());
+    return nav.find((l) => ['es', 'en', 'pt'].includes(l)) || 'en';
+  })();
+  // Fechas y números en el idioma elegido
+  const LOCALE = { es: 'es', en: 'en', pt: 'pt-BR' }[IDIOMA];
 
   // «lite» lo pone detectLiteMode en equipos modestos; el modo ultraligero lo fuerza
   let autoLite = false;
@@ -893,6 +910,8 @@
     state.tracks.forEach((t) => {
       t.photo = songFiles[songCovers[t.id]] || photoOf.get(t.id) || photoBySong.get(t.songKey) || '';
     });
+    // v109: tus archivos vuelven a la lista nueva
+    misArchivos.adjuntar(false);
     labIndex = null;
     // La Biblioteca muestra una sola copia de cada canción (algunas están en varias fuentes)
     const seenSongs = new Set();
@@ -1081,6 +1100,8 @@
 
   // Abre al instante con la biblioteca de la última visita y la actualiza en segundo plano
   async function loadTracks() {
+    // v109: tus archivos, antes de la primera lista (para que «Continúa donde lo dejaste» los encuentre)
+    await misArchivos.cargar();
     let cached = null;
     let cachedSig = '';
     try {
@@ -1173,7 +1194,8 @@
   };
 
   const cacheKey = (src) => new URL(src, location.href).href;
-  const isDownloaded = (track) => offline.downloaded.has(cacheKey(track.src));
+  // v109: tus archivos están en el dispositivo desde que los añades: cuentan como descargadas
+  const isDownloaded = (track) => Boolean(track?.file) || offline.downloaded.has(cacheKey(track.src));
   // Las de Liquid ATK suenan solo con ATK encendido y con conexión (no se descargan)
   // Una ATK que falló al cargar (borrada o privada en su fuente) se da por caída 10 minutos: se salta sola
   const atkDead = (track) => Boolean(track?.deadAt && Date.now() - track.deadAt < 600000);
@@ -1297,7 +1319,7 @@
   const DL_TIPS_KEY = 'liquidbrush:dl-ios-tip';
   const DL_STALL_MS = 30000;
   const DL_MIN_BYTES = 16000;
-  const canDownload = (track) => Boolean(track?.src) && !track.atk && !track.radio;
+  const canDownload = (track) => Boolean(track?.src) && !track.atk && !track.radio && !track.file;
   offline.cors = new Map();
   offline.urls = new Map();
   offline.wake = null;
@@ -1569,6 +1591,7 @@
   const LOCAL_AUDIO_MAX = 3;
   const audioSrc = (track) => offline.urls.get(cacheKey(track.src)) || track.src;
   async function localAudioUrl(track) {
+    if (track?.file) return misArchivos.audioUrl(track);
     if (!offline.supported || !track || !isDownloaded(track)) return null;
     const key = cacheKey(track.src);
     if (offline.urls.has(key)) return offline.urls.get(key);
@@ -1601,7 +1624,7 @@
   }
   // Prepara la que suena y la siguiente: al tocarlas, ya están listas
   function warmLocalAudio() {
-    if (!offline.downloaded.size) return;
+    if (!offline.downloaded.size && !misArchivos.hay()) return;
     [0, 1].forEach((step) => {
       const track = getTrack(state.queue[state.queueIndex + step]);
       if (track && isDownloaded(track)) localAudioUrl(track);
@@ -1628,7 +1651,7 @@
       if (state.wantsPlay && !state.userPaused) play({ quiet: true });
     };
     const slow = setTimeout(() => {
-      if (!settled && navigator.onLine) useUrl(track.src);
+      if (!settled && navigator.onLine && !track.file) useUrl(track.src);
     }, LOCAL_FIRST_WAIT_MS);
     localAudioUrl(track).then((url) => {
       clearTimeout(slow);
@@ -1659,6 +1682,16 @@
     });
   }
 
+  // v107: pedir almacenamiento persistente. Chrome y Edge lo conceden sin preguntar (según el uso);
+  // Firefox lo pregunta, así que ahí solo se pide cuando la persona toca «Proteger mis datos».
+  async function protegerDatos(aMano = false) {
+    try {
+      if (!navigator.storage?.persist || (await navigator.storage.persisted?.())) return Boolean(await navigator.storage?.persisted?.());
+      if (!aMano && !navigator.userAgentData) return false;
+      return await navigator.storage.persist();
+    } catch { return false; }
+  }
+
   // Ajustes → Descargas: espacio usado y borrar todo
   async function renderStorageInfo() {
     if (!els.storageInfo) return;
@@ -1670,16 +1703,29 @@
     await refreshDownloads();
     const count = offline.downloaded.size;
     let text = count ? `${songsLabel(count)} descargada${count === 1 ? '' : 's'}` : 'No tienes canciones descargadas';
+    let protegido = null;
     try {
       const estimate = await navigator.storage?.estimate?.();
       if (estimate?.usage) {
         text += ` · la app ocupa ${formatBytes(estimate.usage)}`;
         if (estimate.quota) text += ` de ${formatBytes(estimate.quota)} disponibles`;
       }
-      const persisted = await navigator.storage?.persisted?.();
-      if (persisted) text += ' · protegidas contra el borrado automático';
+      protegido = await navigator.storage?.persisted?.();
+      if (protegido) text += ` · ${count ? 'protegidas' : 'tus datos están protegidos'} contra el borrado automático`;
     } catch { /* sin estimación */ }
     els.storageInfo.textContent = `${text}.`;
+    // v107: sin protección, el navegador puede borrar tus playlists, favoritas e historial cuando falta espacio
+    if (protegido === false && typeof navigator.storage?.persist === 'function') {
+      const b = makeButton('btn btn-small storage-protect', 'storage-protect', 'Pedir al navegador que no borre tus datos', 'lock', 'Proteger mis datos');
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const ok = await protegerDatos(true);
+        showToast(ok ? 'Listo: el navegador no borrará tus datos ni tus descargas aunque falte espacio.'
+          : 'El navegador no lo concede todavía. Suele darlo al instalar Liquid como app o al usarla a menudo.');
+        renderStorageInfo();
+      });
+      els.storageInfo.append(' ', b);
+    }
     // En iPhone/iPad: qué servidores de música aún no dejan descargar (se pregunta a cada uno una vez)
     if (IS_IOS && navigator.onLine) {
       await Promise.all(CONFIG.sources.map((source) => {
@@ -2486,10 +2532,11 @@
     if (!track) return;
     addTarget = trackId;
     if (els.addDownload) {
-      els.addDownload.hidden = !offline.supported || !canDownload(track);
+      // v109: una canción tuya no se descarga: se puede quitar de Liquid
+      els.addDownload.hidden = !track.file && (!offline.supported || !canDownload(track));
       const label = els.addDownload.querySelector('span');
-      if (label) label.textContent = isDownloaded(track) ? 'Quitar la descarga' : 'Descargar (sin conexión)';
-      setIcon(els.addDownload, isDownloaded(track) ? 'download-done' : 'download');
+      if (label) label.textContent = track.file ? 'Quitar de tus archivos' : isDownloaded(track) ? 'Quitar la descarga' : 'Descargar (sin conexión)';
+      setIcon(els.addDownload, track.file ? 'delete' : isDownloaded(track) ? 'download-done' : 'download');
     }
     els.addTrackName.textContent = `${track.title} · ${track.artist}`;
     renderPlaylistsWith(els.addIn, track);
@@ -3546,8 +3593,10 @@
     elegirVoz() {
       if (!this.puede()) return null;
       const voces = speechSynthesis.getVoices();
-      this.voz = voces.find((v) => /^es[-_]ES/i.test(v.lang) && /natural|neural|google|mónica|monica|jorge|lucia|lucía/i.test(v.name))
-        || voces.find((v) => /^es[-_]/i.test(v.lang)) || null;
+      const pref = { es: /^es[-_]ES/i, en: /^en[-_]/i, pt: /^pt[-_]BR/i }[IDIOMA];
+      const base = new RegExp(`^${IDIOMA}[-_]`, 'i');
+      this.voz = voces.find((v) => pref.test(v.lang) && /natural|neural|google|mónica|monica|jorge|lucia|lucía|aria|jenny|francisca|antonio/i.test(v.name))
+        || voces.find((v) => base.test(v.lang)) || null;
       return this.voz;
     },
     frase(track) {
@@ -3584,8 +3633,8 @@
     decir(texto) {
       try {
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(texto);
-        u.lang = 'es-ES';
+        const u = new SpeechSynthesisUtterance(i18n.t(texto));
+        u.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
         if (this.voz || this.elegirVoz()) u.voice = this.voz;
         u.rate = 1.02;
         const volver = () => { this.duck = 1; decks.forEach(applyVolume); };
@@ -3747,7 +3796,10 @@
     }
     const delta = time - (listen.lastPos ?? time);
     listen.lastPos = time;
-    if (delta > 0 && delta < 3 && !els.audio.paused) listen.pending += delta;
+    if (delta > 0 && delta < 3 && !els.audio.paused) {
+      listen.pending += delta;
+      scrobble.sumar(state.currentTrack, delta);
+    }
     if (listen.pending >= 30) flushListening({ lazy: true });
   }
 
@@ -4508,7 +4560,7 @@
     };
     if (bestDay.seconds) {
       const [y, m, d] = bestDay.key.split('-').map(Number);
-      fact('bolt', 'Tu día más musical', `${new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long', ...(range === 'all' ? { year: 'numeric' } : {}) })} · ${minutesLabel(bestDay.seconds)}`);
+      fact('bolt', 'Tu día más musical', `${new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', ...(range === 'all' ? { year: 'numeric' } : {}) })} · ${minutesLabel(bestDay.seconds)}`);
     }
     if (repeat && getTrack(repeat[0])) fact('repeat', 'La que más repetiste', `${splitTitle(getTrack(repeat[0]).title).main} · ${repeat[1]} ${repeat[1] === 1 ? 'vez' : 'veces'}`);
     fact('flame', 'Racha más larga', `${streak} día${streak === 1 ? '' : 's'} seguidos`);
@@ -5422,7 +5474,7 @@
     auto: 'Automática'
   };
 
-  const viewHeadDate = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  const viewHeadDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   function renderViewHead() {
     const head = els.viewHead;
     const searching = Boolean(normalize(state.query));
@@ -5448,7 +5500,7 @@
       favorites: () => ['Tus corazones', 'Favoritas'],
       stats: () => [periodInfo().label, 'Tus estadísticas'],
       lab: () => ['Mezclas a tu medida', 'Lab'],
-      radio: () => [radio.total ? `${radio.total.toLocaleString('es')} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
+      radio: () => [radio.total ? `${radio.total.toLocaleString(LOCALE)} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
     };
     const [eyebrow, title] = (titles[state.view] || titles.library)();
     const text = makeEl('div', 'view-text');
@@ -5494,6 +5546,7 @@
         makeButton('icon-btn', 'add-all', 'Añadir todas estas canciones a una playlist', 'playlist-add')
       );
       if (favDownload) actions.append(downloadButton('fav'));
+      if (state.view === 'library' && misArchivos.soporta()) actions.append(makeButton('btn btn-small', 'mis-archivos', 'Añadir música de este dispositivo', 'folder', 'Tus archivos'));
       if (state.view === 'library') {
         const label = makeEl('label', 'sort');
         const select = document.createElement('select');
@@ -7137,7 +7190,7 @@
     button.addEventListener('click', () => {
       if (rec) { stop(); return; }
       rec = new Recognition();
-      rec.lang = 'es-ES';
+      rec.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       button.classList.add('is-listening');
@@ -7400,6 +7453,7 @@
   const FILTERS = {
     all: 'Todo',
     downloaded: 'Descargadas',
+    files: 'Tus archivos',
     favorites: 'Favoritas',
     unplayed: 'Sin escuchar'
   };
@@ -7407,6 +7461,7 @@
   function applyFilters(list) {
     let result = list;
     if (state.filter === 'downloaded') result = result.filter(isDownloaded);
+    else if (state.filter === 'files') result = result.filter((t) => t.file);
     else if (state.filter === 'favorites') result = result.filter((t) => state.favorites.has(t.id));
     else if (state.filter === 'unplayed') result = result.filter((t) => !library.plays[t.id]);
     if (state.genre) result = result.filter((t) => t.generos.includes(state.genre));
@@ -7435,7 +7490,7 @@
       return;
     }
     const chips = Object.entries(FILTERS)
-      .filter(([key]) => !(key === 'favorites' && state.view === 'favorites') && !(key === 'downloaded' && !offline.supported))
+      .filter(([key]) => !(key === 'favorites' && state.view === 'favorites') && !(key === 'downloaded' && !offline.supported) && !(key === 'files' && !misArchivos.hay()))
       .map(([key, label]) => makeChip('filter', key, label, state.filter === key && !(key === 'all' && state.genre)));
     // Géneros de verdad de la lista que se ve (una canción cuenta en cada uno de sus géneros), de más a menos
     const counts = new Map();
@@ -8325,6 +8380,7 @@
     if (added) state.favorites.add(id);
     else state.favorites.delete(id);
     storage.set(KEYS.favorites, [...state.favorites]);
+    if (added && state.favorites.size === 1) protegerDatos();
 
     if (state.view === 'favorites') {
       renderList();
@@ -8616,7 +8672,7 @@
       showToast('La cola está vacía.');
       return;
     }
-    const date = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' });
+    const date = new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
     const playlist = {
       id: newId(), name: `Cola del ${date}`, emoji: 'ic:headphones',
       color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
@@ -9036,7 +9092,7 @@
       } else if (!navigator.onLine && !isDownloaded(current)) {
         showToast('Sin conexión: esta canción no está descargada.');
       } else {
-        showToast('No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.');
+        showToast('No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.', { label: '¿Por qué?', run: () => diagnostico.abrir() });
       }
     }
   }
@@ -9176,6 +9232,9 @@
 
   function setPlayingUI(isPlaying) {
     document.body.classList.toggle('is-playing', isPlaying);
+    liquido.sync();
+    plus.syncPipState?.();
+    amigos.publicarEscucha();
     setIcon(els.playBtn, isPlaying ? 'pause' : 'play');
     els.playBtn.setAttribute('aria-label', isPlaying ? 'Pausar' : 'Reproducir');
     syncPlaybackState(true);
@@ -9507,10 +9566,12 @@
     lyricsFrame = 0;
     syncLyrics(els.audio.currentTime);
     if (plus.ui.karaoke?.open) plus.syncKaraoke(els.audio.currentTime);
+    if (plus.pip) plus.syncPip(els.audio.currentTime);
   }
   function ensureLyricsLoop() {
+    // La ventana flotante se ve aunque esta pestaña esté oculta: entonces la letra sigue con «timeupdate»
     if (lyricsFrame || !state.lyrics?.synced || els.audio.paused || document.hidden || !lyricsSmooth()) return;
-    const karaoke = plus.ui.karaoke?.open;
+    const karaoke = plus.ui.karaoke?.open || plus.pip;
     if (!karaoke && !(els.lyricsPanel.open && els.lyricsBody.offsetParent)) return;
     lyricsFrame = requestAnimationFrame(lyricsLoop);
   }
@@ -9688,6 +9749,7 @@
     state.lyrics = parseLyrics(text);
     state.activeLyric = -1;
     if (plus.ui.karaoke?.open) plus.renderKaraoke();
+    if (plus.pip) plus.renderPip();
     if (typeof text === 'string' && text && state.currentTrack) delete state.currentTrack.lyricsHay;
     queueMicrotask(updateLyricsTools);
     els.lyricsBody.replaceChildren();
@@ -9698,7 +9760,7 @@
     if (!state.lyrics) {
       const p = document.createElement('p');
       p.className = 'lyrics-empty';
-      p.textContent = emptyMessage;
+      p.textContent = i18n.t(emptyMessage);
       els.lyricsBody.appendChild(p);
       return;
     }
@@ -9768,6 +9830,242 @@
     ensureLyricsLoop();
   }
 
+  /* ---------- v105: fondo líquido con los colores de la portada ----------
+     Un lienzo WebGL2 pequeño (240 px de ancho como mucho: el navegador lo estira y queda suave) detrás de todo.
+     Solo se mueve mientras suena la música y la pestaña se ve, a 30 fotogramas por segundo como mucho, y los
+     colores pasan de una portada a otra en un segundo y medio. Plan B en CSS (tres manchas quietas con los
+     mismos colores) si no hay WebGL2 o se pierde el contexto. Con «Reducir movimiento», sin animaciones o en
+     Ultraligero no se mueve: un solo fotograma quieto (o nada, en Ultraligero o con el ajuste apagado). */
+  const liquido = (() => {
+    const VERT = `#version 300 es
+in vec2 p;
+void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+    const FRAG = `#version 300 es
+precision mediump float;
+uniform vec2 r;
+uniform float t;
+uniform vec3 c0;
+uniform vec3 c1;
+uniform vec3 c2;
+uniform vec3 base;
+out vec4 o;
+float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 q) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 giro = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int k = 0; k < 4; k++) { v += a * n(q); q = giro * q * 2.03 + 7.1; a *= 0.5; }
+  return v;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / r;
+  vec2 q = uv * vec2(r.x / r.y, 1.0) * 1.6;
+  vec2 w = vec2(fbm(q + t * 0.05), fbm(q + vec2(5.2, 1.3) - t * 0.04));
+  float a = fbm(q + 2.2 * w + t * 0.03);
+  float b = fbm(q * 1.3 - 1.7 * w + vec2(3.1, -2.0) - t * 0.025);
+  vec3 col = mix(c0, c1, smoothstep(0.3, 0.7, a));
+  col = mix(col, c2, smoothstep(0.45, 0.8, b) * 0.85);
+  float v = smoothstep(1.2, 0.15, length(uv - vec2(0.5, 0.62)) * 1.3);
+  o = vec4(mix(base, col, 0.25 + 0.75 * v), 1.0);
+}`;
+    const capa = { el: null, canvas: null, gl: null, u: null, css: false };
+    const ahora = { colores: null, desde: null, hacia: null, cambio: 0 };
+    let t = Math.random() * 100;
+    let frame = 0;
+    let ultimo = 0;
+
+    // En el Surrealista no: su escena (sol, nubes, suelo) lo taparía entero y la gráfica trabajaría para nada
+    const activo = () => settings.liquido !== false && !settings.ultra && document.documentElement.dataset.theme !== 'chrome';
+    const quieto = () => settings.motion === false || reducedMotion();
+    const hex = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(', ')})`;
+    const deCss = (valor, fallback) => {
+      const m = /rgba?\(([^)]+)\)/.exec(valor) || [];
+      if (m[1]) return m[1].split(',').slice(0, 3).map((x) => Number(x) / 255);
+      const h = /^#?([0-9a-f]{6})$/i.exec(String(valor).trim());
+      if (h) return [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16) / 255);
+      return fallback;
+    };
+    // Fondo del tema y si es claro: los colores se oscurecen (o aclaran) para que el texto se siga leyendo
+    function fondoTema() {
+      const css = getComputedStyle(document.documentElement);
+      const base = deCss(css.getPropertyValue('--bg'), [0.06, 0.06, 0.08]);
+      const claro = 0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2] > 0.5;
+      return { base, claro };
+    }
+    function tonos(colores) {
+      const { base, claro } = fondoTema();
+      const tono = (c) => (claro ? c.map((x, i) => x * 0.42 + base[i] * 0.58) : c.map((x, i) => x * 0.62 + base[i] * 0.15));
+      return { base, cs: colores.map(tono) };
+    }
+
+    function crear() {
+      if (capa.el) return;
+      const el = document.createElement('div');
+      el.className = 'liquid-bg';
+      el.setAttribute('aria-hidden', 'true');
+      const canvas = document.createElement('canvas');
+      el.append(canvas);
+      document.querySelector('.bg-glow')?.after(el);
+      capa.el = el;
+      capa.canvas = canvas;
+      let gl;
+      try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' }); } catch { gl = null; }
+      if (!gl || !programa(gl)) { planB(); return; }
+      canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); planB(); });
+    }
+    function programa(gl) {
+      const sh = (tipo, src) => {
+        const x = gl.createShader(tipo);
+        gl.shaderSource(x, src);
+        gl.compileShader(x);
+        return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null;
+      };
+      const v = sh(gl.VERTEX_SHADER, VERT);
+      const f = sh(gl.FRAGMENT_SHADER, FRAG);
+      if (!v || !f) return false;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, v);
+      gl.attachShader(prog, f);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      capa.u = Object.fromEntries(['r', 't', 'c0', 'c1', 'c2', 'base'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+      capa.gl = gl;
+      return true;
+    }
+    function planB() {
+      capa.gl = null;
+      capa.css = true;
+      capa.el?.classList.add('is-css');
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pintar();
+    }
+    function medir() {
+      const c = capa.canvas;
+      const ancho = Math.max(64, Math.min(240, Math.round(innerWidth / 5)));
+      const alto = Math.max(64, Math.round(ancho * innerHeight / Math.max(1, innerWidth)));
+      if (c.width !== ancho || c.height !== alto) { c.width = ancho; c.height = alto; }
+    }
+    function mezcla() {
+      if (!ahora.hacia) return null;
+      const k = ahora.desde && !quieto() ? Math.min(1, (performance.now() - ahora.cambio) / 1500) : 1;
+      const e = k * k * (3 - 2 * k);
+      ahora.colores = ahora.hacia.map((c, i) => c.map((x, j) => (ahora.desde ? ahora.desde[i][j] : x) * (1 - e) + x * e));
+      return k;
+    }
+    function pintar() {
+      if (!capa.el) return 1;
+      const k = mezcla() ?? 1;
+      if (!ahora.colores) return k;
+      const { base, cs } = tonos(ahora.colores);
+      if (capa.css || !capa.gl) {
+        cs.forEach((c, i) => capa.el.style.setProperty(`--liquid-${i + 1}`, hex(c)));
+        return 1;
+      }
+      const gl = capa.gl;
+      medir();
+      gl.viewport(0, 0, capa.canvas.width, capa.canvas.height);
+      gl.uniform2f(capa.u.r, capa.canvas.width, capa.canvas.height);
+      gl.uniform1f(capa.u.t, t);
+      cs.forEach((c, i) => gl.uniform3f(capa.u[`c${i}`], c[0], c[1], c[2]));
+      gl.uniform3f(capa.u.base, base[0], base[1], base[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return k;
+    }
+    function bucle(ms) {
+      frame = 0;
+      if (!capa.gl || !activo()) return;
+      const mover = !quieto() && document.body.classList.contains('is-playing') && !document.hidden;
+      if (ms - ultimo >= 33) {
+        if (mover) t += Math.min(0.1, (ms - (ultimo || ms)) / 1000);
+        ultimo = ms;
+        const k = pintar();
+        if (!mover && k >= 1) { ultimo = 0; return; }
+      }
+      frame = requestAnimationFrame(bucle);
+    }
+    function sync() {
+      if (!activo()) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (capa.el) capa.el.hidden = true;
+        return;
+      }
+      crear();
+      capa.el.hidden = false;
+      if (capa.css) { pintar(); return; }
+      if (!frame) frame = requestAnimationFrame(bucle);
+    }
+    // Tres colores (0–255) de la portada; sin portada legible, los del tema
+    function colores(rgbs) {
+      let lista = (rgbs || []).filter(Boolean).map((c) => c.map((x) => x / 255));
+      if (!lista.length) {
+        const css = getComputedStyle(document.documentElement);
+        lista = [deCss(css.getPropertyValue('--accent-2'), [0.54, 0.7, 1]), deCss(css.getPropertyValue('--accent'), [0.9, 0.9, 0.95])];
+      }
+      while (lista.length < 3) lista.push(lista[lista.length - 1].map((x, i) => Math.min(1, x * (i === lista.length % 3 ? 1.25 : 0.8))));
+      ahora.desde = ahora.colores;
+      ahora.hacia = lista.slice(0, 3);
+      ahora.cambio = performance.now();
+      sync();
+      if (capa.gl && !frame) frame = requestAnimationFrame(bucle);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+    // Al cambiar de tema: encender o apagar, y volver a teñir con el fondo del tema nuevo
+    new MutationObserver(() => { if (ahora.hacia) colores(ahora.hacia.map((c) => c.map((x) => x * 255))); else sync(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    addEventListener('resize', () => { if (capa.gl && !frame) frame = requestAnimationFrame(bucle); });
+    return { sync, colores, get modo() { return !capa.el || capa.el.hidden ? 'apagado' : capa.css ? 'css' : 'webgl'; } };
+  })();
+
+  // v105: hasta tres colores distintos de la portada (por tonos), del más presente al menos
+  function extractPalette(image) {
+    try {
+      const size = 40;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      const cubos = Array.from({ length: 12 }, () => ({ r: 0, g: 0, b: 0, w: 0 }));
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 128) continue;
+        const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const luz = (max + min) / 510;
+        if (luz < 0.1 || luz > 0.92) continue;
+        const sat = max === 0 ? 0 : (max - min) / max;
+        if (sat < 0.15) continue;
+        let hue = 0;
+        if (max === r) hue = ((g - b) / (max - min)) % 6;
+        else if (max === g) hue = (b - r) / (max - min) + 2;
+        else hue = (r - g) / (max - min) + 4;
+        const cubo = cubos[Math.floor(((hue * 60 + 360) % 360) / 30)];
+        const w = sat * sat;
+        cubo.r += r * w; cubo.g += g * w; cubo.b += b * w; cubo.w += w;
+      }
+      return cubos.filter((c) => c.w > 0.5).sort((a, b) => b.w - a.w).slice(0, 3)
+        .map((c) => [c.r / c.w, c.g / c.w, c.b / c.w]);
+    } catch {
+      return [];
+    }
+  }
+
   /* ---------- Fondo dinámico según la carátula ---------- */
   const colorCache = new Map();
 
@@ -9779,19 +10077,23 @@
     document.body.style.removeProperty('--dyn');
   }
 
+  const paletteCache = new Map();
   function updateDynamicColor(track) {
     if (settings.ultra) {
       resetDynamicColor();
+      liquido.sync();
       return;
     }
     if (track.hue !== null && track.hue !== undefined) {
       applyDynamicColor(hslToRgb(track.hue / 360, 0.65, 0.5));
+      liquido.colores([hslToRgb(track.hue / 360, 0.65, 0.5), hslToRgb(((track.hue + 40) % 360) / 360, 0.6, 0.45), hslToRgb(((track.hue + 320) % 360) / 360, 0.55, 0.4)]);
       return;
     }
     if (colorCache.has(track.id)) {
       const cached = colorCache.get(track.id);
       if (cached) applyDynamicColor(cached);
       else resetDynamicColor();
+      liquido.colores(paletteCache.get(track.id) || (cached ? [cached] : null));
       return;
     }
 
@@ -9802,14 +10104,19 @@
     probe.decoding = 'async';
     probe.onload = () => {
       const rgb = extractColor(probe);
+      const paleta = extractPalette(probe);
       colorCache.set(track.id, rgb);
+      paletteCache.set(track.id, paleta.length ? paleta : null);
       if (state.currentTrack?.id !== track.id) return;
       if (rgb) applyDynamicColor(rgb);
       else resetDynamicColor();
+      liquido.colores(paleta.length ? paleta : rgb ? [rgb] : null);
     };
     probe.onerror = () => {
       colorCache.set(track.id, null);
-      if (state.currentTrack?.id === track.id) resetDynamicColor();
+      if (state.currentTrack?.id !== track.id) return;
+      resetDynamicColor();
+      liquido.colores(null);
     };
     probe.src = track.cover;
   }
@@ -11304,7 +11611,7 @@
       const title = state.currentTrack?.title ?? 'la canción';
       if (navigator.onLine && wasPlaying && errorSkips < 3 && state.queue.length > 1) {
         errorSkips++;
-        showToast(`No se pudo cargar «${title}»: pasamos a la siguiente.`, null, { background: true });
+        showToast(`No se pudo cargar «${title}»: pasamos a la siguiente.`, { label: '¿Por qué?', run: () => diagnostico.abrir() }, { background: true });
         setTimeout(() => next(false, 0), 1200);
         return;
       }
@@ -11522,6 +11829,7 @@
         case 'open-trash': openTrash(); break;
         case 'import': els.importInput.click(); break;
         case 'import-playlist': importador.abrir(); break;
+        case 'mis-archivos': misArchivos.abrir(); break;
         case 'edit-playlist': if (pl) editLocalPlaylist(pl.id); break;
         case 'delete-playlist': if (pl) deleteLocalPlaylist(pl.id); break;
         case 'colab-invite': if (pl) social.invitar(pl.id); break;
@@ -11679,7 +11987,9 @@
     });
     els.addDownload?.addEventListener('click', () => {
       els.addDialog.close();
-      toggleTrackDownload(getTrack(addTarget));
+      const track = getTrack(addTarget);
+      if (track?.file) misArchivos.quitarUna(track);
+      else toggleTrackDownload(track);
     });
 
     // Cola "A continuación": tocar una canción salta a ella; la X la quita
@@ -11920,6 +12230,13 @@
       settings.motion = els.motionToggle.checked;
       saveSettings();
       applyLook();
+      liquido.sync();
+    });
+    els.liquidoToggle?.addEventListener('change', () => {
+      settings.liquido = els.liquidoToggle.checked;
+      saveSettings();
+      if (settings.liquido && state.currentTrack) updateDynamicColor(state.currentTrack);
+      else liquido.sync();
     });
     els.hapticsToggle.addEventListener('change', () => {
       settings.haptics = els.hapticsToggle.checked;
@@ -12238,7 +12555,7 @@
       if (target.closest('[role="tablist"], .alpha-rail')) return;
 
       if (event.key === '?') { event.preventDefault(); openShortcuts(); return; }
-      switch (event.code) {
+      switch (atajoCodigo(event)) {
         case 'Space': event.preventDefault(); togglePlay(); break;
         case 'KeyF': if (state.currentTrack) toggleFavorite(state.currentTrack.id); break;
         case 'KeyA': if (state.currentTrack) openAddDialog(state.currentTrack.id); break;
@@ -12400,6 +12717,8 @@
   const CUENTA_API = 'https://liquid-cuentas.liquidbulletofficial.workers.dev';
   const TURNSTILE_SITIO = '0x4AAAAAAF1SaKaBNeMZR5B-';
   const REVIEW_URL = 'https://lukoffmon.github.io/LiquidBrush/review.html';
+  // v108: la bienvenida (hola/) en el idioma de la app
+  const HOLA_URL = `https://lukoffmon.github.io/LiquidBrush/hola/${IDIOMA === 'es' ? '' : `${IDIOMA}/`}`;
   const CORREO_REMITENTE = 'liquidbulletofficial@gmail.com';
 
   const cuenta = (() => {
@@ -12603,7 +12922,7 @@
       robot.token = null;
       const tema = document.documentElement.dataset.theme === 'minimal' ? 'light' : 'dark';
       robot.widget = window.turnstile.render(caja, {
-        sitekey: TURNSTILE_SITIO, appearance: 'interaction-only', theme: tema, language: 'es',
+        sitekey: TURNSTILE_SITIO, appearance: 'interaction-only', theme: tema, language: IDIOMA,
         callback: (t) => { robot.token = t; robot.esperas.splice(0).forEach((r) => r(t)); },
         'expired-callback': () => { robot.token = null; },
         'error-callback': () => { robot.token = null; }
@@ -12763,7 +13082,7 @@
           <button type="button" class="btn btn-ghost" data-cuenta="sin-cuenta">Seguir sin cuenta</button>
         </div>
         <p class="cuenta-conoce-titulo">¿Primera vez? Conoce Liquid</p>
-        <div class="cuenta-conoce">${CONOCE.map(([i, t, ancla]) => `<a class="cuenta-conoce-card" href="${REVIEW_URL}#${ancla}" target="_blank" rel="noopener">${ico(i)}${t}</a>`).join('')}</div>
+        <div class="cuenta-conoce"><a class="cuenta-conoce-card" href="${HOLA_URL}" target="_blank" rel="noopener">${ico('play')}Qué es Liquid</a>${CONOCE.map(([i, t, ancla]) => `<a class="cuenta-conoce-card" href="${REVIEW_URL}#${ancla}" target="_blank" rel="noopener">${ico(i)}${t}</a>`).join('')}</div>
         <p class="cuenta-pie">${ico('lock')} Opcional y sin anuncios. Sin cuenta, todo se guarda solo en este navegador. Tus datos no se venden ni se comparten.</p>`,
 
       alta: (d) => {
@@ -12917,7 +13236,7 @@
 
       cuenta: () => {
         const p = sesion?.perfil || {};
-        const desde = p.creado ? new Date(p.creado * 1000).toLocaleDateString('es', { month: 'long', year: 'numeric' }) : '';
+        const desde = p.creado ? new Date(p.creado * 1000).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }) : '';
         let minutos = 0;
         Object.values(listen.log).forEach((dia) => Object.values(dia.s || {}).forEach((s) => { minutos += s / 60; }));
         return `
@@ -12928,7 +13247,7 @@
         </div>
         <div class="cuenta-tarjeta">
           <div><b>${esc(desde)}</b><span>miembro desde</span></div>
-          <div><b>${Math.round(minutos).toLocaleString('es')}</b><span>minutos</span></div>
+          <div><b>${Math.round(minutos).toLocaleString(LOCALE)}</b><span>minutos</span></div>
           <div><b>${state.favorites.size}</b><span>favoritas</span></div>
         </div>
         <section class="cuenta-bloque">
@@ -14225,9 +14544,9 @@
     let disponibleYa = versionOk(storage.get(VERSION_KEY, null)?.v);
     async function comprobarServidor() {
       const guardada = storage.get(VERSION_KEY, null);
-      // Una vez al día; cada hora mientras el servidor sea anterior a 1.3.0 (Connect y Jam llegan sin esperar)
+      // Una vez al día; cada hora mientras el servidor sea anterior a 1.6.0 (amigos llegan sin esperar)
       const [ma = 0, mi = 0] = String(guardada?.v || '').split('.').map(Number);
-      const espera = ma > 1 || (ma === 1 && mi >= 3) ? 86400000 : 3600000;
+      const espera = ma > 1 || (ma === 1 && mi >= 6) ? 86400000 : 3600000;
       if (guardada && Date.now() - (guardada.t || 0) < espera) return;
       try {
         const r = await fetch(`${CUENTA_API}/`, { cache: 'no-store' });
@@ -14236,6 +14555,7 @@
         const antes = disponibleYa;
         disponibleYa = versionOk(d.version);
         if (antes !== disponibleYa && (state.view === 'playlists' || state.view === 'playlist')) renderList();
+        amigos.pintarBoton();
       } catch { /* sin conexión: se pregunta otro día */ }
     }
     const disponible = () => disponibleYa || library.local.some((p) => p.colab || p.blend);
@@ -14290,7 +14610,10 @@
       let ws;
       try { ws = new WebSocket(`${WS_BASE}${ruta}`, ['liquid', pase]); } catch { return; }
       salas[tipo] = ws;
-      ws.onopen = () => { reintentos[tipo] = 0; };
+      ws.onopen = () => {
+        reintentos[tipo] = 0;
+        if (tipo === 'jam') medirReloj(ws);
+      };
       ws.onmessage = (e) => { try { recibir(tipo, JSON.parse(e.data)); } catch { /* mensaje raro */ } };
       ws.onclose = (e) => {
         if (salas[tipo] !== ws) return;
@@ -14341,12 +14664,13 @@
     }
 
     function recibir(tipo, m) {
+      if (m.t === 'pong') { anotarPong(m); return; }
       if (m.t === 'bienvenida') {
         estado.yo[tipo] = m.yo;
         estado.miembros[tipo] = m.miembros || [];
         if (tipo === 'jam') {
           estado.anfitrion = Boolean(m.anfitrion);
-          if (!estado.anfitrion && m.estado) seguir(m.estado);
+          if (!estado.anfitrion && m.estado) { estado.remoto.jam = m.estado; seguir(m.estado); }
           if (estado.anfitrion) publicar(true);
         } else estado.remoto.cuenta = m.estado;
         pintar();
@@ -14383,17 +14707,72 @@
     }
 
     // Jam (invitado): misma canción y mismo segundo que el anfitrión (se corrige si hay más de 3 s de diferencia)
+    /* v104: sincronía fina del Jam (menos de 300 ms).
+       1) Reloj: varios ping/pong al entrar (y cada 30 s); vale la medida con el viaje más corto:
+          diferencia = hora del servidor + medio viaje − hora local. Con un Worker anterior a 1.5.0 (pong
+          sin hora) se queda en 0, como antes.
+       2) Cada segundo se compara dónde va el invitado con dónde va el anfitrión: con más de 1 s se salta;
+          entre 0,12 y 1 s se acelera o frena un poco (hasta un 8 %: unos 0,3 s en 4 s), sin cortes; por debajo de 0,04 s, a su ritmo. */
+    const reloj = { diferencia: 0, viaje: Infinity, timer: 0 };
+    const ahoraServidor = () => Date.now() + reloj.diferencia;
+    function medirReloj(ws) {
+      reloj.viaje = Infinity;
+      let n = 0;
+      const ping = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: Date.now() })); };
+      const rafaga = setInterval(() => { ping(); if (++n >= 5) clearInterval(rafaga); }, 250);
+      clearInterval(reloj.timer);
+      reloj.timer = setInterval(() => { if (salas.jam === ws) ping(); else clearInterval(reloj.timer); }, 30000);
+    }
+    function anotarPong(m) {
+      if (!m.s || !m.c) return;
+      const ahora = Date.now();
+      const viaje = ahora - m.c;
+      if (viaje < 0 || viaje > 5000) return;
+      // Cada medida nueva vale si su viaje fue más corto (o si la anterior ya es vieja)
+      if (viaje <= reloj.viaje * 1.2 || !reloj.medido || ahora - reloj.medido > 120000) {
+        reloj.diferencia = m.s + viaje / 2 - ahora;
+        reloj.viaje = viaje;
+        reloj.medido = ahora;
+      }
+    }
+    // Dónde debería ir ahora el invitado según lo último que contó el anfitrión
+    function destinoDe(e) {
+      return e.pos + (e.sonando ? Math.max(0, ahoraServidor() - (e.at || ahoraServidor())) / 1000 : 0);
+    }
+    let ajuste = 0;
+    function ajustarRitmo(rate) {
+      if (els.audio.playbackRate !== rate) els.audio.playbackRate = rate;
+    }
+    function corregir() {
+      const e = estado.remoto.jam;
+      if (!invitado() || !e?.track || state.currentTrack?.id !== e.track || !e.sonando || els.audio.paused || state.isSeeking) {
+        ajustarRitmo(settings.speed || 1);
+        return;
+      }
+      const deriva = (els.audio.currentTime || 0) - destinoDe(e);
+      estado.deriva = deriva;
+      if (Math.abs(deriva) > 1) { seekTo(destinoDe(e)); ajustarRitmo(1); return; }
+      if (Math.abs(deriva) > 0.12) ajustarRitmo(1 - clamp(deriva * 0.4, -0.08, 0.08));
+      else if (Math.abs(deriva) < 0.04) ajustarRitmo(1);
+    }
+    function vigilarSincronia(on) {
+      clearInterval(ajuste);
+      ajuste = on ? setInterval(corregir, 1000) : 0;
+      if (!on) ajustarRitmo(settings.speed || 1);
+    }
+
     function seguir(e) {
       if (!e?.track) return;
       const track = getTrack(e.track);
       if (!track) { showToast('El anfitrión pone una canción que no está en tu Liquid.', null, { background: true }); return; }
-      const destino = e.pos + (e.sonando ? (Date.now() - (e.at || Date.now())) / 1000 : 0);
+      const destino = destinoDe(e);
       if (state.currentTrack?.id !== track.id) {
         playCollection([track, ...(e.cola || []).map(getTrack).filter(Boolean)], track.id, `Jam · ${estado.codigo}`, `jam:${estado.codigo}`);
         state.pendingSeek = destino;
-      } else if (Math.abs((els.audio.currentTime || 0) - destino) > 3) seekTo(destino);
+      } else if (Math.abs((els.audio.currentTime || 0) - destino) > 2) seekTo(destino);
       if (e.sonando && els.audio.paused) play().catch?.(() => {});
       else if (!e.sonando && !els.audio.paused) pauseByUser();
+      if (!ajuste) vigilarSincronia(true);
     }
 
     // Connect: órdenes que llegan desde otro dispositivo tuyo
@@ -14593,6 +14972,7 @@
 
     function salirJam(silencio = false) {
       cerrar('jam');
+      vigilarSincronia(false);
       estado.codigo = '';
       estado.anfitrion = false;
       estado.miembros.jam = [];
@@ -14723,6 +15103,738 @@
     }
 
     return { init, anadirAJam, invitado, pintar };
+  })();
+
+  /* =========================================================
+     v106: Amigos, «escuchando ahora» y perfil (Worker 1.6.0)
+     - Cada persona elige un @alias. Con él la añaden sus amigos y se comparte su perfil (?perfil=alias).
+     - Privacidad por módulo: «Escuchando ahora», «Tu gusto» (artistas y canciones top) e «Hitos»;
+       cada uno para nadie, amigos o todos. «Escuchando ahora» empieza apagado: se enciende a propósito.
+     - Lo que se enseña lo calcula y lo publica la app (el servidor no lee la música de nadie).
+     - Nada con la sesión privada encendida ni con la radio en directo. Gratis, como todo en Liquid.
+     ========================================================= */
+  const amigos = (() => {
+    const PRIV_KEY = 'liquidbrush:social-privacidad';
+    const PERFIL_KEY = 'liquidbrush:perfil-pendiente';
+    const NIVELES = [['nadie', 'Nadie'], ['amigos', 'Amigos'], ['todos', 'Todos']];
+    const MODULOS = [
+      ['escuchando', 'Escuchando ahora', 'Lo que suena en tu Liquid, en directo.'],
+      ['gusto', 'Tu gusto', 'Tus artistas y canciones más escuchadas del último mes.'],
+      ['hitos', 'Hitos', 'Cuántos hitos llevas conseguidos.']
+    ];
+    const ui = { btn: null, badge: null, dialog: null, box: null };
+    const datos = { yo: null, privacidad: storage.get(PRIV_KEY, null), amigos: [], recibidas: [], enviadas: [], cargado: 0, error: '' };
+    let pantalla = { tipo: 'lista' };
+    let ultimaEscucha = '';
+    let ultimaEscuchaT = 0;
+    let escuchaTimer = 0;
+    let escaparateT = 0;
+    // ?perfil=alias se lee al arrancar: otros enlaces (?view=…) limpian la dirección antes de que esto se atienda
+    let perfilDelEnlace = (() => { try { return new URLSearchParams(location.search).get('perfil') || ''; } catch { return ''; } })();
+
+    const versionOk = () => { const [a = 0, b = 0] = String(storage.get('liquidbrush:cuentas-version', null)?.v || '').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
+    const disponible = () => signedIn() && versionOk() && !LAB_MODE;
+    const llamar = (ruta, opciones = {}) => cuenta.llamar(ruta, opciones);
+    const enlacePerfil = (alias) => `${appBase()}?perfil=${encodeURIComponent(alias)}`;
+    const errorTexto = (error) => ({
+      alias_ocupado: 'Ese nombre ya lo tiene otra persona. Prueba con otro.',
+      alias_invalido: 'De 3 a 24 letras sin acentos, números, «_» o «.» (sin empezar ni acabar en punto).',
+      no_encontrado: 'No hay nadie con ese nombre en Liquid.',
+      eres_tu: 'Ese eres tú 🙂',
+      sin_alias: 'Primero elige tu nombre en Liquid.',
+      demasiadas: 'Tienes muchas solicitudes sin responder: espera a que las acepten.',
+      demasiados: 'Has llegado al máximo de amigos.',
+      demasiados_intentos: 'Demasiados intentos seguidos: espera un minuto.',
+      sin_conexion: 'Sin conexión: inténtalo cuando vuelva.'
+    }[error?.codigo] || cuenta.mensajeError?.(error) || 'No se pudo ahora. Inténtalo de nuevo.');
+
+    function hace(segundos) {
+      const m = Math.round(segundos / 60);
+      if (m < 1) return 'hace un momento';
+      if (m < 60) return `hace ${m} min`;
+      const h = Math.round(m / 60);
+      return `hace ${h} h`;
+    }
+
+    // Avatar con DOM (sin HTML): foto de las de Liquid o la inicial sobre su color
+    function avatar(a, nombre, grande = false) {
+      const caja = makeEl('span', `cuenta-avatar amigo-avatar${grande ? ' is-grande' : ''}`);
+      const foto = /^foto:(0[1-8])$/.exec(String(a || ''));
+      if (foto) {
+        const img = document.createElement('img');
+        img.src = `avatars/avatar-${foto[1]}${grande ? '' : '-sm'}.jpg`;
+        img.alt = '';
+        img.decoding = 'async';
+        caja.append(img);
+        return caja;
+      }
+      caja.classList.add('is-inicial');
+      const color = /^inicial:(#[0-9a-f]{6})$/i.exec(String(a || ''))?.[1] || '#ff7ad9';
+      caja.style.setProperty('--av', color);
+      caja.textContent = (String(nombre || '?').trim().charAt(0) || '?').toUpperCase();
+      return caja;
+    }
+
+    /* --- Lo que se publica --- */
+    // Lo último que sonó: al cambiar de canción, al pausar o reanudar, y cada 5 min mientras suena
+    function cancionDe(t) {
+      if (!t || t.radio) return null;
+      const portada = /^https:\/\//.test(t.thumb || '') ? t.thumb : '';
+      return { i: t.id, ti: splitTitle(t.title).main || t.title, ar: t.knownArtist || t.artist || '', c: portada };
+    }
+
+    function publicarEscucha(forzar = false) {
+      if (!disponible() || datos.privacidad?.escuchando === 'nadie' || !datos.privacidad || plus.private) return;
+      // «Sonando» según la app (no según un deck: con las transiciones DJ cambian a mitad)
+      const ahora = () => {
+        const c = cancionDe(state.currentTrack);
+        const sonando = Boolean(c) && document.body.classList.contains('is-playing');
+        return { c, sonando, firma: `${c?.i || ''}|${sonando}` };
+      };
+      const { sonando, firma } = ahora();
+      const viejo = Date.now() - ultimaEscuchaT > 5 * 60000;
+      if (!forzar && firma === ultimaEscucha && !(sonando && viejo)) return;
+      clearTimeout(escuchaTimer);
+      // Se espera un poco (y se lee de nuevo al mandar): saltar cinco canciones seguidas manda una sola petición
+      escuchaTimer = setTimeout(() => {
+        const e = ahora();
+        ultimaEscucha = e.firma;
+        ultimaEscuchaT = Date.now();
+        llamar('/social/escuchando', { metodo: 'PUT', cuerpo: e.c ? { ...e.c, s: e.sonando } : {} }).catch(() => { ultimaEscucha = ''; });
+      }, forzar ? 0 : 2500);
+    }
+
+    // El escaparate: artistas y canciones top de los últimos 30 días, hitos y minutos (una vez al día como mucho)
+    function escaparate() {
+      const desde = dayKey(new Date(Date.now() - 30 * DAY_MS));
+      const porCancion = new Map();
+      let segundos = 0;
+      Object.entries(listen.log).forEach(([dia, d]) => {
+        Object.values(d.s || {}).forEach((s) => { segundos += s; });
+        if (dia < desde) return;
+        Object.entries(d.s || {}).forEach(([id, s]) => porCancion.set(id, (porCancion.get(id) || 0) + s));
+      });
+      const t = [...porCancion.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => cancionDe(getTrack(id))).filter(Boolean).slice(0, 10);
+      let a = [];
+      try { a = tasteProfile().topArtists.map((k) => artistName(k)).filter(Boolean).slice(0, 10); } catch { /* sin perfil todavía */ }
+      if (!a.length) a = [...new Set(t.map((x) => x.ar).filter(Boolean))].slice(0, 10);
+      let h = 0;
+      try { h = plus.hitos().filter((x) => x.done).length; } catch { /* sin hitos */ }
+      return { a, t, h, m: Math.round(segundos / 60) };
+    }
+
+    async function subirEscaparate(forzar = false) {
+      if (!disponible() || !datos.yo) return;
+      if (!forzar && Date.now() - escaparateT < DAY_MS) return;
+      escaparateT = Date.now();
+      try {
+        const r = await llamar('/social/yo', { metodo: 'PUT', cuerpo: { escaparate: escaparate() } });
+        datos.yo = r.perfil;
+      } catch { escaparateT = 0; }
+    }
+
+    /* --- Lo que se lee --- */
+    async function cargarYo() {
+      const r = await llamar('/social/yo', { metodo: 'GET' });
+      datos.yo = r.perfil;
+      datos.privacidad = r.privacidad;
+      storage.set(PRIV_KEY, r.perfil ? r.privacidad : null);
+    }
+
+    async function cargar({ silencioso = false } = {}) {
+      if (!disponible()) return;
+      try {
+        if (!datos.cargado) await cargarYo();
+        if (datos.yo) {
+          const r = await llamar('/social/amigos', { metodo: 'GET' });
+          datos.amigos = r.amigos || [];
+          datos.recibidas = r.recibidas || [];
+          datos.enviadas = r.enviadas || [];
+        }
+        datos.cargado = Date.now();
+        datos.error = '';
+      } catch (error) {
+        if (!silencioso) datos.error = errorTexto(error);
+      }
+      pintarBoton();
+      // No se repinta mientras se escribe (se perdería lo tecleado)
+      const escribiendo = ui.box?.contains(document.activeElement) && document.activeElement.matches('input');
+      if (ui.dialog?.open && pantalla.tipo === 'lista' && !escribiendo) pintar();
+    }
+
+    // Una canción de un amigo: la de Liquid si la tienes, la de Liquid ATK por su id o, si no, la que más se parece
+    async function resolver(c) {
+      let t = getTrack(c.i);
+      if (!t && /^\w+:\w+:/.test(c.i) && atk.fetchOne) {
+        const de = await atk.fetchOne(c.i).catch(() => null);
+        if (de) t = atk.register(de);
+      }
+      if (!t) {
+        const m = importador.emparejar({ titulo: c.ti, artista: c.ar });
+        if (m.track && m.estado !== 'falta') t = m.track;
+      }
+      return t || null;
+    }
+
+    async function escuchar(c, quien) {
+      const t = await resolver(c);
+      if (!t) { showToast(`«${c.ti}» no está en Liquid todavía.`); return; }
+      ui.dialog?.close();
+      const clave = artistKeyOf(t);
+      if (clave && getArtist(clave)) startRadio(clave, t);
+      else playCollection([t], t.id, `De ${quien}`);
+      showToast(`Escuchando lo de ${quien}: «${splitTitle(t.title).main || t.title}».`);
+    }
+
+    /* --- Lo que se ve --- */
+    function pintarBoton() {
+      if (!ui.btn) return;
+      ui.btn.hidden = !disponible();
+      const pendientes = datos.recibidas.length;
+      const suenan = datos.amigos.filter((a) => a.escuchando?.s).length;
+      ui.badge.hidden = !pendientes && !suenan;
+      ui.badge.textContent = pendientes ? String(Math.min(pendientes, 99)) : '♪';
+      ui.badge.classList.toggle('is-alerta', Boolean(pendientes));
+      ui.btn.setAttribute('aria-label', pendientes ? `Amigos (${pendientes} ${pendientes === 1 ? 'solicitud' : 'solicitudes'})` : suenan ? `Amigos (${suenan} escuchando ahora)` : 'Amigos');
+    }
+
+    function filaPersona(p, acciones = []) {
+      const li = makeEl('li', 'amigo-item');
+      const abrir = makeButton('amigo-main', 'amigo-perfil', `Ver el perfil de ${p.nombre}`, '');
+      abrir.dataset.alias = p.alias;
+      const texto = makeEl('span', 'amigo-text');
+      texto.append(makeEl('span', 'amigo-name', p.nombre), makeEl('span', 'amigo-alias', `@${p.alias}`));
+      abrir.append(avatar(p.avatar, p.nombre), texto);
+      li.append(abrir);
+      if (p.escuchando) {
+        const e = p.escuchando;
+        const suena = makeButton(`amigo-now${e.s ? ' is-live' : ''}`, 'amigo-escuchar', `Escuchar «${e.ti}» de ${e.ar || 'artista desconocido'}`, '');
+        suena.dataset.alias = p.alias;
+        if (e.c) {
+          const img = document.createElement('img');
+          img.src = e.c;
+          img.alt = '';
+          img.width = 36;
+          img.height = 36;
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          suena.append(img);
+        }
+        const linea = makeEl('span', 'amigo-now-text');
+        linea.append(makeEl('span', 'amigo-now-when', e.s ? 'Escuchando ahora' : `Escuchó ${hace(e.hace)}`), makeEl('span', 'amigo-now-track', `${e.ti}${e.ar ? ` · ${e.ar}` : ''}`));
+        suena.append(linea, svgIcon('play', 'icon amigo-now-play'));
+        li.append(suena);
+      }
+      if (acciones.length) {
+        const caja = makeEl('span', 'amigo-actions');
+        acciones.forEach(([accion, etiqueta, texto, clase = 'btn btn-small']) => {
+          const b = makeButton(clase, accion, etiqueta, '', texto);
+          b.dataset.alias = p.alias;
+          caja.append(b);
+        });
+        li.append(caja);
+      }
+      return li;
+    }
+
+    function formAlias(valor = '', texto = 'Guardar') {
+      const form = makeEl('form', 'amigos-alias');
+      const etiqueta = makeEl('label', 'amigos-label', 'Tu nombre en Liquid');
+      const fila = makeEl('span', 'amigos-alias-row');
+      const campo = document.createElement('input');
+      campo.className = 'input amigos-alias-input';
+      campo.name = 'alias';
+      campo.id = 'amigosAlias';
+      campo.maxLength = 25;
+      campo.autocomplete = 'username';
+      campo.autocapitalize = 'none';
+      campo.spellcheck = false;
+      campo.placeholder = 'tu_nombre';
+      campo.value = valor;
+      campo.pattern = '@?[A-Za-z0-9_.]{3,24}';
+      campo.required = true;
+      etiqueta.htmlFor = campo.id;
+      const guardar = makeButton('btn btn-primary', 'amigos-alias-guardar', texto, '', texto);
+      guardar.type = 'submit';
+      fila.append(makeEl('span', 'amigos-arroba', '@'), campo, guardar);
+      form.append(etiqueta, fila, makeEl('p', 'amigos-error', ''));
+      return form;
+    }
+
+    function selectorPrivacidad() {
+      const caja = makeEl('div', 'amigos-privacidad');
+      MODULOS.forEach(([clave, nombre, ayuda]) => {
+        const fila = makeEl('div', 'amigos-modulo');
+        const texto = makeEl('span', 'amigos-modulo-text');
+        texto.append(makeEl('span', 'amigos-modulo-name', nombre), makeEl('span', 'amigos-modulo-hint', ayuda));
+        const grupo = makeEl('span', 'amigos-niveles');
+        grupo.setAttribute('role', 'radiogroup');
+        grupo.setAttribute('aria-label', `Quién ve «${nombre}»`);
+        NIVELES.forEach(([nivel, etiqueta]) => {
+          const b = makeButton('amigos-nivel', 'amigos-privacidad', `${nombre}: ${etiqueta}`, '', etiqueta);
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-checked', String((datos.privacidad?.[clave] || 'nadie') === nivel));
+          b.dataset.modulo = clave;
+          b.dataset.nivel = nivel;
+          grupo.append(b);
+        });
+        fila.append(texto, grupo);
+        caja.append(fila);
+      });
+      return caja;
+    }
+
+    function pintarLista() {
+      const nodos = [];
+      if (datos.error) nodos.push(makeEl('p', 'amigos-aviso', datos.error));
+      if (!datos.yo) {
+        const sugerido = (cuenta.nombre() || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
+        nodos.push(
+          makeEl('p', 'sheet-text', 'Elige tu nombre en Liquid. Con él te encuentran tus amigos y compartes tu perfil. Tu correo no lo ve nadie.'),
+          formAlias(sugerido.length >= 3 ? sugerido : '', 'Empezar'),
+          makeEl('p', 'sheet-note', '«Escuchando ahora» empieza apagado: tú decides quién ve qué.')
+        );
+        ui.box.replaceChildren(...nodos);
+        return;
+      }
+      // Tu perfil y añadir
+      const cabeza = makeEl('div', 'amigos-yo');
+      const yoBtn = makeButton('amigo-main', 'amigo-perfil', 'Ver tu perfil', '');
+      yoBtn.dataset.alias = datos.yo.alias;
+      const yoTexto = makeEl('span', 'amigo-text');
+      yoTexto.append(makeEl('span', 'amigo-name', datos.yo.nombre), makeEl('span', 'amigo-alias', `@${datos.yo.alias}`));
+      yoBtn.append(avatar(datos.yo.avatar, datos.yo.nombre), yoTexto);
+      cabeza.append(yoBtn, makeButton('btn btn-small', 'amigos-compartir', 'Compartir tu perfil', 'share', 'Compartir'), makeButton('icon-btn', 'amigos-ajustes', 'Privacidad y nombre', 'settings'));
+      nodos.push(cabeza);
+      const anadir = makeEl('form', 'amigos-anadir');
+      const campo = document.createElement('input');
+      campo.className = 'input';
+      campo.name = 'alias';
+      campo.id = 'amigosAnadir';
+      campo.placeholder = '@nombre de tu amigo';
+      campo.autocapitalize = 'none';
+      campo.spellcheck = false;
+      campo.maxLength = 25;
+      campo.setAttribute('aria-label', 'Añadir amigo por su nombre en Liquid');
+      const ok = makeButton('btn', 'amigos-anadir', 'Añadir amigo', 'user-plus', 'Añadir');
+      ok.type = 'submit';
+      anadir.append(campo, ok);
+      nodos.push(anadir, makeEl('p', 'amigos-error amigos-anadir-error', ''));
+      if (datos.privacidad?.escuchando === 'nadie') {
+        const aviso = makeEl('div', 'amigos-tip');
+        aviso.append(makeEl('span', '', 'Tus amigos no ven lo que escuchas.'), makeButton('btn btn-small', 'amigos-encender', 'Enseñar a tus amigos lo que escuchas', '', 'Enseñárselo'));
+        nodos.push(aviso);
+      }
+      if (datos.recibidas.length) {
+        nodos.push(makeEl('h3', 'connect-subtitle', `Solicitudes (${datos.recibidas.length})`));
+        const ul = makeEl('ul', 'amigos-list');
+        datos.recibidas.forEach((p) => ul.append(filaPersona(p, [['amigo-aceptar', `Aceptar a ${p.nombre}`, 'Aceptar', 'btn btn-small btn-primary'], ['amigo-quitar', `Rechazar a ${p.nombre}`, 'Rechazar', 'btn btn-small btn-ghost']])));
+        nodos.push(ul);
+      }
+      nodos.push(makeEl('h3', 'connect-subtitle', datos.amigos.length ? `Tus amigos (${datos.amigos.length})` : 'Tus amigos'));
+      if (!datos.amigos.length) {
+        nodos.push(makeEl('p', 'sheet-note', 'Todavía nadie. Comparte tu perfil o añade a alguien por su @nombre: cuando acepte, verás lo que escucha y podréis poneros canciones.'));
+      } else {
+        const ul = makeEl('ul', 'amigos-list');
+        datos.amigos.forEach((p) => ul.append(filaPersona(p)));
+        nodos.push(ul);
+      }
+      if (datos.enviadas.length) {
+        nodos.push(makeEl('h3', 'connect-subtitle', 'Esperando respuesta'));
+        const ul = makeEl('ul', 'amigos-list is-pendiente');
+        datos.enviadas.forEach((p) => ul.append(filaPersona(p, [['amigo-quitar', `Cancelar la solicitud a ${p.nombre}`, 'Cancelar', 'btn btn-small btn-ghost']])));
+        nodos.push(ul);
+      }
+      ui.box.replaceChildren(...nodos);
+    }
+
+    function pintarAjustes() {
+      const atras = makeButton('btn btn-ghost btn-small amigos-atras', 'amigos-volver', 'Volver a tus amigos', 'back', 'Amigos');
+      ui.box.replaceChildren(atras, makeEl('h3', 'connect-subtitle', 'Quién ve qué'), selectorPrivacidad(),
+        makeEl('p', 'sheet-note', '«Todos» es cualquiera con el enlace de tu perfil. Con la sesión privada encendida no se comparte nada.'),
+        makeEl('h3', 'connect-subtitle', 'Tu nombre'), formAlias(datos.yo?.alias || '', 'Cambiar'),
+        makeEl('p', 'sheet-note', 'Si lo cambias, tus amigos siguen siéndolo; el enlace viejo deja de funcionar.'));
+    }
+
+    function pintarPerfil() {
+      const p = pantalla.perfil;
+      const nodos = [];
+      if (signedIn() && datos.yo) nodos.push(makeButton('btn btn-ghost btn-small amigos-atras', 'amigos-volver', 'Volver a tus amigos', 'back', 'Amigos'));
+      if (!p) {
+        nodos.push(makeEl('p', 'sheet-text', pantalla.error || 'Cargando…'));
+        ui.box.replaceChildren(...nodos);
+        return;
+      }
+      const cabeza = makeEl('div', 'amigos-perfil-cabeza');
+      const texto = makeEl('div', 'amigo-text');
+      texto.append(makeEl('h3', 'amigos-perfil-nombre', p.nombre), makeEl('span', 'amigo-alias', `@${p.alias}`));
+      cabeza.append(avatar(p.avatar, p.nombre, true), texto);
+      nodos.push(cabeza);
+      const acciones = makeEl('div', 'amigos-perfil-acciones');
+      if (p.relacion === 'yo') acciones.append(makeButton('btn btn-small', 'amigos-compartir', 'Compartir tu perfil', 'share', 'Compartir'));
+      else if (p.relacion === 'amigos') acciones.append(makeEl('span', 'amigos-chip', 'Amigos'), makeButton('btn btn-small btn-ghost', 'amigo-quitar', `Dejar de ser amigo de ${p.nombre}`, '', 'Dejar de ser amigos'));
+      else if (p.relacion === 'enviada') acciones.append(makeEl('span', 'amigos-chip', 'Solicitud enviada'));
+      else if (p.relacion === 'recibida') acciones.append(makeButton('btn btn-small btn-primary', 'amigo-aceptar', `Aceptar a ${p.nombre}`, '', 'Aceptar solicitud'));
+      else if (signedIn()) acciones.append(makeButton('btn btn-small btn-primary', 'amigo-pedir', `Añadir a ${p.nombre}`, 'user-plus', 'Añadir amigo'));
+      else acciones.append(makeButton('btn btn-small btn-primary', 'amigos-entrar', 'Iniciar sesión para añadirle', 'user-plus', 'Añadir amigo'));
+      acciones.querySelectorAll('[data-action]').forEach((b) => { b.dataset.alias = p.alias; });
+      nodos.push(acciones);
+      let algo = false;
+      if (p.escuchando) {
+        algo = true;
+        const ul = makeEl('ul', 'amigos-list');
+        ul.append(filaPersona({ ...p, nombre: p.escuchando.s ? 'Escuchando ahora' : 'Lo último que escuchó', alias: p.alias }));
+        ul.querySelector('.amigo-main')?.remove();
+        nodos.push(ul);
+      }
+      if (p.gusto) {
+        algo = true;
+        if (p.gusto.m) nodos.push(makeEl('p', 'amigos-dato', `${p.gusto.m.toLocaleString(LOCALE)} minutos escuchados en Liquid${typeof p.hitos === 'number' ? ` · ${p.hitos} hitos` : ''}`));
+        if (p.gusto.a.length) {
+          nodos.push(makeEl('h3', 'connect-subtitle', 'Sus artistas del mes'));
+          const ul = makeEl('ul', 'amigos-chips');
+          p.gusto.a.forEach((a) => ul.append(makeEl('li', 'amigos-chip', a)));
+          nodos.push(ul);
+        }
+        if (p.gusto.t.length) {
+          nodos.push(makeEl('h3', 'connect-subtitle', 'Sus canciones del mes'));
+          const ol = makeEl('ol', 'amigos-top');
+          p.gusto.t.forEach((c, i) => {
+            const li = makeEl('li', 'amigos-top-item');
+            const b = makeButton('amigos-top-btn', 'amigo-top', `Escuchar «${c.ti}»`, '');
+            b.dataset.i = String(i);
+            b.append(makeEl('span', 'amigos-top-n', String(i + 1)), makeEl('span', 'amigos-top-t', c.ti), makeEl('span', 'amigos-top-a', c.ar));
+            li.append(b);
+            ol.append(li);
+          });
+          nodos.push(ol);
+        }
+      } else if (typeof p.hitos === 'number') {
+        algo = true;
+        nodos.push(makeEl('p', 'amigos-dato', `${p.hitos} hitos conseguidos`));
+      }
+      if (!algo) nodos.push(makeEl('p', 'sheet-note', p.relacion === 'yo' ? 'No enseñas nada todavía: cámbialo en Privacidad.' : 'Su perfil es privado.'));
+      ui.box.replaceChildren(...nodos);
+    }
+
+    function pintar() {
+      if (!ui.box) return;
+      if (pantalla.tipo === 'perfil') pintarPerfil();
+      else if (pantalla.tipo === 'ajustes') pintarAjustes();
+      else pintarLista();
+    }
+
+    async function verPerfil(alias) {
+      pantalla = { tipo: 'perfil', alias, perfil: null };
+      if (!ui.dialog.open) ui.dialog.showModal();
+      pintar();
+      try {
+        const r = signedIn() ? await llamar(`/social/perfil/${encodeURIComponent(alias)}`, { metodo: 'GET' })
+          : await fetch(`${CUENTA_API}/social/perfil/${encodeURIComponent(alias)}`).then((x) => x.json());
+        if (r.ok === false) throw Object.assign(new Error(r.error), { codigo: r.error });
+        if (pantalla.alias === alias) pantalla.perfil = r.perfil;
+      } catch (error) {
+        if (pantalla.alias === alias) pantalla.error = error?.codigo === 'no_encontrado' ? `No hay nadie llamado @${alias} en Liquid.` : errorTexto(error);
+      }
+      if (pantalla.alias === alias) pintar();
+    }
+
+    async function accion(b) {
+      const alias = b.dataset.alias || '';
+      const a = b.dataset.action;
+      const recargar = async () => { datos.cargado = 0; await cargar(); if (pantalla.tipo === 'perfil' && pantalla.alias) verPerfil(pantalla.alias); };
+      try {
+        if (a === 'amigo-perfil') verPerfil(alias);
+        else if (a === 'amigos-volver') { pantalla = { tipo: 'lista' }; pintar(); }
+        else if (a === 'amigos-ajustes') { pantalla = { tipo: 'ajustes' }; pintar(); }
+        else if (a === 'amigos-compartir') await compartir();
+        else if (a === 'amigos-entrar') { storage.set(PERFIL_KEY, alias); ui.dialog.close(); cuenta.abrir(); }
+        else if (a === 'amigo-escuchar') {
+          const p = pantalla.tipo === 'perfil' ? pantalla.perfil : datos.amigos.find((x) => x.alias === alias);
+          if (p?.escuchando) await escuchar(p.escuchando, p.nombre);
+        } else if (a === 'amigo-top') {
+          const c = pantalla.perfil?.gusto?.t?.[Number(b.dataset.i)];
+          if (c) await escuchar(c, pantalla.perfil.nombre);
+        } else if (a === 'amigo-aceptar') {
+          b.disabled = true;
+          await llamar(`/social/amigos/${encodeURIComponent(alias)}/aceptar`, {});
+          showToast('¡Ahora sois amigos!');
+          haptic(10);
+          await recargar();
+        } else if (a === 'amigo-pedir') {
+          b.disabled = true;
+          const r = await llamar('/social/amigos', { cuerpo: { alias } });
+          showToast(r.relacion === 'amigos' ? '¡Ahora sois amigos!' : 'Solicitud enviada.');
+          await recargar();
+        } else if (a === 'amigo-quitar') {
+          b.disabled = true;
+          await llamar(`/social/amigos/${encodeURIComponent(alias)}`, { metodo: 'DELETE' });
+          await recargar();
+        } else if (a === 'amigos-privacidad') {
+          await guardarPrivacidad({ [b.dataset.modulo]: b.dataset.nivel });
+        } else if (a === 'amigos-encender') {
+          await guardarPrivacidad({ escuchando: 'amigos' });
+          showToast('Tus amigos ya ven lo que escuchas. Lo cambias cuando quieras en Privacidad.');
+        }
+      } catch (error) {
+        b.disabled = false;
+        showToast(errorTexto(error));
+      }
+    }
+
+    async function guardarPrivacidad(cambio) {
+      const antes = datos.privacidad;
+      datos.privacidad = { ...(antes || {}), ...cambio };
+      pintar();
+      try {
+        const r = await llamar('/social/yo', { metodo: 'PUT', cuerpo: { privacidad: cambio } });
+        datos.yo = r.perfil;
+        datos.privacidad = r.privacidad;
+        storage.set(PRIV_KEY, r.privacidad);
+        if (cambio.escuchando && cambio.escuchando !== 'nadie') { ultimaEscucha = ''; publicarEscucha(true); }
+      } catch (error) {
+        datos.privacidad = antes;
+        throw error;
+      } finally {
+        pintar();
+      }
+    }
+
+    async function compartir() {
+      if (!datos.yo) return;
+      const url = enlacePerfil(datos.yo.alias);
+      if (navigator.share) {
+        try { await navigator.share({ title: `@${datos.yo.alias} en Liquid`, text: 'Añádeme en Liquid y escuchemos juntos:', url }); return; } catch (error) { if (error?.name === 'AbortError') return; }
+      }
+      copyText(url, 'Enlace de tu perfil copiado.');
+    }
+
+    async function guardarAlias(form) {
+      const error = form.querySelector('.amigos-error');
+      const valor = form.elements.alias.value.trim().replace(/^@/, '');
+      error.textContent = '';
+      const boton = form.querySelector('[type="submit"]');
+      boton.disabled = true;
+      try {
+        const nuevo = !datos.yo;
+        const r = await llamar('/social/yo', { metodo: 'PUT', cuerpo: { alias: valor, ...(nuevo ? { escaparate: escaparate() } : {}) } });
+        datos.yo = r.perfil;
+        datos.privacidad = r.privacidad;
+        storage.set(PRIV_KEY, r.privacidad);
+        escaparateT = Date.now();
+        pantalla = { tipo: 'lista' };
+        showToast(nuevo ? `¡Listo, eres @${r.perfil.alias}!` : `Ahora eres @${r.perfil.alias}.`);
+        await cargar();
+        pintar();
+      } catch (e) {
+        error.textContent = errorTexto(e);
+        boton.disabled = false;
+      }
+    }
+
+    async function anadir(form) {
+      const error = form.nextElementSibling;
+      const alias = form.elements.alias.value.trim().replace(/^@/, '').toLowerCase();
+      if (!alias) return;
+      error.textContent = '';
+      try {
+        const r = await llamar('/social/amigos', { cuerpo: { alias } });
+        form.reset();
+        showToast(r.relacion === 'amigos' ? '¡Ahora sois amigos!' : `Solicitud enviada a @${alias}.`);
+        datos.cargado = 0;
+        await cargar();
+      } catch (e) {
+        error.textContent = errorTexto(e);
+      }
+    }
+
+    function abrir() {
+      pantalla = { tipo: 'lista' };
+      pintar();
+      ui.dialog.showModal();
+      cargar();
+      subirEscaparate();
+    }
+
+    // ?perfil=alias: se abre el perfil (sin sesión se ve lo que es para todos)
+    function atenderEnlace() {
+      const params = new URLSearchParams(location.search);
+      let alias = perfilDelEnlace || params.get('perfil');
+      perfilDelEnlace = '';
+      if (alias) {
+        params.delete('perfil');
+        const resto = params.toString();
+        try { history.replaceState(history.state, '', `${location.pathname}${resto ? `?${resto}` : ''}${location.hash}`); } catch { /* sin historial */ }
+      } else if (signedIn()) {
+        alias = storage.get(PERFIL_KEY, null);
+        storage.set(PERFIL_KEY, null);
+      }
+      alias = String(alias || '').replace(/^@/, '').toLowerCase();
+      if (/^[a-z0-9_.]{3,24}$/.test(alias)) verPerfil(alias);
+    }
+
+    function init() {
+      ui.btn = document.getElementById('amigosBtn');
+      ui.badge = document.getElementById('amigosBadge');
+      ui.dialog = document.getElementById('amigosDialog');
+      ui.box = document.getElementById('amigosBox');
+      if (!ui.btn || !ui.dialog || LAB_MODE) return;
+      ui.btn.addEventListener('click', abrir);
+      ui.dialog.addEventListener('click', (event) => {
+        if (event.target === ui.dialog || event.target.closest('[data-close]')) { ui.dialog.close(); return; }
+        const b = event.target.closest('[data-action]');
+        if (b && ui.box.contains(b)) accion(b);
+      });
+      ui.dialog.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (event.target.classList.contains('amigos-alias')) guardarAlias(event.target);
+        else if (event.target.classList.contains('amigos-anadir')) anadir(event.target);
+      });
+      window.addEventListener('liquid:cuenta', () => { datos.cargado = 0; datos.yo = null; pintarBoton(); if (signedIn()) { cargar({ silencioso: true }); atenderEnlace(); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - datos.cargado > 60000) cargar({ silencioso: true }); });
+      // Lo que escuchan tus amigos se refresca cada minuto con la hoja abierta y cada 3 con la app a la vista
+      setInterval(() => {
+        if (document.hidden || !disponible()) return;
+        publicarEscucha();
+        const espera = ui.dialog.open ? 60000 : 180000;
+        if (Date.now() - datos.cargado >= espera - 1000) cargar({ silencioso: true });
+      }, 30000);
+      setTimeout(() => { pintarBoton(); cargar({ silencioso: true }); atenderEnlace(); }, 3200);
+    }
+
+    return { init, publicarEscucha, pintarBoton, verPerfil, disponible };
+  })();
+
+  /* =========================================================
+     v106: ListenBrainz (historial abierto y gratuito). Con tu token, cada canción que escuchas
+     (la mitad o 4 minutos) se apunta en tu ListenBrainz; lo que suena ahora también.
+     El token vive solo en este dispositivo. Sin conexión, se guardan y se mandan al volver.
+     ========================================================= */
+  const scrobble = (() => {
+    const KEY = 'liquidbrush:listenbrainz';
+    const COLA_KEY = 'liquidbrush:listenbrainz-cola';
+    const API = 'https://api.listenbrainz.org/1';
+    let cuenta = storage.get(KEY, null); // { token, usuario }
+    let actual = null; // { id, inicio, oido, enviado }
+    let enviando = false;
+    const VERSION_APP = document.querySelector('script[src*="app.min.js"],script[src*="app.js"]')?.getAttribute('src')?.match(/v=(\d+)/)?.[1] || '';
+
+    const activo = () => Boolean(cuenta?.token) && !LAB_MODE;
+    const meta = (t) => ({
+      artist_name: t.knownArtist || t.artist || 'Desconocido',
+      track_name: splitTitle(t.title).main || t.title,
+      ...(t.album ? { release_name: t.album } : {}),
+      additional_info: {
+        media_player: 'Liquid', submission_client: 'Liquid', submission_client_version: VERSION_APP,
+        ...(t.seconds ? { duration_ms: Math.round(t.seconds * 1000) } : {})
+      }
+    });
+
+    async function mandar(tipo, payload) {
+      const r = await fetch(`${API}/submit-listens`, {
+        method: 'POST',
+        headers: { Authorization: `Token ${cuenta.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listen_type: tipo, payload })
+      });
+      if (r.status === 401) { cuenta = { ...cuenta, invalido: true }; storage.set(KEY, cuenta); }
+      if (!r.ok) throw new Error(`listenbrainz ${r.status}`);
+    }
+
+    async function vaciarCola() {
+      if (enviando || !activo() || cuenta.invalido || !navigator.onLine) return;
+      const cola = storage.get(COLA_KEY, []) || [];
+      if (!cola.length) return;
+      enviando = true;
+      try {
+        await mandar(cola.length > 1 ? 'import' : 'single', cola.slice(0, 100));
+        storage.set(COLA_KEY, (storage.get(COLA_KEY, []) || []).slice(Math.min(100, cola.length)));
+      } catch { /* se intenta más tarde */ } finally { enviando = false; }
+    }
+
+    // Lo llama el contador de escucha con los segundos que de verdad sonaron
+    function sumar(track, segundos) {
+      if (!activo() || !track || track.radio) return;
+      if (!actual || actual.id !== track.id) {
+        actual = { id: track.id, inicio: Math.floor(Date.now() / 1000), oido: 0, enviado: false };
+        if (navigator.onLine && !cuenta.invalido) mandar('playing_now', [{ track_metadata: meta(track) }]).catch(() => {});
+      }
+      actual.oido += segundos;
+      const dura = track.seconds || 0;
+      if (actual.enviado || (dura && dura < 30)) return;
+      if (actual.oido >= Math.min(240, dura ? dura / 2 : 240)) {
+        actual.enviado = true;
+        const cola = storage.get(COLA_KEY, []) || [];
+        cola.push({ listened_at: actual.inicio, track_metadata: meta(track) });
+        storage.set(COLA_KEY, cola.slice(-500));
+        vaciarCola();
+      }
+    }
+
+    function bloque() {
+      const caja = makeEl('div', 'lb-box');
+      caja.addEventListener('submit', (event) => { event.preventDefault(); event.stopPropagation(); guardar(event.target); });
+      caja.addEventListener('click', (event) => { const b = event.target.closest('[data-action="lb-quitar"]'); if (b) accion(b); });
+      if (activo()) {
+        caja.append(makeEl('p', 'sheet-note', cuenta.invalido ? 'El token ya no vale: pon uno nuevo.' : `Apuntando lo que escuchas en ListenBrainz como ${cuenta.usuario}.`));
+        const pendientes = (storage.get(COLA_KEY, []) || []).length;
+        if (pendientes) caja.append(makeEl('p', 'sheet-note', `${pendientes} por mandar cuando haya conexión.`));
+        caja.append(makeButton('btn btn-small btn-ghost', 'lb-quitar', 'Dejar de apuntar en ListenBrainz', '', 'Desconectar'));
+        if (!cuenta.invalido) return caja;
+      } else {
+        caja.append(makeEl('p', 'sheet-note', 'Apunta todo lo que escuchas en ListenBrainz (abierto y gratuito) para tener tu historial fuera de Liquid. Copia tu token de listenbrainz.org/settings.'));
+      }
+      const form = makeEl('form', 'lb-form');
+      const campo = document.createElement('input');
+      campo.className = 'input';
+      campo.name = 'token';
+      campo.id = 'lbToken';
+      campo.type = 'password';
+      campo.autocomplete = 'off';
+      campo.placeholder = 'Token de ListenBrainz';
+      campo.setAttribute('aria-label', 'Token de ListenBrainz');
+      const ok = makeButton('btn btn-small', 'lb-guardar', 'Conectar ListenBrainz', '', 'Conectar');
+      ok.type = 'submit';
+      form.append(campo, ok, makeEl('p', 'amigos-error', ''));
+      caja.append(form);
+      return caja;
+    }
+
+    async function guardar(form) {
+      const token = form.elements.token.value.trim();
+      const error = form.querySelector('.amigos-error');
+      error.textContent = '';
+      if (!/^[\w-]{8,100}$/.test(token)) { error.textContent = 'Ese token no parece válido.'; return; }
+      try {
+        const r = await fetch(`${API}/validate-token`, { headers: { Authorization: `Token ${token}` } });
+        const d = await r.json().catch(() => ({}));
+        if (!d.valid) { error.textContent = 'ListenBrainz no reconoce ese token.'; return; }
+        cuenta = { token, usuario: d.user_name || 'tu usuario' };
+        storage.set(KEY, cuenta);
+        showToast(`ListenBrainz conectado: ${cuenta.usuario}.`);
+        form.closest('.lb-box').replaceWith(bloque());
+        vaciarCola();
+      } catch {
+        error.textContent = 'Sin conexión con ListenBrainz: inténtalo luego.';
+      }
+    }
+
+    async function accion(b) {
+      if (b.dataset.action === 'lb-quitar') {
+        cuenta = null;
+        actual = null;
+        storage.set(KEY, null);
+        storage.set(COLA_KEY, []);
+        b.closest('.lb-box').replaceWith(bloque());
+      }
+    }
+
+    function init() {
+      document.getElementById('lbSettings')?.replaceChildren(bloque());
+      window.addEventListener('online', vaciarCola);
+      setTimeout(vaciarCola, 5000);
+    }
+
+    return { init, sumar, bloque, guardar, accion, activo };
   })();
 
   /* =========================================================
@@ -14923,7 +16035,7 @@
     // Cada paso puede señalar una parte de la app (distinta en móvil y en ordenador)
     const STEPS = [
       { icon: 'note', title: 'Bienvenido a Liquid',
-        text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString('es')} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
+        text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString(LOCALE)} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
       { icon: 'search', title: 'Biblioteca y búsqueda',
         text: () => 'Busca por canción, artista o estilo. Las píldoras de arriba filtran (descargadas, favoritas, sin escuchar, por estilo) y puedes ordenar la lista como quieras.',
         target: () => (isPhone() ? '.nav-btn[data-nav="search"]' : '.search') },
@@ -15199,6 +16311,7 @@
     els.textSizeSelect.value = settings.textSize;
     els.plViewSelect.value = settings.plView;
     els.motionToggle.checked = settings.motion;
+    if (els.liquidoToggle) els.liquidoToggle.checked = settings.liquido !== false;
     const canVibrate = typeof navigator.vibrate === 'function';
     els.hapticsToggle.checked = settings.haptics && canVibrate;
     els.hapticsToggle.disabled = !canVibrate;
@@ -15360,7 +16473,7 @@
   // «22:41»: la hora que será dentro de tantos segundos (a la velocidad de reproducción)
   function clockAt(seconds, speed = settings.speed || 1) {
     const at = new Date(Date.now() + (Math.max(0, seconds) / speed) * 1000);
-    return at.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    return at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   }
 
   // « · termina sobre las 22:41» (solo si es hoy o esta noche: con días de música no aporta)
@@ -15587,15 +16700,559 @@
     row.classList.toggle('fade-r', max > 4 && row.scrollLeft < max - 4);
   }
 
-  const SHORTCUTS = [
-    ['Espacio', 'Reproducir / pausa'], ['← →', 'Atrás / adelante 5 s'], ['Mayús + ← →', 'Canción anterior / siguiente'],
-    ['N · P', 'Siguiente / anterior'], ['Mayús + ↑ ↓', 'Volumen'], ['M', 'Silenciar'], ['0 – 9', 'Saltar al 0 %, 10 %… de la canción'],
-    ['F', 'Me gusta a la que suena'], ['A', 'Menú de la que suena (playlist, cola, radio…)'], ['C', 'Ir a la que suena en la lista'],
-    ['X', 'Una canción al azar'], ['S', 'Aleatorio'], ['R', 'Repetir'], ['D', 'Transiciones DJ'], ['L', 'Letra'], ['Q', 'A continuación'],
-    ['T', 'Temporizador'], ['K', 'Letra a pantalla completa'], ['B', 'Bucle A–B (principio, final, quitar)'], ['G', 'Modo coche'], ['Mayús + , .', 'Velocidad'], ['/', 'Buscar'], ['↓ en el buscador', 'Ir a los resultados'],
+  /* =========================================================
+     v107: «¿Por qué no suena?». Comprueba en unos segundos, y en paralelo, todo lo que puede dejar
+     una canción sin sonar: la conexión, cada servidor de la biblioteca, las fuentes de Liquid ATK,
+     YouTube, las letras, el servidor de cuentas, el volumen, el navegador y la canción que falla.
+     Da un veredicto en palabras normales y se puede copiar el informe. No manda nada a nadie.
+     ========================================================= */
+  /* =========================================================
+     v107: idiomas (español, English, português). La app se escribe en español; en otro idioma, lo que se
+     pinta (textos, aria-label, title, placeholder, confirmaciones) se traduce al aparecer, con los
+     diccionarios de i18n/<idioma>.json (los genera tools/i18n.py). En español no se carga nada.
+     Lo que es de la música (títulos, artistas, letras, nombres de playlists) no se toca.
+     ========================================================= */
+  const i18n = (() => {
+    const IDIOMAS = { es: 'Español', en: 'English', pt: 'Português' };
+    const ATRIBUTOS = ['aria-label', 'title', 'placeholder', 'alt'];
+    const NO_TRADUCIR = '[translate="no"], script, style, textarea, .track-title, .track-artist, #npTitle, #npArtist, .lyrics-body > :not(.lyrics-empty), .lyrics-line, .karaoke-line, .pip-lines, .amigo-name, .amigo-now-track, .amigos-top-t, .amigos-top-a, .amigos-chip, .jam-chat-text, .jam-chat-name, .pl-hero-name';
+    const idioma = IDIOMA;
+    if (!settings.idioma) { settings.idioma = idioma; queueMicrotask(saveSettings); }
+    let exacto = null;
+    let unidades = {};
+    const porInicio = new Map();
+    const sinInicio = [];
+    const memo = new Map();
+    const hechos = new WeakMap(); // nodo → lo último que puso el traductor (para no traducir lo traducido)
+    let listo = null;
+
+    function compilar(patrones) {
+      // Las más concretas primero: «Reproducir {1} de {2}» antes que «Reproducir {1}»
+      const fijoDe = (es) => es.replace(/\{\d+\}/g, '').length;
+      [...patrones].sort((a, b) => fijoDe(b[0]) - fijoDe(a[0])).forEach(([es, tr]) => {
+        const trozos = es.split(/\{\d+\}/);
+        const huecos = (es.match(/\{(\d+)\}/g) || []).map((h) => Number(h.slice(1, -1)));
+        const escapados = trozos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        // Codiciosa («…de un G de Cruzzi» corta en el último «de») y, si no encaja, perezosa
+        const res = [new RegExp(`^${escapados.join('(.*)')}$`, 's'), new RegExp(`^${escapados.join('(.*?)')}$`, 's')];
+        const fijo = trozos.reduce((a, b) => (b.length > a.length ? b : a), '');
+        // Poca parte fija («Tu {1} {2}», «{1} escucha{2}»): solo vale si lo que cambia es un número o algo conocido
+        const letras = trozos.join('').replace(/[^\p{L}]/gu, '').length;
+        const corta = letras < 4 || (letras < 9 && es.startsWith('{'));
+        const p = { res, tr, huecos, fijo, corta, separa: /: | · /.test(es) };
+        const inicio = trozos[0].slice(0, 2);
+        if (inicio.length === 2) {
+          if (!porInicio.has(inicio)) porInicio.set(inicio, []);
+          porInicio.get(inicio).push(p);
+        } else sinInicio.push(p);
+      });
+    }
+
+    // Una parte que cambia: un texto conocido («Biblioteca») o un número con su palabra («12 canciones»)
+    function numeroYPalabra(limpio) {
+      const m = /^([\d.,\s]+)\s(\S+(?: \S+)?)$/.exec(limpio);
+      return m && exacto[m[2]] !== undefined ? `${m[1].trim()} ${exacto[m[2]]}` : null;
+    }
+
+    const conocido = (v) => {
+      const t = v.trim();
+      return !t || /^[\d.,:%\s×+−-]+$/.test(t) || exacto[t] !== undefined || numeroYPalabra(t) !== null
+        || (t.includes(', ') && t.split(', ').every((x) => exacto[x] !== undefined));
+    };
+
+    function hueco(v, hondo) {
+      const limpio = v.trim();
+      if (!limpio) return v;
+      if (exacto[limpio] !== undefined) return v.replace(limpio, exacto[limpio]);
+      const n = numeroYPalabra(limpio);
+      if (n) return v.replace(limpio, n);
+      // Un nivel más: «Reproducir Tu miércoles por la noche»
+      if (hondo < 1) { const t = buscar(limpio, 1); if (t !== null) return v.replace(limpio, t); }
+      // «Dance y EDM, House»: cada uno
+      if (limpio.includes(', ')) {
+        const trozos = limpio.split(', ');
+        if (trozos.some((t) => exacto[t] !== undefined)) return v.replace(limpio, trozos.map((t) => exacto[t] ?? t).join(', '));
+      }
+      return v;
+    }
+
+    function buscar(limpio, hondo = 0) {
+      let r = exacto[limpio];
+      if (r !== undefined) return r;
+      // «🇪🇸 España», «＋ Nueva playlist»: un símbolo delante
+      const conSimbolo = /^([^\p{L}\d«¿¡(]+)(\p{L}.*)$/u.exec(limpio);
+      if (conSimbolo && exacto[conSimbolo[2]] !== undefined) return conSimbolo[1] + exacto[conSimbolo[2]];
+      const candidatos = [...(porInicio.get(limpio.slice(0, 2)) || []), ...sinInicio];
+      for (const p of candidatos) {
+        if (p.fijo && !limpio.includes(p.fijo)) continue;
+        for (const re of p.res) {
+          const m = re.exec(limpio);
+          if (!m) break;
+          const partes = p.huecos.reduce((o, n, i) => { o[n] = m[i + 1]; return o; }, {});
+          if (p.corta && !Object.values(partes).every(conocido)) continue;
+          // «{1} de {2} días con música» no debe tragarse «Un año de días: 365»: los huecos no cruzan separadores
+          if (!p.separa && Object.values(partes).some((v) => /: | · /.test(v))) continue;
+          const t = p.tr.replace(/\{(\d+)\}/g, (_, n) => hueco(partes[n] ?? '', hondo));
+          if (t !== limpio) return t;
+        }
+      }
+      r = numeroYPalabra(limpio);
+      if (r !== null) return r;
+      // «4743 canciones · 282 h 1 min»: cada trozo por su lado
+      if (hondo < 2 && (limpio.includes(' · ') || limpio.includes(': '))) {
+        const trozos = limpio.split(limpio.includes(' · ') ? ' · ' : ': ');
+        const hechos = trozos.map((t) => buscar(t, hondo + 1) ?? t);
+        if (hechos.some((t, i) => t !== trozos[i])) return hechos.join(limpio.includes(' · ') ? ' · ' : ': ');
+      }
+      // «Sueño Pastel, 125 canciones»: solo el número con su palabra
+      const conUnidades = limpio.replace(/(\d[\d.,]*)\s(\p{L}+)/gu, (m, n, w) => (unidades[w] ? `${n} ${unidades[w]}` : m));
+      if (conUnidades !== limpio) return conUnidades;
+      return null;
+    }
+
+    function traducir(texto) {
+      if (!exacto) return null;
+      const limpio = texto.trim();
+      if (limpio.length < 2) return null;
+      if (memo.has(limpio)) {
+        const m = memo.get(limpio);
+        return m === null ? null : texto.replace(limpio, m);
+      }
+      const r = buscar(limpio);
+      if (memo.size > 5000) memo.clear();
+      memo.set(limpio, r);
+      return r === null ? null : texto.replace(limpio, r);
+    }
+
+    const saltar = (el) => !el || Boolean(el.closest?.(NO_TRADUCIR));
+
+    function nodoTexto(n) {
+      if (hechos.get(n) === n.data) return;
+      const el = n.parentElement;
+      if (saltar(el)) return;
+      const t = traducir(n.data);
+      if (t !== null && t !== n.data) { n.data = t; hechos.set(n, t); }
+    }
+
+    function atributos(el) {
+      if (!el || el.closest('[translate="no"]')) return;
+      let puestos = hechos.get(el);
+      ATRIBUTOS.forEach((a) => {
+        const v = el.getAttribute(a);
+        if (!v || puestos?.[a] === v) return;
+        const t = traducir(v);
+        if (t !== null && t !== v) {
+          el.setAttribute(a, t);
+          puestos = puestos || {};
+          puestos[a] = t;
+          hechos.set(el, puestos);
+        }
+      });
+    }
+
+    const CON_ATRIBUTO = ATRIBUTOS.map((a) => `[${a}]`).join(',');
+    function recorrer(raiz) {
+      if (raiz.nodeType === 3) { nodoTexto(raiz); return; }
+      if (raiz.nodeType !== 1) return;
+      atributos(raiz);
+      raiz.querySelectorAll(CON_ATRIBUTO).forEach(atributos);
+      if (saltar(raiz)) return;
+      const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.nodeType === 1 && n.matches(NO_TRADUCIR) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+      });
+      let n = andar.nextNode();
+      while (n) {
+        if (n.nodeType === 3) nodoTexto(n);
+        n = andar.nextNode();
+      }
+    }
+
+    function vigilar() {
+      const obs = new MutationObserver((cambios) => {
+        cambios.forEach((c) => {
+          if (c.type === 'childList') c.addedNodes.forEach(recorrer);
+          else if (c.type === 'characterData') nodoTexto(c.target);
+          else if (c.type === 'attributes') atributos(c.target);
+        });
+      });
+      obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS });
+      // Lo que no es del documento: confirmaciones, avisos y el título de la pestaña
+      ['confirm', 'alert', 'prompt'].forEach((f) => {
+        const original = window[f].bind(window);
+        window[f] = (mensaje, ...resto) => original(traducir(String(mensaje ?? '')) ?? mensaje, ...resto);
+      });
+      const tituloObs = () => { const t = traducir(document.title); if (t && t !== document.title) document.title = t; };
+      new MutationObserver(tituloObs).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
+      tituloObs();
+    }
+
+    // Arranca antes de pintar nada: el diccionario llega del service worker (o de la red la primera vez)
+    function iniciar() {
+      document.documentElement.lang = idioma;
+      if (idioma === 'es' || LAB_MODE) return Promise.resolve();
+      listo = fetch(`i18n/${idioma}.json?v=${encodeURIComponent(document.querySelector('script[src*="app.min.js"],script[src*="app.js"]')?.getAttribute('src')?.match(/v=(\d+)/)?.[1] || '')}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => {
+          exacto = d.exacto || {};
+          unidades = d.unidades || {};
+          compilar(d.patrones || []);
+          recorrer(document.body);
+          vigilar();
+        })
+        .catch(() => { document.documentElement.lang = 'es'; });
+      return listo;
+    }
+
+    // Para el código: un texto suelto (p. ej. lo que se manda a compartir)
+    const t = (texto) => traducir(String(texto ?? '')) ?? texto;
+
+    function montarAjuste() {
+      const sel = document.getElementById('idiomaSelect');
+      if (!sel) return;
+      sel.replaceChildren(...Object.entries(IDIOMAS).map(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; return o; }));
+      sel.value = idioma;
+      sel.addEventListener('change', () => {
+        settings.idioma = sel.value;
+        saveSettings();
+        // Se recarga: así todo sale en el idioma nuevo desde el principio
+        location.reload();
+      });
+    }
+
+    return { iniciar, t, idioma, montarAjuste, IDIOMAS };
+  })();
+
+  const diagnostico = (() => {
+    const ESTADOS = { ok: '✓', aviso: '!', fallo: '✕', espera: '…', info: 'i' };
+    let dialog = null;
+    let filas = [];
+    let ronda = 0;
+
+    // Una petición con límite de tiempo. «no-cors»: basta con saber que el servidor responde
+    async function responde(url, { ms = 7000, cors = false } = {}) {
+      const control = new AbortController();
+      const reloj = setTimeout(() => control.abort(), ms);
+      const inicio = performance.now();
+      try {
+        const r = await fetch(url, { mode: cors ? 'cors' : 'no-cors', cache: 'no-store', signal: control.signal, ...(cors ? {} : { headers: { Range: 'bytes=0-1' } }) });
+        const t = Math.round(performance.now() - inicio);
+        control.abort(); // no hace falta el resto del archivo
+        if (cors && !r.ok) return { ok: false, t, error: `respondió ${r.status}` };
+        return { ok: true, t, r };
+      } catch (error) {
+        return { ok: false, t: Math.round(performance.now() - inicio), error: error?.name === 'AbortError' ? 'no respondió a tiempo' : 'no se pudo conectar' };
+      } finally {
+        clearTimeout(reloj);
+      }
+    }
+
+    const lento = (t) => (t > 2500 ? ` (lento: ${(t / 1000).toFixed(1)} s)` : ` (${t} ms)`);
+
+    function comprobaciones() {
+      const lista = [];
+      const enLinea = navigator.onLine;
+      const add = (grupo, nombre, prueba) => lista.push({ grupo, nombre, prueba });
+
+      add('Tu dispositivo', 'Conexión a internet', async () => {
+        if (!enLinea) {
+          const descargadas = offline.downloaded?.size || 0;
+          return { estado: 'fallo', texto: `Sin conexión. Solo suenan las canciones descargadas${descargadas ? ` (tienes ${descargadas})` : ' (no tienes ninguna)'}.`, arreglo: 'Conéctate a una red o descarga canciones para escucharlas sin conexión.' };
+        }
+        const c = navigator.connection;
+        if (c?.saveData) return { estado: 'aviso', texto: 'Conectado, con «Ahorro de datos» activado: Liquid no descarga nada por su cuenta.' };
+        if (['slow-2g', '2g'].includes(c?.effectiveType)) return { estado: 'aviso', texto: 'Conectado, pero la red es muy lenta (2G): las canciones pueden tardar en empezar.' };
+        return { estado: 'ok', texto: 'Conectado.' };
+      });
+
+      add('Tu dispositivo', 'Volumen de Liquid', async () => {
+        if (els.audio?.muted || state.volume === 0) return { estado: 'fallo', texto: 'Liquid está en silencio o con el volumen a 0.', arreglo: 'Sube el volumen en la barra del reproductor (o pulsa M).' };
+        if (sleep.end && sleep.gain < 1) return { estado: 'aviso', texto: 'El temporizador está bajando el volumen para pausar.' };
+        if (state.volume < 0.15) return { estado: 'aviso', texto: `El volumen de Liquid está muy bajo (${Math.round(state.volume * 100)} %).` };
+        return { estado: 'ok', texto: `Al ${Math.round(state.volume * 100)} %. Si no oyes nada, sube también el volumen del teléfono o del ordenador y mira a qué altavoz o Bluetooth va el sonido.` };
+      });
+
+      add('Tu dispositivo', 'Navegador', async () => {
+        const a = document.createElement('audio');
+        const mp3 = a.canPlayType('audio/mpeg');
+        if (!mp3) return { estado: 'fallo', texto: 'Este navegador no reproduce MP3.', arreglo: 'Prueba con Chrome, Edge, Firefox o Safari actualizados.' };
+        const politica = navigator.getAutoplayPolicy?.('mediaelement');
+        if (politica === 'disallowed') return { estado: 'aviso', texto: 'Este navegador no deja sonar nada hasta que tocas la página.', arreglo: 'Toca ▶ una vez: a partir de ahí suena solo.' };
+        if (state.wantsPlay && els.audio?.paused && state.currentTrack && !state.userPaused) return { estado: 'aviso', texto: 'El navegador paró el sonido (pasa al bloquear el teléfono o al abrir otra app de audio).', arreglo: 'Toca ▶ para seguir.' };
+        return { estado: 'ok', texto: 'Reproduce MP3 sin problema.' };
+      });
+
+      add('Lo que suena', 'La canción actual', async () => {
+        const t = state.currentTrack;
+        if (!t) return { estado: 'info', texto: 'No hay ninguna canción puesta.' };
+        const nombre = `«${splitTitle(t.title).main || t.title}»`;
+        if (!t.radio && !isPlayable(t)) return { estado: 'fallo', texto: `${nombre}: ${unplayableMessage(t)}` };
+        const e = els.audio?.error;
+        if (e) {
+          const porque = { 1: 'se canceló la carga', 2: 'falló la red a mitad', 3: 'el archivo está dañado o no se puede leer', 4: 'el servidor no la da o el formato no vale' }[e.code] || 'error desconocido';
+          return { estado: 'fallo', texto: `${nombre} no carga: ${porque}.`, arreglo: e.code === 2 ? 'Vuelve a intentarlo cuando la conexión vaya mejor.' : 'Prueba otra versión de la canción (búscala por su nombre).' };
+        }
+        const de = t.radio ? 'una radio en directo' : t.atk ? `Liquid ATK (${t.atkSource || 'fuente externa'})` : t.file ? 'tus archivos, en este dispositivo' : isDownloaded(t) ? 'tu descarga, en este dispositivo' : 'la biblioteca de Liquid';
+        if (els.audio && !els.audio.paused && els.audio.readyState >= 3) return { estado: 'ok', texto: `${nombre} está sonando, desde ${de}.` };
+        if (els.audio && els.audio.readyState < 3 && state.wantsPlay) return { estado: 'aviso', texto: `${nombre} todavía está cargando, desde ${de}.` };
+        return { estado: 'ok', texto: `${nombre} está lista, desde ${de}.` };
+      });
+
+      // Cada servidor de la biblioteca, con una canción suya
+      CONFIG.sources.forEach((fuente, i) => {
+        add('Biblioteca de Liquid', `Servidor de música ${i + 1}`, async () => {
+          if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+          const muestra = state.tracks.find((t) => t.id.startsWith(`${fuente.name}:`));
+          if (!muestra) return { estado: 'info', texto: 'Sin canciones cargadas de este servidor todavía.' };
+          const r = await responde(muestra.src);
+          return r.ok ? { estado: r.t > 2500 ? 'aviso' : 'ok', texto: `Responde${lento(r.t)}.` }
+            : { estado: 'fallo', fuente: fuente.name, texto: `No responde: ${r.error}. Sus canciones no van a sonar ahora.`, arreglo: 'Suele arreglarse solo en unos minutos. Mientras, suenan las del resto de servidores y tus descargas.' };
+        });
+      });
+
+      // Liquid ATK: una búsqueda corta en cada fuente
+      const atkFuentes = [['Audius', 'audius'], ['Jamendo', 'jamendo'], ['hearthis.at', 'hearthis'], ['Internet Archive', 'archive'], ['Openverse', 'openverse']];
+      atkFuentes.forEach(([nombre, metodo]) => {
+        add('Liquid ATK', nombre, async () => {
+          if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+          if (typeof atk[metodo] !== 'function') return { estado: 'info', texto: 'No disponible.' };
+          const control = new AbortController();
+          const reloj = setTimeout(() => control.abort(), 8000);
+          const inicio = performance.now();
+          try {
+            await atk[metodo]('love', control.signal);
+            const t = Math.round(performance.now() - inicio);
+            return { estado: t > 4000 ? 'aviso' : 'ok', texto: `Responde${lento(t)}.` };
+          } catch {
+            return { estado: 'aviso', texto: 'No responde ahora. Sus canciones no suenan, pero el resto sí.' };
+          } finally {
+            clearTimeout(reloj);
+          }
+        });
+      });
+
+      add('Otras fuentes', 'YouTube', async () => {
+        if (settings.noAds) return { estado: 'info', texto: 'Apagado por ti («Solo fuentes sin anuncios»): sus canciones no suenan.' };
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
+        const r = await responde('https://www.youtube-nocookie.com/favicon.ico');
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: 'No responde: puede que tu red o un bloqueador lo impidan.', arreglo: 'Si usas un bloqueador de anuncios, deja pasar youtube-nocookie.com para las canciones de YouTube.' };
+      });
+
+      add('Otras fuentes', 'Letras (LRCLIB)', async () => {
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: solo salen las letras ya guardadas.' };
+        const r = await responde('https://lrclib.net/api/search?q=hello', { cors: true });
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: `No responde (${r.error}): las letras nuevas no salen, la música suena igual.` };
+      });
+
+      add('Otras fuentes', 'Servidor de cuentas', async () => {
+        if (!signedIn()) return { estado: 'info', texto: 'Sin sesión iniciada: no hace falta para escuchar.' };
+        if (!enLinea) return { estado: 'info', texto: 'Sin conexión: tus cambios se guardan y se sincronizan al volver.' };
+        const r = await responde(`${CUENTA_API}/`, { cors: true });
+        return r.ok ? { estado: 'ok', texto: `Responde${lento(r.t)}.` } : { estado: 'aviso', texto: 'No responde: no afecta a la música; la sincronización espera.' };
+      });
+
+      add('Lo que suena', 'Últimos fallos', async () => {
+        const recientes = errorLog.list().filter((e) => Date.now() - Date.parse(e.t) < 86400000).slice(0, 3);
+        if (!recientes.length) return { estado: 'ok', texto: 'Ningún fallo en las últimas 24 horas.' };
+        return { estado: 'info', texto: recientes.map((e) => e.m).join(' · ').slice(0, 300) };
+      });
+      return lista;
+    }
+
+    function veredicto() {
+      // Primero la causa (sin red, en silencio, un servidor caído) y después el síntoma (la canción no carga)
+      const prioridad = (f) => (f.nombre === 'Conexión a internet' ? 0 : f.nombre === 'Volumen de Liquid' ? 1 : f.grupo === 'Biblioteca de Liquid' ? 2 : 3);
+      const ordenadas = [...filas].sort((a, b) => prioridad(a) - prioridad(b));
+      const fallo = ordenadas.find((f) => f.estado === 'fallo');
+      const aviso = ordenadas.find((f) => f.estado === 'aviso');
+      const pendientes = filas.some((f) => f.estado === 'espera');
+      if (fallo) {
+        // Si la canción que suena es de ese servidor, se dice
+        const t = state.currentTrack;
+        const suya = fallo.fuente && t?.id?.startsWith(`${fallo.fuente}:`) ? ` Por eso no suena «${splitTitle(t.title).main || t.title}».` : '';
+        return { estado: 'fallo', texto: `${fallo.nombre}: ${fallo.texto}${suya}`, arreglo: fallo.arreglo || '' };
+      }
+      if (pendientes) return { estado: 'espera', texto: 'Comprobando…', arreglo: '' };
+      if (aviso) return { estado: 'aviso', texto: `${aviso.nombre}: ${aviso.texto}`, arreglo: aviso.arreglo || '' };
+      return { estado: 'ok', texto: 'Todo responde bien.', arreglo: 'Si aun así no oyes nada: sube el volumen del dispositivo, mira a qué altavoz o Bluetooth va el sonido y prueba otra canción.' };
+    }
+
+    function pintar() {
+      if (!dialog) return;
+      const v = veredicto();
+      const caja = dialog.querySelector('.diag-veredicto');
+      caja.dataset.estado = v.estado;
+      caja.replaceChildren(makeEl('span', 'diag-icono', ESTADOS[v.estado]), makeEl('span', 'diag-veredicto-texto', v.texto));
+      if (v.arreglo) caja.append(makeEl('span', 'diag-arreglo', v.arreglo));
+      const lista = dialog.querySelector('.diag-lista');
+      const nodos = [];
+      let grupo = '';
+      filas.forEach((f) => {
+        if (f.grupo !== grupo) { grupo = f.grupo; nodos.push(makeEl('h3', 'connect-subtitle', grupo)); }
+        const fila = makeEl('div', 'diag-fila');
+        fila.dataset.estado = f.estado;
+        const texto = makeEl('span', 'diag-texto');
+        texto.append(makeEl('span', 'diag-nombre', f.nombre), makeEl('span', 'diag-detalle', f.texto));
+        fila.append(makeEl('span', 'diag-icono', ESTADOS[f.estado]), texto);
+        nodos.push(fila);
+      });
+      lista.replaceChildren(...nodos);
+      dialog.querySelector('[data-diag="copiar"]').disabled = filas.some((f) => f.estado === 'espera');
+    }
+
+    async function comprobar() {
+      const mia = ++ronda;
+      const lista = comprobaciones();
+      filas = lista.map((c) => ({ grupo: c.grupo, nombre: c.nombre, estado: 'espera', texto: 'Comprobando…' }));
+      pintar();
+      await Promise.all(lista.map(async (c, i) => {
+        let r;
+        try { r = await c.prueba(); } catch { r = { estado: 'aviso', texto: 'No se pudo comprobar.' }; }
+        if (mia !== ronda) return;
+        filas[i] = { ...filas[i], ...r };
+        pintar();
+      }));
+    }
+
+    function informe() {
+      const v = veredicto();
+      return [`Liquid · ¿Por qué no suena? · ${new Date().toLocaleString(LOCALE)}`, `${deviceSummary()}`, `Veredicto: ${v.texto}`, '',
+        ...filas.map((f) => `[${ESTADOS[f.estado]}] ${f.grupo} › ${f.nombre}: ${f.texto}`)].join('\n');
+    }
+
+    function abrir() {
+      if (!dialog) {
+        dialog = document.createElement('dialog');
+        dialog.id = 'diagDialog';
+        dialog.className = 'sheet diag-sheet';
+        dialog.setAttribute('aria-labelledby', 'diagTitle');
+        const body = makeEl('div', 'sheet-body');
+        const titulo = makeEl('h2', 'sheet-title', '¿Por qué no suena?');
+        titulo.id = 'diagTitle';
+        const veredictoCaja = makeEl('p', 'diag-veredicto');
+        veredictoCaja.setAttribute('role', 'status');
+        veredictoCaja.setAttribute('aria-live', 'polite');
+        const acciones = makeEl('div', 'sheet-actions');
+        const otra = makeEl('button', 'btn btn-ghost', 'Comprobar otra vez');
+        otra.type = 'button';
+        otra.dataset.diag = 'otra';
+        const copiar = makeEl('button', 'btn btn-ghost', 'Copiar informe');
+        copiar.type = 'button';
+        copiar.dataset.diag = 'copiar';
+        const cerrar = makeEl('button', 'btn', 'Cerrar');
+        cerrar.type = 'button';
+        cerrar.dataset.diag = 'cerrar';
+        acciones.append(otra, copiar, cerrar);
+        body.append(titulo, makeEl('p', 'sheet-text', 'Liquid comprueba todo lo que puede dejar una canción sin sonar. No se manda nada a nadie.'), veredictoCaja, makeEl('div', 'diag-lista'), acciones);
+        dialog.append(body);
+        dialog.addEventListener('click', (event) => {
+          if (event.target === dialog) { dialog.close(); return; }
+          const b = event.target.closest('[data-diag]');
+          if (!b) return;
+          if (b.dataset.diag === 'cerrar') dialog.close();
+          else if (b.dataset.diag === 'otra') comprobar();
+          else if (b.dataset.diag === 'copiar') copyText(informe(), 'Informe copiado: pégalo en un correo si quieres ayuda.');
+        });
+        document.body.append(dialog);
+      }
+      els.settingsDialog?.open && els.settingsDialog.close();
+      if (!dialog.open) dialog.showModal();
+      comprobar();
+    }
+
+    return { abrir, informe: () => informe() };
+  })();
+
+  /* --- v107: atajos que se pueden cambiar. Cada acción tiene su tecla de siempre (código físico, como
+     KeyL) y la persona puede grabar otra. Los manejadores de teclado traducen la tecla pulsada a la de
+     siempre con atajoCodigo(), así que no cambian. Flechas, números y combinaciones con Mayús son fijas. --- */
+  const ATAJOS = [
+    ['Space', 'Reproducir / pausa'], ['KeyN', 'Siguiente'], ['KeyP', 'Anterior'], ['KeyF', 'Me gusta a la que suena'],
+    ['KeyA', 'Menú de la que suena (playlist, cola, radio…)'], ['KeyC', 'Ir a la que suena en la lista'], ['KeyX', 'Una canción al azar'],
+    ['KeyS', 'Aleatorio'], ['KeyR', 'Repetir'], ['KeyM', 'Silenciar'], ['KeyD', 'Transiciones DJ'], ['KeyL', 'Letra'],
+    ['KeyQ', 'A continuación'], ['KeyT', 'Temporizador'], ['KeyK', 'Letra a pantalla completa'], ['KeyB', 'Bucle A–B (principio, final, quitar)'],
+    ['KeyG', 'Modo coche'], ['Slash', 'Buscar']
+  ];
+  const ATAJOS_FIJOS = [
+    ['← →', 'Atrás / adelante 5 s'], ['Mayús + ← →', 'Canción anterior / siguiente'], ['Mayús + ↑ ↓', 'Volumen'],
+    ['0 – 9', 'Saltar al 0 %, 10 %… de la canción'], ['Mayús + , .', 'Velocidad'], ['↓ en el buscador', 'Ir a los resultados'],
     ['Intro en el buscador', 'Reproducir el primer resultado'], ['Mayús + clic en una canción', 'Al final de la cola'],
     ['Ctrl / ⌘ + clic', 'Reproducir a continuación'], ['?', 'Esta ayuda'], ['Esc', 'Cerrar Sonando']
   ];
+  // Teclas que no se pueden usar: ya hacen algo fijo o el navegador las necesita
+  const TECLA_RESERVADA = /^(Arrow|Digit|Numpad|Shift|Control|Alt|Meta|OS|Tab|Enter|Escape|Backspace|Delete|CapsLock|F\d|Comma$|Period$|ContextMenu|Home$|End$|PageUp|PageDown)/;
+
+  // settings.atajos: { tecla de siempre: tecla elegida }
+  const atajosElegidos = () => (settings.atajos && typeof settings.atajos === 'object' ? settings.atajos : {});
+  let atajosInverso = null;
+  function atajoCodigo(event) {
+    const code = event.code;
+    if (!atajosInverso) {
+      atajosInverso = new Map();
+      Object.entries(atajosElegidos()).forEach(([de, a]) => { if (de !== a) atajosInverso.set(a, de); });
+    }
+    if (atajosInverso.has(code)) return atajosInverso.get(code);
+    // La tecla de siempre de una acción que ahora tiene otra ya no hace nada
+    const propia = atajosElegidos()[code];
+    if (propia && propia !== code) return '';
+    return code;
+  }
+  const teclaDe = (accion) => atajosElegidos()[accion] || accion;
+  function nombreTecla(code) {
+    const especiales = { Space: 'Espacio', Slash: '/', Semicolon: ';', Quote: '\'', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<' };
+    return especiales[code] || code.replace(/^Key/, '');
+  }
+
+  function grabarAtajo(accion, boton) {
+    boton.classList.add('is-grabando');
+    boton.textContent = 'Pulsa una tecla…';
+    const fin = () => {
+      document.removeEventListener('keydown', alPulsar, true);
+      boton.classList.remove('is-grabando');
+    };
+    const alPulsar = (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      fin();
+      if (event.code === 'Escape') { pintarAtajos(); return; }
+      if (event.ctrlKey || event.metaKey || event.altKey || TECLA_RESERVADA.test(event.code) || !event.code) {
+        showToast(`«${event.key}» no se puede usar: ya hace algo fijo. Prueba con una letra.`);
+        pintarAtajos();
+        return;
+      }
+      const elegidos = { ...atajosElegidos() };
+      // Si otra acción usaba esa tecla, se intercambian
+      const otra = ATAJOS.find(([a]) => a !== accion && teclaDe(a) === event.code);
+      if (otra) elegidos[otra[0]] = teclaDe(accion);
+      elegidos[accion] = event.code;
+      Object.keys(elegidos).forEach((k) => { if (elegidos[k] === k) delete elegidos[k]; });
+      settings.atajos = elegidos;
+      atajosInverso = null;
+      saveSettings();
+      if (otra) showToast(`Intercambiadas: «${otra[1]}» pasa a ${nombreTecla(teclaDe(otra[0]))}.`);
+      pintarAtajos();
+      document.querySelector(`[data-atajo="${accion}"]`)?.focus();
+    };
+    document.addEventListener('keydown', alPulsar, true);
+  }
+
+  function pintarAtajos() {
+    const tabla = document.querySelector('#shortcutsDialog .shortcuts-editables');
+    if (!tabla) return;
+    tabla.replaceChildren(...ATAJOS.map(([accion, que]) => {
+      const row = makeEl('div', 'shortcut is-editable');
+      const dt = makeEl('dt');
+      const b = makeEl('button', 'shortcut-key', nombreTecla(teclaDe(accion)));
+      b.type = 'button';
+      b.dataset.atajo = accion;
+      b.setAttribute('aria-label', `${que}: tecla ${nombreTecla(teclaDe(accion))}. Pulsa para cambiarla`);
+      if (teclaDe(accion) !== accion) b.classList.add('is-cambiada');
+      dt.append(b);
+      row.append(dt, makeEl('dd', '', que));
+      return row;
+    }));
+    const restaurar = document.querySelector('#shortcutsDialog [data-atajos="restaurar"]');
+    if (restaurar) restaurar.hidden = !Object.keys(atajosElegidos()).length;
+  }
 
   function openShortcuts() {
     let dialog = document.getElementById('shortcutsDialog');
@@ -15607,8 +17264,9 @@
       const body = makeEl('div', 'sheet-body');
       const title = makeEl('h2', 'sheet-title', 'Atajos de teclado');
       title.id = 'shortcutsTitle';
-      const table = makeEl('dl', 'shortcuts');
-      SHORTCUTS.forEach(([keys, what]) => {
+      const editables = makeEl('dl', 'shortcuts shortcuts-editables');
+      const fijos = makeEl('dl', 'shortcuts');
+      ATAJOS_FIJOS.forEach(([keys, what]) => {
         const row = makeEl('div', 'shortcut');
         const dt = makeEl('dt');
         keys.split(/( \+ | · | – )/).forEach((part) => {
@@ -15616,18 +17274,34 @@
           else if (part) dt.append(makeEl('kbd', '', part));
         });
         row.append(dt, makeEl('dd', '', what));
-        table.append(row);
+        fijos.append(row);
       });
       const actions = makeEl('div', 'sheet-actions');
+      const restaurar = makeEl('button', 'btn btn-ghost', 'Restaurar las de siempre');
+      restaurar.type = 'button';
+      restaurar.dataset.atajos = 'restaurar';
       const close = makeEl('button', 'btn', 'Cerrar');
       close.type = 'button';
       close.addEventListener('click', () => dialog.close());
-      actions.append(close);
-      body.append(title, makeEl('p', 'sheet-text', 'Funcionan en cualquier vista, salvo mientras escribes.'), table, actions);
+      actions.append(restaurar, close);
+      body.append(title, makeEl('p', 'sheet-text', 'Funcionan en cualquier vista, salvo mientras escribes. Toca una tecla para cambiarla por otra.'),
+        editables, makeEl('h3', 'connect-subtitle', 'Fijos'), fijos, actions);
       dialog.append(body);
-      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) { dialog.close(); return; }
+        const b = event.target.closest('[data-atajo]');
+        if (b) { grabarAtajo(b.dataset.atajo, b); return; }
+        if (event.target.closest('[data-atajos="restaurar"]')) {
+          settings.atajos = {};
+          atajosInverso = null;
+          saveSettings();
+          pintarAtajos();
+          showToast('Atajos de siempre restaurados.');
+        }
+      });
       document.body.append(dialog);
     }
+    pintarAtajos();
     dialog.showModal();
   }
 
@@ -15859,6 +17533,7 @@
 
     // Ayuda de Ajustes: atajos de teclado
     if (els.shortcutsBtn) els.shortcutsBtn.addEventListener('click', () => { els.settingsDialog?.close(); openShortcuts(); });
+    document.getElementById('diagBtn')?.addEventListener('click', () => diagnostico.abrir());
   }
 
   /* =========================================================
@@ -15999,7 +17674,7 @@
     return data;
   }
 
-  const numberEs = (n) => Math.round(n).toLocaleString('es');
+  const numberEs = (n) => Math.round(n).toLocaleString(LOCALE);
   const fechaEs = (day) => { const d = new Date(`${day}T12:00:00`); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
 
   // El momento del día que más suena
@@ -16654,6 +18329,719 @@
     storage.set(RESUMEN_SEEN, season);
     setTimeout(() => showToast(`Tu Año Líquido ${season} ya está aquí.`, { label: 'Verlo', run: () => openResumen(season) }), 2500);
   }
+
+  /* ---------- Tus archivos (v109, F5) ----------
+     La música que tienes en el teléfono o el ordenador entra en Liquid y suena como cualquier otra canción
+     (ecualizador, DJ, letras, playlists, favoritas, Stats), también sin conexión.
+     - Se guarda solo en este navegador, en Cache Storage (como las descargas: funciona igual en Android,
+       iPhone y ordenador). Nada se sube a ningún sitio y no hay ningún PC haciendo de servidor.
+     - Cada archivo lleva sus datos (título, artista…) en su propia copia guardada: si se pierde la lista
+       rápida de IndexedDB, se rehace desde ahí.
+     - Título, artista, álbum, género y portada salen de sus etiquetas (ID3 de MP3, MP4/M4A, FLAC y Ogg);
+       si no tiene, del nombre del archivo («Artista - Título») y de sus carpetas. */
+  const ARCHIVOS_CACHE = 'liquidbrush-archivos';
+  const ARCHIVOS_IDB_KEY = 'mis-archivos';
+  const ARCHIVOS_META = 'x-liquid-archivo';
+  const EXT_AUDIO = /\.(mp3|m4a|m4b|aac|mp4|flac|ogg|oga|opus|wav|wave|webm|weba|aif|aiff)$/i;
+  const TIPO_POR_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', mp4: 'audio/mp4', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg; codecs=opus', wav: 'audio/wav', wave: 'audio/wav', webm: 'audio/webm', weba: 'audio/webm', aif: 'audio/aiff', aiff: 'audio/aiff' };
+
+  const etiquetas = (() => {
+    const latin1 = new TextDecoder('latin1');
+    const utf8 = new TextDecoder('utf-8');
+    const u16le = new TextDecoder('utf-16le');
+    const u16be = new TextDecoder('utf-16be');
+    const limpio = (s) => String(s || '').replace(/\0+$/, '').replace(/\0+/g, ' / ').replace(/\s+/g, ' ').trim();
+    const be32 = (b, i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    const le32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+    const synch = (b, i) => ((b[i] & 0x7f) << 21) | ((b[i + 1] & 0x7f) << 14) | ((b[i + 2] & 0x7f) << 7) | (b[i + 3] & 0x7f);
+    const CAMPOS_VORBIS = { TITLE: 'title', ARTIST: 'artist', ALBUM: 'album', ALBUMARTIST: 'albumArtist', 'ALBUM ARTIST': 'albumArtist', GENRE: 'genre', TRACKNUMBER: 'track' };
+    const CAMPOS_MP4 = { '©nam': 'title', '©ART': 'artist', aART: 'albumArtist', '©alb': 'album', '©gen': 'genre' };
+
+    function buscar(b, texto) {
+      const t = [...texto].map((c) => c.charCodeAt(0));
+      outer: for (let i = 0; i + t.length <= b.length; i++) {
+        for (let k = 0; k < t.length; k++) if (b[i + k] !== t[k]) continue outer;
+        return i;
+      }
+      return -1;
+    }
+    // ID3: «FF 00» → «FF» (desincronización)
+    function sinUnsync(b) {
+      const out = new Uint8Array(b.length);
+      let n = 0;
+      for (let i = 0; i < b.length; i++) {
+        out[n++] = b[i];
+        if (b[i] === 0xff && b[i + 1] === 0) i++;
+      }
+      return out.subarray(0, n);
+    }
+    function textoId3(b, enc) {
+      if (enc === 0) return limpio(latin1.decode(b));
+      if (enc === 3) return limpio(utf8.decode(b));
+      if (enc === 2) return limpio(u16be.decode(b));
+      if (b[0] === 0xfe && b[1] === 0xff) return limpio(u16be.decode(b.subarray(2)));
+      if (b[0] === 0xff && b[1] === 0xfe) return limpio(u16le.decode(b.subarray(2)));
+      return limpio(u16le.decode(b));
+    }
+    function finTexto(b, i, enc) {
+      if (enc === 1 || enc === 2) {
+        for (; i + 1 < b.length; i += 2) if (b[i] === 0 && b[i + 1] === 0) return i + 2;
+        return b.length;
+      }
+      for (; i < b.length; i++) if (b[i] === 0) return i + 1;
+      return b.length;
+    }
+    const tipoImagen = (mime) => {
+      const m = String(mime || '').toLowerCase().trim();
+      if (/png/.test(m)) return 'image/png';
+      if (/webp/.test(m)) return 'image/webp';
+      return 'image/jpeg';
+    };
+
+    function id3(b, out) {
+      const v = b[3];
+      const flags = b[5];
+      let tag = b.subarray(10, 10 + synch(b, 6));
+      if (flags & 0x80 && v < 4) tag = sinUnsync(tag);
+      let i = 0;
+      if (flags & 0x40 && v > 2) i = v === 3 ? be32(tag, 0) + 4 : synch(tag, 0);
+      const corto = v === 2;
+      const MAPA = corto
+        ? { TT2: 'title', TP1: 'artist', TP2: 'albumArtist', TAL: 'album', TCO: 'genre', TRK: 'track' }
+        : { TIT2: 'title', TPE1: 'artist', TPE2: 'albumArtist', TALB: 'album', TCON: 'genre', TRCK: 'track', TLEN: 'len' };
+      const cab = corto ? 6 : 10;
+      while (i + cab <= tag.length) {
+        const id = latin1.decode(tag.subarray(i, i + (corto ? 3 : 4)));
+        if (!/^[A-Z0-9]{3,4}$/.test(id)) break;
+        const n = corto ? (tag[i + 3] << 16) | (tag[i + 4] << 8) | tag[i + 5] : v === 4 ? synch(tag, i + 4) : be32(tag, i + 4);
+        const ff = corto ? 0 : tag[i + 9];
+        let d = tag.subarray(i + cab, i + cab + n);
+        i += cab + n;
+        if (!n || (v === 3 && ff & 0xc0) || (v === 4 && ff & 0x0c)) continue;
+        if (v === 4 && ff & 0x02) d = sinUnsync(d);
+        if (v === 4 && ff & 0x01) d = d.subarray(4);
+        const campo = MAPA[id];
+        if (campo) {
+          if (!out[campo]) out[campo] = textoId3(d.subarray(1), d[0]);
+        } else if (id === 'APIC' || id === 'PIC') {
+          const enc = d[0];
+          let j;
+          let mime;
+          if (corto) { mime = latin1.decode(d.subarray(1, 4)); j = 4; } else { j = finTexto(d, 1, 0); mime = latin1.decode(d.subarray(1, j - 1)); }
+          const tipo = d[j];
+          j = finTexto(d, j + 1, enc);
+          // La portada delantera (tipo 3) gana a cualquier otra imagen
+          if (!out.cover || (tipo === 3 && !out.coverFront)) {
+            out.cover = { type: tipoImagen(mime), data: d.slice(j) };
+            if (tipo === 3) out.coverFront = true;
+          }
+        }
+      }
+      if (out.len && !out.seconds) out.seconds = Number(out.len) / 1000 || 0;
+      // «(17)Rock», «(17)» o «17»: el número del género de ID3v1 no sirve de nada
+      if (out.genre) out.genre = out.genre.replace(/^\(\d+\)/, '').replace(/^\d+$/, '').trim();
+    }
+
+    function vorbis(b, out) {
+      if (b.length < 8) return;
+      let i = 4 + le32(b, 0);
+      const n = le32(b, i);
+      i += 4;
+      for (let k = 0; k < n && i + 4 <= b.length; k++) {
+        const len = le32(b, i);
+        i += 4;
+        if (i + len > b.length) break;
+        const s = utf8.decode(b.subarray(i, i + len));
+        i += len;
+        const eq = s.indexOf('=');
+        if (eq < 1) continue;
+        const clave = s.slice(0, eq).toUpperCase();
+        if (clave === 'METADATA_BLOCK_PICTURE') {
+          if (out.cover) continue;
+          try { out.cover = picture(Uint8Array.from(atob(s.slice(eq + 1).replace(/\s/g, '')), (c) => c.charCodeAt(0))); } catch { /* dañada */ }
+          continue;
+        }
+        const campo = CAMPOS_VORBIS[clave];
+        const valor = limpio(s.slice(eq + 1));
+        if (campo && valor && !out[campo]) out[campo] = valor;
+      }
+    }
+    // Bloque PICTURE de FLAC (también va en base64 dentro de Ogg)
+    function picture(b) {
+      let i = 4;
+      const ml = be32(b, i);
+      i += 4;
+      const mime = latin1.decode(b.subarray(i, i + ml));
+      i += ml;
+      const dl = be32(b, i);
+      i += 4 + dl + 16;
+      const len = be32(b, i);
+      i += 4;
+      return { type: tipoImagen(mime), data: b.slice(i, i + len) };
+    }
+    function flac(b, out) {
+      let i = 4;
+      while (i + 4 <= b.length) {
+        const ultimo = b[i] & 0x80;
+        const tipo = b[i] & 0x7f;
+        const n = (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3];
+        i += 4;
+        if (i + n > b.length) break;
+        const d = b.subarray(i, i + n);
+        if (tipo === 0 && n >= 18) {
+          const rate = (d[10] << 12) | (d[11] << 4) | (d[12] >> 4);
+          const total = (d[13] & 0x0f) * 2 ** 32 + be32(d, 14);
+          if (rate && total) out.seconds = total / rate;
+        } else if (tipo === 4) vorbis(d, out);
+        else if (tipo === 6 && (!out.cover || be32(d, 0) === 3)) out.cover = picture(d);
+        i += n;
+        if (ultimo) break;
+      }
+    }
+    function atomos(b, ini, fin, out, padre) {
+      let i = ini;
+      while (i + 8 <= fin) {
+        const n = be32(b, i);
+        const tipo = latin1.decode(b.subarray(i + 4, i + 8));
+        if (n < 8 || i + n > fin) break;
+        const d = i + 8;
+        if (tipo === 'mvhd') {
+          const v = b[d];
+          const escala = be32(b, d + (v ? 20 : 12));
+          const dur = v ? be32(b, d + 24) * 2 ** 32 + be32(b, d + 28) : be32(b, d + 16);
+          if (escala) out.seconds = dur / escala;
+        } else if (tipo === 'udta' || tipo === 'ilst') atomos(b, d, i + n, out, tipo);
+        else if (tipo === 'meta') atomos(b, d + 4, i + n, out, tipo);
+        else if (padre === 'ilst' && n > 24 && latin1.decode(b.subarray(d + 4, d + 8)) === 'data') {
+          const dn = Math.min(be32(b, d), i + n - d);
+          const clase = be32(b, d + 8) & 0xffffff;
+          const v = b.subarray(d + 16, d + dn);
+          const campo = CAMPOS_MP4[tipo];
+          if (campo && !out[campo]) out[campo] = limpio(utf8.decode(v));
+          else if (tipo === 'covr' && !out.cover) out.cover = { type: clase === 14 ? 'image/png' : 'image/jpeg', data: v.slice() };
+          else if (tipo === 'trkn' && v.length >= 4) out.track = String((v[2] << 8) | v[3]);
+        }
+        i += n;
+      }
+    }
+    // MP4/M4A: el átomo «moov» puede estar al principio o al final del archivo
+    async function mp4(file, out) {
+      let pos = 0;
+      for (let vueltas = 0; pos + 8 <= file.size && vueltas < 64; vueltas++) {
+        const h = new Uint8Array(await file.slice(pos, pos + 16).arrayBuffer());
+        let n = be32(h, 0);
+        const tipo = latin1.decode(h.subarray(4, 8));
+        let cab = 8;
+        if (n === 1) { n = be32(h, 8) * 2 ** 32 + be32(h, 12); cab = 16; } else if (n === 0) n = file.size - pos;
+        if (n < 8) return;
+        if (tipo === 'moov') {
+          if (n > 64 * 2 ** 20) return;
+          const b = new Uint8Array(await file.slice(pos + cab, pos + n).arrayBuffer());
+          atomos(b, 0, b.length, out, 'moov');
+          return;
+        }
+        pos += n;
+      }
+    }
+
+    async function leer(file) {
+      const out = {};
+      try {
+        const cab = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        const s4 = latin1.decode(cab.subarray(0, 4));
+        if (s4.startsWith('ID3')) {
+          const total = synch(cab, 6) + 10;
+          if (total < 24 * 2 ** 20) id3(new Uint8Array(await file.slice(0, total).arrayBuffer()), out);
+        } else if (s4 === 'fLaC') {
+          flac(new Uint8Array(await file.slice(0, 8 * 2 ** 20).arrayBuffer()), out);
+        } else if (s4 === 'OggS') {
+          const b = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer());
+          const opus = buscar(b, 'OpusTags');
+          const vorb = opus < 0 ? buscar(b, '\x03vorbis') : -1;
+          if (opus >= 0) vorbis(b.subarray(opus + 8), out);
+          else if (vorb >= 0) vorbis(b.subarray(vorb + 7), out);
+        } else if (latin1.decode(cab.subarray(4, 8)) === 'ftyp') {
+          await mp4(file, out);
+        }
+        // ID3v1 al final (MP3 antiguos)
+        if (!out.title && !out.artist && file.size > 256) {
+          const t = new Uint8Array(await file.slice(file.size - 128).arrayBuffer());
+          if (latin1.decode(t.subarray(0, 3)) === 'TAG') {
+            const f = (a, z) => limpio(latin1.decode(t.subarray(a, z)));
+            out.title = f(3, 33);
+            out.artist = f(33, 63);
+            out.album = out.album || f(63, 93);
+          }
+        }
+      } catch { /* etiquetas dañadas: se usa el nombre del archivo */ }
+      delete out.len;
+      delete out.coverFront;
+      return out;
+    }
+
+    // Sin etiquetas: «01 - Artista - Título.mp3», «Artista – Título», y las carpetas «Artista/Álbum/…»
+    function porNombre(nombre, ruta) {
+      const partes = String(ruta || nombre).split('/').filter(Boolean);
+      const base = (partes.pop() || nombre).replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+      const sinNumero = base.replace(/^\s*(\d{1,3}|[A-D]\d{1,2})\s*[-.)]?\s+(?=\S)/, '');
+      const trozos = sinNumero.split(/\s+[-–—]\s+/);
+      const album = partes.length >= 2 ? partes[partes.length - 1] : '';
+      const artista = partes.length >= 3 ? partes[partes.length - 2] : '';
+      if (trozos.length >= 2) return { artist: trozos[0].trim(), title: trozos.slice(1).join(' - ').trim(), album };
+      return { title: sinNumero.trim() || base, artist: artista, album };
+    }
+
+    return { leer, porNombre };
+  })();
+
+  const misArchivos = {
+    lista: [],
+    tracks: new Map(),
+    portadas: new Map(),
+    listo: null,
+    trabajo: null,
+    ui: {},
+
+    soporta: () => typeof caches !== 'undefined' && window.isSecureContext !== false,
+    hay() { return this.tracks.size > 0; },
+    url: (id) => new URL(`mis-archivos/${encodeURIComponent(id)}`, location.href).href,
+    urlPortada: (c) => new URL(`mis-archivos/portada/${c}`, location.href).href,
+    esAudio: (file) => Boolean(file) && (/^audio\//.test(file.type) || EXT_AUDIO.test(file.name || '')),
+    bytes() { return this.lista.reduce((s, d) => s + (d.b || 0), 0); },
+
+    /* --- Cargar al abrir la app --- */
+    cargar() {
+      if (this.listo) return this.listo;
+      this.listo = (async () => {
+        if (!this.soporta()) return;
+        let datos;
+        try {
+          datos = await Promise.race([bigStore.get(ARCHIVOS_IDB_KEY), new Promise((resolve) => setTimeout(() => resolve(undefined), 2500))]);
+        } catch { datos = undefined; }
+        if (Array.isArray(datos?.lista)) this.lista = datos.lista;
+        else if (datos === undefined) await this.rehacer();
+        this.lista.forEach((d) => this.registrar(d));
+        // En segundo plano: portadas, y comprobar que la lista rápida coincide con lo guardado
+        this.cargarPortadas();
+        if (datos !== undefined) setTimeout(() => this.comprobar(), 4000);
+      })().catch((error) => console.warn('[Liquid] No se pudieron leer tus archivos.', error));
+      return this.listo;
+    },
+    // La lista se rehace desde las propias copias (cada una lleva sus datos)
+    async rehacer() {
+      try {
+        const cache = await caches.open(ARCHIVOS_CACHE);
+        const claves = (await cache.keys()).filter((r) => !r.url.includes('/mis-archivos/portada/'));
+        const lista = [];
+        for (const req of claves) {
+          const res = await cache.match(req);
+          const meta = res?.headers.get(ARCHIVOS_META);
+          if (!meta) continue;
+          try { lista.push(JSON.parse(decodeURIComponent(meta))); } catch { /* dañada */ }
+        }
+        lista.sort((a, b) => (a.at || 0) - (b.at || 0));
+        this.lista = lista;
+        if (lista.length) bigStore.set(ARCHIVOS_IDB_KEY, { lista }).catch(() => {});
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async comprobar() {
+      try {
+        const claves = (await (await caches.open(ARCHIVOS_CACHE)).keys()).filter((r) => !r.url.includes('/mis-archivos/portada/'));
+        const conocidas = new Set(this.lista.map((d) => this.url(d.id)));
+        if (claves.length === conocidas.size && claves.every((r) => conocidas.has(r.url))) return;
+        if (!(await this.rehacer())) return;
+        this.tracks.clear();
+        this.lista.forEach((d) => this.registrar(d));
+        this.adjuntar();
+        this.cargarPortadas();
+        renderList();
+      } catch { /* sin Cache Storage */ }
+    },
+    async cargarPortadas() {
+      const faltan = [...new Set(this.lista.map((d) => d.c).filter((c) => c && !this.portadas.has(c)))];
+      if (!faltan.length) return;
+      try {
+        const cache = await caches.open(ARCHIVOS_CACHE);
+        for (const c of faltan) {
+          const res = await cache.match(this.urlPortada(c));
+          if (res) this.portadas.set(c, URL.createObjectURL(await res.blob()));
+        }
+        if (this.hay()) renderList();
+      } catch { /* se quedan con su dibujo */ }
+    },
+
+    /* --- Modelo: una canción tuya se ve y se usa como cualquier otra --- */
+    registrar(d) {
+      const self = this;
+      let art = null;
+      const getArt = () => (art ||= generateArt(`${d.al || ''}|${d.t || d.n}`));
+      const portada = () => (d.c && self.portadas.get(d.c)) || '';
+      const artista = d.a || d.aa || '';
+      const track = {
+        id: d.id,
+        title: d.t || 'Sin título',
+        artist: artista || 'Artista desconocido',
+        knownArtist: artista,
+        album: d.al || '',
+        duration: d.s ? formatTime(d.s) : '',
+        seconds: d.s || 0,
+        src: this.url(d.id),
+        photo: '',
+        get cover() { return portada() || getArt().url; },
+        get thumb() { return portada() || getArt().url; },
+        get hue() { return portada() ? null : getArt().hue; },
+        lyrics: '',
+        genre: d.g || '',
+        generos: d.g ? [d.g] : [],
+        // Nunca se funde con otra copia de la misma canción en la Biblioteca: es tuya
+        songKey: `file|${d.id}`,
+        file: true,
+        fileName: d.n || '',
+        fileBytes: d.b || 0,
+        addedAt: d.at || 0
+      };
+      this.tracks.set(d.id, track);
+      return track;
+    },
+    // Entran en la Biblioteca, la búsqueda, Artistas, Stats y los mixes como las demás
+    adjuntar(conBiblioteca = true) {
+      const mias = [...this.tracks.values()];
+      state.tracks = state.tracks.filter((t) => !t.file).concat(mias);
+      if (conBiblioteca) state.libraryTracks = (state.libraryTracks || []).filter((t) => !t.file).concat(mias);
+      [...state.trackMap.keys()].forEach((id) => { if (id.startsWith('file:') && !this.tracks.has(id)) state.trackMap.delete(id); });
+      mias.forEach((t) => state.trackMap.set(t.id, t));
+      labIndex = null;
+    },
+    // Para el reproductor: la copia guardada, leída del propio dispositivo
+    async audioUrl(track) {
+      const key = cacheKey(track.src);
+      if (offline.urls.has(key)) return offline.urls.get(key);
+      try {
+        const res = await (await caches.open(ARCHIVOS_CACHE)).match(track.src);
+        if (!res) return null;
+        const blob = await res.blob();
+        if (offline.urls.has(key)) return offline.urls.get(key);
+        const url = URL.createObjectURL(blob);
+        offline.urls.set(key, url);
+        return url;
+      } catch {
+        return null;
+      }
+    },
+    async guardar() {
+      try { await bigStore.set(ARCHIVOS_IDB_KEY, { lista: this.lista }); } catch { /* se rehará desde las copias */ }
+    },
+
+    /* --- Añadir --- */
+    duracion(file) {
+      return new Promise((resolve) => {
+        const audio = document.createElement('audio');
+        audio.preload = 'metadata';
+        const url = URL.createObjectURL(file);
+        let timer = 0;
+        const fin = (segundos, error = false) => {
+          clearTimeout(timer);
+          audio.removeAttribute('src');
+          audio.load();
+          URL.revokeObjectURL(url);
+          resolve({ segundos: Number.isFinite(segundos) ? segundos : 0, error });
+        };
+        timer = setTimeout(() => fin(0), 6000);
+        audio.addEventListener('loadedmetadata', () => fin(audio.duration), { once: true });
+        audio.addEventListener('error', () => fin(0, true), { once: true });
+        audio.src = url;
+      });
+    },
+    async portadaGuardada(cache, cover) {
+      if (!cover?.data || cover.data.length < 200 || cover.data.length > 4 * 2 ** 20) return '';
+      // Las canciones de un mismo disco comparten la portada: se guarda una vez
+      const d = cover.data;
+      let h = 2166136261;
+      const paso = Math.max(1, Math.floor(d.length / 4096));
+      for (let i = 0; i < d.length; i += paso) h = Math.imul(h ^ d[i], 16777619);
+      const c = `${(h >>> 0).toString(36)}${d.length.toString(36)}`;
+      if (this.portadas.has(c)) return c;
+      const blob = new Blob([d], { type: cover.type });
+      try {
+        await cache.put(this.urlPortada(c), new Response(blob, { headers: { 'content-type': cover.type } }));
+        this.portadas.set(c, URL.createObjectURL(blob));
+        return c;
+      } catch {
+        return '';
+      }
+    },
+    async anadir(entradas) {
+      if (this.trabajo) { showToast('Ya se están añadiendo canciones: espera a que termine.'); return; }
+      if (!this.soporta()) { showToast('Este navegador no deja guardar archivos (¿navegación privada?).'); return; }
+      await this.cargar();
+      const archivos = entradas.filter((e) => this.esAudio(e.file));
+      if (!archivos.length) { showToast('Ahí no hay canciones. Liquid lee MP3, M4A, AAC, FLAC, OGG, Opus y WAV.'); return; }
+      const trabajo = { cancelado: false, total: archivos.length, hechas: 0, repetidas: 0, noSuenan: 0, lleno: false };
+      this.trabajo = trabajo;
+      this.abrir();
+      this.pintar();
+      // Que el navegador no borre tus canciones cuando le falte espacio (Chrome lo concede sin preguntar)
+      if (typeof navigator.storage?.persist === 'function') navigator.storage.persisted?.().then((si) => { if (!si) navigator.storage.persist().catch(() => {}); }).catch(() => {});
+      const ya = new Set(this.lista.map((d) => d.id));
+      const nuevas = [];
+      try {
+        const cache = await caches.open(ARCHIVOS_CACHE);
+        for (const { file, ruta } of archivos) {
+          if (trabajo.cancelado) break;
+          trabajo.actual = file.name;
+          this.pintar();
+          const id = `file:${(hashString(`${file.name}|${file.size}|${file.lastModified}`) >>> 0).toString(36)}${file.size.toString(36)}`;
+          if (ya.has(id)) { trabajo.repetidas++; continue; }
+          const ext = (/\.([^.]+)$/.exec(file.name)?.[1] || '').toLowerCase();
+          const tipo = file.type || TIPO_POR_EXT[ext] || 'audio/mpeg';
+          const [tags, medida] = await Promise.all([etiquetas.leer(file), this.duracion(file)]);
+          // El navegador no sabe reproducirlo (p. ej. AIFF fuera de Safari): no se guarda para nada
+          if (medida.error) { trabajo.noSuenan++; continue; }
+          const nombre = etiquetas.porNombre(file.name, ruta);
+          const d = {
+            id,
+            t: tags.title || nombre.title,
+            a: tags.artist || nombre.artist,
+            aa: tags.albumArtist || '',
+            al: tags.album || nombre.album,
+            g: tags.genre || '',
+            s: Math.round(medida.segundos || tags.seconds || 0),
+            n: ruta || file.name,
+            b: file.size,
+            ty: tipo,
+            c: await this.portadaGuardada(cache, tags.cover),
+            at: Date.now()
+          };
+          try {
+            await cache.put(this.url(id), new Response(file, { headers: { 'content-type': tipo, 'content-length': String(file.size), [ARCHIVOS_META]: encodeURIComponent(JSON.stringify(d)) } }));
+          } catch (error) {
+            if (error?.name === 'QuotaExceededError') { trabajo.lleno = true; break; }
+            trabajo.noSuenan++;
+            continue;
+          }
+          this.lista.push(d);
+          ya.add(id);
+          nuevas.push(this.registrar(d));
+          trabajo.hechas++;
+          // Se van viendo en la Biblioteca mientras se añaden
+          if (trabajo.hechas % 20 === 0) { this.adjuntar(); renderList(); this.guardar(); }
+        }
+      } finally {
+        this.trabajo = null;
+        await this.guardar();
+        this.adjuntar();
+        renderList();
+        this.pintar();
+      }
+      const partes = [];
+      if (trabajo.hechas) partes.push(trabajo.hechas === 1 ? `Añadida «${nuevas[0].title}».` : `${songsLabel(trabajo.hechas)} añadidas.`);
+      if (trabajo.repetidas) partes.push(trabajo.repetidas === 1 ? '1 ya estaba.' : `${trabajo.repetidas} ya estaban.`);
+      if (trabajo.noSuenan) partes.push(trabajo.noSuenan === 1 ? '1 no se puede reproducir en este navegador.' : `${trabajo.noSuenan} no se pueden reproducir en este navegador.`);
+      if (trabajo.lleno) partes.push('No queda espacio en este dispositivo para más.');
+      if (trabajo.cancelado) partes.push('Parado.');
+      const verlas = trabajo.hechas ? { label: 'Verlas', run: () => this.verEnBiblioteca() } : null;
+      showToast(partes.join(' ') || 'No se añadió nada.', verlas);
+    },
+    verEnBiblioteca() {
+      this.ui.dialog?.close();
+      state.filter = 'files';
+      state.genre = '';
+      setView('library');
+    },
+
+    /* --- Quitar --- */
+    async quitar(ids) {
+      const fuera = new Set(ids);
+      if (!fuera.size) return;
+      try {
+        const cache = await caches.open(ARCHIVOS_CACHE);
+        await Promise.all([...fuera].map((id) => cache.delete(this.url(id))));
+        this.lista = this.lista.filter((d) => !fuera.has(d.id));
+        const vivas = new Set(this.lista.map((d) => d.c).filter(Boolean));
+        for (const [c, url] of this.portadas) {
+          if (vivas.has(c)) continue;
+          await cache.delete(this.urlPortada(c));
+          URL.revokeObjectURL(url);
+          this.portadas.delete(c);
+        }
+      } catch { /* lo que no se pudo borrar se verá al volver a abrir */ }
+      fuera.forEach((id) => {
+        const t = this.tracks.get(id);
+        if (t) forgetLocalAudio(t);
+        this.tracks.delete(id);
+      });
+      await this.guardar();
+      this.adjuntar();
+      if (state.filter === 'files' && !this.hay()) state.filter = 'all';
+      renderList();
+      this.pintar();
+    },
+    async quitarUna(track) {
+      if (!track?.file) return;
+      if (!confirm(`¿Quitar «${track.title}» de Liquid? Se borra la copia que Liquid guardó en este dispositivo; tu archivo original no se toca.`)) return;
+      await this.quitar([track.id]);
+      showToast(`Quitada «${track.title}».`);
+    },
+    async quitarTodas() {
+      const n = this.lista.length;
+      if (!n) return;
+      if (!confirm(`¿Quitar ${songsLabel(n)} de Liquid (${formatBytes(this.bytes())})? Se borran las copias que Liquid guardó en este dispositivo; tus archivos originales no se tocan.`)) return;
+      await this.quitar(this.lista.map((d) => d.id));
+      showToast('Tus archivos se quitaron de Liquid.');
+    },
+
+    /* --- Soltar archivos y carpetas en la ventana --- */
+    async leerSoltado(dataTransfer) {
+      const entradas = [];
+      const items = [...(dataTransfer.items || [])].filter((it) => it.kind === 'file');
+      const raices = items.map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
+      if (!raices.length) return [...(dataTransfer.files || [])].map((file) => ({ file, ruta: file.name }));
+      const archivo = (entry) => new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+      const leerTodo = (dir) => new Promise((resolve) => {
+        const lector = dir.createReader();
+        const todo = [];
+        const otra = () => lector.readEntries((lote) => { if (!lote.length) resolve(todo); else { todo.push(...lote); otra(); } }, () => resolve(todo));
+        otra();
+      });
+      const visitar = async (entry, ruta) => {
+        if (entradas.length > 20000) return;
+        if (entry.isFile) {
+          const file = await archivo(entry);
+          if (file) entradas.push({ file, ruta: `${ruta}${entry.name}` });
+        } else if (entry.isDirectory) {
+          for (const hijo of await leerTodo(entry)) await visitar(hijo, `${ruta}${entry.name}/`);
+        }
+      };
+      for (const raiz of raices) await visitar(raiz, '');
+      return entradas;
+    },
+    initSoltar() {
+      let capa = null;
+      let dentro = 0;
+      const conArchivos = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
+      const mostrar = (si) => {
+        if (si && !capa) {
+          capa = makeEl('div', 'soltar-capa');
+          capa.setAttribute('aria-hidden', 'true');
+          const caja = makeEl('div', 'soltar-caja');
+          caja.append(svgIcon('folder', 'icon'), makeEl('strong', '', 'Suelta tu música aquí'), makeEl('span', '', 'Canciones o carpetas enteras. Se guardan solo en este dispositivo.'));
+          capa.append(caja);
+          document.body.append(capa);
+        }
+        if (capa) capa.hidden = !si;
+      };
+      document.addEventListener('dragenter', (event) => { if (!conArchivos(event)) return; dentro++; mostrar(true); });
+      document.addEventListener('dragleave', (event) => { if (!conArchivos(event)) return; dentro = Math.max(0, dentro - 1); if (!dentro) mostrar(false); });
+      document.addEventListener('dragover', (event) => { if (conArchivos(event)) event.preventDefault(); });
+      document.addEventListener('drop', async (event) => {
+        if (!conArchivos(event)) return;
+        event.preventDefault();
+        dentro = 0;
+        mostrar(false);
+        // Un CSV o M3U soltado es una playlist para importar, no música
+        const files = [...(event.dataTransfer.files || [])];
+        if (files.length === 1 && /\.(csv|m3u8?|txt)$/i.test(files[0].name)) return;
+        this.anadir(await this.leerSoltado(event.dataTransfer));
+      });
+    },
+
+    /* --- La hoja «Tus archivos» --- */
+    abrir() {
+      if (!this.ui.dialog) {
+        const d = makeEl('dialog', 'sheet archivos-sheet');
+        d.id = 'archivosDialog';
+        d.setAttribute('aria-labelledby', 'archivosTitle');
+        const body = makeEl('div', 'sheet-body');
+        const titulo = makeEl('h2', 'sheet-title', 'Tus archivos');
+        titulo.id = 'archivosTitle';
+        const texto = makeEl('p', 'sheet-text', 'Añade la música que tienes en este dispositivo. Suena con todo lo de Liquid, también sin conexión. Se guarda solo aquí: nada se sube a internet.');
+        const elegir = makeEl('div', 'archivos-elegir');
+        const archivos = document.createElement('input');
+        archivos.type = 'file';
+        archivos.multiple = true;
+        archivos.accept = 'audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.webm';
+        archivos.hidden = true;
+        archivos.id = 'archivosInput';
+        const carpeta = document.createElement('input');
+        carpeta.type = 'file';
+        carpeta.multiple = true;
+        carpeta.hidden = true;
+        carpeta.id = 'carpetaInput';
+        const conCarpeta = 'webkitdirectory' in carpeta && !IS_IOS;
+        if (conCarpeta) carpeta.webkitdirectory = true;
+        const usar = (input) => () => {
+          const lista = [...input.files].map((file) => ({ file, ruta: file.webkitRelativePath || file.name }));
+          input.value = '';
+          if (lista.length) this.anadir(lista);
+        };
+        archivos.addEventListener('change', usar(archivos));
+        carpeta.addEventListener('change', usar(carpeta));
+        elegir.append(
+          makeButton('btn btn-primary', 'archivos-elegir', 'Elegir canciones de este dispositivo', 'note', 'Elegir canciones'),
+          ...(conCarpeta ? [makeButton('btn', 'archivos-carpeta', 'Elegir una carpeta con música', 'folder', 'Elegir una carpeta')] : []),
+          archivos, carpeta
+        );
+        const pista = makeEl('p', 'sheet-note archivos-pista', 'También puedes soltar canciones o carpetas en la ventana.');
+        pista.hidden = !matchMedia('(pointer: fine)').matches;
+        const progreso = makeEl('div', 'archivos-progreso');
+        progreso.setAttribute('role', 'status');
+        progreso.setAttribute('aria-live', 'polite');
+        const resumen = makeEl('div', 'archivos-resumen');
+        const acciones = makeEl('div', 'sheet-actions');
+        acciones.append(makeButton('btn', 'archivos-cerrar', 'Cerrar', '', 'Cerrar'));
+        body.append(titulo, texto, elegir, pista, progreso, resumen, acciones);
+        d.append(body);
+        d.addEventListener('click', (event) => {
+          if (event.target === d) { d.close(); return; }
+          const b = event.target.closest('[data-action]');
+          if (!b || !d.contains(b)) return;
+          event.stopPropagation();
+          const accion = b.dataset.action;
+          if (accion === 'archivos-cerrar') d.close();
+          else if (accion === 'archivos-elegir') archivos.click();
+          else if (accion === 'archivos-carpeta') carpeta.click();
+          else if (accion === 'archivos-parar' && this.trabajo) this.trabajo.cancelado = true;
+          else if (accion === 'archivos-ver') this.verEnBiblioteca();
+          else if (accion === 'archivos-quitar') this.quitarTodas();
+        });
+        document.body.append(d);
+        this.ui = { dialog: d, progreso, resumen, elegir };
+      }
+      this.pintar();
+      if (!this.ui.dialog.open) this.ui.dialog.showModal();
+    },
+    pintar() {
+      const { dialog, progreso, resumen, elegir } = this.ui;
+      if (!dialog) return;
+      const t = this.trabajo;
+      elegir.querySelectorAll('button').forEach((b) => { b.disabled = Boolean(t); });
+      progreso.replaceChildren();
+      if (t) {
+        const hechas = t.hechas + t.repetidas + t.noSuenan;
+        const barra = makeEl('div', 'archivos-barra');
+        const relleno = makeEl('i');
+        relleno.style.width = `${Math.round((hechas / Math.max(1, t.total)) * 100)}%`;
+        barra.append(relleno);
+        progreso.append(
+          makeEl('p', 'archivos-cuenta', `Añadiendo ${Math.min(hechas + 1, t.total)} de ${t.total}…`),
+          barra,
+          makeEl('p', 'sheet-note archivos-actual', t.actual || ''),
+          makeButton('btn btn-ghost btn-small', 'archivos-parar', 'Parar de añadir', '', 'Parar')
+        );
+      }
+      resumen.replaceChildren();
+      if (this.lista.length) {
+        resumen.append(
+          makeEl('p', 'archivos-total', `${songsLabel(this.lista.length)} · ${formatBytes(this.bytes())} en este dispositivo`),
+          makeButton('btn btn-small', 'archivos-ver', 'Ver tus archivos en la Biblioteca', 'library', 'Verlas en la Biblioteca'),
+          makeButton('btn btn-ghost btn-small', 'archivos-quitar', 'Quitar todas tus canciones de Liquid', 'delete', 'Quitar todas')
+        );
+      }
+    }
+  };
 
   /* ---------- Liquid ATK (v68) ----------
      Un modo que se enciende en Ajustes, como el ultraligero. Con ATK encendido, cuando algo no está en
@@ -18172,7 +20560,7 @@
         icon.append(svgIcon('radio'));
         const text = makeEl('div', 'radio-now-text');
         text.append(makeEl('p', 'radio-now-title', 'Radio en directo'),
-          makeEl('p', 'radio-now-sub', `${this.total ? `${this.total.toLocaleString('es')} emisoras` : 'Miles de emisoras'} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.`));
+          makeEl('p', 'radio-now-sub', `${this.total ? `${this.total.toLocaleString(LOCALE)} emisoras` : 'Miles de emisoras'} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.`));
         card.append(icon, text);
         return card;
       }
@@ -18524,6 +20912,7 @@
       // Solo al llegar al final (si la persona se va antes del principio, se la deja llegar sola)
       if (l.b !== null && time >= l.b && time < l.b + 3) seekTo(l.a);
       if (this.ui.karaoke?.open) this.syncKaraoke(time);
+      if (this.pip) this.syncPip(time);
     },
 
     /* --- Pantalla encendida mientras está abierta la letra grande o el modo coche --- */
@@ -18615,6 +21004,127 @@
       ensureLyricsLoop();
     },
 
+    /* --- v105: letra en una ventana flotante (Document Picture-in-Picture), siempre encima de las demás --- */
+    pip: null,
+    async openPip() {
+      if (!('documentPictureInPicture' in window)) return;
+      if (this.pip) { this.pip.focus?.(); return; }
+      if (!state.currentTrack) { showToast('Pon una canción para ver su letra en una ventana flotante.'); return; }
+      let w;
+      try {
+        w = await window.documentPictureInPicture.requestWindow({ width: 360, height: 480 });
+      } catch {
+        showToast('El navegador no ha dejado abrir la ventana flotante.');
+        return;
+      }
+      const doc = w.document;
+      // Mismo aspecto: hojas de estilo, tema e iconos
+      [...document.querySelectorAll('link[rel="stylesheet"], style')].forEach((n) => doc.head.append(n.cloneNode(true)));
+      [...document.documentElement.attributes].forEach((a) => doc.documentElement.setAttribute(a.name, a.value));
+      doc.title = 'Letra · Liquid';
+      const sprite = document.querySelector('symbol')?.closest('svg');
+      if (sprite) doc.body.append(sprite.cloneNode(true));
+      doc.body.className = `pip-body ${document.body.classList.contains('is-playing') ? 'is-playing' : ''}`;
+      const style = document.body.getAttribute('style');
+      if (style) doc.body.setAttribute('style', style);
+      const raiz = makeEl('div', 'pip-lyrics');
+      const cab = makeEl('div', 'pip-head');
+      const cover = document.createElement('img');
+      cover.className = 'pip-cover';
+      cover.alt = '';
+      const txt = makeEl('div', 'pip-text');
+      txt.append(makeEl('p', 'pip-title'), makeEl('p', 'pip-artist'));
+      cab.append(cover, txt);
+      const lineas = makeEl('div', 'pip-lines karaoke-lines');
+      lineas.addEventListener('click', (event) => {
+        const line = event.target.closest('[data-time]');
+        if (line) seekTo(Number(line.dataset.time));
+      });
+      const ctrl = makeEl('div', 'pip-controls');
+      const boton = (accion, label, icon, run) => {
+        const b = makeButton(`icon-btn pip-btn pip-${accion}`, `pip-${accion}`, label, icon);
+        b.addEventListener('click', run);
+        return b;
+      };
+      ctrl.append(boton('prev', 'Canción anterior', 'prev', () => prev()), boton('play', 'Reproducir o pausar', 'play', () => togglePlay()), boton('next', 'Canción siguiente', 'next', () => next(true)));
+      raiz.append(cab, lineas, ctrl);
+      doc.body.append(raiz);
+      w.addEventListener('keydown', (event) => {
+        if (event.code === 'Space') { event.preventDefault(); togglePlay(); }
+        if (event.code === 'ArrowRight') next(true);
+        if (event.code === 'ArrowLeft') prev();
+      });
+      w.addEventListener('pagehide', () => {
+        this.pip = null;
+        this.pLines = null;
+        this.ui.buttons?.pip?.setAttribute('aria-pressed', 'false');
+      });
+      this.pip = w;
+      this.ui.buttons?.pip?.setAttribute('aria-pressed', 'true');
+      flushPendingLyrics();
+      this.renderPip();
+      this.syncPip(els.audio.currentTime || 0);
+    },
+    renderPip() {
+      const w = this.pip;
+      const track = state.currentTrack;
+      if (!w || !track) return;
+      const doc = w.document;
+      const cover = doc.querySelector('.pip-cover');
+      cover.src = fitSrc(track.thumb || track.cover, 56);
+      doc.querySelector('.pip-title').textContent = splitTitle(track.title).main;
+      doc.querySelector('.pip-artist').textContent = track.knownArtist || track.artist;
+      const box = doc.querySelector('.pip-lines');
+      const ly = state.lyrics;
+      this.pLines = null;
+      if (ly?.synced) {
+        box.replaceChildren(...ly.lines.map((line) => {
+          const p = makeEl('p', 'karaoke-line');
+          fillLyricLine(p, line);
+          p.dataset.time = String(line.time);
+          return p;
+        }));
+        this.pLines = [...box.children];
+      } else if (ly?.text) {
+        box.replaceChildren(...ly.text.split('\n').map((text) => makeEl('p', 'karaoke-line is-plain', text || ' ')));
+      } else {
+        box.replaceChildren(makeEl('p', 'karaoke-line is-plain is-empty', 'Todavía no hay letra para esta canción.'));
+      }
+      this.pActive = -1;
+      box.scrollTop = 0;
+      this.syncPipState();
+    },
+    syncPipState() {
+      const w = this.pip;
+      if (!w) return;
+      const playing = document.body.classList.contains('is-playing');
+      w.document.body.classList.toggle('is-playing', playing);
+      const b = w.document.querySelector('.pip-play');
+      if (b) {
+        setIcon(b, playing ? 'pause' : 'play');
+        b.setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir');
+      }
+    },
+    syncPip(time) {
+      const lines = this.pLines;
+      if (!lines || !state.lyrics?.synced) return;
+      const at = time + lyricsOffset();
+      let index = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (Number(lines[i].dataset.time) <= at + 0.15) index = i; else break;
+      }
+      if (index >= 0) paintLyricLine(lines[index], state.lyrics.lines[index], at + 0.05, lyricsSmooth());
+      if (index === this.pActive) return;
+      lines[this.pActive]?.classList.remove('is-active');
+      clearLyricLine(lines[this.pActive]);
+      this.pActive = index;
+      const el = lines[index];
+      if (!el) return;
+      el.classList.add('is-active');
+      const box = el.parentElement;
+      box.scrollTo({ top: Math.max(0, el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2), behavior: lyricsSmooth() ? 'smooth' : 'auto' });
+    },
+
     /* --- Modo coche: tres botones enormes y nada más --- */
     openCar() {
       if (!this.ui.car) {
@@ -18695,6 +21205,7 @@
       this.setFavicon(track);
       if (this.ui.car?.open) this.syncCar();
       if (this.ui.karaoke?.open) this.renderKaraoke();
+      if (this.pip) this.renderPip();
     },
 
     /* --- Racha y minutos de hoy --- */
@@ -18862,10 +21373,10 @@
     },
     // Cada categoría: [clave, nombre, icono, dato, descripción(meta), escalones [meta, nombre, id antiguo?]]
     HITOS: [
-      ['plays', 'Reproducciones', 'disc', 'plays', (g) => `${g.toLocaleString('es')} reproducci${g === 1 ? 'ón' : 'ones'}`, [
+      ['plays', 'Reproducciones', 'disc', 'plays', (g) => `${g.toLocaleString(LOCALE)} reproducci${g === 1 ? 'ón' : 'ones'}`, [
         [1, 'Primera gota', 'primera'], [10, 'Llovizna'], [50, 'Chaparrón'], [100, 'Cien gotas', 'cien'], [250, 'Charco hondo'],
         [500, 'Arroyo'], [1000, 'Mil gotas', 'mil'], [2500, 'Río crecido'], [5000, 'Cascada'], [10000, 'Océano']]],
-      ['hours', 'Horas de música', 'clock', 'hours', (g) => `${g.toLocaleString('es')} hora${g === 1 ? '' : 's'} de música`, [
+      ['hours', 'Horas de música', 'clock', 'hours', (g) => `${g.toLocaleString(LOCALE)} hora${g === 1 ? '' : 's'} de música`, [
         [1, 'Primera hora'], [5, 'Tarde entera'], [10, 'Diez horas líquidas', 'diez-horas'], [25, 'Día y pico'], [50, 'Cincuenta horas'],
         [100, 'Cien horas líquidas', 'cien-horas'], [250, 'Sumergido'], [500, 'Abisal'], [1000, 'Mil horas líquidas']]],
       ['streak', 'Rachas', 'flame', 'streak', (g) => `${g} días seguidos con música`, [
@@ -18873,7 +21384,7 @@
         [100, 'Centenario'], [180, 'Medio año seguido'], [365, 'Año sin pausa']]],
       ['days', 'Días con música', 'chart', 'days', (g) => `${g} días con música`, [
         [10, 'Diez días'], [30, 'Treinta días'], [100, 'Cien días'], [365, 'Un año de días']]],
-      ['songs', 'Canciones distintas', 'compass', 'songs', (g) => `${g.toLocaleString('es')} canciones distintas`, [
+      ['songs', 'Canciones distintas', 'compass', 'songs', (g) => `${g.toLocaleString(LOCALE)} canciones distintas`, [
         [10, 'Curioso'], [50, 'Picoteo'], [100, 'Explorador', 'explorador'], [250, 'Buscador'], [500, 'Cartógrafo'],
         [1000, 'Navegante'], [2000, 'Gran explorador'], [3000, 'Lo has oído (casi) todo']]],
       ['artists', 'Artistas', 'person', 'artists', (g) => `${g} artistas distintos`, [
@@ -19080,6 +21591,8 @@
       };
       const buttons = {
         karaoke: chip('plus-karaoke', 'Letra a pantalla completa (K)', 'lyrics', 'Letra grande', () => this.openKaraoke()),
+        // v105: solo donde el navegador tiene ventanas flotantes con página (Chrome y Edge de escritorio)
+        ...('documentPictureInPicture' in window ? { pip: chip('plus-pip', 'Letra en una ventana flotante, encima de las demás apps', 'lyrics', 'Letra flotante', () => this.openPip()) } : {}),
         loop: chip('plus-loop', 'Bucle A–B: repetir un trozo (B)', 'repeat-alt', 'Bucle A–B', () => this.cycleLoop()),
         car: chip('plus-car', 'Modo coche: botones enormes (G)', 'car', 'Modo coche', () => this.openCar()),
         private: chip('plus-private', 'Sesión privada: lo que suene no cuenta para tus estadísticas ni recomendaciones', 'eye-off', 'Sesión privada', () => {
@@ -19089,7 +21602,8 @@
       };
       buttons.loop.setAttribute('aria-pressed', 'false');
       buttons.private.setAttribute('aria-pressed', 'false');
-      row.append(buttons.karaoke, buttons.loop, buttons.car, buttons.private);
+      buttons.pip?.setAttribute('aria-pressed', 'false');
+      row.append(...[buttons.karaoke, buttons.pip, buttons.loop, buttons.car, buttons.private].filter(Boolean));
       this.ui.buttons = buttons;
 
       // «Luego»: lo siguiente de la cola
@@ -19123,10 +21637,11 @@
         if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
         if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         const open = document.querySelector('dialog[open]');
-        if (event.code === 'KeyK' && (!open || open === this.ui.karaoke)) {
+        const code = atajoCodigo(event);
+        if (code === 'KeyK' && (!open || open === this.ui.karaoke)) {
           if (this.ui.karaoke?.open) this.ui.karaoke.close(); else this.openKaraoke();
-        } else if (event.code === 'KeyB' && (!open || open === this.ui.karaoke)) this.cycleLoop();
-        else if (event.code === 'KeyG' && (!open || open === this.ui.car)) {
+        } else if (code === 'KeyB' && (!open || open === this.ui.karaoke)) this.cycleLoop();
+        else if (code === 'KeyG' && (!open || open === this.ui.car)) {
           if (this.ui.car?.open) this.ui.car.close(); else this.openCar();
         } else if (event.code === 'Space' && open === this.ui.karaoke && !event.target.closest('button')) { event.preventDefault(); togglePlay(); }
       });
@@ -19148,6 +21663,7 @@
 
   function init() {
     errorLog.init();
+    i18n.iniciar();
     detectLiteMode();
     guardIosViewport();
     applyLook();
@@ -19193,9 +21709,13 @@
     setupAudioSession();
     stallGuard.start();
     setupSurrealEyes();
+    i18n.montarAjuste();
+    misArchivos.initSoltar();
     cuenta.init();
     social.init();
     conexion.init();
+    amigos.init();
+    scrobble.init();
     pedir.init();
     tour.init();
     install.init();
@@ -19210,6 +21730,8 @@
     updateNav();
     updateOnlineStatus();
     registerServiceWorker();
+    // Con algo que guardar (favoritas, playlists, historial), que el navegador no lo borre por falta de espacio
+    setTimeout(() => { if (state.favorites.size || library.local.length || Object.keys(listen.log).length > 1) protegerDatos(); }, 8000);
     loadTracks().catch(() => {});
     // Descargas que se quedaron a medias (app cerrada, teléfono bloqueado): siguen solas
     if (!LAB_MODE) setTimeout(resumeDownloads, 3000);

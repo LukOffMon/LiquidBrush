@@ -116,7 +116,7 @@ Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y em
 | 4 | Importar por URL | 5 servicios | ❌ | Spotify, Apple, Deezer, SoundCloud, YouTube, .m3u/CSV **y playlists públicas de Liner**; resuelve contra 6 fuentes | F3 |
 | 5 | Compartir | Enlace que pide la app | ✅ | El enlace suena al instante en el navegador, con OG y QR ⭐ | F4 |
 | 6 | Salas | Hasta 50, crear cuesta Plus | 🟡 Jam | Gratis, por enlace, sin instalar, en el móvil, chat y reacciones ⭐ | F4 |
-| 7 | Archivos locales | Sí | ❌ | Soltar o elegir carpeta, OPFS, ID3, también en Android | F5 |
+| 7 | Archivos locales | Sí | ✅ ⭐ | Elegir canciones o carpeta, o soltarlas; etiquetas (ID3, MP4, FLAC, Ogg) y portada; sin conexión; también en Android e iPhone | F5 |
 | 8 | Servidor propio | No | — | **Fuera del plan** (Liquid no usa PCs como servidor) | — |
 | 9 | Visuales | WebGL | 🟡 | WebGL2 propio + plan B en CSS | F6 |
 | 10 | Overlay/miniplayer | Ventana | ❌ | Document PiP con letras | F6 |
@@ -124,14 +124,14 @@ Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y em
 | 12 | Discord | Rich Presence | ❌ | **Jam como Discord Activity** (sala dentro del canal de voz) + Last.fm/ListenBrainz ⭐ | F7 |
 | 13 | Inicio | Ola + Daily Mix | ✅ | Ajustes de la ola a la vista | F7 |
 | 14 | Ecualizador, volumen, DJ | Ecualizador | ✅ ⭐ | Mantener | — |
-| 15 | Atajos y teclas | Sí | 🟡 | Grabador + MediaSession | F8 |
-| 16 | Idiomas | 11 | ❌ | es, en y pt primero, después más | F8 |
-| 17 | Diagnóstico | Sí | 🟡 | «¿Por qué no suena?» por fuente | F8 |
-| 18 | Offline | Caché | ✅ ⭐ | `storage.persist` | F8 |
-| 19 | Privacidad | Docs | 🟡 | PRIVACY y STORAGE públicos | F8 |
+| 15 | Atajos y teclas | Sí | ✅ | Grabador con intercambio y teclas reservadas + MediaSession | F8 |
+| 16 | Idiomas | 11 | 🟡 | es, en y pt (v107); la música no se traduce. Más idiomas = un archivo de texto más | F8 |
+| 17 | Diagnóstico | Sí | ✅ ⭐ | «¿Por qué no suena?»: primero la causa, por fuente | F8 |
+| 18 | Offline | Caché | ✅ ⭐ | `storage.persist` («Proteger mis datos») | F8 |
+| 19 | Privacidad | Docs | ✅ | PRIVACY y STORAGE públicos, enlazados en Ajustes | F8 |
 | 20 | Precio | Plus a $4 | ⭐ | Gratis, todo | — |
 | 21 | Móvil | No | ⭐ PWA | Navegación y gestos pulidos | F4 |
-| 22 | Landing | tryliner.tech | 🟡 | Landing que suena + tabla de evidencias | F9 |
+| 22 | Landing | tryliner.tech | ✅ ⭐ | `hola/` en es/en/pt con demo que suena; veredicto en `veredicto-liquid-vs-liner.md` | F9 |
 
 ---
 
@@ -264,6 +264,9 @@ El dueño delegó las decisiones. Estas son las tomadas:
 | F2 · Letras palabra por palabra (v101) | ✅ Hecho | LRC mejorado `<mm:ss>` y reparto por letras cuando solo hay líneas; barrido a 60 fps en Sonando y en la letra grande; intros y pausas ≥8 s como puntos; `tests/lyrics.spec.js` (8/8); probado con una letra real de LRCLIB |
 | F4 · Distribución (v102, primer corte) | ✅ Worker 1.4.0 desplegado | Worker 1.4.0: Jam sin cuenta (solo nombre, con freno por IP), chat y reacciones; enlace corto `/j/CÓDIGO` vía 404.html; `cuentas/test/salas.e2e.mjs` y `tests/jam.spec.js` en verde contra el Worker local. **Falta desplegar el Worker** (con permiso del dueño): sin él, la app sigue como antes (1.3.0) |
 | F3 · Importar (v103, primer corte) | ✅ Hecho | CSV (Exportify, TuneMyMusic, Soundiiz), M3U/M3U8, TXT y lista pegada; emparejado por título/artista/duración con índice por palabras; lo que falta se busca en ATK (Audius y Jamendo, 4 a la vez, máx. 150); revisión antes de crear; «Pedir las que faltan» en una sola petición; un enlace de Spotify/Apple/YouTube… explica cómo exportarlo. `tests/import.spec.js` (6/6). Además, ATK queda **siempre activo** por decisión del dueño |
+| F4 · Jam sincronizado (v104) | 🟡 App hecha; Worker 1.5.0 sin desplegar | Reloj por ping/pong (el pong trae la hora del servidor; vale la medida de viaje más corto), corrección cada segundo: salto si hay más de 1 s, ±8 % de velocidad entre 0,25 y 1 s. Con el Worker 1.4.0 sigue como antes (diferencia 0). `tests/jam.spec.js` comprueba < 300 ms |
+| F6 · Visual (v105, primer corte) | ✅ Hecho | Fondo líquido WebGL2 (fbm con giro, ≤240 px, ≤30 fps, solo sonando y visible; tres colores por tonos de la portada; transición de 1,5 s) con plan B en CSS si no hay WebGL2 o se pierde el contexto; quieto con «Reducir movimiento»; no corre con el tema Surrealista ni en Ultraligero; ajuste «Fondo líquido». Letra en Document PiP con controles. `tests/visual.spec.js` (9 + 1 saltada en móvil) |
+| F7 · Social (v106, primer corte) | 🟡 App hecha; Worker 1.6.0 sin desplegar | Migración `0003_social.sql` (perfiles con @alias único y amistades). Rutas `/social/yo`, `/social/escuchando`, `/social/amigos`, `/social/amigos/:alias[/aceptar]`, `/social/perfil/:alias` (sin sesión, solo lo que es para «todos»). Privacidad por módulo (escuchando, gusto, hitos: nadie/amigos/todos); «escuchando ahora» empieza apagado y al apagarlo se borra al momento. Hoja «Amigos»: solicitudes, lista con «escuchando ahora» (en vivo o «hace X»), poner la canción del amigo (catálogo → ATK por id → emparejado por título), perfil con artistas y canciones del mes, enlace `?perfil=alias`. Nada en sesión privada. ListenBrainz en Ajustes (token solo en el dispositivo, «sonando ahora», escucha a la mitad o 4 min, cola sin conexión). `cuentas/test/amigos.e2e.mjs` y `tests/amigos.spec.js` (de punta a punta con el Worker local) en verde |
 
 **Lo que falta de F1:**
 - **Búsqueda libre por nombre en YouTube.** Necesita una clave de YouTube Data API v3. Tiene que crearla el dueño en Google Cloud (el proyecto es gratis). Después: secreto `YT_API_KEY` en el Worker `cuentas` y la ruta `/yt/search`, con caché KV de 7 días y límite por IP. Mientras no la haya, se pega el enlace.
@@ -274,4 +277,16 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 **Lo que falta de F3:** leer enlaces públicos sin exportar (necesita un proxy en el Worker); importar varias playlists de una vez (ZIP de Exportify).
 
-**Siguiente fase según el orden decidido:** F6, visual.
+**Lo que falta de F7:** desplegar el Worker 1.6.0 (con permiso; aplicar antes la migración 0003 en D1); Last.fm (necesita que el dueño cree una clave y un secreto de API en last.fm/api, y firmar en el Worker); Jam como Discord Activity (necesita que el dueño registre la app en el portal de Discord y que Discord la apruebe para ser pública).
+
+| F8 · Plataforma (v107) | ✅ Hecho | Idiomas es/en/pt: el español es la fuente y la clave; `tools/i18n.py` extrae ~2200 textos de `app.js` e `index.html` (escáner JS de verdad: plantillas anidadas, comentarios, regex) y construye `i18n/en.json` y `i18n/pt.json` (92 %; lo que falta son marcas y nombres). En la app, un `MutationObserver` traduce texto, `aria-label`, `title`, `placeholder`, `alt`, avisos y el título; plantillas con huecos `{1}` ordenadas por especificidad; nunca toca títulos, artistas, letras ni nombres de amigos. En español no se carga nada. Quien ya usaba Liquid sigue en español; quien llega nuevo, el idioma del navegador. Voz del DJ, búsqueda por voz, fechas y Turnstile en el idioma elegido. Diagnóstico con la causa primero; grabador de atajos con intercambio; «Proteger mis datos»; PRIVACY y STORAGE. `tests/idiomas.spec.js`, `tests/plataforma.spec.js` en verde. Coste medido: ~0,1 s de hilo principal al abrir la biblioteca en inglés |
+
+**Lo que falta de F8:** revisar las traducciones con un hablante nativo (sobre todo pt-BR); añadir más idiomas (un `xx.txt` y `py tools/i18n.py construir`).
+
+| F9 · Bienvenida y veredicto (v108) | ✅ Hecho | `hola/`, `hola/en/`, `hola/pt/` generadas con `tools/landing.py` desde una plantilla. Demo que suena: música tocada con Web Audio en la página y letra escrita para Liquid, encendida palabra por palabra (sin derechos de terceros ni descargas). Sin fuentes ni scripts externos, CSP estricta, hreflang, JSON-LD (WebApplication y FAQPage), sitemap. Capturas nuevas. `review.html` puesta al día. Veredicto fila a fila con evidencias en `veredicto-liquid-vs-liner.md`: gana 14, empata 2, pierde 5, 1 fuera. `tests/hola.spec.js` en verde. Lighthouse sin medir (no está instalado) |
+
+**Lo que falta de F9:** medir Lighthouse móvil (meta ≥ 95); decidir si la raíz del sitio enseña la bienvenida a quien llega desde un buscador.
+
+| F5 · Tus archivos (v109) | ✅ Hecho | Elegir canciones, elegir carpeta (`webkitdirectory`) o soltarlas en la ventana (también carpetas). Etiquetas propias sin librerías: ID3v2.2/2.3/2.4 (con desincronización y portada delantera), ID3v1, MP4/M4A (con `moov` al final), FLAC (Vorbis comments, PICTURE, duración) y Ogg/Opus; si no hay, del nombre «Artista - Título» y de las carpetas. Se guardan en Cache Storage (`liquidbrush-archivos`) en vez de OPFS: funciona igual en iPhone, entra en «Proteger mis datos» y el service worker no lo borra. Cada copia lleva sus datos en una cabecera, así que la lista rápida (IndexedDB) se rehace si se pierde. Entran en la Biblioteca, la búsqueda, Artistas, Stats y las playlists; filtro «Tus archivos»; suenan desde el dispositivo (blob:) con ecualizador y DJ; se quitan una a una o todas. Lo que el navegador no sabe reproducir no se guarda. `tests/archivos.spec.js` en verde |
+
+**Siguiente:** lo que queda depende del dueño (fusionar el PR, desplegar el Worker, claves de YouTube, Last.fm y Discord). Sin bloqueo: medir Lighthouse, modo TV, QR del Jam, más idiomas.
