@@ -12,7 +12,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['app.js'],
+    files: ['app.js', 'hola/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser } },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],

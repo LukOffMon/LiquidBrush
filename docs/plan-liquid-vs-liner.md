@@ -131,7 +131,7 @@ Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y em
 | 19 | Privacidad | Docs | ✅ | PRIVACY y STORAGE públicos, enlazados en Ajustes | F8 |
 | 20 | Precio | Plus a $4 | ⭐ | Gratis, todo | — |
 | 21 | Móvil | No | ⭐ PWA | Navegación y gestos pulidos | F4 |
-| 22 | Landing | tryliner.tech | 🟡 | Landing que suena + tabla de evidencias | F9 |
+| 22 | Landing | tryliner.tech | ✅ ⭐ | `hola/` en es/en/pt con demo que suena; veredicto en `veredicto-liquid-vs-liner.md` | F9 |
 
 ---
 
@@ -283,4 +283,8 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 **Lo que falta de F8:** revisar las traducciones con un hablante nativo (sobre todo pt-BR); añadir más idiomas (un `xx.txt` y `py tools/i18n.py construir`).
 
-**Siguiente:** F5, archivos locales (soltar o elegir carpeta, OPFS, ID3); después F9, landing y veredicto.
+| F9 · Bienvenida y veredicto (v108) | ✅ Hecho | `hola/`, `hola/en/`, `hola/pt/` generadas con `tools/landing.py` desde una plantilla. Demo que suena: música tocada con Web Audio en la página y letra escrita para Liquid, encendida palabra por palabra (sin derechos de terceros ni descargas). Sin fuentes ni scripts externos, CSP estricta, hreflang, JSON-LD (WebApplication y FAQPage), sitemap. Capturas nuevas. `review.html` puesta al día. Veredicto fila a fila con evidencias en `veredicto-liquid-vs-liner.md`: gana 14, empata 2, pierde 5, 1 fuera. `tests/hola.spec.js` en verde. Lighthouse sin medir (no está instalado) |
+
+**Lo que falta de F9:** medir Lighthouse móvil (meta ≥ 95); decidir si la raíz del sitio enseña la bienvenida a quien llega desde un buscador.
+
+**Siguiente:** F5, archivos locales (soltar o elegir carpeta, OPFS, ID3). Es la fila 7, la única derrota que no depende del dueño.

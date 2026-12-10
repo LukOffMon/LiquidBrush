@@ -242,7 +242,9 @@ test('la cuenta sale primero, se puede rechazar y Ajustes ofrece iniciar sesión
   await page.goto('./');
   await expect(page.locator('#cuentaDialog')).toBeVisible();
   await expect(page.locator('#cuentaBody')).toContainText('Tu música, en todos tus dispositivos');
-  await expect(page.locator('.cuenta-conoce-card')).toHaveCount(7);
+  // v108: la primera lleva a la bienvenida (hola/); las otras siete, a la review
+  await expect(page.locator('.cuenta-conoce-card')).toHaveCount(8);
+  await expect(page.locator('.cuenta-conoce-card').first()).toHaveAttribute('href', /\/hola\/$/);
   await page.locator('[data-cuenta="sin-cuenta"]').click();
   await expect(page.locator('#cuentaDialog')).toBeHidden();
   await expect(page.locator('#libCount')).not.toHaveText('0');

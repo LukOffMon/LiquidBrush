@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v108",
+      "date": "diciembre 2026",
+      "title": "Nueva página de bienvenida",
+      "items": [
+        "Liquid tiene página de bienvenida en español, inglés y portugués, con una demo que suena: pulsa ▶ y la letra se enciende palabra por palabra.",
+        "En «Tu cuenta», «Qué es Liquid» lleva a la bienvenida en tu idioma.",
+        "La review completa y las capturas están al día."
+      ]
+    },
+    {
       "version": "v107",
       "date": "diciembre 2026",
       "title": "Liquid en inglés y portugués",

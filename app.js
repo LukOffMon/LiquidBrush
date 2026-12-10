@@ -12704,6 +12704,8 @@ void main() {
   const CUENTA_API = 'https://liquid-cuentas.liquidbulletofficial.workers.dev';
   const TURNSTILE_SITIO = '0x4AAAAAAF1SaKaBNeMZR5B-';
   const REVIEW_URL = 'https://lukoffmon.github.io/LiquidBrush/review.html';
+  // v108: la bienvenida (hola/) en el idioma de la app
+  const HOLA_URL = `https://lukoffmon.github.io/LiquidBrush/hola/${IDIOMA === 'es' ? '' : `${IDIOMA}/`}`;
   const CORREO_REMITENTE = 'liquidbulletofficial@gmail.com';
 
   const cuenta = (() => {
@@ -13067,7 +13069,7 @@ void main() {
           <button type="button" class="btn btn-ghost" data-cuenta="sin-cuenta">Seguir sin cuenta</button>
         </div>
         <p class="cuenta-conoce-titulo">¿Primera vez? Conoce Liquid</p>
-        <div class="cuenta-conoce">${CONOCE.map(([i, t, ancla]) => `<a class="cuenta-conoce-card" href="${REVIEW_URL}#${ancla}" target="_blank" rel="noopener">${ico(i)}${t}</a>`).join('')}</div>
+        <div class="cuenta-conoce"><a class="cuenta-conoce-card" href="${HOLA_URL}" target="_blank" rel="noopener">${ico('play')}Qué es Liquid</a>${CONOCE.map(([i, t, ancla]) => `<a class="cuenta-conoce-card" href="${REVIEW_URL}#${ancla}" target="_blank" rel="noopener">${ico(i)}${t}</a>`).join('')}</div>
         <p class="cuenta-pie">${ico('lock')} Opcional y sin anuncios. Sin cuenta, todo se guarda solo en este navegador. Tus datos no se venden ni se comparten.</p>`,
 
       alta: (d) => {
