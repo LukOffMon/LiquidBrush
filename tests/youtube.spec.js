@@ -96,3 +96,64 @@ test('«Solo fuentes sin anuncios» deja fuera a YouTube', async ({ page }) => {
   expect(oembed).toEqual([]);
   await expect(page.getByRole('button', { name: 'Reproducir Canción Prueba', exact: true })).toHaveCount(0);
 });
+
+// v110: buscar en YouTube por nombre, sin pegar el enlace
+const buscarYt = async (page, { worker, mb }) => {
+  const pedidas = { worker: [], mb: [] };
+  await page.route(/workers\.dev\/yt\/buscar/, (route) => {
+    pedidas.worker.push(route.request().url());
+    return worker ? route.fulfill({ json: worker }) : route.fulfill({ status: 503, json: { error: 'sin_clave' } });
+  });
+  await page.route(/musicbrainz\.org/, (route) => {
+    const url = route.request().url();
+    pedidas.mb.push(url);
+    if (!mb) return route.abort();
+    if (/\/recording\?/.test(url)) {
+      return route.fulfill({ json: { recordings: [{ id: 'r-1', score: 100, title: 'Canción Prueba', length: 201000, 'artist-credit': [{ name: 'Banda Prueba' }] }] } });
+    }
+    return route.fulfill({ json: { relations: [{ url: { resource: `https://music.youtube.com/watch?v=${ID}` } }] } });
+  });
+  return pedidas;
+};
+
+test('buscar por nombre encuentra la canción en YouTube (Worker con la clave oficial)', async ({ page }) => {
+  await preparar(page);
+  const pedidas = await buscarYt(page, { worker: { canciones: [{ id: ID, title: 'Banda Prueba - Canción Prueba (Official Video)', channel: 'Banda Prueba - Topic', seconds: 201 }] } });
+  await page.goto('./');
+  await expect(page.locator('#libCount')).not.toHaveText('0');
+  await page.fill('#searchInput', 'cancion prueba');
+  const play = page.getByRole('button', { name: 'Reproducir Canción Prueba', exact: true });
+  await expect(play).toBeVisible();
+  expect(pedidas.worker[0]).toContain('q=cancion%20prueba');
+  expect(pedidas.mb).toEqual([]);
+  await play.click();
+  await expect.poll(() => page.evaluate(() => window.__yt?.id)).toBe(ID);
+  await expect(page.locator('#miniTitle')).toHaveText('Canción Prueba');
+});
+
+test('sin clave en el Worker, MusicBrainz da el vídeo oficial', async ({ page }) => {
+  await preparar(page);
+  const pedidas = await buscarYt(page, { worker: null, mb: true });
+  await page.goto('./');
+  await expect(page.locator('#libCount')).not.toHaveText('0');
+  await page.fill('#searchInput', 'banda prueba cancion');
+  const play = page.getByRole('button', { name: 'Reproducir Canción Prueba', exact: true });
+  await expect(play).toBeVisible({ timeout: 10000 });
+  expect(pedidas.worker.length).toBe(1);
+  expect(pedidas.mb.length).toBe(2);
+  await play.click();
+  await expect.poll(() => page.evaluate(() => window.__yt?.id)).toBe(ID);
+  await expect(page.locator('#miniArtist')).toHaveText('Banda Prueba');
+});
+
+test('con «Solo fuentes sin anuncios» no se busca en YouTube por nombre', async ({ page }) => {
+  await preparar(page, { atk: true, noAds: true });
+  const pedidas = await buscarYt(page, { worker: { canciones: [] }, mb: true });
+  await page.goto('./');
+  await expect(page.locator('#libCount')).not.toHaveText('0');
+  await page.fill('#searchInput', 'cancion prueba');
+  await expect(page.locator('#listInfo')).toContainText('Nada en Liquid para');
+  await page.waitForTimeout(1500);
+  expect(pedidas.worker).toEqual([]);
+  expect(pedidas.mb).toEqual([]);
+});

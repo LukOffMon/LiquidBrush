@@ -1,5 +1,5 @@
 # Worker de cuentas de Liquid Bullet · cuenta Liquidbulletofficial@gmail.com's Account
-# Secretos (wrangler secret put …, nunca en el repositorio): SMTP_PASS · PIMIENTA · FIRMA · TURNSTILE_SECRETO · ADMIN
+# Secretos (wrangler secret put …, nunca en el repositorio): SMTP_PASS · PIMIENTA · FIRMA · TURNSTILE_SECRETO · ADMIN · YT_CLAVE (opcional: búsqueda de YouTube)
 name = "liquid-cuentas"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
