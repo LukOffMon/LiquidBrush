@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -495,6 +495,51 @@ async function datos(env, request, archivo) {
 // «Responder a» = correo de quien pide, y él contesta desde su correo oficial. Si la persona tiene sesión,
 // su correo ya está verificado: se salta Turnstile y además recibe un acuse con su número de ticket.
 const textoLimpio = (t, max) => String(t || '').replace(/\p{Cc}/gu, (c) => (c === '\n' ? c : '')).replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+
+/* ---------- v110: buscar en YouTube por nombre (YouTube Data API v3, clave en el secreto YT_CLAVE) ----------
+   La app no lleva la clave: pregunta aquí. Cada búsqueda nueva gasta 101 unidades del cupo diario de Google
+   (10.000 gratis), así que lo ya buscado sale de la caché del borde durante 7 días y no gasta nada.
+   Sin clave o sin cupo responde 503 y la app busca en MusicBrainz. */
+const YT_API = 'https://www.googleapis.com/youtube/v3';
+const ytSegundos = (iso) => {
+  const m = String(iso || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return m ? ((+m[1] || 0) * 86400) + ((+m[2] || 0) * 3600) + ((+m[3] || 0) * 60) + (+m[4] || 0) : 0;
+};
+async function ytBuscar(env, request, url, ctx) {
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (q.length < 2) throw new ErrorApi('falta_busqueda', 400);
+  if (!env.YT_CLAVE) throw new ErrorApi('sin_clave', 503);
+  const clave = new Request(`https://cache.liquid/yt/v1?q=${encodeURIComponent(q.toLowerCase())}`);
+  const cache = caches.default;
+  const guardada = await cache.match(clave);
+  if (guardada) return json(env, request, await guardada.json());
+  await frenoIp(env, request, '/yt/buscar');
+  const pedir = async (ruta) => {
+    const r = await fetch(`${YT_API}/${ruta}&key=${env.YT_CLAVE}`);
+    // 403 = cupo del día agotado (o clave mal): la app tira de MusicBrainz
+    if (r.status === 403 || r.status === 429) throw new ErrorApi('sin_cupo', 503);
+    if (!r.ok) throw new ErrorApi('youtube_no_responde', 502);
+    return r.json();
+  };
+  const busca = await pedir(`search?part=id&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=15&q=${encodeURIComponent(q)}`);
+  const ids = (busca.items || []).map((i) => i.id?.videoId).filter((id) => /^[\w-]{11}$/.test(id || ''));
+  let canciones = [];
+  if (ids.length) {
+    const v = await pedir(`videos?part=snippet,contentDetails&id=${ids.join(',')}`);
+    const porId = new Map((v.items || []).map((i) => [i.id, i]));
+    canciones = ids.map((id) => porId.get(id)).filter(Boolean).map((i) => ({
+      id: i.id,
+      title: i.snippet?.title || '',
+      channel: i.snippet?.channelTitle || '',
+      seconds: ytSegundos(i.contentDetails?.duration)
+    })).filter((c) => c.title && c.seconds !== 0);
+  }
+  const datos = { canciones };
+  ctx.waitUntil(cache.put(clave, new Response(JSON.stringify(datos), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' }
+  })));
+  return json(env, request, datos);
+}
 
 async function peticion(env, request, ctx) {
   await frenoIp(env, request, 'peticion');
@@ -1194,6 +1239,7 @@ export default {
       const arch = ruta.match(/^\/datos(?:\/escucha\/(\d{4}))?$/);
       if (arch) return await datos(env, request, arch[1] ? `escucha-${arch[1]}` : 'datos');
       if (ruta === '/peticion' && m === 'POST') return await peticion(env, request, ctx);
+      if (ruta === '/yt/buscar' && m === 'GET') return await ytBuscar(env, request, url, ctx);
       // v97: playlists colaborativas y Blends
       if (ruta === '/compartidas' && (m === 'GET' || m === 'POST')) return await compartidas(env, request);
       const comp = ruta.match(/^\/compartidas\/([\w-]+)(?:\/(unirse|canciones))?$/);

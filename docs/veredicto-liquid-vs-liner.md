@@ -1,4 +1,4 @@
-# Veredicto: Liquid frente a Liner (v109, diciembre 2026)
+# Veredicto: Liquid frente a Liner (v110, diciembre 2026)
 
 Esta es la tabla final del plan (`plan-liquid-vs-liner.md`, sección 3). Cada fila dice qué tiene Liner y qué tiene Liquid. Cada afirmación sobre Liquid apunta a su prueba: un test de Playwright que se ejecuta en cada cambio, o el archivo donde está hecho.
 
@@ -8,7 +8,7 @@ Leyenda: **Gana** = Liquid hace más o lo hace mejor · **Empate** = lo mismo ·
 
 | # | Capacidad | Liner | Liquid | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| 1 | Catálogo | Una fuente enorme, frágil | Colección propia (R2) + ATK, siempre activo: millones de canciones abiertas (Audius, Jamendo, Internet Archive, hearthis, Openverse) + enlaces de YouTube con su reproductor oficial | **Pierde (por poco)** | `tests/app.spec.js` («ATK en Inicio, Lab y Stats»), `tests/youtube.spec.js`. Falta **buscar en YouTube por nombre**, que necesita una clave de API que tiene que crear el dueño |
+| 1 | Catálogo | Una fuente enorme, frágil | Colección propia (R2) + ATK, siempre activo: millones de canciones abiertas (Audius, Jamendo, Internet Archive, hearthis, Openverse) + enlaces de YouTube con su reproductor oficial | **Pierde (por poco)** | `tests/app.spec.js` («ATK en Inicio, Lab y Stats»), `tests/youtube.spec.js`. Desde v110 Buscar ya pregunta a YouTube por nombre: con la clave oficial (Worker 1.7.0, sin desplegar) o, mientras no la haya, por MusicBrainz, que solo conoce el vídeo de algunas canciones. Pasa a **Gana** al poner la clave y desplegar |
 | 2 | Letras por palabra | Según el proveedor | LRC mejorado (marcas por palabra) cuando existe; si no, reparto por sílabas; puntos en los instrumentales | **Empate** | `tests/lyrics.spec.js`. Falta alinear con el audio el catálogo propio y un editor comunitario |
 | 3 | Renderer de letras | Canvas a 60 fps | DOM: karaoke, letra grande, modo coche, letra flotante, accesible con lector de pantalla | **Empate** | `tests/app.spec.js` («Sonando: … letra grande y modo coche»). Sin traducción ni romanización de letras |
 | 4 | Importar | URL de 5 servicios | CSV de Exportify, M3U, TXT o pegar; emparejado con «Remaster» y «feat.», ATK para las que faltan, revisión antes de crear | **Pierde (por poco)** | `tests/import.spec.js`. Falta **pegar la URL de una playlist pública** sin exportarla antes (necesita un proxy en el Worker) |
@@ -42,7 +42,7 @@ Leyenda: **Gana** = Liquid hace más o lo hace mejor · **Empate** = lo mismo ·
 
 | Fila | Qué falta | Quién |
 |---|---|---|
-| 1 | Buscar en YouTube por nombre | El dueño: clave de YouTube Data API v3 (gratis) |
+| 1 | Buscar en YouTube por nombre (ya construido en v110) | El dueño: clave de YouTube Data API v3 (gratis), `wrangler secret put YT_CLAVE` y desplegar el Worker 1.7.0 |
 | 4 | Importar pegando la URL de una playlist pública | Proxy en el Worker; desplegar con permiso |
 | 12 | Discord Activity y Last.fm | El dueño: registrar la app en Discord; clave y secreto de Last.fm |
 | 16 | Más idiomas | Traducir `i18n/xx.txt`; mejor con hablantes nativos |

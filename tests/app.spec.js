@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 const isPhone = (page) => page.viewportSize().width <= 860;
 
 test.beforeEach(async ({ page }) => {
+  // v110: YouTube por nombre (Worker y MusicBrainz) sin red: aquí no encuentran nada (se prueba en youtube.spec.js)
+  await page.route(/workers\.dev\/yt\/buscar/, (route) => route.fulfill({ json: { canciones: [] } }));
+  await page.route(/musicbrainz\.org/, (route) => route.fulfill({ json: { recordings: [] } }));
   await page.addInitScript(() => {
     try {
       localStorage.setItem('liquidbrush:tour', 'true');

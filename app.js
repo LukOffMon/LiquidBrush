@@ -19233,9 +19233,10 @@ void main() {
       if (dash.length >= 2) { a = dash[0].trim(); t = dash.slice(1).join(' - ').trim(); }
       return { title: t || this.text(title), artist: a };
     },
-    fromYouTube({ id, title, channel, seconds = 0 }) {
+    fromYouTube({ id, title, channel, seconds = 0, artist = '' }) {
       if (!/^[\w-]{11}$/.test(id || '')) return null;
-      const names = this.youtubeNames(title, channel);
+      // De MusicBrainz llegan ya limpios (título y artista de la grabación): no se tocan
+      const names = artist ? { title: this.text(title), artist: this.text(artist) } : this.youtubeNames(title, channel);
       return this.make({
         id: `atk:yt:${id}`,
         src: 'yt',
@@ -19247,8 +19248,61 @@ void main() {
         genre: '',
         popularity: 0,
         verified: true,
-        credit: { author: this.text(channel), license: 'Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube', link: `${YT_ORIGIN}/watch?v=${id}`, service: 'YouTube' }
+        credit: { author: this.text(channel || artist), license: 'Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube', link: `${YT_ORIGIN}/watch?v=${id}`, service: 'YouTube' }
       });
+    },
+    // v110: buscar en YouTube por nombre, sin pegar el enlace. Primero el Worker de Liquid (API oficial de
+    // YouTube, con su clave y caché); si no tiene clave o se acabó el cupo del día, MusicBrainz, que sabe el
+    // vídeo oficial de muchas canciones. Cada canción se pinta en cuanto llega
+    async youtubeSearch(q, signal, onFound) {
+      try {
+        const d = await this.json(`${CUENTA_API}/yt/buscar?q=${encodeURIComponent(q)}`, signal, 8000);
+        if (Array.isArray(d?.canciones)) {
+          const list = d.canciones.map((c) => this.fromYouTube(c)).filter(Boolean);
+          onFound(list);
+          return list.length;
+        }
+      } catch { /* sin clave, sin cupo o sin Worker: MusicBrainz */ }
+      if (signal.aborted) return 0;
+      return this.musicbrainzYouTube(q, signal, onFound);
+    },
+    // MusicBrainz pide no pasar de una petición por segundo: todas van en fila
+    mbQueue: Promise.resolve(),
+    mb(url, signal) {
+      // Si está ocupado se reintenta una vez, con calma (su 503 llega sin CORS: el navegador lo ve como fallo de red)
+      const once = () => (signal.aborted ? null : this.json(url, signal, 9000));
+      const turn = this.mbQueue.then(() => once().catch((e) => (!signal.aborted && !/HTTP 4\d\d/.test(e?.message || '')
+        ? new Promise((r) => { setTimeout(r, 2200); }).then(once) : Promise.reject(e))));
+      this.mbQueue = turn.catch(() => {}).then(() => new Promise((r) => { setTimeout(r, 1250); }));
+      return turn;
+    },
+    async musicbrainzYouTube(q, signal, onFound) {
+      // Cada palabra puede ser del título o del artista («despacito luis fonsi»); solo discos oficiales
+      const words = normalize(q).split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 8);
+      if (!words.length || words.join('').length < 3) return 0;
+      const query = `${words.map((w) => `(recording:${w} OR artist:${w})`).join(' AND ')} AND status:official`;
+      const d = await this.mb(`https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=12`, signal);
+      // Una canción tiene varias grabaciones (sencillo, disco, vídeo) y el enlace a YouTube suele estar solo
+      // en una: se miran hasta 5 y, en cuanto una canción tiene vídeo, sus otras grabaciones se saltan
+      const recs = (d?.recordings || []).filter((r) => (r.score || 0) >= 70).slice(0, 5);
+      const credit = (r) => (r['artist-credit'] || []).map((a) => `${a.name || ''}${a.joinphrase || ''}`).join('').trim();
+      const found = new Set();
+      const seen = new Set();
+      let n = 0;
+      for (const r of recs) {
+        if (signal.aborted) break;
+        const song = `${normalize(r.title)}|${normalize(credit(r))}`;
+        if (found.has(song)) continue;
+        const full = await this.mb(`https://musicbrainz.org/ws/2/recording/${r.id}?inc=url-rels&fmt=json`, signal).catch(() => null);
+        const id = (full?.relations || []).map((x) => this.youtubeId(x?.url?.resource || '')).find(Boolean);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        found.add(song);
+        const artist = credit(r);
+        const t = this.fromYouTube({ id, title: r.title, artist: artist || r.title, seconds: Math.round((r.length || 0) / 1000) });
+        if (t) { onFound([t]); n += 1; }
+      }
+      return n;
     },
     async youtube(id, signal) {
       if (!/^[\w-]{11}$/.test(id || '')) return null;
@@ -19490,7 +19544,8 @@ void main() {
       // Lo no verificado va detrás de lo original
       if (t.unverified) s -= 10;
       s += Math.min(12, Math.log10(1 + t.popularity) * 2);
-      s += { au: 3, ja: 2, ht: 1, ia: 0, ov: 0, yt: 0 }[t.atkSource] || 0;
+      // v110: YouTube trae la versión oficial de lo que se busca por nombre: va delante si encaja igual
+      s += { au: 3, ja: 2, ht: 1, ia: 0, ov: 0, yt: 4 }[t.atkSource] || 0;
       return s;
     },
     // Lo que Liquid ya tiene (título + artista) y los artistas de su catálogo
@@ -19698,7 +19753,9 @@ void main() {
         ht: { off: 0, step: 20, done: false, fetch: (off) => this.hearthis(q, signal, off) },
         ov: { off: 0, step: 20, done: false, fetch: (off) => this.openverse(q, signal, off) },
         // El Archive es lento: cada disco o concierto se pinta en cuanto llega
-        ia: { off: 1, step: 1, done: false, fetch: (page) => this.archive(q, signal, page, (list) => this.add(entry, 'ia', list)) }
+        ia: { off: 1, step: 1, done: false, fetch: (page) => this.archive(q, signal, page, (list) => this.add(entry, 'ia', list)) },
+        // v110: YouTube por nombre (una sola vuelta; con «Solo fuentes sin anuncios» no se pregunta)
+        yt: { off: 0, step: 1, once: true, done: settings.noAds === true, fetch: () => this.youtubeSearch(q, signal, (list) => this.add(entry, 'yt', list)) }
       };
     },
     add(entry, key, list) {
@@ -19719,7 +19776,7 @@ void main() {
         if (Array.isArray(got)) this.add(entry, key, got);
         c.off += c.step;
         c.ok = true;
-        if (n < (key === 'ia' ? 8 : c.step / 2)) c.done = true;
+        if (c.once || n < (key === 'ia' ? 8 : c.step / 2)) c.done = true;
       } catch {
         c.done = true;
         c.failed = true;
@@ -19761,7 +19818,7 @@ void main() {
       this.render();
       // El Archive va a su ritmo (cada disco se pinta al llegar); lo rápido no lo espera
       try {
-        const slow = this.pull(entry, 'ia');
+        const slow = Promise.all([this.pull(entry, 'ia'), this.pull(entry, 'yt')]);
         await Promise.all([this.pull(entry, 'au'), this.pull(entry, 'ja'), this.pull(entry, 'ht'), this.pull(entry, 'ov'),this.profile(entry).catch(() => {})]);
         // Con erratas o palabras a medias casi no sale nada: segundo intento con el principio de cada palabra
         const loose = this.loose(qn);

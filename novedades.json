@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v110",
+      "date": "diciembre 2026",
+      "title": "YouTube sin pegar enlaces",
+      "items": [
+        "Busca una canción por su nombre y Liquid también la busca en YouTube: ya no hace falta copiar el enlace.",
+        "Suena con el reproductor oficial de YouTube, como cuando pegabas el enlace. Pegarlo sigue funcionando.",
+        "Si activas «Solo fuentes sin anuncios», Liquid no pregunta a YouTube."
+      ]
+    },
+    {
       "version": "v109",
       "date": "diciembre 2026",
       "title": "Tus archivos",
