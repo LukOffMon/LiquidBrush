@@ -3,7 +3,7 @@
 <html lang="es" data-theme="chrome" data-mode="lab">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-FkhbWxYT2E8/A3iq/ZnqTGhSXtdKPbSPsccaTioEdmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-FkhbWxYT2E8/A3iq/ZnqTGhSXtdKPbSPsccaTioEdmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta name="theme-color" content="#100d1c">
@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=106">
+  <link rel="stylesheet" href="styles.min.css?v=107">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -478,6 +478,9 @@
             <button class="tab tab-lab" type="button" role="tab" aria-controls="libraryView" data-view="lab" aria-selected="false">
               <svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg> Lab
             </button>
+            <button class="tab tab-copiar" type="button" role="tab" aria-controls="libraryView" data-view="copiar" aria-selected="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Copiar
+            </button>
           </div>
         </div>
 
@@ -497,6 +500,7 @@
           <p class="lab-hero-text">Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.</p>
         </header>
         <div id="labPanel" class="lab" hidden></div>
+        <div id="copiarPanel" class="lab copiar" hidden></div>
         <ul id="trackList" class="track-list"></ul>
         <section id="atkResults" class="atk-results" aria-label="Resultados de Liquid ATK" aria-live="polite" hidden></section>
         <nav id="alphaRail" class="alpha-rail" aria-label="Índice alfabético" hidden></nav>
@@ -585,6 +589,9 @@
         </button>
         <button class="nav-btn" type="button" data-nav="lab">
           <svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span>Lab</span>
+        </button>
+        <button class="nav-btn" type="button" data-nav="copiar">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Copiar</span>
         </button>
       </nav>
     </footer>
@@ -1147,6 +1154,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=109" defer></script>
+  <script src="app.min.js?v=110" defer></script>
 </body>
 </html>

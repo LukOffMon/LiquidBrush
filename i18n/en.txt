@@ -36,6 +36,7 @@ Favorites
 
 
 
+Copy
 Recently played
 Section content
 Filters
@@ -140,7 +141,6 @@ The cover tints the app
 Share or import a theme
 Every theme fits in a short code. Send it to anyone: they paste it here and that's it.
 This theme's code
-Copy
 Paste a LIQ1-… code
 Theme code to import
 Use
@@ -576,6 +576,7 @@ Official, shared and yours
 Your hearts
 Your stats
 Mixes made for you
+From YouTube or Spotify to this device
 Live, from all over the world
 Create a new playlist
 New
@@ -1382,6 +1383,7 @@ There's no space left on this device for more.
 Stopped.
 See them
 Nothing was added.
+
 Your files were removed from Liquid.
 
 Drop your music here
@@ -1398,6 +1400,85 @@ See your files in the Library
 See them in the Library
 Remove all your songs from Liquid
 Remove all
+Recommended: the original audio, fast, and it plays on every phone.
+
+YouTube's original with a bit more quality. Won't play on iPhones with older iOS.
+
+For any device (car, speakers). It's re-encoded, so it takes a bit longer.
+Lossless, but made from YouTube's audio: it won't sound better than M4A and takes about 5 times the space.
+It's not a ZIP.
+Incomplete ZIP.
+Damaged ZIP.
+This ZIP uses compression this browser can't open.
+Connected, but the key isn't right.
+Spotify has no keys: only the first 100 songs of each list are copied.
+Heads up: the server is almost full.
+Couldn't connect. Check the address and that the engine is running.
+Paste a playlist link first.
+First connect Liquid to your engine (below, under “Engine”).
+This iPhone can't play Opus. Copy it as Opus anyway (to keep the files)? To listen here, choose M4A.
+Copying… Keep using Liquid: the songs come in on their own.
+Couldn't reach the engine. Check your connection or that the engine is running.
+The engine key isn't right. Check it under “Engine”.
+Copies are already running: wait for one to finish.
+The server is out of space right now. Try again later.
+The engine key isn't right.
+This device is out of space: the copy is paused. Free up space and tap “Resume”.
+your playlist
+Couldn't copy that playlist.
+Copied playlist
+
+Code copied. On your other device: Copy → Receive with a code. It includes the engine key: share it only with people you trust.
+Copy this code and paste it on your other device (Copy → Receive with a code):
+That code isn't from Liquid. It must start with “LQ1.”.
+the copy
+Couldn't reach the engine.
+this copy
+Copy a playlist
+From YouTube or Spotify to this device, with all its details. Plays offline.
+Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
+Links or songs to copy
+Playlist name (optional)
+Audio format
+Also save the files (ZIPs of up to 100 songs) on this device
+Copy the playlist to this device
+Your copies
+Receive on this device
+A copy you made on another device, or a Liquid package you already have.
+Paste an LQ1.… code
+Code of a copy
+Receive the copy from that code
+Receive
+Open a Liquid package (.zip)
+Open a package (.zip)
+Engine
+The engine is your playlist-mp3 server: it downloads the songs and hands them to Liquid. The address and key are saved only on this device.
+Engine address
+Engine key
+Save and test the connection to the engine
+Save and test
+Reading the playlist…
+Songs on this device
+1 couldn't be downloaded
+Open the playlist
+Resume the copy
+Resume
+Try the missing ones again
+Retry the missing ones
+Download the files as ZIP to keep them
+Send this copy to another device
+To another device
+Remove from the list
+The copy is no longer on the engine: request it again.
+Paused: the engine key isn't right.
+Couldn't copy it.
+Retrying the ones that failed…
+Testing…
+That package is from a newer version of Liquid or it's damaged. Update Liquid and try again.
+That package is from a newer version: what this version understands gets added.
+your package
+1 was damaged.
+Liquid package
 
 Plays with YouTube's official player, exactly as YouTube serves it
 All rights reserved by its author
@@ -2185,6 +2266,30 @@ Removed «{1}».
 Remove {1} from Liquid ({2})? The copies Liquid saved on this device are deleted; your original files aren't touched.
 Adding {1} of {2}…
 {1} · {2} on this device
+The engine replied with an error ({1}).
+Connected to engine {1} (yt-dlp {2}).
+The copy “{1}” is no longer on the engine; you have {2} here.
+The copy “{1}” is no longer on the engine. Request it again.
+({1} couldn't be downloaded)
+Copy ready: {1} in “{2}”{3}.
+Open Liquid → Copy → “Receive with a code” and paste: {1}
+Copy of “{1}”
+Receiving “{1}” on this device…
+Remove “{1}” from the list? The songs that already arrived stay in Liquid.
+{1} couldn't be downloaded
+The engine keeps it {1} longer for your other devices.
+{1} on this device. The copy is no longer on the engine.
+Paused: this device is out of space ({1} of {2}).
+No connection to the engine: I'll continue when it's back ({1} of {2}).
+{1} of {2} on this device · {3} ready on the engine.{4}
+Bringing to this device: {1} of {2}…
+Ready: {1} on this device{2}.
+“{1}” couldn't be opened: the ZIP is damaged or incomplete.
+{1} from “{2}” added.
+{1} were damaged.
+Part {1} of {2}.
+
+
 
 License {1}
 
