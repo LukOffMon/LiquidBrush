@@ -666,6 +666,8 @@
       atkHideOwned: saved.atkHideOwned !== false,
       // v100: «Solo fuentes sin anuncios»: sin YouTube (su reproductor oficial puede mostrar anuncios)
       noAds: saved.noAds === true,
+      // v107: idioma de la app ('' = sin elegir todavía)
+      idioma: ['es', 'en', 'pt'].includes(saved.idioma) ? saved.idioma : '',
       // v107: atajos grabados por la persona ({ tecla de siempre: tecla elegida })
       atajos: saved.atajos && typeof saved.atajos === 'object' && !Array.isArray(saved.atajos)
         ? Object.fromEntries(Object.entries(saved.atajos).filter(([a, b]) => /^[A-Za-z]+$/.test(a) && /^[A-Za-z]+$/.test(String(b))))
@@ -675,6 +677,15 @@
     };
   })();
   const saveSettings = () => storage.set(KEYS.settings, settings);
+  // v107: idioma de la app. Quien ya usaba Liquid sigue en español; quien llega nuevo, en el de su navegador
+  const IDIOMA = (() => {
+    if (['es', 'en', 'pt'].includes(settings.idioma)) return settings.idioma;
+    if (storage.get(KEYS.settings, null)) return 'es';
+    const nav = (navigator.languages || [navigator.language || 'es']).map((l) => String(l).slice(0, 2).toLowerCase());
+    return nav.find((l) => ['es', 'en', 'pt'].includes(l)) || 'en';
+  })();
+  // Fechas y números en el idioma elegido
+  const LOCALE = { es: 'es', en: 'en', pt: 'pt-BR' }[IDIOMA];
 
   // «lite» lo pone detectLiteMode en equipos modestos; el modo ultraligero lo fuerza
   let autoLite = false;
@@ -3575,8 +3586,10 @@
     elegirVoz() {
       if (!this.puede()) return null;
       const voces = speechSynthesis.getVoices();
-      this.voz = voces.find((v) => /^es[-_]ES/i.test(v.lang) && /natural|neural|google|mónica|monica|jorge|lucia|lucía/i.test(v.name))
-        || voces.find((v) => /^es[-_]/i.test(v.lang)) || null;
+      const pref = { es: /^es[-_]ES/i, en: /^en[-_]/i, pt: /^pt[-_]BR/i }[IDIOMA];
+      const base = new RegExp(`^${IDIOMA}[-_]`, 'i');
+      this.voz = voces.find((v) => pref.test(v.lang) && /natural|neural|google|mónica|monica|jorge|lucia|lucía|aria|jenny|francisca|antonio/i.test(v.name))
+        || voces.find((v) => base.test(v.lang)) || null;
       return this.voz;
     },
     frase(track) {
@@ -3613,8 +3626,8 @@
     decir(texto) {
       try {
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(texto);
-        u.lang = 'es-ES';
+        const u = new SpeechSynthesisUtterance(i18n.t(texto));
+        u.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
         if (this.voz || this.elegirVoz()) u.voice = this.voz;
         u.rate = 1.02;
         const volver = () => { this.duck = 1; decks.forEach(applyVolume); };
@@ -4540,7 +4553,7 @@
     };
     if (bestDay.seconds) {
       const [y, m, d] = bestDay.key.split('-').map(Number);
-      fact('bolt', 'Tu día más musical', `${new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long', ...(range === 'all' ? { year: 'numeric' } : {}) })} · ${minutesLabel(bestDay.seconds)}`);
+      fact('bolt', 'Tu día más musical', `${new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', ...(range === 'all' ? { year: 'numeric' } : {}) })} · ${minutesLabel(bestDay.seconds)}`);
     }
     if (repeat && getTrack(repeat[0])) fact('repeat', 'La que más repetiste', `${splitTitle(getTrack(repeat[0]).title).main} · ${repeat[1]} ${repeat[1] === 1 ? 'vez' : 'veces'}`);
     fact('flame', 'Racha más larga', `${streak} día${streak === 1 ? '' : 's'} seguidos`);
@@ -5454,7 +5467,7 @@
     auto: 'Automática'
   };
 
-  const viewHeadDate = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  const viewHeadDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   function renderViewHead() {
     const head = els.viewHead;
     const searching = Boolean(normalize(state.query));
@@ -5480,7 +5493,7 @@
       favorites: () => ['Tus corazones', 'Favoritas'],
       stats: () => [periodInfo().label, 'Tus estadísticas'],
       lab: () => ['Mezclas a tu medida', 'Lab'],
-      radio: () => [radio.total ? `${radio.total.toLocaleString('es')} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
+      radio: () => [radio.total ? `${radio.total.toLocaleString(LOCALE)} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
     };
     const [eyebrow, title] = (titles[state.view] || titles.library)();
     const text = makeEl('div', 'view-text');
@@ -7169,7 +7182,7 @@
     button.addEventListener('click', () => {
       if (rec) { stop(); return; }
       rec = new Recognition();
-      rec.lang = 'es-ES';
+      rec.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
       rec.interimResults = true;
       rec.maxAlternatives = 1;
       button.classList.add('is-listening');
@@ -8649,7 +8662,7 @@
       showToast('La cola está vacía.');
       return;
     }
-    const date = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' });
+    const date = new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
     const playlist = {
       id: newId(), name: `Cola del ${date}`, emoji: 'ic:headphones',
       color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
@@ -9737,7 +9750,7 @@
     if (!state.lyrics) {
       const p = document.createElement('p');
       p.className = 'lyrics-empty';
-      p.textContent = emptyMessage;
+      p.textContent = i18n.t(emptyMessage);
       els.lyricsBody.appendChild(p);
       return;
     }
@@ -12894,7 +12907,7 @@ void main() {
       robot.token = null;
       const tema = document.documentElement.dataset.theme === 'minimal' ? 'light' : 'dark';
       robot.widget = window.turnstile.render(caja, {
-        sitekey: TURNSTILE_SITIO, appearance: 'interaction-only', theme: tema, language: 'es',
+        sitekey: TURNSTILE_SITIO, appearance: 'interaction-only', theme: tema, language: IDIOMA,
         callback: (t) => { robot.token = t; robot.esperas.splice(0).forEach((r) => r(t)); },
         'expired-callback': () => { robot.token = null; },
         'error-callback': () => { robot.token = null; }
@@ -13208,7 +13221,7 @@ void main() {
 
       cuenta: () => {
         const p = sesion?.perfil || {};
-        const desde = p.creado ? new Date(p.creado * 1000).toLocaleDateString('es', { month: 'long', year: 'numeric' }) : '';
+        const desde = p.creado ? new Date(p.creado * 1000).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }) : '';
         let minutos = 0;
         Object.values(listen.log).forEach((dia) => Object.values(dia.s || {}).forEach((s) => { minutos += s / 60; }));
         return `
@@ -13219,7 +13232,7 @@ void main() {
         </div>
         <div class="cuenta-tarjeta">
           <div><b>${esc(desde)}</b><span>miembro desde</span></div>
-          <div><b>${Math.round(minutos).toLocaleString('es')}</b><span>minutos</span></div>
+          <div><b>${Math.round(minutos).toLocaleString(LOCALE)}</b><span>minutos</span></div>
           <div><b>${state.favorites.size}</b><span>favoritas</span></div>
         </div>
         <section class="cuenta-bloque">
@@ -15461,7 +15474,7 @@ void main() {
       }
       if (p.gusto) {
         algo = true;
-        if (p.gusto.m) nodos.push(makeEl('p', 'amigos-dato', `${p.gusto.m.toLocaleString('es')} minutos escuchados en Liquid${typeof p.hitos === 'number' ? ` · ${p.hitos} hitos` : ''}`));
+        if (p.gusto.m) nodos.push(makeEl('p', 'amigos-dato', `${p.gusto.m.toLocaleString(LOCALE)} minutos escuchados en Liquid${typeof p.hitos === 'number' ? ` · ${p.hitos} hitos` : ''}`));
         if (p.gusto.a.length) {
           nodos.push(makeEl('h3', 'connect-subtitle', 'Sus artistas del mes'));
           const ul = makeEl('ul', 'amigos-chips');
@@ -16007,7 +16020,7 @@ void main() {
     // Cada paso puede señalar una parte de la app (distinta en móvil y en ordenador)
     const STEPS = [
       { icon: 'note', title: 'Bienvenido a Liquid',
-        text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString('es')} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
+        text: () => `Tu música en un solo lugar: ${state.libraryTracks.length ? `${state.libraryTracks.length.toLocaleString(LOCALE)} canciones` : 'miles de canciones'} listas para sonar. Te enseñamos lo principal en 30 segundos.` },
       { icon: 'search', title: 'Biblioteca y búsqueda',
         text: () => 'Busca por canción, artista o estilo. Las píldoras de arriba filtran (descargadas, favoritas, sin escuchar, por estilo) y puedes ordenar la lista como quieras.',
         target: () => (isPhone() ? '.nav-btn[data-nav="search"]' : '.search') },
@@ -16445,7 +16458,7 @@ void main() {
   // «22:41»: la hora que será dentro de tantos segundos (a la velocidad de reproducción)
   function clockAt(seconds, speed = settings.speed || 1) {
     const at = new Date(Date.now() + (Math.max(0, seconds) / speed) * 1000);
-    return at.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    return at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   }
 
   // « · termina sobre las 22:41» (solo si es hoy o esta noche: con días de música no aporta)
@@ -16678,6 +16691,222 @@ void main() {
      YouTube, las letras, el servidor de cuentas, el volumen, el navegador y la canción que falla.
      Da un veredicto en palabras normales y se puede copiar el informe. No manda nada a nadie.
      ========================================================= */
+  /* =========================================================
+     v107: idiomas (español, English, português). La app se escribe en español; en otro idioma, lo que se
+     pinta (textos, aria-label, title, placeholder, confirmaciones) se traduce al aparecer, con los
+     diccionarios de i18n/<idioma>.json (los genera tools/i18n.py). En español no se carga nada.
+     Lo que es de la música (títulos, artistas, letras, nombres de playlists) no se toca.
+     ========================================================= */
+  const i18n = (() => {
+    const IDIOMAS = { es: 'Español', en: 'English', pt: 'Português' };
+    const ATRIBUTOS = ['aria-label', 'title', 'placeholder', 'alt'];
+    const NO_TRADUCIR = '[translate="no"], script, style, textarea, .track-title, .track-artist, #npTitle, #npArtist, .lyrics-body > :not(.lyrics-empty), .lyrics-line, .karaoke-line, .pip-lines, .amigo-name, .amigo-now-track, .amigos-top-t, .amigos-top-a, .amigos-chip, .jam-chat-text, .jam-chat-name, .pl-hero-name';
+    const idioma = IDIOMA;
+    if (!settings.idioma) { settings.idioma = idioma; queueMicrotask(saveSettings); }
+    let exacto = null;
+    let unidades = {};
+    const porInicio = new Map();
+    const sinInicio = [];
+    const memo = new Map();
+    const hechos = new WeakMap(); // nodo → lo último que puso el traductor (para no traducir lo traducido)
+    let listo = null;
+
+    function compilar(patrones) {
+      // Las más concretas primero: «Reproducir {1} de {2}» antes que «Reproducir {1}»
+      const fijoDe = (es) => es.replace(/\{\d+\}/g, '').length;
+      [...patrones].sort((a, b) => fijoDe(b[0]) - fijoDe(a[0])).forEach(([es, tr]) => {
+        const trozos = es.split(/\{\d+\}/);
+        const huecos = (es.match(/\{(\d+)\}/g) || []).map((h) => Number(h.slice(1, -1)));
+        const escapados = trozos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        // Codiciosa («…de un G de Cruzzi» corta en el último «de») y, si no encaja, perezosa
+        const res = [new RegExp(`^${escapados.join('(.*)')}$`, 's'), new RegExp(`^${escapados.join('(.*?)')}$`, 's')];
+        const fijo = trozos.reduce((a, b) => (b.length > a.length ? b : a), '');
+        // Poca parte fija («Tu {1} {2}», «{1} escucha{2}»): solo vale si lo que cambia es un número o algo conocido
+        const letras = trozos.join('').replace(/[^\p{L}]/gu, '').length;
+        const corta = letras < 4 || (letras < 9 && es.startsWith('{'));
+        const p = { res, tr, huecos, fijo, corta, separa: /: | · /.test(es) };
+        const inicio = trozos[0].slice(0, 2);
+        if (inicio.length === 2) {
+          if (!porInicio.has(inicio)) porInicio.set(inicio, []);
+          porInicio.get(inicio).push(p);
+        } else sinInicio.push(p);
+      });
+    }
+
+    // Una parte que cambia: un texto conocido («Biblioteca») o un número con su palabra («12 canciones»)
+    function numeroYPalabra(limpio) {
+      const m = /^([\d.,\s]+)\s(\S+(?: \S+)?)$/.exec(limpio);
+      return m && exacto[m[2]] !== undefined ? `${m[1].trim()} ${exacto[m[2]]}` : null;
+    }
+
+    const conocido = (v) => {
+      const t = v.trim();
+      return !t || /^[\d.,:%\s×+−-]+$/.test(t) || exacto[t] !== undefined || numeroYPalabra(t) !== null
+        || (t.includes(', ') && t.split(', ').every((x) => exacto[x] !== undefined));
+    };
+
+    function hueco(v, hondo) {
+      const limpio = v.trim();
+      if (!limpio) return v;
+      if (exacto[limpio] !== undefined) return v.replace(limpio, exacto[limpio]);
+      const n = numeroYPalabra(limpio);
+      if (n) return v.replace(limpio, n);
+      // Un nivel más: «Reproducir Tu miércoles por la noche»
+      if (hondo < 1) { const t = buscar(limpio, 1); if (t !== null) return v.replace(limpio, t); }
+      // «Dance y EDM, House»: cada uno
+      if (limpio.includes(', ')) {
+        const trozos = limpio.split(', ');
+        if (trozos.some((t) => exacto[t] !== undefined)) return v.replace(limpio, trozos.map((t) => exacto[t] ?? t).join(', '));
+      }
+      return v;
+    }
+
+    function buscar(limpio, hondo = 0) {
+      let r = exacto[limpio];
+      if (r !== undefined) return r;
+      // «🇪🇸 España», «＋ Nueva playlist»: un símbolo delante
+      const conSimbolo = /^([^\p{L}\d«¿¡(]+)(\p{L}.*)$/u.exec(limpio);
+      if (conSimbolo && exacto[conSimbolo[2]] !== undefined) return conSimbolo[1] + exacto[conSimbolo[2]];
+      const candidatos = [...(porInicio.get(limpio.slice(0, 2)) || []), ...sinInicio];
+      for (const p of candidatos) {
+        if (p.fijo && !limpio.includes(p.fijo)) continue;
+        for (const re of p.res) {
+          const m = re.exec(limpio);
+          if (!m) break;
+          const partes = p.huecos.reduce((o, n, i) => { o[n] = m[i + 1]; return o; }, {});
+          if (p.corta && !Object.values(partes).every(conocido)) continue;
+          // «{1} de {2} días con música» no debe tragarse «Un año de días: 365»: los huecos no cruzan separadores
+          if (!p.separa && Object.values(partes).some((v) => /: | · /.test(v))) continue;
+          const t = p.tr.replace(/\{(\d+)\}/g, (_, n) => hueco(partes[n] ?? '', hondo));
+          if (t !== limpio) return t;
+        }
+      }
+      r = numeroYPalabra(limpio);
+      if (r !== null) return r;
+      // «4743 canciones · 282 h 1 min»: cada trozo por su lado
+      if (hondo < 2 && (limpio.includes(' · ') || limpio.includes(': '))) {
+        const trozos = limpio.split(limpio.includes(' · ') ? ' · ' : ': ');
+        const hechos = trozos.map((t) => buscar(t, hondo + 1) ?? t);
+        if (hechos.some((t, i) => t !== trozos[i])) return hechos.join(limpio.includes(' · ') ? ' · ' : ': ');
+      }
+      // «Sueño Pastel, 125 canciones»: solo el número con su palabra
+      const conUnidades = limpio.replace(/(\d[\d.,]*)\s(\p{L}+)/gu, (m, n, w) => (unidades[w] ? `${n} ${unidades[w]}` : m));
+      if (conUnidades !== limpio) return conUnidades;
+      return null;
+    }
+
+    function traducir(texto) {
+      if (!exacto) return null;
+      const limpio = texto.trim();
+      if (limpio.length < 2) return null;
+      if (memo.has(limpio)) {
+        const m = memo.get(limpio);
+        return m === null ? null : texto.replace(limpio, m);
+      }
+      const r = buscar(limpio);
+      if (memo.size > 5000) memo.clear();
+      memo.set(limpio, r);
+      return r === null ? null : texto.replace(limpio, r);
+    }
+
+    const saltar = (el) => !el || Boolean(el.closest?.(NO_TRADUCIR));
+
+    function nodoTexto(n) {
+      if (hechos.get(n) === n.data) return;
+      const el = n.parentElement;
+      if (saltar(el)) return;
+      const t = traducir(n.data);
+      if (t !== null && t !== n.data) { n.data = t; hechos.set(n, t); }
+    }
+
+    function atributos(el) {
+      if (!el || el.closest('[translate="no"]')) return;
+      let puestos = hechos.get(el);
+      ATRIBUTOS.forEach((a) => {
+        const v = el.getAttribute(a);
+        if (!v || puestos?.[a] === v) return;
+        const t = traducir(v);
+        if (t !== null && t !== v) {
+          el.setAttribute(a, t);
+          puestos = puestos || {};
+          puestos[a] = t;
+          hechos.set(el, puestos);
+        }
+      });
+    }
+
+    const CON_ATRIBUTO = ATRIBUTOS.map((a) => `[${a}]`).join(',');
+    function recorrer(raiz) {
+      if (raiz.nodeType === 3) { nodoTexto(raiz); return; }
+      if (raiz.nodeType !== 1) return;
+      atributos(raiz);
+      raiz.querySelectorAll(CON_ATRIBUTO).forEach(atributos);
+      if (saltar(raiz)) return;
+      const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.nodeType === 1 && n.matches(NO_TRADUCIR) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+      });
+      let n = andar.nextNode();
+      while (n) {
+        if (n.nodeType === 3) nodoTexto(n);
+        n = andar.nextNode();
+      }
+    }
+
+    function vigilar() {
+      const obs = new MutationObserver((cambios) => {
+        cambios.forEach((c) => {
+          if (c.type === 'childList') c.addedNodes.forEach(recorrer);
+          else if (c.type === 'characterData') nodoTexto(c.target);
+          else if (c.type === 'attributes') atributos(c.target);
+        });
+      });
+      obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS });
+      // Lo que no es del documento: confirmaciones, avisos y el título de la pestaña
+      ['confirm', 'alert', 'prompt'].forEach((f) => {
+        const original = window[f].bind(window);
+        window[f] = (mensaje, ...resto) => original(traducir(String(mensaje ?? '')) ?? mensaje, ...resto);
+      });
+      const tituloObs = () => { const t = traducir(document.title); if (t && t !== document.title) document.title = t; };
+      new MutationObserver(tituloObs).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true });
+      tituloObs();
+    }
+
+    // Arranca antes de pintar nada: el diccionario llega del service worker (o de la red la primera vez)
+    function iniciar() {
+      document.documentElement.lang = idioma;
+      if (idioma === 'es' || LAB_MODE) return Promise.resolve();
+      listo = fetch(`i18n/${idioma}.json?v=${encodeURIComponent(document.querySelector('script[src*="app.min.js"],script[src*="app.js"]')?.getAttribute('src')?.match(/v=(\d+)/)?.[1] || '')}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => {
+          exacto = d.exacto || {};
+          unidades = d.unidades || {};
+          compilar(d.patrones || []);
+          recorrer(document.body);
+          vigilar();
+        })
+        .catch(() => { document.documentElement.lang = 'es'; });
+      return listo;
+    }
+
+    // Para el código: un texto suelto (p. ej. lo que se manda a compartir)
+    const t = (texto) => traducir(String(texto ?? '')) ?? texto;
+
+    function montarAjuste() {
+      const sel = document.getElementById('idiomaSelect');
+      if (!sel) return;
+      sel.replaceChildren(...Object.entries(IDIOMAS).map(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; return o; }));
+      sel.value = idioma;
+      sel.addEventListener('change', () => {
+        settings.idioma = sel.value;
+        saveSettings();
+        // Se recarga: así todo sale en el idioma nuevo desde el principio
+        location.reload();
+      });
+    }
+
+    return { iniciar, t, idioma, montarAjuste, IDIOMAS };
+  })();
+
   const diagnostico = (() => {
     const ESTADOS = { ok: '✓', aviso: '!', fallo: '✕', espera: '…', info: 'i' };
     let dialog = null;
@@ -16871,7 +17100,7 @@ void main() {
 
     function informe() {
       const v = veredicto();
-      return [`Liquid · ¿Por qué no suena? · ${new Date().toLocaleString('es')}`, `${deviceSummary()}`, `Veredicto: ${v.texto}`, '',
+      return [`Liquid · ¿Por qué no suena? · ${new Date().toLocaleString(LOCALE)}`, `${deviceSummary()}`, `Veredicto: ${v.texto}`, '',
         ...filas.map((f) => `[${ESTADOS[f.estado]}] ${f.grupo} › ${f.nombre}: ${f.texto}`)].join('\n');
     }
 
@@ -17430,7 +17659,7 @@ void main() {
     return data;
   }
 
-  const numberEs = (n) => Math.round(n).toLocaleString('es');
+  const numberEs = (n) => Math.round(n).toLocaleString(LOCALE);
   const fechaEs = (day) => { const d = new Date(`${day}T12:00:00`); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
 
   // El momento del día que más suena
@@ -19603,7 +19832,7 @@ void main() {
         icon.append(svgIcon('radio'));
         const text = makeEl('div', 'radio-now-text');
         text.append(makeEl('p', 'radio-now-title', 'Radio en directo'),
-          makeEl('p', 'radio-now-sub', `${this.total ? `${this.total.toLocaleString('es')} emisoras` : 'Miles de emisoras'} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.`));
+          makeEl('p', 'radio-now-sub', `${this.total ? `${this.total.toLocaleString(LOCALE)} emisoras` : 'Miles de emisoras'} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.`));
         card.append(icon, text);
         return card;
       }
@@ -20416,10 +20645,10 @@ void main() {
     },
     // Cada categoría: [clave, nombre, icono, dato, descripción(meta), escalones [meta, nombre, id antiguo?]]
     HITOS: [
-      ['plays', 'Reproducciones', 'disc', 'plays', (g) => `${g.toLocaleString('es')} reproducci${g === 1 ? 'ón' : 'ones'}`, [
+      ['plays', 'Reproducciones', 'disc', 'plays', (g) => `${g.toLocaleString(LOCALE)} reproducci${g === 1 ? 'ón' : 'ones'}`, [
         [1, 'Primera gota', 'primera'], [10, 'Llovizna'], [50, 'Chaparrón'], [100, 'Cien gotas', 'cien'], [250, 'Charco hondo'],
         [500, 'Arroyo'], [1000, 'Mil gotas', 'mil'], [2500, 'Río crecido'], [5000, 'Cascada'], [10000, 'Océano']]],
-      ['hours', 'Horas de música', 'clock', 'hours', (g) => `${g.toLocaleString('es')} hora${g === 1 ? '' : 's'} de música`, [
+      ['hours', 'Horas de música', 'clock', 'hours', (g) => `${g.toLocaleString(LOCALE)} hora${g === 1 ? '' : 's'} de música`, [
         [1, 'Primera hora'], [5, 'Tarde entera'], [10, 'Diez horas líquidas', 'diez-horas'], [25, 'Día y pico'], [50, 'Cincuenta horas'],
         [100, 'Cien horas líquidas', 'cien-horas'], [250, 'Sumergido'], [500, 'Abisal'], [1000, 'Mil horas líquidas']]],
       ['streak', 'Rachas', 'flame', 'streak', (g) => `${g} días seguidos con música`, [
@@ -20427,7 +20656,7 @@ void main() {
         [100, 'Centenario'], [180, 'Medio año seguido'], [365, 'Año sin pausa']]],
       ['days', 'Días con música', 'chart', 'days', (g) => `${g} días con música`, [
         [10, 'Diez días'], [30, 'Treinta días'], [100, 'Cien días'], [365, 'Un año de días']]],
-      ['songs', 'Canciones distintas', 'compass', 'songs', (g) => `${g.toLocaleString('es')} canciones distintas`, [
+      ['songs', 'Canciones distintas', 'compass', 'songs', (g) => `${g.toLocaleString(LOCALE)} canciones distintas`, [
         [10, 'Curioso'], [50, 'Picoteo'], [100, 'Explorador', 'explorador'], [250, 'Buscador'], [500, 'Cartógrafo'],
         [1000, 'Navegante'], [2000, 'Gran explorador'], [3000, 'Lo has oído (casi) todo']]],
       ['artists', 'Artistas', 'person', 'artists', (g) => `${g} artistas distintos`, [
@@ -20706,6 +20935,7 @@ void main() {
 
   function init() {
     errorLog.init();
+    i18n.iniciar();
     detectLiteMode();
     guardIosViewport();
     applyLook();
@@ -20751,6 +20981,7 @@ void main() {
     setupAudioSession();
     stallGuard.start();
     setupSurrealEyes();
+    i18n.montarAjuste();
     cuenta.init();
     social.init();
     conexion.init();

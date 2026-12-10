@@ -1,0 +1,2202 @@
+= Saltar al contenido
+= Liquid, inicio
+= Liquid
+= Sin conexión
+= Iniciar sesión o crear cuenta
+= Iniciar sesión
+= Configuración
+= Ajustes
+= Cerrar Sonando
+= Cerrar
+= Carátula
+= Ir a lo que suena
+= Cargando biblioteca…
+= Música que se derrite en tus oídos.
+= Añadir a una playlist
+= Compartir canción
+= Añadir a favoritos
+= Mezcla automática entre canciones
+= Transiciones DJ
+= Duración de la mezcla
+= Letra
+= Sincronizada
+= Elige una canción para ver su letra.
+= ¿Ideas o algún error?
+= Biblioteca
+= Buscar canciones
+= ¿Qué quieres escuchar?
+= Buscar con la voz
+= Cancelar
+= Qué buscar
+= Secciones
+= Inicio
+= Playlists
+= Artistas
+= Favoritas
+= Stats
+= Radio
+= Lab
+= Escuchadas hace poco
+= Contenido de la sección
+= Filtros
+= Elige un género
+= Resultados de Liquid ATK
+= Índice alfabético
+= Controles del reproductor
+= Sin reproducción
+= Aleatorio
+= Aleatorio (S)
+= Canción anterior
+= Anterior (P)
+= Reproducir
+= Reproducir / Pausa (Espacio)
+= Canción siguiente
+= Siguiente (N)
+= Repetir: desactivado
+= Repetir: desactivado (R)
+= Progreso de la canción
+= Transiciones DJ (D)
+= A continuación
+= A continuación (Q)
+= Temporizador de apagado
+= Temporizador de apagado (T)
+= Enviar a otro dispositivo (Chromecast, AirPlay)
+= Enviar a otro dispositivo
+= Tus dispositivos y Jam
+= Dispositivos y Jam
+= Amigos
+= Ver letra
+= Ver letra (L)
+= Silenciar
+= Silenciar (M)
+= Volumen
+= Navegación
+= Buscar
+= Nueva playlist
+= Nombre
+= Mi playlist
+= Portada
+= Icono
+= Color
+= Sin sesión, se guarda solo en este navegador y se pierde si borras los datos del sitio. Para no perderla, basta con iniciar sesión.
+= Guardar
+= Añadir a playlist
+= Reproducir a continuación
+= Al final de la cola
+= Descargar (sin conexión)
+= Ir al artista
+= Iniciar radio
+= No me gusta (no recomendar)
+= ＋ Nueva playlist
+= Editar
+= Repetir
+= Temporizador
+= Papelera
+= Toca una playlist para recuperarla.
+= Compartir
+= Vista previa de la tarjeta para compartir
+= Color de fondo
+= Compartir imagen
+= Compartir enlace
+= Copiar enlace
+= Tus dispositivos
+= Jam
+= 15 min
+= 30 min
+= 45 min
+= 1 hora
+= Al terminar la canción
+= Desactivado
+= El volumen baja poco a poco en los últimos segundos antes de pausar.
+= Crear tema
+= Todo lo que toques se ve al momento en la app. Si no te convence, Cancelar lo deja como estaba.
+= Mi tema
+= Empieza desde
+= La canción que suena
+= Sorpréndeme
+= Claro
+= Oscuro
+= Colores
+= Fondo
+= Acento
+= Brillo
+= Forma
+= Recta
+= Suave
+= Redonda
+= Letra de los títulos
+= Limpia
+= Ancha
+= Clásica
+= Pintura
+= Ambiente del fondo
+= Liso
+= Aura
+= Degradado
+= Vidrio
+= (de sólido a transparente)
+= La portada tiñe la app
+= (de nada a mucho)
+= Compartir o importar un tema
+= Cada tema cabe en un código corto. Pásaselo a quien quieras: lo pega aquí y listo.
+= Código de este tema
+= Copiar
+= Pega un código LIQ1-…
+= Código de un tema para importar
+= Usar
+= Borrar
+= Pide tu canción
+= Liquid crece con lo que escucha su gente. Dinos qué falta: le llega directo a
+= Lukamon
+= Canción
+= Título de la canción
+= Artista
+= Quién la canta (si lo sabes)
+= Mensaje
+= (opcional)
+= ¿Un álbum entero? ¿Una versión en concreto? ¿Algo más que quieras decir?
+= Tu correo
+= (para responderte)
+= Enviar petición
+= Tu cuenta
+= Rendimiento
+= Modo ultraligero
+= Lo más rápido posible: sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas en las listas (no se descargan), vibración ni letras tipográficas descargadas; Inicio más corto y portada pequeña. Ideal para teléfonos lentos o con poca batería. Tus ajustes de apariencia se guardan y vuelven al desactivarlo.
+= Liquid ATK
+= Liquid ATK · siempre activo
+= Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.
+= Ocultar lo que ya está en Liquid
+= Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».
+= Solo fuentes sin anuncios
+= Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.
+= Acerca de ATK y créditos
+= Apariencia
+= Tema
+= Fuente
+= Las canciones y las letras siempre usan una letra clásica.
+= Callejera
+= Grafiti
+= Idioma
+= Language · Idioma
+= Tamaño del texto
+= «Del sistema» sigue el tamaño de letra de tu móvil.
+= Del sistema
+= Pequeño
+= Normal
+= Grande
+= Muy grande
+= Cuadrícula
+= Lista
+= Animaciones
+= Rebotes al tocar y transiciones entre vistas.
+= Fondo líquido
+= El fondo se mueve con los colores de la portada mientras suena. Sin animaciones se queda quieto; con el tema Surrealista no se ve.
+= Vibración
+= Al dar «Me gusta», reproducir o mover la barra.
+= Tu historial en ListenBrainz
+= App en tu teléfono
+= Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.
+= Instalar Liquid
+= Contenido oculto
+= Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.
+= No tienes playlists ocultas.
+= Mostrar todas
+= Descargas y espacio
+= Calculando…
+= Descargar favoritas
+= Cada canción que marques con el corazón se guarda para escucharla sin conexión (no con ahorro de datos).
+= Borrar todas las descargas
+= Ayuda
+= Ver el tutorial otra vez
+= ¿Por qué no suena?
+= Atajos de teclado (?)
+= Novedades de esta versión
+= Ideas, mensajes o errores que encuentres: escribe a ese correo.
+= Enviar informe de errores
+= Privacidad: qué se guarda y dónde
+= Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan
+= solo en este navegador
+= mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.
+= La app se conecta a los servidores de la música (Cloudflare R2), a las fuentes de Liquid ATK (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) con lo que buscas, al reproductor oficial de YouTube (se apaga con «Solo fuentes sin anuncios»), a LRCLIB para las letras (título, artista y duración) y a Google Fonts. No hay publicidad ni analítica.
+= Privacidad completa
+= Qué se guarda en tu dispositivo
+= Si inicias sesión
+= Sonido · Ecualizador
+= Velocidad
+= Sin cambiar el tono. Teclado: Mayús + , y Mayús + .
+= Fundido al pausar
+= El sonido baja y sube suave en vez de cortarse (no en iPhone).
+= Volumen igualado
+= Todas las canciones suenan a la misma intensidad, aunque vengan de discos distintos (no en iPhone).
+= DJ con voz
+= Cada pocas canciones, una voz presenta la que empieza (tus favoritas, lo nuevo, las sorpresas) y baja la música mientras habla.
+= Perfil
+= Saltar
+= Atrás
+= Siguiente
+= Tu cuenta de Liquid
+= Hay una versión nueva de Liquid
+= Actualiza para tener las últimas mejoras. Sigues donde ibas.
+= ¿Qué trae?
+= Luego
+= Actualizar
+= use strict
+= iPhone (iOS)
+= iPad (iPadOS)
+= Android
+= Windows
+= Mac
+= Linux
+= otro sistema
+= Safari
+= Chrome
+= Firefox
+= Edge
+= Samsung Internet
+= Opera
+= navegador interno
+= otro navegador
+= Instagram
+= Facebook
+= Snapchat
+= la app de Google
+= otra app
+= app instalada
+= equipo modesto: modo ligero
+= ahorro de datos
+= toda la lista
+= una canción
+= No queda espacio para guardar en este navegador. Libera espacio o exporta tus playlists.
+= Girasoles que miran
+= El reloj que sueña
+= Atrapamoscas
+= Sol de un ojo
+= Rostro derretido
+= Lluvia de ojos
+= La corte lunar
+= El caballero azul
+= Desierto de manos
+= Cuerpo rojo
+= Sala de cirugía
+= Hombre luna
+= Cubos que observan
+= Lluvia de señores
+= El ojo entre manos
+= Ajedrez de gotas
+= pt-BR
+= dialog[open]
+= Sin título
+= Artista desconocido
+= Biblioteca vacía
+= Mezcla de Lab
+= Sin sesión, tus playlists viven solo en este navegador. Inicia sesión para no perderlas.
+= sin IndexedDB
+= IndexedDB bloqueada
+= IndexedDB: transacción cancelada
+= SHA-1
+= IndexedDB no responde
+= Cargando canciones…
+= La lista de canciones debe ser un array
+= Error de carga
+= No se pudieron cargar las canciones. Revisa tu conexión y vuelve a abrir la app.
+= Esta canción suena con el reproductor de YouTube y tienes activado «Solo fuentes sin anuncios».
+= Esta canción ya no responde en su fuente (puede que la hayan quitado). Prueba otra versión.
+= Esta canción es de Liquid ATK: actívalo en Ajustes para escucharla.
+= Sin conexión: esta canción no está descargada.
+= · Disponible sin conexión
+= El servidor del audio no permite guardarlo (CORS)
+= Archivo demasiado pequeño
+= Content-Type
+= Content-Length
+= Descargar
+= En iPhone/iPad esta canción aún no se puede descargar: su servidor no lo permite todavía (falta activar CORS).
+= El servidor de esta canción no permite descargarla.
+= No queda espacio en el dispositivo para más descargas.
+= Sin conexión: conéctate para descargar.
+= (display-mode: standalone)
+= Consejo: añade Liquid a la pantalla de inicio (Compartir → Añadir a pantalla de inicio). Así Safari no borra tus descargas si pasas unos días sin abrirla.
+= Este navegador no permite descargar canciones (en navegación privada no se puede).
+= No tienes canciones descargadas
+= tus datos están protegidos
+= Pedir al navegador que no borre tus datos
+= Proteger mis datos
+= Listo: el navegador no borrará tus datos ni tus descargas aunque falte espacio.
+= El navegador no lo concede todavía. Suele darlo al instalar Liquid como app o al usarla a menudo.
+= la música
+= su bucket
+= sus buckets
+= ¿Borrar todas las canciones descargadas? Tendrás que volver a descargarlas para escucharlas sin conexión.
+= Descargas borradas.
+= En iPhone/iPad estas canciones aún no se pueden descargar: su servidor no lo permite todavía (falta activar CORS en Cloudflare R2). En Android y en el ordenador sí se puede.
+= Deja Liquid abierta mientras se descarga: si bloqueas el teléfono, se pausa y sigue al volver.
+= Reintentar
+= Sin conexión: solo suenan las canciones descargadas.
+= Conexión recuperada.
+= Actualizando…
+= Escuchar todas
+= Música nueva
+= Escuchar
+= Cargando novedades…
+= Novedades
+= No se pudo cargar el detalle ahora. Actualiza y míralo en Ajustes → Ayuda → Novedades.
+= Sin conexión: las novedades se ven al volver a tener internet.
+= Ocultar
+= Se actualizará la próxima vez que abras Liquid.
+= Cromo encapuchado
+= Ola que mira
+= Tigres de luz
+= Dragón del desierto
+= Leopardo y destellos
+= Collage dorado
+= Cabeza de madera
+= Silueta de tigre
+= Caballeros de taberna
+= Lluvia verde
+= Cuerno ácido
+= Orden original
+= Género (elige cuál)
+= Título (A-Z)
+= Artista (A-Z)
+= Más escuchadas
+= Más largas primero
+= Más cortas primero
+= Añadidas recientemente
+= No se pudo guardar en este navegador (¿modo privado o sin espacio?).
+= Colaborativa: invita a alguien con el enlace
+= Blend: vuestras canciones, renovado cada día
+= Blend: esperando a que alguien se una con tu enlace
+= Tus más escuchadas
+= 1 playlist
+= Todavía no está en ninguna playlist
+= Tuya
+= Editar playlist
+= Sin portada
+= Sin portada: mosaico con las portadas de sus canciones
+= Deshacer
+= La papelera está vacía.
+= la canción
+= Añadir todas a una playlist
+= Ya están todas
+= Volver a recomendarla
+= Quitar la descarga
+= Aún no tienes playlists propias. Crea una nueva para empezar.
+= Ya está aquí
+= Copia de seguridad descargada.
+= Formato no válido
+= No había playlists nuevas en el archivo.
+= Ese archivo no es una copia de seguridad de Liquid.
+= Spotify
+= Abre exportify.net, entra con Spotify y descarga la playlist como CSV. Después súbelo aquí.
+= Apple Music
+= En la app Música del Mac o PC: Archivo → Biblioteca → Exportar playlist (texto o M3U). En el iPhone, cópiala con TuneMyMusic a CSV.
+= YouTube Music
+= Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí (una canción por línea).
+= Deezer
+= Pásala a CSV con TuneMyMusic o Soundiiz, o copia los títulos y pégalos aquí.
+= Tidal
+= Copia los títulos y pégalos aquí (una canción por línea, «Artista - Título»).
+= track name
+= song name
+= artist name(s)
+= artist name
+= artist names
+= ese enlace
+= Liquid no entra en cuentas de otras apps: exporta la playlist como CSV o copia sus canciones y pégalas aquí.
+= Importar una playlist
+= Importada
+= Trae tus playlists de Spotify, Apple Music, YouTube Music, Deezer, Tidal o cualquier otra app. Liquid busca cada canción en su biblioteca y te enseña lo que encontró antes de crear nada.
+= Elegir un archivo CSV, M3U o de texto
+= Elegir archivo (CSV, M3U, TXT)
+= Nombre de la playlist
+= Lista de canciones
+= Buscar estas canciones
+= ¿Cómo saco mi playlist de otra app?
+= No encontré canciones en eso. Usa una canción por línea («Artista - Título») o un CSV con columnas de título y artista.
+= ¿Es esta?
+= · Liquid ATK
+= No está en Liquid
+= Crear la playlist
+= Crear playlist
+= Pedir las canciones que faltan
+= Pedir las que faltan
+= Volver
+= mi playlist
+= Sin vídeo
+= YouTube no deja reproducir este vídeo aquí
+= Buenas noches, o buenas madrugadas
+= Buenos días
+= Buenas tardes
+= Buenas noches
+= es-ES
+= en-US
+= Hola. Soy el DJ de Liquid: te iré contando qué suena.
+= Transiciones DJ desactivadas
+= de madrugada
+= por la mañana
+= por la tarde
+= por la noche
+= Sin género
+= Mes
+= Año
+= Desde siempre
+= desde siempre
+= Frente a los mismos días del periodo anterior
+= Nocturno
+= Madrugador
+= De fin de semana
+= De todo el día
+= Tu música se reparte por todo el día
+= de costumbres
+= Vuelves a lo que te gusta
+= Tu perfil de oyente
+= Periodo de las estadísticas
+= Todavía no hay música registrada. Escucha un rato y vuelve: aquí verás tus minutos, géneros, artistas y récords.
+= Desde que usas Liquid
+= de música
+= Tu artista:
+= Tu canción:
+= Tu estilo:
+= canciones distintas
+= racha más larga
+= Minutos por día
+= Horas por mes
+= Tus últimos meses
+= ¿A qué hora escuchas?
+= Minutos por hora del día
+= Días de la semana
+= Géneros más escuchados
+= Artistas del mes
+= Artistas del año
+= Tus artistas
+= Toca uno para ver sus canciones
+= En tendencia para ti
+= al año
+= al mes
+= Nuevo
+= Sigue escuchando: cuando alguien suba posiciones aparecerá aquí.
+= Descubrimientos
+= Récords
+= Tu día más musical
+= La que más repetiste
+= Racha más larga
+= Media en los días con música
+= Canciones del mes
+= Canciones del año
+= Tus canciones
+= Descargar todo tu historial de escucha (CSV, para Excel o Google Sheets)
+= Descargar mi historial (CSV)
+= Sin sesión, tus estadísticas se guardan solo en este dispositivo y se pierden si borras los datos del sitio. Para no perderlas, basta con iniciar sesión.
+= Solo conocidas
+= Sobre todo conocidas
+= Mitad y mitad
+= Sobre todo nuevas
+= Solo nuevas
+= Tyler, The Creator
+= Earth, Wind & Fire
+= Crosby, Stills, Nash & Young
+= Crosby, Stills & Nash
+= Black Country, New Road
+= Lo mejor de ti
+= Tus favoritas y lo que más suena, sin lo de hoy
+= Descubrimiento profundo
+= Solo canciones nuevas de artistas cercanos a los tuyos
+= Joyas olvidadas
+= Te encantaban y llevan semanas sin sonar
+= Para este momento
+= Lo que sueles poner a esta hora del día
+= Un artista por canción
+= 60 canciones, ningún artista se repite
+= Sal de tu burbuja
+= Los estilos que menos escuchas
+= Aún no hay joyas olvidadas: escucha más y vuelve en unas semanas.
+= No hay canciones para esta receta todavía.
+= Tu ADN musical
+= tu cuenta
+= este navegador
+= Escucha unas cuantas canciones y aquí verás tus estilos, cuánto exploras y a qué hora escuchas.
+= artistas en 30 días
+= de lo que oyes es nuevo para ti
+= tu momento del día
+= Lab necesita la biblioteca: espera a que carguen las canciones.
+= Recetas
+= Un toque y listo: hechas con lo que escuchas.
+= 1 · Mezcla estilos
+= Elige uno o varios: Lab los combina por turnos.
+= 2 · Suma artistas y canciones
+= Opcional. Una canción semilla trae su artista, sus parecidos y su estilo.
+= Ningún artista coincide.
+= Buscar canción semilla…
+= Buscar canción semilla
+= Buscar artista…
+= Buscar artista para la mezcla
+= 3 · Ajusta y crea
+= Conocidas o nuevas
+= Conocidas
+= Nuevas
+= Duración
+= Máximo por artista
+= Sin límite
+= Orden
+= Mezclada
+= Viaje de estilos
+= Crear la mezcla
+= Otra mezcla
+= Crear mezcla
+= Elige al menos un estilo, un artista o una canción.
+= Limpiar
+= Tu mezcla
+= Escuchar la mezcla en Liquid
+= Escuchar en Liquid
+= Reproducir la mezcla
+= la mezcla
+= Añadir la mezcla a la cola de Liquid
+= Añadir la mezcla a la cola
+= A la cola
+= Guardar como playlist en tu Liquid
+= Guardar como playlist
+= Guardar en Liquid
+= Si te gusta…
+= Elige un artista y te decimos a quién escuchar después.
+= Artista que te gusta
+= · nuevo para ti
+= No encontramos artistas parecidos todavía.
+= Radio de este artista
+= Liquid ATK está encendido: cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas», así que «Descubrimiento» decide cuántas.
+= No hay canciones para esa combinación (¿sin conexión o todo escuchado?).
+= Mezcla
+= Playlist de Liquid
+= Solo en este dispositivo
+= Automática
+= Buscando artistas
+= Toda tu música
+= Buscando en la biblioteca
+= Resultados
+= Oficiales, compartidas y tuyas
+= Tus corazones
+= Tus estadísticas
+= Mezclas a tu medida
+= En directo, de todo el mundo
+= Crear una playlist nueva
+= Nueva
+= Crear un Blend: una playlist con tus gustos y los de otra persona
+= Blend
+= Ver en cuadrícula
+= Ver en lista
+= Importar una playlist de Spotify, Apple Music, YouTube u otra app
+= Importar
+= Restaurar una copia de seguridad de Liquid
+= Descargar una copia de seguridad de tus playlists
+= Recuperar playlists borradas
+= Reproducir todo
+= Reproducir en aleatorio
+= Añadir todas estas canciones a una playlist
+= Ordenar la biblioteca
+= Volver a Playlists
+= Esta playlist ya no existe.
+= var(--accent)
+= Colaborativa
+= Guardada en tu cuenta
+= Dejar de fijar
+= Fijar arriba en Playlists
+= Volver a mostrar en las listas
+= Ocultar de las listas
+= Compartir playlist
+= Descargar como .m3u (VLC y otros reproductores)
+= Invitar a alguien a este Blend
+= Invitar
+= Invitar a más personas a esta playlist
+= Hacerla colaborativa: invita a alguien a añadir canciones
+= Colaborar
+= Cambiar nombre, icono o color
+= Duplicar esta playlist
+= Eliminar playlist
+= Eliminar de este dispositivo
+= Copiar a mis playlists
+= Borrar el historial
+= Sin sesión, esta playlist vive solo en este navegador: si borras la caché o los datos del sitio, se pierde. Para no perderla, basta con iniciar sesión.
+= Fijada
+= La playlist
+= Mostrar
+= (prefers-reduced-motion: reduce)
+= Enlace copiado: pégalo donde quieras.
+= Copia este enlace para compartir:
+= Las canciones de Liquid ATK no se comparten con enlace: búscala en Liquid ATK.
+= Las emisoras no se comparten con enlace: búscala en Radio.
+= Las canciones de Liquid ATK no tienen enlace para compartir.
+= Esta canción no tiene letra para compartir.
+= Verso
+= Playlist
+= Esta playlist está vacía: añade canciones antes de compartirla.
+= Playlist compartida
+= Esa canción ya no está en Liquid.
+= Canción compartida
+= Esa playlist ya no está en Liquid.
+= Las canciones de esa playlist ya no están en Liquid.
+= No hay suficientes canciones de este artista para una radio.
+= No hay canciones para esta radio.
+= Sin conexión: descarga canciones para escuchar la radio.
+= Siguiendo
+= Feliz madrugada
+= Selección rápida
+= Toca una y sigue con una radio a partir de ella.
+= Tu daylist · cambia con el día
+= Tus favoritas
+= Tus mixes del día
+= Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.
+= Escucha un poco y se adaptarán a ti. Cambian cada día.
+= Radar de novedades
+= Lo nuevo, primero lo más tuyo
+= Descubre
+= Descubre semanal
+= En repetición
+= Tu último mes
+= Hace un mes
+= Lo que sonaba hace un mes
+= Hace un año
+= Lo que sonaba hace un año
+= De nuevo
+= Lo que sonaba por estas fechas
+= Sin estrenar
+= Nunca las has escuchado
+= Hecho para ti
+= Con lo que de verdad escuchas: se actualiza solo.
+= Artistas por descubrir
+= Parecidos a los que más escuchas y que aún no has puesto.
+= Artistas que sigues
+= Radios
+= Empiezan por un artista y siguen con otros parecidos, sin fin.
+= Y artistas parecidos
+= Explora tus estilos
+= Ningún artista coincide con la búsqueda.
+= Ver más artistas
+= Volver a Artistas
+= Este artista ya no está en Liquid.
+= Artista · Siguiendo
+= Dejar de seguir
+= Seguir
+= Aparece en
+= Si te gusta, prueba
+= Acerca del artista
+= Todo
+= Canciones
+= En la letra
+= Mejor resultado
+= No verificado
+= Siguiendo ·
+= Búsquedas recientes
+= Borrar todo
+= Dejar de escuchar
+= Liquid no tiene permiso para usar el micrófono: actívalo en los permisos del sitio.
+= No se oyó nada. Toca el micrófono y di una canción o un artista.
+= No se pudo usar la voz ahora. Prueba a escribir.
+= Enter
+= Guardar imagen
+= Compartir verso
+= Imagen guardada: súbela a tus Historias o Estados.
+= Descargadas
+= Sin escuchar
+= Género
+= ¿No encontraste lo que buscabas?
+= Pídesela a Lukamon: le llega al momento, la lee él mismo y te responde a tu correo. Así crece la biblioteca de todos.
+= Pedir esta canción
+= Fijadas
+= Playlists de Liquid
+= Mantén pulsada una playlist (o clic derecho) para fijarla arriba.
+= Mis playlists
+= Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.
+= Para ti
+= Hay 1 playlist oculta
+= La biblioteca está vacía por ahora.
+= Ninguna canción coincide con este filtro.
+= Aún no tienes favoritas. Toca el corazón de una canción para guardarla aquí.
+= Ir a la Biblioteca
+= Explorar la Biblioteca
+= Playlist vacía. Pulsa el ＋ de cualquier canción en la Biblioteca (o mantenla pulsada) para añadirla aquí.
+= Todavía no hay canciones aquí.
+= canción en Liquid ATK
+= canciones en Liquid ATK
+= ¿No es lo que buscabas? Pídela
+= input, select, .lyrics-body
+= No hay canciones para reproducir.
+= Sin conexión: descarga la playlist para escucharla offline.
+= Géneros
+= En Liquid
+= Escuchada
+= Aún no la has escuchado
+= Quitar de favoritos
+= Reproduciendo desde Favoritas
+= Reproduciendo desde tu Biblioteca
+= Esa canción ya está sonando.
+= Sorpresa
+= Listo
+= No hay nada más en la cola. Añade canciones con ＋ › «Reproducir a continuación».
+= Sonando ahora
+= La cola está vacía.
+= Abrir
+= La música se pausará al terminar esta canción.
+= Temporizador desactivado.
+= Temporizador: música en pausa. Que descanses.
+= Temporizador: al terminar esta canción
+= Elige cuándo pausar la música.
+= Continúa donde lo dejaste
+= Liquid se actualizó.
+= La radio va en directo: aquí no hay letra.
+= Buscando la letra…
+= Toca reproducir y la letra aparecerá aquí.
+= Sin conexión: esta canción no está descargada. Las descargadas suenan sin internet.
+= El sistema no dejó reproducir con la app en segundo plano
+= El navegador bloqueó la reproducción automática. Toca reproducir para escuchar.
+= No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.
+= ¿Por qué?
+= Sin conexión: no hay canciones descargadas en esta lista.
+= Pausar
+= Aleatorio con sorpresas: aquí no hay parecidos que sumar todavía.
+= Aleatorio activado
+= Aleatorio desactivado
+= Activar aleatorio
+= Desactivar aleatorio (ahora con sorpresas)
+= Aleatorio con sorpresas
+= Aleatorio con sorpresas (S)
+= Aleatorio activado · otra vez: con sorpresas (S)
+= EN VIVO
+= En directo
+= Activar sonido
+= Activar sonido (M)
+= Parte instrumental
+= A tiempo
+= Letra antes (−0,5 s)
+= Letra después (+0,5 s)
+= Letra más pequeña
+= Letra más grande
+= Copiar la letra
+= Compartir el verso que suena como imagen
+= noopener noreferrer
+= Traducir
+= Buscar la letra en la web
+= No se pudo conectar con el servicio de letras. Vuelve a intentarlo en un momento.
+= Sin conexión: la letra aparecerá sola al volver internet.
+= Letra no disponible para esta canción.
+= Palabra a palabra
+= Bajos
+= ≤ 60 Hz
+= Graves
+= 230 Hz
+= Medios
+= 910 Hz
+= Voces
+= 3,6 kHz
+= Agudos
+= ≥ 12 kHz
+= Plano
+= Más bajos
+= Bajos profundos
+= Perreo / Trap
+= Hip-hop
+= Electrónica
+= Rock
+= Voces claras
+= Agudos brillantes
+= Acústico
+= Noche (suave)
+= Personalizado
+= iOS pausó el sonido al cambiar de app.
+= Seguir escuchando
+= Esta canción no se puede ecualizar (su servidor no lo permite): suena sin ecualizador.
+= Este navegador no permite ecualizar el audio.
+= Apagado: con «Plano» la música suena tal cual.
+= Listo: se aplica en cuanto suene una canción.
+= La radio y Liquid ATK suenan sin ecualizar; tu música de Liquid, sí.
+= El servidor de esta canción no deja ecualizarla: suena sin ecualizador.
+= Comprobando el servidor de esta canción…
+= Listo: se aplica al darle a reproducir.
+= El sistema pausó el ecualizador: toca reproducir para reanudarlo.
+= Los cambios se oyen al momento. Un limitador evita que los realces distorsionen.
+= En iPhone/iPad, con el ecualizador encendido la música puede pararse al bloquear la pantalla o salir de la app (iOS no deja procesar el audio en segundo plano). Con «Plano» suena como siempre.
+= Inter
+= 'Inter', system-ui, sans-serif
+= Syne
+= 'Syne', 'Inter', sans-serif
+= Times
+= 'Times New Roman', Tinos, Times, Georgia, serif
+= 'Rubik Wet Paint', 'Syne', sans-serif
+= radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
+= linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
+= Surrealista
+= Fijo
+= Tienes 4 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
+= Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
+= LIQ1-
+= · retocamos un poco tus colores para que se lean
+= Ya tienes 4 temas. Borra uno para crear otro.
+= Pon una canción y vuelve a tocar «De la canción».
+= Código copiado: pásalo a quien quieras y que lo pegue en «Crear tema».
+= Selecciona y copia el código.
+= Ese código no parece un tema de Liquid (empieza por LIQ1-).
+= (pointer: fine)
+= Sin conexión: descarga canciones para escuchar este mix.
+= ¿Borrar el historial de canciones escuchadas en este dispositivo?
+= button, a, input
+= Home
+= End
+= Modo ultraligero activado: sin efectos, animaciones ni miniaturas en las listas.
+= Modo ultraligero desactivado: vuelven los efectos.
+= La playlist oculta vuelve a verse.
+= input[data-band]
+= No hay dispositivos para enviar el audio en esta red.
+= Este navegador no puede enviar el audio a otro dispositivo.
+= Escape
+= Space
+= button, summary, a
+= Slash
+= Comma
+= Period
+= (display-mode: minimal-ui)
+= Toca ⋯ o el icono de brújula y elige «Abrir en Safari».
+= Toca ⋮ y elige «Abrir en Chrome» (o en tu navegador).
+= Ahí sigue los pasos de instalar.
+= Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha.
+= Toca Compartir (el cuadrado con la flecha ↑), abajo en el centro.
+= Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha junto a la dirección.
+= Toca el menú ≡ (abajo a la derecha) y luego Compartir.
+= Toca Compartir (el cuadrado con la flecha ↑) en el menú del navegador.
+= Desliza y elige «Añadir a pantalla de inicio».
+= Pulsa «Añadir» y abre Liquid desde su icono nuevo.
+= Toca el menú ≡ (abajo a la derecha).
+= Elige «Añadir página a» → «Pantalla de inicio».
+= Confirma y abre Liquid desde su icono nuevo.
+= Toca el menú ⋮ (arriba o abajo a la derecha).
+= Elige «Instalar» o «Añadir a pantalla de inicio».
+= ⋮ arriba a la derecha
+= Elige «Instalar app» o «Añadir a pantalla de inicio».
+= Ya la estás usando como app instalada.
+= ¡Listo! Liquid ya está en tu pantalla de inicio.
+= Instala Liquid en tu iPhone para que suene mejor.
+= Instala Liquid como app.
+= Cómo
+= Instalar
+= 0x4AAAAAAF1SaKaBNeMZR5B-
+= ETag
+= Passkey
+= SHA-256
+= Muy débil
+= Débil: añade más caracteres
+= Aceptable: suma números o símbolos
+= Buena
+= Excelente
+= Mínimo 10 caracteres, con letras y números
+= Add-Padding
+= Esa passkey no sirvió. Prueba otra vez o entra con tu correo y contraseña.
+= Esa passkey ya no está en tu cuenta (¿la borraste?). Entra con tu correo y contraseña.
+= Se canceló la passkey. Puedes intentarlo otra vez o entrar con tu correo y contraseña.
+= Este dispositivo ya tiene una passkey de tu cuenta.
+= Ya tienes el máximo de passkeys (10): borra alguna que no uses.
+= Las passkeys solo funcionan desde la web de Liquid.
+= Correo o contraseña incorrectos.
+= Demasiados intentos. Prueba en unos minutos o recupera tu contraseña.
+= Ya pediste varios códigos. Espera un rato y vuelve a intentarlo.
+= Código incorrecto.
+= Ese código caducó. Pide uno nuevo.
+= Espera un momento para pedir otro código.
+= Usa al menos 10 caracteres, con letras y números.
+= Esta contraseña apareció en una filtración conocida. Elige otra.
+= Elige una contraseña distinta de la anterior.
+= Revisa el correo: parece que falta algo.
+= No hay conexión. Puedes seguir sin cuenta y entrar luego.
+= Estamos teniendo problemas para enviar correos. Prueba en unas horas.
+= Vuelve a entrar para seguir sincronizando. Tus datos de este dispositivo siguen aquí.
+= No pudimos comprobar que eres tú. Inténtalo de nuevo.
+= Ese correo ya tiene cuenta. Entra con tu contraseña.
+= Algo falló de nuestro lado. Inténtalo de nuevo en un momento.
+= Ya mandaste 5 peticiones hoy. ¡Gracias! Mañana puedes pedir más.
+= Escribe al menos el nombre de la canción o del artista.
+= No pudimos enviar tu petición ahora mismo.
+= Las peticiones aún no están activas en el servidor.
+= &amp;
+= &lt;
+= &gt;
+= &quot;
+= Te enviaremos un código de 6 dígitos
+= Nuestra nota
+= Todo lo que trae
+= Cómo aprende de ti
+= Sus cuatro temas
+= Playlists de autor
+= Frente a otras apps
+= Preguntas
+= Crear cuenta
+= Al final te enviaremos un código de 6 dígitos para confirmar tu correo
+= Crea tu contraseña
+= ¿Cómo te llamamos?
+= inicial:#ff7ad9
+= Tu inicial
+= Crear y enviar código
+= Revisa tu correo
+= Entrar
+= Recuperar contraseña
+= Enviar código
+= Nueva contraseña
+= Guardar y entrar
+= Une tus datos
+= ¡Listo!
+= Sin nombre
+= Sin conexión: se guarda al volver.
+= Sincronizando…
+= Aún sin sincronizar.
+= unos segundos
+= Comprobando…
+= Backspace
+= Reenviar código
+= este dispositivo
+= Contraseña cambiada. Cerramos tus otras sesiones.
+= Acepta la privacidad para crear la cuenta.
+= Enviando código…
+= Entrando…
+= Cancelamos el borrado programado de tu cuenta.
+= Perfil guardado.
+= Sin cuenta. Puedes entrar cuando quieras desde Ajustes.
+= Mostrar contraseña
+= Ocultar contraseña
+= Te enviamos otro código (revisa también Spam).
+= Subiendo tus playlists y favoritas…
+= Trayendo lo de tu cuenta…
+= Todo guardado
+= No se pudo sincronizar ahora; se reintentará solo.
+= Sesión cerrada en ese dispositivo.
+= Passkey creada: la próxima vez entra con «Entrar con passkey».
+= ¿Borrar esta passkey? Ese dispositivo ya no podrá entrar sin contraseña.
+= Passkey borrada.
+= Cerramos tu sesión en los demás dispositivos.
+= Cerraste sesión. Tus datos siguen en este dispositivo.
+= If-Match
+= If-None-Match
+= Este navegador es antiguo para sincronizar. Actualízalo para usar tu cuenta.
+= Sincronizado
+= sin conexión
+= Sin conexión: inténtalo cuando vuelva.
+= No se pudo ahora. Inténtalo de nuevo.
+= Enlace copiado: mándaselo a quien quieras.
+= la borraron
+= la borraron o saliste
+= Para hacer colaborativa una playlist, inicia sesión (así sabemos quién añade cada canción).
+= Te invitaron a una playlist colaborativa: inicia sesión para unirte.
+= los demás
+= Esa invitación ya no existe: la playlist se borró.
+= Esa playlist ya tiene el máximo de personas (50).
+= Blend · esperando a alguien
+= Para crear un Blend, inicia sesión: así se puede mezclar tu gusto con el de otra persona.
+= Escucha unas cuantas canciones más para que el Blend sepa qué te gusta.
+= Blend en Liquid
+= Hagamos un Blend: una playlist con lo que nos gusta a los dos
+= Únete a mi Blend en Liquid
+= Te invitaron a un Blend: inicia sesión para mezclar vuestros gustos.
+= Ese Blend ya no existe.
+= Ese Blend ya tiene 10 personas.
+= Escucha unas cuantas canciones antes de unirte a un Blend.
+= Invitado
+= Ese Jam ya terminó o no existe.
+= para que suene a continuación
+= a la cola del Jam
+= El anfitrión pone una canción que no está en tu Liquid.
+= Conectando con tus dispositivos…
+= Abre Liquid con tu cuenta en otro dispositivo (el ordenador, la tablet) y aparecerá aquí.
+= Este dispositivo
+= Sin nada sonando
+= Escuchar aquí
+= Pasar allí
+= Tu nombre o apodo
+= Entrar al Jam
+= Sin cuenta y sin instalar nada. Escucharás lo mismo que el anfitrión, en tu teléfono.
+= Prefiero entrar con mi cuenta
+= Escuchad lo mismo a la vez, cada uno en su teléfono, y añadid canciones a una cola común. Quien entra no necesita cuenta.
+= Empezar un Jam
+= (anfitrión)
+= Conectando…
+= Lo que pongas suena en sus teléfonos; lo que añadan a la cola llega a la tuya.
+= Escuchas lo mismo que el anfitrión. «Reproducir a continuación» o «Al final de la cola» manda la canción a su cola.
+= Invitar al Jam
+= Terminar el Jam
+= Salir del Jam
+= Terminar
+= Salir
+= Reaccionar
+= Chat del Jam
+= Aún no ha escrito nadie. Di hola 👋
+= Escribe al Jam…
+= Mensaje para el Jam
+= Enviar mensaje
+= Enviar
+= No se pudo crear el Jam ahora.
+= Jam en Liquid
+= Enlace del Jam copiado: mándaselo a quien quieras.
+= Tú
+= Alguien
+= Responder
+= Te invitaron a un Jam: inicia sesión para unirte.
+= Saliste del Jam.
+= La canción
+= Nadie
+= Todos
+= Escuchando ahora
+= Lo que suena en tu Liquid, en directo.
+= Tu gusto
+= Tus artistas y canciones más escuchadas del último mes.
+= Hitos
+= Cuántos hitos llevas conseguidos.
+= Ese nombre ya lo tiene otra persona. Prueba con otro.
+= De 3 a 24 letras sin acentos, números, «_» o «.» (sin empezar ni acabar en punto).
+= No hay nadie con ese nombre en Liquid.
+= Ese eres tú 🙂
+= Primero elige tu nombre en Liquid.
+= Tienes muchas solicitudes sin responder: espera a que las acepten.
+= Has llegado al máximo de amigos.
+= Demasiados intentos seguidos: espera un minuto.
+= hace un momento
+= artista desconocido
+= Tu nombre en Liquid
+= Elige tu nombre en Liquid. Con él te encuentran tus amigos y compartes tu perfil. Tu correo no lo ve nadie.
+= Empezar
+= «Escuchando ahora» empieza apagado: tú decides quién ve qué.
+= Ver tu perfil
+= Compartir tu perfil
+= Privacidad y nombre
+= Añadir amigo por su nombre en Liquid
+= Añadir amigo
+= Añadir
+= Tus amigos no ven lo que escuchas.
+= Enseñar a tus amigos lo que escuchas
+= Enseñárselo
+= Aceptar
+= Rechazar
+= Tus amigos
+= Esperando respuesta
+= Volver a tus amigos
+= Quién ve qué
+= «Todos» es cualquiera con el enlace de tu perfil. Con la sesión privada encendida no se comparte nada.
+= Tu nombre
+= Cambiar
+= Si lo cambias, tus amigos siguen siéndolo; el enlace viejo deja de funcionar.
+= Cargando…
+= Dejar de ser amigos
+= Solicitud enviada
+= Aceptar solicitud
+= Iniciar sesión para añadirle
+= Lo último que escuchó
+= Sus artistas del mes
+= Sus canciones del mes
+= No enseñas nada todavía: cámbialo en Privacidad.
+= Su perfil es privado.
+= ¡Ahora sois amigos!
+= Solicitud enviada.
+= Tus amigos ya ven lo que escuchas. Lo cambias cuando quieras en Privacidad.
+= Añádeme en Liquid y escuchemos juntos:
+= Enlace de tu perfil copiado.
+= Desconocido
+= El token ya no vale: pon uno nuevo.
+= Dejar de apuntar en ListenBrainz
+= Desconectar
+= Apunta todo lo que escuchas en ListenBrainz (abierto y gratuito) para tener tu historial fuera de Liquid. Copia tu token de listenbrainz.org/settings.
+= Token de ListenBrainz
+= Conectar ListenBrainz
+= Conectar
+= Ese token no parece válido.
+= ListenBrainz no reconoce ese token.
+= tu usuario
+= Sin conexión con ListenBrainz: inténtalo luego.
+= o envíala desde tu correo
+= el correo de tu cuenta
+= Tu número de petición
+= Pedir otra
+= ¡Gracias! Le llegó a Lukamon.
+= y ya tienes el acuse en tu correo
+= Escribe tu correo para que Lukamon pueda responderte.
+= Enviando…
+= Lo que pediste
+= Varios
+= Bienvenido a Liquid
+= miles de canciones
+= Biblioteca y búsqueda
+= Busca por canción, artista o estilo. Las píldoras de arriba filtran (descargadas, favoritas, sin escuchar, por estilo) y puedes ordenar la lista como quieras.
+= Playlists por estilo hechas con toda la biblioteca, las tuyas (botón ＋ de cada canción) y las automáticas: «Escuchadas hace poco» y «Tus más escuchadas». Mantén pulsada una para fijarla arriba.
+= Lab es el laboratorio de mezclas y tiene su propio sitio: combina estilos y artistas y te arma una mezcla a medida. Lo que guardes ahí vuelve a Liquid como una playlist más.
+= El reproductor
+= Transiciones DJ entre canciones, «A continuación» para ver y ordenar la cola, temporizador de apagado y letras sincronizadas. Cada playlist se puede descargar para escucharla sin conexión.
+= Favoritas y Stats
+= Toca la canción de abajo (o desliza hacia arriba) para abrir Sonando: ahí el corazón la guarda en Favoritas y ves la letra. En Stats ves tus minutos, estilos y artistas del mes.
+= Toca el corazón para guardar una canción en Favoritas. En Stats ves tus minutos, horas, estilos y artistas del mes.
+= Hazla tuya
+= Error
+= en segundo plano
+= a la vista
+= mientras cargaba la canción
+= mientras sonaba
+= Hola, la app me dio estos errores:
+= Liquid: informe de errores
+= Al dar «Me gusta», reproducir, fijar o mover la barra.
+= Este dispositivo no deja vibrar desde la web (iPhone/iPad, ordenador).
+= Abrir en el navegador
+= tu navegador
+= Abrir en Safari
+= Cerrar el aviso
+= No está sonando nada.
+= La canción que suena no está en esta lista.
+= Ir a ella
+= Canción del día
+= Una distinta cada día, de las que aún no has escuchado. Tócala y sigue con una radio.
+= Aún no hay escuchas que exportar.
+= No hay nada más en la cola.
+= Hacen falta al menos dos canciones por delante.
+= Mezclado lo que viene.
+= Español
+= English
+= Português
+= no respondió a tiempo
+= no se pudo conectar
+= Tu dispositivo
+= Conexión a internet
+= (no tienes ninguna)
+= Conéctate a una red o descarga canciones para escucharlas sin conexión.
+= Conectado, con «Ahorro de datos» activado: Liquid no descarga nada por su cuenta.
+= Conectado, pero la red es muy lenta (2G): las canciones pueden tardar en empezar.
+= Conectado.
+= Volumen de Liquid
+= Liquid está en silencio o con el volumen a 0.
+= Sube el volumen en la barra del reproductor (o pulsa M).
+= El temporizador está bajando el volumen para pausar.
+= Navegador
+= Este navegador no reproduce MP3.
+= Prueba con Chrome, Edge, Firefox o Safari actualizados.
+= Este navegador no deja sonar nada hasta que tocas la página.
+= Toca ▶ una vez: a partir de ahí suena solo.
+= El navegador paró el sonido (pasa al bloquear el teléfono o al abrir otra app de audio).
+= Toca ▶ para seguir.
+= Reproduce MP3 sin problema.
+= Lo que suena
+= La canción actual
+= No hay ninguna canción puesta.
+= se canceló la carga
+= falló la red a mitad
+= el archivo está dañado o no se puede leer
+= el servidor no la da o el formato no vale
+= error desconocido
+= Vuelve a intentarlo cuando la conexión vaya mejor.
+= Prueba otra versión de la canción (búscala por su nombre).
+= una radio en directo
+= fuente externa
+= tu descarga, en este dispositivo
+= la biblioteca de Liquid
+= Biblioteca de Liquid
+= Sin conexión: no se puede comprobar.
+= Sin canciones cargadas de este servidor todavía.
+= Suele arreglarse solo en unos minutos. Mientras, suenan las del resto de servidores y tus descargas.
+= Audius
+= Jamendo
+= Internet Archive
+= Openverse
+= No disponible.
+= No responde ahora. Sus canciones no suenan, pero el resto sí.
+= Otras fuentes
+= Apagado por ti («Solo fuentes sin anuncios»): sus canciones no suenan.
+= No responde: puede que tu red o un bloqueador lo impidan.
+= Si usas un bloqueador de anuncios, deja pasar youtube-nocookie.com para las canciones de YouTube.
+= Letras (LRCLIB)
+= Sin conexión: solo salen las letras ya guardadas.
+= Servidor de cuentas
+= Sin sesión iniciada: no hace falta para escuchar.
+= Sin conexión: tus cambios se guardan y se sincronizan al volver.
+= No responde: no afecta a la música; la sincronización espera.
+= Últimos fallos
+= Ningún fallo en las últimas 24 horas.
+= Todo responde bien.
+= Si aun así no oyes nada: sube el volumen del dispositivo, mira a qué altavoz o Bluetooth va el sonido y prueba otra canción.
+= No se pudo comprobar.
+= Comprobar otra vez
+= Copiar informe
+= Liquid comprueba todo lo que puede dejar una canción sin sonar. No se manda nada a nadie.
+= Informe copiado: pégalo en un correo si quieres ayuda.
+= Reproducir / pausa
+= Anterior
+= Me gusta a la que suena
+= Menú de la que suena (playlist, cola, radio…)
+= Ir a la que suena en la lista
+= Una canción al azar
+= Letra a pantalla completa
+= Bucle A–B (principio, final, quitar)
+= Modo coche
+= Atrás / adelante 5 s
+= Mayús + ← →
+= Canción anterior / siguiente
+= Mayús + ↑ ↓
+= Saltar al 0 %, 10 %… de la canción
+= Mayús + , .
+= ↓ en el buscador
+= Ir a los resultados
+= Intro en el buscador
+= Reproducir el primer resultado
+= Mayús + clic en una canción
+= Ctrl / ⌘ + clic
+= Esta ayuda
+= Esc
+= Espacio
+= Pulsa una tecla…
+= Atajos de teclado
+= Restaurar las de siempre
+= Funcionan en cualquier vista, salvo mientras escribes. Toca una tecla para cambiarla por otra.
+= Fijos
+= Atajos de siempre restaurados.
+= No se pudo copiar en este navegador.
+= (hover: hover) and (pointer: fine)
+= Tocar: duración / tiempo restante
+= input, textarea, select
+= Ir a la canción que suena (C)
+= La que suena
+= Volver arriba
+= Letra copiada.
+= Mezclar lo que viene
+= Mezclar
+= Quitar todo lo que viene
+= Vaciar
+= Copiar «Artista – Título»
+= Copiar nombre
+= Nombre copiado.
+= Volver a la velocidad normal
+= Velocidad normal.
+= Alma nocturna
+= Tu música vive cuando el resto duerme. La noche es tu escenario.
+= Luz de mañana
+= Empiezas el día con banda sonora. Antes del café, ya hay canción.
+= Explorador sin mapa
+= Saltas de un género a otro sin miedo. Tu biblioteca es un viaje.
+= Corazón fiel
+= Rey del bucle
+= Si una canción te atrapa, la pones hasta sabértela de memoria.
+= Viajero en el tiempo
+= Vinilos, swing y voces de otra época: el pasado suena mejor contigo.
+= Oldies
+= Swing
+= Jazz
+= Balada y bolero
+= Disco
+= Funk
+= Soul
+= Bossa nova
+= Blues
+= Fuego latino
+= Perreo, cumbia y calle: tu año tuvo ritmo de principio a fin.
+= Reggaetón
+= Pop latino
+= Cumbia y tropical
+= Salsa
+= Bachata
+= Funk brasileño
+= Regional mexicano
+= Soñador indie
+= Guitarras con reverb y canciones que suenan a recuerdo.
+= Indie
+= Dream pop y shoegaze
+= Psicodelia
+= Alternativo
+= Folk
+= Alto voltaje
+= Bajos, sintetizadores y pista de baile. Tu año fue eléctrico.
+= House
+= Dance y EDM
+= Club y jersey
+= Hardtekk y jumpstyle
+= Hyperpop
+= Synth pop
+= Rugido eléctrico
+= Distorsión, batería y gritos: el volumen siempre arriba.
+= Metal
+= Punk y post-punk
+= Emo
+= Verso de la calle
+= Rimas, bajos pesados y barras: tu año habló claro.
+= Hip hop y rap
+= Trap
+= Terciopelo
+= R&B, soul y voces suaves: tu año sonó a madrugada lenta.
+= Lo-fi y jazzhop
+= Ecléctico total
+= Ningún molde te queda: un poco de todo, siempre a tu manera.
+= al caer la tarde
+= de noche
+= tu música
+= Liquid presenta
+= Toca a la derecha para avanzar, a la izquierda para volver y mantén pulsado para pausar. Unos 5 minutos, con música.
+= Este año escuchaste
+= Tu año, día a día
+= La primera canción que sonó fuerte en tu año. ¿Te acordabas?
+= Tu año sonó a…
+= Exploraste
+= Tu artista del año
+= canción suya
+= canciones suyas
+= Los que más sonaron
+= Tus 5 artistas
+= Tus canciones del año
+= La cuenta atrás
+= Y la número uno…
+= Tu canción del año
+= Tu reloj musical
+= Tu mes
+= Tu día récord
+= Tu año en números
+= días con música
+= playlist creada
+= playlists creadas
+= Tu personalidad líquida
+= Llévatelo contigo
+= Compartir tarjeta
+= Verlo otra vez
+= LIQUID BULLET
+= Tu Año
+= Minutos
+= Días con música
+= lukoffmon.github.io/LiquidBrush
+= Tu Año Líquido
+= La tarjeta aún se está dibujando…
+= Mi año en Liquid
+= Tarjeta descargada: súbela a tus Historias o Estados.
+= Ya está aquí · solo hasta el 15 de enero
+= Tus canciones, artistas, géneros y lo que dicen de ti. Unos 5 minutos, con música.
+= Verlo ahora
+= Se está derritiendo…
+= Vuelve cuando quieras
+= Volver a verlo
+= Verlo
+= mediatype:(audio OR etree) AND -collection:(fringe OR deemphasize OR stream_only OR librivoxaudio OR audio_bookspoetry OR podcasts OR audio_podcast OR podcasts_mirror OR oldtimeradio OR radioprograms OR audio_news OR audio_religion)
+= Suena con el reproductor oficial de YouTube, tal cual lo sirve YouTube
+= Todos los derechos reservados por su autor
+= Grabación en directo compartida con permiso de la banda (Live Music Archive)
+= Disco de 78 rpm preservado por el Internet Archive
+= VBR MP3
+= Creative Commons
+= Hearthis.at
+= Wikimedia Commons (vía Openverse)
+= Alternative
+= Pop
+= Electronic
+= Punk
+= Reggae
+= R&B/Soul
+= Hip-Hop/Rap
+= Latin
+= Jersey Club
+= Hardstyle
+= Ambient
+= Lo-Fi
+= K-pop
+= J-pop y city pop
+= Hip hop
+= Latino
+= Jersey club
+= Lo-fi
+= Lo más fuerte
+= Sesiones y directos largos
+= Sin «No verificado»
+= Filtrar los resultados de Liquid ATK
+= ATK hoy
+= Lo que más suena esta semana
+= Trayendo lo más fresco de tus estilos…
+= Liquid ATK · más allá de tu biblioteca
+= Lo que está sonando esta semana en tus estilos, fuera de Liquid. Se renueva cada día.
+= en Liquid ATK
+= Lo que suena esta semana
+= Más allá de Liquid
+= Buscando en más sitios…
+= Buscando…
+= No se pudo buscar
+= Todo ya está en Liquid
+= Nada por aquí
+= Ocultamos 1 que ya tienes
+= Se ve 1 que ya tienes
+= Mostrarlas
+= Ocultarlas
+= Buscando más…
+= Ver más en Liquid ATK
+= Liquid ATK necesita conexión para buscar fuera de tu biblioteca.
+= Las fuentes de Liquid ATK no respondieron. Puede ser la conexión o que estén saturadas.
+= Artista en Liquid ATK
+= Perfil completo
+= Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.
+= Liquid ATK desactivado: vuelves a Liquid.
+= Más allá de tu biblioteca
+= Tu biblioteca, como siempre
+= Acerca de Liquid ATK
+= música subida por sus propios artistas
+= sellos libres, directos grabados con permiso de las bandas y discos de 78 rpm
+= música con licencia Creative Commons
+= sesiones y temas de DJs y productores
+= grabaciones libres y de dominio público, sobre todo clásica
+= Entendido
+= Con ATK encendido, cuando algo no está en Liquid el buscador lo encuentra en millones de canciones abiertas y legales, elige la mejor versión y la reproduce aquí, con portadas de Liquid.
+= Lo que suena en ATK viene de:
+= Cada canción es de su autor y conserva su licencia: la ves en «Créditos» dentro del menú + de la canción. ATK nunca se mezcla con las playlists de Liquid, los mixes ni las radios. Las canciones ATK no se descargan ni se comparten con enlace.
+= ver original
+= licencia Creative Commons
+= licencia de su autor
+= su autor
+= No verificado: la subió alguien de la comunidad del Internet Archive; su origen y sus derechos no están confirmados.
+= No verificado: la subió una cuenta que no es la oficial del artista; puede ser una copia, un remix o un cover.
+= (ver licencia)
+= Solo fuentes sin anuncios: YouTube queda fuera.
+= YouTube vuelve a sonar con su reproductor oficial.
+= Dance
+= hip hop
+= Latina
+= Chill
+= Años 80
+= España
+= México
+= Argentina
+= Colombia
+= Chile
+= Perú
+= Estados Unidos
+= Reino Unido
+= Francia
+= Alemania
+= Italia
+= Brasil
+= Japón
+= Corea del Sur
+= Emisora
+= Las más escuchadas del mundo
+= Radio en directo
+= Miles de emisoras
+= EN PAUSA
+= Quitar de tus emisoras
+= Guardar en tus emisoras
+= Emisora anterior
+= Emisora siguiente
+= Busca una emisora por su nombre
+= Buscar emisoras
+= Tipo de radio
+= Tu país
+= Países
+= Tus emisoras
+= Sintonizando…
+= No se pudo conectar con las emisoras. Revisa tu conexión y vuelve a intentarlo.
+= Ninguna emisora coincide. Prueba con otro nombre, un género o un país.
+= Liquid empezó a sonar en otra pestaña: aquí se pausó.
+= Ir a una sección de Ajustes
+= Tu semana, hora a hora
+= Qué días y a qué horas suena más (últimas 8 semanas).
+= La radio va en directo: no hay bucle.
+= Pon una canción para marcar el bucle.
+= El final del bucle va al menos 1 s después del principio.
+= Bucle quitado.
+= Pon una canción para ver su letra en grande.
+= Todavía no hay letra para esta canción. Si aparece, saldrá aquí.
+= Pon una canción para ver su letra en una ventana flotante.
+= El navegador no ha dejado abrir la ventana flotante.
+= Letra · Liquid
+= Reproducir o pausar
+= Todavía no hay letra para esta canción.
+= Me gusta
+= Nada sonando
+= Elige una canción en Liquid
+= Bucle A–B
+= Ver tus estadísticas
+= Pon algo hoy para no perderla
+= ¿Qué te gusta?
+= 3 artistas
+= 1 más
+= Ahora no
+= Completa: las has escuchado todas
+= Reproducciones
+= Primera gota
+= Llovizna
+= Chaparrón
+= Cien gotas
+= Charco hondo
+= Arroyo
+= Mil gotas
+= Río crecido
+= Cascada
+= Océano
+= Horas de música
+= Primera hora
+= Tarde entera
+= Diez horas líquidas
+= Día y pico
+= Cincuenta horas
+= Cien horas líquidas
+= Sumergido
+= Abisal
+= Mil horas líquidas
+= Rachas
+= Tres al hilo
+= Semana completa
+= Quincena
+= Mes sin fallar
+= Dos lunas
+= Centenario
+= Medio año seguido
+= Año sin pausa
+= Diez días
+= Treinta días
+= Cien días
+= Un año de días
+= Canciones distintas
+= Curioso
+= Picoteo
+= Explorador
+= Buscador
+= Cartógrafo
+= Navegante
+= Gran explorador
+= Lo has oído (casi) todo
+= Primeras caras
+= Buen oído
+= Coleccionista de voces
+= Cien voces
+= Festival propio
+= Enciclopedia
+= Estilos
+= Tres colores
+= Paleta
+= Arcoíris
+= Todos los colores
+= Primer corazón
+= Diez latidos
+= Coleccionista
+= Corazón grande
+= Cien corazones
+= Enamoradizo
+= Tus playlists
+= Primera playlist
+= Curador
+= Programador
+= Discográfica
+= Primer seguimiento
+= Fan declarado
+= Club de fans
+= Superfán
+= Playlists completas
+= Una playlist de Liquid escuchada entera
+= Completista
+= Tres de tres
+= Diez enteras
+= Medio catálogo
+= En bucle
+= Disco rayado
+= Obsesión
+= Himno personal
+= Fidelidad
+= Una hora con alguien
+= Fiel
+= Incondicional
+= Un día entero con un artista
+= Madrugada
+= Búho
+= Búho real
+= Mañana
+= Mañanero
+= Tarde
+= Sobremesa
+= Tarde larga
+= Noche
+= Noche eterna
+= Maratones
+= Maratón
+= Ultramaratón
+= Jornada completa
+= Fines de semana
+= Fin de semana sonoro
+= Domingos líquidos
+= Descargas
+= ón descargada
+= ones descargadas
+= Para el camino
+= Mochila
+= Sin cobertura
+= Primer viaje ATK
+= Más allá
+= Explorador ATK
+= Al dial
+= Antigüedad
+= Un año desde tu primera canción
+= Un mes en Liquid
+= Medio año en Liquid
+= Un año en Liquid
+= Meses activos
+= Tres meses vivos
+= Medio año activo
+= Doce meses de música
+= Detalles
+= Coleccionista de hitos
+= Diez medallas
+= Vitrina
+= Medio camino
+= Leyenda líquida
+= Bronce
+= Plata
+= Oro
+= Platino
+= Diseñador
+= Un tema propio en el Taller de temas
+= En la nube
+= Tu música guardada en tu cuenta
+= Tu emisora
+= Una emisora guardada en Radio
+= · conseguido
+= Tus hitos
+= Los tienes cerca
+= Filtrar los hitos
+= Aún no hay ninguno: el primero llega con tu primera canción.
+= ¡Los tienes todos!
+= Ver hitos
+= Más formas de escuchar
+= Letra a pantalla completa (K)
+= Letra grande
+= Letra en una ventana flotante, encima de las demás apps
+= Letra flotante
+= Bucle A–B: repetir un trozo (B)
+= Modo coche: botones enormes (G)
+= Sesión privada: lo que suene no cuenta para tus estadísticas ni recomendaciones
+= Sesión privada
+= Sesión privada: lo que suene ahora no cuenta. Se apaga al cerrar Liquid.
+= Sesión privada apagada: lo que suene vuelve a contar.
+= Ver la cola (Q)
+= En iPhone/iPad la canción siguiente entra directa: iOS no deja mezclar dos canciones desde la web ni arrancar otra con la pantalla bloqueada.
+= Cuando algo te gusta, te quedas. Un artista marcó tu año como nadie.
+= Si no aparece en un minuto, revisa Spam o Promociones
+= y márcalo como
+= No es spam
+= Tu música, en todos tus dispositivos
+= Nunca pierdes favoritas ni playlists.
+= Lo mismo en tu teléfono y en tu compu.
+= Tus mixes siguen aprendiendo de ti.
+= Ya tengo cuenta
+= Seguir sin cuenta
+= ¿Primera vez? Conoce Liquid
+= Opcional y sin anuncios. Sin cuenta, todo se guarda solo en este navegador. Tus datos no se venden ni se comparten.
+= Contraseña
+= 10 caracteres o más
+= Letras
+= Números
+= Mayúsculas o símbolos (extra)
+= Nombre (opcional)
+= Elige tu avatar
+= Avatar
+= Acepto que mis favoritas, playlists, escucha y ajustes se guarden en el almacenamiento privado de Liquid. Puedo descargarlos o borrarlos cuando quiera.
+= Te enviamos un código de 6 dígitos a
+= Puede tardar un minuto y llegar a Spam o Promociones
+= Código de 6 dígitos
+= El código caduca en
+= ¿No lo ves? Revisa
+= Spam
+= Abrir correo
+= Cambiar correo
+= Entrar con passkey (huella, cara o PIN)
+= Correo
+= ¿Creaste la cuenta y nunca te llegó el código, o vas a recuperar la contraseña? Los correos salen de
+= pueden llegar a Spam o Promociones
+= ¿Olvidaste tu contraseña?
+= Escribe tu correo y te enviamos un código para elegir una contraseña nueva.
+= Contraseña nueva
+= En este dispositivo tienes:
+= playlists propias
+= días de escucha
+= Unir con mi cuenta (recomendado)
+= Usar solo lo de mi cuenta
+= Celébralo con esta
+= · y su radio
+= Tu música ya está a salvo y te sigue a cualquier dispositivo.
+= Ir a Inicio
+= Passkeys
+= Entra sin contraseña con la huella, la cara o el PIN de tu dispositivo. Nadie más puede usarla: la llave nunca sale de tu teléfono.
+= Crear una passkey en este dispositivo
+= miembro desde
+= Sincronización
+= Sincronizar ahora
+= Guardar perfil
+= Dispositivos conectados
+= Cerrar sesión en los demás
+= Borrar también lo guardado en este dispositivo (útil en un teléfono prestado)
+= Cerrar sesión
+= Cambiar correo y borrar la cuenta llegan en las próximas versiones.
+= Tu ADN musical · viaja contigo
+= Opcional: guarda favoritas, playlists y escucha para tenerlas en todos tus dispositivos. Sin cuenta, todo sigue funcionando y se guarda solo en este navegador.
+= Música del resumen: activada
+= Escena anterior
+= Escena siguiente
+= canción
+= canciones
+= día
+= días
+= hora
+= horas
+= minuto
+= minutos
+= semana
+= semanas
+= mes
+= meses
+= año
+= años
+= artista
+= artistas
+= emisora
+= emisoras
+= vez
+= veces
+= favorita
+= favoritas
+= descargada
+= descargadas
+= nueva
+= nuevas
+= resultado
+= resultados
+= persona
+= personas
+= amigo
+= amigos
+= hito
+= hitos
+= escuchando ahora
+= pendientes
+= segundos
+= reproducción
+= reproducciones
+= estilo
+= estilos
+= lunes
+= martes
+= miércoles
+= jueves
+= viernes
+= sábado
+= domingo
+~ {1} {2} desde
+~ Hola{1}
+~ ¿Quisiste decir {1}
+~ Tu {1} {2}
+~ Con {1} y {2}
+~ Géneros: {1}
+~ dentro de {1}
+~ HTTP {1}
+~ song:{1}~{2}
+~ Guardada en tus playlists: «{1}».
+~ {1} de Lab al final de la cola.
+~ · Descarga en pausa {1}/{2}: vuelve a Liquid para seguir
+~ · Descargando {1}/{2}{3}…
+~ · {1}/{2} descargadas
+~ Detener la descarga de {1}
+~ Quitar las descargas de {1}
+~ Descargar {1} para escuchar sin conexión
+~ ¿Quitar las descargas de «{1}»? Ya no se podrá escuchar sin conexión.
+~ Descargas de «{1}» eliminadas.
+~ No es audio ({1})
+~ Descarga incompleta ({1}/{2})
+~ «{1}» ya no está en el servidor.
+~ No se pudo descargar «{1}». Inténtalo de nuevo.
+~ Quitada la descarga de «{1}».
+~ Descargando «{1}»…
+~ «{1}» lista para escuchar sin conexión.
+~ {1} descargada{2}
+~ · la app ocupa {1}
+~ de {1} disponibles
+~ · {1} contra el borrado automático
+~ {1} de los {2} servidores de música
+~ En iPhone/iPad, {1} aún no permite{2} descargas (falta activar CORS en {3}).
+~ {1} de «{2}» aún no se pueden descargar en iPhone/iPad (su servidor no lo permite todavía). Se descargan las demás.
+~ Ojo: parece que solo quedan unos {1} libres para la app.
+~ ¿Descargar {1} de «{2}» para escucharlas sin conexión? Ocupará unos {3} en este dispositivo.{4}{5}
+~ Descarga de «{1}» en pausa ({2}/{3}): sigue en cuanto vuelva la conexión.
+~ Descarga de «{1}» detenida ({2}/{3}).
+~ En iPhone/iPad, {1} aún no se {2} descargar: su servidor no lo permite todavía.
+~ «{1}»: {2} no se {3} descargar. Toca Descargar para reintentar.
+~ Música nueva · {1} {2}
+~ {1} canci{2}
+~ Colaborativa con {1}
+~ {1} playlists
+~ Está en {1}
+~ {1} (tuya)
+~ Abrir la playlist {1}{2}
+~ hsl({1} 70% 18%)
+~ ¿Eliminar «{1}»? Es colaborativa: se borrará también para las personas con las que la compartes. Te quedará una copia en la Papelera {2} días.
+~ ¿Salir de «{1}»? Dejarás de verla y de poder añadir canciones. Te quedará una copia en la Papelera {2} días.
+~ ¿Salir del Blend «{1}»?
+~ ¿Eliminar «{1}»? Podrás recuperarla durante {2} días desde la Papelera.
+~ «{1}» eliminada.
+~ Recuperar {1}
+~ {1} · se borra del todo en {2} día{3}
+~ «{1}» recuperada.
+~ Copiada a tus playlists: «{1}».
+~ «{1}» ya está en «{2}».
+~ Añadida a «{1}»: {2}
+~ Quitaste «{1}» de {2}.
+~ {1} de la lista que estás viendo
+~ «{1}» descargada como .m3u.
+~ Importadas {1} playlist{2}.
+~ Liquid no entra en tu cuenta de {1}. {2}
+~ Buscando 0 de {1}…
+~ Buscando {1} de {2}…
+~ Buscando en Liquid ATK 0 de {1}…
+~ Buscando en Liquid ATK {1} de {2}…
+~ ({1} en Liquid ATK)
+~ {1} encontradas{2} · {3} por revisar · {4} no están en Liquid
+~ Pedir «{1}»
+~ Incluir «{1}»
+~ Crear playlist ({1})
+~ Pedir las que faltan ({1})
+~ ; {1} no están en Liquid
+~ «{1}» creada con {2}{3}.
+~ {1} canciones de «{2}»
+~ Velocidad: {1}×
+~ {1}. Esto es Liquid. Empezamos con «{2}»{3}.
+~ Una sorpresa: «{1}»{2}. Si te gusta, guárdala.
+~ Una de tus favoritas: «{1}»{2}.
+~ Algo nuevo para ti: «{1}»{2}.
+~ Esta ya la has puesto {1} veces: «{2}»{3}.
+~ Sigue sonando Liquid: «{1}»{2}.
+~ Transiciones DJ activadas (mezcla de {1} s)
+~ {1} h {2} min
+~ {1} % de tu música suena de noche
+~ {1} % suena por la mañana
+~ {1} % suena en sábado y domingo
+~ {1} % de lo que pones es distinto cada vez
+~ {1} se lleva el {2} % de tu tiempo
+~ {1} estilos distintos
+~ {1} estilo{2} distinto{3}
+~ Todavía no hay suficiente música {1}. Escucha un rato y vuelve: aquí verás tus minutos, géneros y artistas.
+~ No hay registros de {1}.
+~ en los mismos días del {1} anterior
+~ el {1} anterior
+~ día{1} con música
+~ tu hora · más los {1}
+~ {1} de {2} días con música
+~ {1} de {2}: {3} min
+~ {1} meses con música
+~ {1}:00 – {2}:59: {3} min
+~ Tu día: {1}
+~ Los que más subieron frente {1} anterior
+~ +{1} pts
+~ {1} artista{2} que sonaron por primera vez {3}
+~ {1} día{2} seguidos
+~ Así escuchas según {1}. Cambia con lo que pongas.
+~ Quitar {1}
+~ Descubrimiento · {1}
+~ Mezclando: {1}
+~ Receta · {1}
+~ {1} · {2} · {3} conocidas, {4} nuevas
+~ Quitar {1} de la mezcla
+~ Escuchar {1}
+~ {1} y más
+~ {1} al final de la cola.
+~ Lab · Si te gusta {1}: {2}
+~ {1} en tu colección
+~ {1} emisoras en directo
+~ {1} anterior
+~ {1} siguiente
+~ Papelera ({1})
+~ Reproducir {1}
+~ Reproducir solo las {1} que aún no has escuchado
+~ Lo que te falta · {1}
+~ Fijada arriba: «{1}»
+~ «{1}» ya no está fijada.
+~ «{1}» está oculta. Vuelve a verla en Ajustes → Contenido oculto.
+~ «{1}» vuelve a verse.
+~ Mostrar {1}
+~ Reproducir {1} de {2}
+~ (desde el {1})
+~ Escucha «{1}»{2} en Liquid{3}
+~ «{1}» — {2}{3}. Escúchala en Liquid
+~ Escucha la playlist «{1}» en Liquid
+~ Se comparten las primeras {1} canciones.
+~ Te paso mi playlist «{1}» de Liquid
+~ desde el {1}
+~ Te compartieron «{1}»{2}. Toca reproducir para escucharla.
+~ Te compartieron «{1}».
+~ Ya tenías «{1}».
+~ «{1}» se guardó en tus playlists.
+~ Radio · {1}
+~ Radio de {1}
+~ Radio de {1}: se va renovando sola con artistas parecidos.
+~ Dejaste de seguir a {1}.
+~ Sigues a {1}: sale primero en Artistas y en Inicio.
+~ {1} escucha{2}
+~ Mix diario {1}
+~ · sobre todo {1}
+~ Esta semana: {1}{2}
+~ {1}, de {2}: empezar radio
+~ Porque escuchaste {1}
+~ Lo que sueles oír los {1}
+~ Ver más ({1})
+~ · lo escuchaste {1} {2}
+~ {1} en Liquid{2}
+~ · {1} escucha{2}
+~ Acerca de los artistas · {1}
+~ Artista · {1}{2}
+~ Canción · {1}
+~ Ver todos · {1}
+~ Quitar «{1}» de las recientes
+~ 800 {1}px Syne, Inter, system-ui, sans-serif
+~ Fondo {1}
+~ Género: {1}
+~ «{1}» aún no está en Liquid
+~ Hay {1} playlists ocultas
+~ {1}: vuelve a verlas en Ajustes → Contenido oculto.
+~ Buscando «{1}» en Liquid ATK…
+~ {1} {2} para «{3}»
+~ Liquid no tiene «{1}» todavía: esto lo encontró Liquid ATK
+~ Liquid no tiene «{1}»: buscando más allá…
+~ Nada en Liquid para «{1}» todavía
+~ {1} resultado{2} parecido{3} a «{4}» (sin coincidencias exactas)
+~ {1} resultado{2} para «{3}»
+~ Solo en Liquid ATK · {1}
+~ No disponible ahora · {1}
+~ Ya está en Liquid: {1} · {2}
+~ Escuchada {1} {2}
+~ · la última, {1}
+~ Quitar {1} de esta playlist
+~ Añadir {1} a una playlist
+~ No volverá a salir en tus mixes ni radios: «{1}».
+~ «{1}» vuelve a tus mixes.
+~ Añadida a favoritas: {1}
+~ Quitada de favoritas: {1}
+~ Búsqueda: «{1}»
+~ Artista · {1}
+~ Playlist · {1}
+~ Al final de la cola: {1}
+~ Sonará a continuación: {1}
+~ Quitar {1} de la cola
+~ {1} · {2} · {3} por delante{4}
+~ …y {1} más
+~ Cola del {1}
+~ Guardada como «{1}» ({2}).
+~ La música se pausará en {1} min.
+~ Temporizador: {1} min
+~ · se pausará a las {1}
+~ Continúa «{1}» en {2}. Toca reproducir.
+~ Carátula de {1}
+~ {1} · {2} — Liquid
+~ Sonando: {1}, de {2}
+~ Aleatorio con sorpresas: {1} que no están en la lista, de artistas parecidos.
+~ Repetir: {1}
+~ {1} {2} letra
+~ LRCLIB HTTP {1}
+~ /get?{1}
+~ /search?{1}
+~ Ecualizando «{1}».
+~ radial-gradient(60% 45% at 88% 4%, {1} 0%, transparent 70%)
+~ radial-gradient(55% 45% at 0% 100%, {1} 0%, transparent 70%)
+~ linear-gradient(160deg, {1} 0%, {2} 55%, {3} 100%)
+~ Editar «{1}»
+~ Legible: texto {1}:1 · acento {2}:1{3}
+~ Tema «{1}» guardado.
+~ ¿Borrar el tema «{1}»? Podrás crear otro en su lugar.
+~ Tema «{1}» borrado.
+~ Tema «{1}» cargado: guárdalo si te gusta.
+~ translate({1}px, {2}px)
+~ Audio atascado (intento {1})
+~ «{1}» no avanza: pasamos a la siguiente.
+~ No se pudo leer la descarga de «{1}». Quítala y vuelve a descargarla.
+~ No se pudo cargar «{1}»: pasamos a la siguiente.
+~ No se pudo cargar el audio de «{1}».
+~ Mezcla de {1} segundos
+~ {1} · lo que te falta
+~ {1} añadidas a «{2}».
+~ Playlist creada: «{1}».
+~ Quitada de la cola: «{1}».
+~ Las {1} playlists ocultas vuelven a verse.
+~ Descargando {1} de tus favoritas…
+~ Estás dentro de {1}: desde aquí no se puede instalar.
+~ Abre el menú del navegador ({1}).
+~ Bearer {1}
+~ usada hace {1}
+~ creada hace {1}
+~ Te quedan {1} intento{2}.
+~ Foto {1}
+~ No se pudo sincronizar{1}. Se reintentará solo.
+~ Al día · hace {1}
+~ hace {1}
+~ {1} días
+~ Tu cuenta ({1})
+~ «{1}» ya no es colaborativa{2}: te queda como playlist tuya.
+~ Añade canciones a «{1}» conmigo en Liquid
+~ Ya estás en «{1}»: lo que añadas lo verán {2}.
+~ {1} y {2} más
+~ Blend · Tú + {1}
+~ Blend listo: {1} con lo que os gusta. Cambia cada día.
+~ {1} se unió a tu Jam.
+~ {1} añadió «{2}» {3}.
+~ Desde {1}
+~ Sigue aquí lo que sonaba en {1}.
+~ Liquid está abierto en {1} dispositivos tuyos.
+~ Anterior en {1}
+~ Siguiente en {1}
+~ Escuchar aquí lo que suena en {1}
+~ Pasar lo que suena aquí a {1}
+~ Te invitaron al Jam {1}. ¿Cómo te llamas?
+~ Código {1}
+~ En el Jam: {1}
+~ Reaccionar con {1}
+~ Únete a mi Jam en Liquid (código {1}). No hace falta cuenta.
+~ Entrando en el Jam {1}… Si no suena solo, toca ▶.
+~ Ahora suena en {1}.
+~ «{1}» va a la cola del Jam.
+~ hace {1} min
+~ hace {1} h
+~ «{1}» no está en Liquid todavía.
+~ Escuchando lo de {1}: «{2}».
+~ Amigos ({1} {2})
+~ Amigos ({1} escuchando ahora)
+~ Ver el perfil de {1}
+~ Escuchar «{1}» de {2}
+~ Escuchó {1}
+~ Quién ve «{1}»
+~ Solicitudes ({1})
+~ Aceptar a {1}
+~ Rechazar a {1}
+~ Tus amigos ({1})
+~ Cancelar la solicitud a {1}
+~ Dejar de ser amigo de {1}
+~ Añadir a {1}
+~ · {1} hitos
+~ {1} minutos escuchados en Liquid{2}
+~ Escuchar «{1}»
+~ {1} hitos conseguidos
+~ Token {1}
+~ listenbrainz {1}
+~ Apuntando lo que escuchas en ListenBrainz como {1}.
+~ {1} por mandar cuando haya conexión.
+~ ListenBrainz conectado: {1}.
+~ Petición para Liquid · {1}
+~ Te responderá a {1} y te llegará un acuse con tu número de petición.
+~ «{1}». Te contestará desde {2}{3} (mira también en Spam). Cuando la canción llegue a Liquid, te avisamos aquí.
+~ ¡Llegó «{1}», la que pediste!
+~ {1} canciones
+~ Tu música en un solo lugar: {1} listas para sonar. Te enseñamos lo principal en 30 segundos.
+~ Curva del ecualizador: {1}
+~ La app se cerró sola {1} {2}
+~ Dispositivo: {1}
+~ Navegador: {1}
+~ Pantalla: {1}×{2} · tema {3}
+~ Enviar informe de errores ({1})
+~ Estás dentro de {1}.
+~ La música se corta al salir y no se puede instalar. Ábrela en {1} para que suene bien.
+~ Enlace copiado: pégalo en {1}.
+~ · termina sobre las {1}
+~ hace {1} días
+~ hace {1} {2}
+~ Al azar: {1} · {2}
+~ Canción del día: {1}, de {2}
+~ Historial descargado: {1} filas.
+~ Cola vaciada ({1}).
+~ respondió {1}
+~ (lento: {1} s)
+~ (tienes {1})
+~ Sin conexión. Solo suenan las canciones descargadas{1}.
+~ El volumen de Liquid está muy bajo ({1} %).
+~ Al {1} %. Si no oyes nada, sube también el volumen del teléfono o del ordenador y mira a qué altavoz o Bluetooth va el sonido.
+~ {1} no carga: {2}.
+~ Liquid ATK ({1})
+~ {1} está sonando, desde {2}.
+~ {1} todavía está cargando, desde {2}.
+~ {1} está lista, desde {2}.
+~ Servidor de música {1}
+~ Responde{1}.
+~ No responde: {1}. Sus canciones no van a sonar ahora.
+~ No responde ({1}): las letras nuevas no salen, la música suena igual.
+~ Por eso no suena «{1}».
+~ Liquid · ¿Por qué no suena? · {1}
+~ Veredicto: {1}
+~ «{1}» no se puede usar: ya hace algo fijo. Prueba con una letra.
+~ Intercambiadas: «{1}» pasa a {2}.
+~ {1}: tecla {2}. Pulsa para cambiarla
+~ Volumen: {1} %
+~ {1} minutos de música se derritieron este año. Esto es lo que dicen de ti.
+~ Eso son {1} días enteros de música sin parar.
+~ Eso son {1} horas de música.
+~ O {1} canciones de 3 minutos y medio, una detrás de otra.
+~ {1} días con música
+~ Tu racha más larga: {1} {2} seguidos sin soltar los auriculares.
+~ {1}: así empezó todo
+~ Y {1} canciones distintas: el {2} % de toda la biblioteca de Liquid.
+~ {1} minutos juntos · {2} {3}
+~ El {1} % de todo lo que escuchaste fue suyo.
+~ La pusiste {1} {2}: {3} minutos con ella.
+~ {1} minutos con ella.
+~ Eres de escuchar {1}
+~ Tu hora: las {1}:00. Y tu día, los {2}.
+~ {1} minutos solo en {2}.
+~ {1} minutos de música en un solo día.
+~ Lo que más sonó: «{1}», de {2}
+~ Con toques de {1}.
+~ Hasta aquí tu {1}
+~ Tarjeta de tu Año Líquido {1}
+~ Guardar «Tu {1} en Liquid»
+~ {1} {2}px Syne, Inter, system-ui, sans-serif
+~ Líquido {1}
+~ Tu {1} en Liquid
+~ Guardada «{1}» con tus {2} del año.
+~ Tu Año Líquido {1}
+~ Música del resumen: {1}
+~ Aún no hay suficiente música en {1} para tu Año Líquido (hacen falta {2} minutos). Escucha un poco más y vuelve.
+~ Ver tu Año Líquido {1}
+~ Llega el 25 de diciembre: falta{1} {2} día{3}. Todo lo que escuches hasta entonces cuenta.
+~ Volver a ver tu Año Líquido {1}
+~ Tu Año Líquido {1} ya está aquí.
+~ creator:("{1}")
+~ Licencia {1}
+~ Liquid ATK · {1}
+~ Lo nuevo de {1}
+~ Más de {1} en Liquid ATK
+~ Ocultamos {1} que ya tienes
+~ {1} en Liquid.
+~ Se ven {1} que ya tienes
+~ {1} en Liquid (marcadas «En Liquid»).
+~ Perfil completo · {1}
+~ Reproducir todo de {1}
+~ Créditos: {1} · {2} · vía {3}{4}
+~ Quitaste «{1}» de tus emisoras.
+~ «{1}» está en tus emisoras.
+~ {1}/stations/search?{2}
+~ Radio {1}
+~ {1} Radio de {2}
+~ Emisoras con «{1}»
+~ {1} emisoras
+~ {1} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.
+~ {1} kbps
+~ Quitar {1} de tus emisoras
+~ Guardar {1} en tus emisoras
+~ Tu momento de más música: los {1} a las {2}:00.
+~ Bucle: empieza en {1}. Pulsa otra vez donde termine.
+~ Bucle {1} – {2} en marcha. Pulsa otra vez para quitarlo.
+~ Desde {1}…
+~ {1} días seguidos con música
+~ Elige {1} y tus mixes empiezan a parecerse a ti desde hoy.
+~ Has escuchado {1} de {2} canciones
+~ Has escuchado {1} de {2}
+~ {1} reproducci{2}
+~ {1} hora{2} de música
+~ {1} canciones distintas
+~ {1} artistas distintos
+~ {1} favorita{2}
+~ {1} playlist{2} tuya{3}
+~ Sigues a {1} artista{2}
+~ {1} playlists de Liquid escuchadas enteras
+~ Una misma canción {1} veces
+~ {1} hora{2} con un mismo artista
+~ {1} h de música de 0:00 a 5:59
+~ {1} h de música de 6:00 a 11:59
+~ {1} h de música de 12:00 a 19:59
+~ {1} h de música de 20:00 a 23:59
+~ {1} horas de música en un solo día
+~ {1} horas en sábados y domingos
+~ {1} minuto{2} en Liquid ATK
+~ {1} horas en Liquid ATK
+~ {1} emisora{2} escuchada{3}
+~ {1} días desde tu primera canción
+~ {1} meses con al menos una hora de música
+~ {1} de {2} conseguidos
+~ Ver los {1} hitos
+~ Conseguidos · {1}
+~ Por conseguir · {1}
+~ Hito conseguido: {1} ({2}).
+~ translateX({1}px)
+~ Tu dispositivo: {1}. La app se adapta sola a él.

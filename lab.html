@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=102">
+  <link rel="stylesheet" href="styles.min.css?v=103">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -941,6 +941,13 @@
         </label>
         <label class="setting">
           <span class="setting-text">
+            <span class="setting-name">Idioma</span>
+            <span class="setting-hint">Language · Idioma</span>
+          </span>
+          <select id="idiomaSelect" class="setting-select" translate="no"></select>
+        </label>
+        <label class="setting">
+          <span class="setting-text">
             <span class="setting-name">Tamaño del texto</span>
             <span class="setting-hint">«Del sistema» sigue el tamaño de letra de tu móvil.</span>
           </span>
@@ -1022,6 +1029,7 @@
       <section class="settings-group" aria-labelledby="setHelpTitle">
         <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
         <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
+        <button id="diagBtn" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
         <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
         <details id="whatsNew" class="privacy-note">
           <summary>Novedades de esta versión</summary>
@@ -1038,7 +1046,8 @@
         <details class="privacy-note">
           <summary>Privacidad: qué se guarda y dónde</summary>
           <p id="privacyLocalNote" class="sheet-note">Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan <strong>solo en este navegador</strong> mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.</p>
-          <p class="sheet-note">La app solo se conecta a los servidores de la música (Cloudflare R2), a LRCLIB para buscar letras (envía título, artista y duración) y a Google Fonts para las letras tipográficas. No hay publicidad ni analítica.</p>
+          <p class="sheet-note">La app se conecta a los servidores de la música (Cloudflare R2), a las fuentes de Liquid ATK (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) con lo que buscas, al reproductor oficial de YouTube (se apaga con «Solo fuentes sin anuncios»), a LRCLIB para las letras (título, artista y duración) y a Google Fonts. No hay publicidad ni analítica.</p>
+          <p class="sheet-note"><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacidad completa</a> · <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md" target="_blank" rel="noopener">Qué se guarda en tu dispositivo</a></p>
           <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
         </details>
       </section>
@@ -1137,6 +1146,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=105" defer></script>
+  <script src="app.min.js?v=106" defer></script>
 </body>
 </html>

@@ -1,0 +1,2202 @@
+Skip to content
+Liquid, home
+
+Offline
+Sign in or create an account
+Sign in
+Settings
+Settings
+Close Now Playing
+Close
+Artwork
+Go to what's playing
+Loading library…
+Music that melts in your ears.
+Add to a playlist
+Share song
+Add to favorites
+Automatic mix between songs
+DJ transitions
+Mix length
+Lyrics
+Synced
+Pick a song to see its lyrics.
+Ideas or a bug?
+Library
+Search songs
+What do you want to listen to?
+Search by voice
+Cancel
+What to search
+Sections
+Home
+
+Artists
+Favorites
+
+
+
+Recently played
+Section content
+Filters
+Pick a genre
+Liquid ATK results
+Alphabetical index
+Player controls
+Nothing playing
+Shuffle
+Shuffle (S)
+Previous song
+Previous (P)
+Play
+Play / Pause (Space)
+Next song
+Next (N)
+Repeat: off
+Repeat: off (R)
+Song progress
+DJ transitions (D)
+Up next
+Up next (Q)
+Sleep timer
+Sleep timer (T)
+Send to another device (Chromecast, AirPlay)
+Send to another device
+Your devices and Jam
+Devices and Jam
+Friends
+Show lyrics
+Show lyrics (L)
+Mute
+Mute (M)
+Volume
+Navigation
+Search
+New playlist
+Name
+My playlist
+Cover
+Icon
+Color
+Without an account, it's saved only in this browser and is lost if you clear the site's data. To keep it, just sign in.
+Save
+Add to playlist
+Play next
+Add to end of queue
+Download (offline)
+Go to artist
+Start radio
+Not for me (don't recommend)
+＋ New playlist
+Edit
+Repeat
+Timer
+Trash
+Tap a playlist to restore it.
+Share
+Share card preview
+Background color
+Share image
+Share link
+Copy link
+Your devices
+
+15 min
+
+
+1 hour
+When the song ends
+Off
+The volume fades out over the last few seconds before pausing.
+Create theme
+Everything you touch shows up in the app right away. If you don't like it, Cancel puts it back.
+My theme
+Start from
+The song that's playing
+Surprise me
+Light
+Dark
+Colors
+Background
+Accent
+Brightness
+Shape
+Square
+Soft
+Round
+Title font
+Clean
+Wide
+Classic
+Paint
+Background mood
+Plain
+Aura
+Gradient
+Glass
+(from solid to transparent)
+The cover tints the app
+(from none to a lot)
+Share or import a theme
+Every theme fits in a short code. Send it to anyone: they paste it here and that's it.
+This theme's code
+Copy
+Paste a LIQ1-… code
+Theme code to import
+Use
+Delete
+Request a song
+Liquid grows with what its people listen to. Tell us what's missing: it goes straight to
+
+Song
+Song title
+Artist
+Who sings it (if you know)
+Message
+(optional)
+A whole album? A specific version? Anything else you'd like to say?
+Your email
+(so we can reply)
+Send request
+Your account
+Performance
+Ultralight mode
+As fast as possible: no glass, shadows, animations, background, visualizer, list thumbnails (they aren't downloaded), vibration or downloaded fonts; a shorter Home and a small cover. Ideal for slow phones or low battery. Your appearance settings are kept and come back when you turn it off.
+
+Liquid ATK · always on
+If something isn't on Liquid, search finds it among millions of open songs (independent artists, live shows, free labels), picks the best version and plays it here. It's part of Liquid: it's always on.
+Hide what's already on Liquid
+Songs you already have on Liquid aren't repeated from outside, even if they're written differently («Artist - Title», «(Official Video)», «Remastered»…). Remixes, live versions and covers do show up. Turn it off to see them marked «On Liquid».
+Only ad-free sources
+Paste a YouTube or YouTube Music link into Search and it plays here, with its official player in view (YouTube may show its ads). Turn this on to keep only ad-free sources.
+About ATK and credits
+Appearance
+Theme
+Font
+Songs and lyrics always use a classic font.
+Street
+Graffiti
+Language
+
+Text size
+«System» follows your phone's font size.
+System
+Small
+Normal
+Large
+Extra large
+Grid
+List
+Animations
+Bounces on tap and transitions between views.
+Liquid background
+The background moves with the cover's colors while it plays. Without animations it stays still; with the Surreal theme it isn't shown.
+Vibration
+When you like a song, play, or move the bar.
+Your history on ListenBrainz
+App on your phone
+Install Liquid as an app: its own icon, full screen, opens instantly and keeps playing with the screen off.
+Install Liquid
+Hidden content
+To hide a playlist, open it and tap the crossed-out eye. It still exists (its songs are in the Library), it just stops showing in Playlists, Home, Search and Lab.
+You have no hidden playlists.
+Show all
+Downloads and storage
+Calculating…
+Download favorites
+Every song you mark with the heart is saved to play offline (not in data saver).
+Delete all downloads
+Help
+Watch the tutorial again
+Why isn't it playing?
+Keyboard shortcuts (?)
+What's new in this version
+Ideas, messages or bugs you find: write to that email.
+Send error report
+Privacy: what's saved and where
+Your favorites, playlists, history, Stats, searches and settings are saved
+only in this browser
+as long as you don't sign in (an account is optional). If you clear the site's data, they're lost. To keep them, just sign in.
+The app connects to the music servers (Cloudflare R2), to Liquid ATK's sources (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) with what you search for, to YouTube's official player (turned off with «Only ad-free sources»), to LRCLIB for lyrics (title, artist and length) and to Google Fonts. There are no ads or analytics.
+Full privacy policy
+What's saved on your device
+If you sign in
+Sound · Equalizer
+Speed
+Without changing the pitch. Keyboard: Shift + , and Shift + .
+Fade on pause
+Sound fades down and up smoothly instead of cutting (not on iPhone).
+Volume leveling
+Every song plays at the same loudness, even from different records (not on iPhone).
+DJ with voice
+Every few songs, a voice introduces the one starting (your favorites, new stuff, surprises) and lowers the music while it talks.
+Profile
+Skip
+Back
+Next
+Your Liquid account
+There's a new version of Liquid
+Update to get the latest improvements. You'll pick up where you left off.
+What's in it?
+Later
+Update
+
+
+
+
+
+
+
+another system
+
+
+
+
+
+
+in-app browser
+another browser
+
+
+
+the Google app
+another app
+installed app
+modest device: light mode
+data saver
+the whole list
+one song
+There's no space left to save in this browser. Free up space or export your playlists.
+Sunflowers that stare
+The dreaming clock
+Flytrap
+One-eyed sun
+Melting face
+Rain of eyes
+The lunar court
+The blue knight
+Desert of hands
+Red body
+Operating room
+Moon man
+Watching cubes
+Raining gentlemen
+The eye between hands
+Chess of drops
+
+
+Untitled
+Unknown artist
+Empty library
+Lab mix
+Without an account, your playlists live only in this browser. Sign in so you don't lose them.
+no IndexedDB
+IndexedDB blocked
+IndexedDB: transaction aborted
+
+IndexedDB isn't responding
+Loading songs…
+The song list must be an array
+Loading error
+The songs couldn't be loaded. Check your connection and reopen the app.
+This song plays with the YouTube player and you have «Only ad-free sources» on.
+This song no longer responds at its source (it may have been removed). Try another version.
+This song is from Liquid ATK: turn it on in Settings to listen.
+Offline: this song isn't downloaded.
+· Available offline
+The audio server doesn't allow saving it (CORS)
+File too small
+
+
+Download
+This song can't be downloaded on iPhone/iPad yet: its server doesn't allow it (CORS isn't enabled).
+This song's server doesn't allow downloading it.
+There's no space left on the device for more downloads.
+Offline: connect to download.
+
+Tip: add Liquid to your Home Screen (Share → Add to Home Screen). That way Safari won't delete your downloads if you go a few days without opening it.
+This browser doesn't allow downloading songs (not possible in private browsing).
+You have no downloaded songs
+your data is protected
+Ask the browser not to delete your data
+Protect my data
+Done: the browser won't delete your data or downloads even if space runs low.
+The browser doesn't grant it yet. It usually does once you install Liquid as an app or use it often.
+the music
+its bucket
+their buckets
+Delete all downloaded songs? You'll have to download them again to listen offline.
+Downloads deleted.
+These songs can't be downloaded on iPhone/iPad yet: their server doesn't allow it (CORS isn't enabled on Cloudflare R2). You can on Android and on a computer.
+Keep Liquid open while it downloads: if you lock your phone, it pauses and resumes when you come back.
+Retry
+Offline: only downloaded songs play.
+Back online.
+Updating…
+Play all
+New music
+Listen
+Loading what's new…
+What's new
+The details couldn't load right now. Update and check Settings → Help → What's new.
+Offline: you'll see what's new once you're back online.
+Hide
+It'll update the next time you open Liquid.
+Hooded chrome
+Wave that stares
+Tigers of light
+Desert dragon
+Leopard and sparkles
+Golden collage
+Wooden head
+Tiger silhouette
+Tavern knights
+Green rain
+Acid horn
+Original order
+Genre (pick one)
+Title (A-Z)
+Artist (A-Z)
+Most played
+Longest first
+Shortest first
+Recently added
+Couldn't save in this browser (private mode or out of space?).
+Collaborative: invite someone with the link
+Blend: your songs together, refreshed every day
+Blend: waiting for someone to join with your link
+Your most played
+1 playlist
+Not in any playlist yet
+Yours
+Edit playlist
+No cover
+No cover: a mosaic of its songs' covers
+Undo
+The trash is empty.
+the song
+Add all to a playlist
+They're all there
+Recommend it again
+Remove download
+You don't have your own playlists yet. Create a new one to start.
+Already here
+Backup downloaded.
+Invalid format
+There were no new playlists in the file.
+That file isn't a Liquid backup.
+
+Open exportify.net, sign in with Spotify and download the playlist as CSV. Then upload it here.
+
+In the Music app on Mac or PC: File → Library → Export Playlist (text or M3U). On iPhone, copy it to CSV with TuneMyMusic.
+
+Convert it to CSV with TuneMyMusic or Soundiiz, or copy the titles and paste them here (one song per line).
+
+Convert it to CSV with TuneMyMusic or Soundiiz, or copy the titles and paste them here.
+
+Copy the titles and paste them here (one song per line, «Artist - Title»).
+
+
+
+
+
+that link
+Liquid doesn't sign in to other apps' accounts: export the playlist as CSV or copy its songs and paste them here.
+Import a playlist
+Imported
+Bring your playlists from Spotify, Apple Music, YouTube Music, Deezer, Tidal or any other app. Liquid looks for each song in its library and shows you what it found before creating anything.
+Choose a CSV, M3U or text file
+Choose file (CSV, M3U, TXT)
+Playlist name
+Song list
+Find these songs
+How do I get my playlist out of another app?
+I didn't find songs in that. Use one song per line («Artist - Title») or a CSV with title and artist columns.
+Is this it?
+
+Not on Liquid
+Create the playlist
+Create playlist
+Request the missing songs
+Request the missing ones
+Back
+my playlist
+No video
+YouTube doesn't allow this video to play here
+Good night, or good early hours
+Good morning
+Good afternoon
+Good evening
+
+
+Hi. I'm Liquid's DJ: I'll tell you what's playing.
+DJ transitions off
+in the early hours
+in the morning
+in the afternoon
+at night
+No genre
+Month
+Year
+All time
+all time
+Compared with the same days of the previous period
+Night owl
+Early bird
+Weekender
+All-day
+Your music is spread throughout the day
+a creature of habit
+You come back to what you love
+Your listener profile
+Stats period
+No music recorded yet. Listen for a while and come back: here you'll see your minutes, genres, artists and records.
+Since you started using Liquid
+of music
+Your artist:
+Your song:
+Your style:
+different songs
+longest streak
+Minutes per day
+Hours per month
+Your last few months
+What time do you listen?
+Minutes per hour of the day
+Days of the week
+Top genres
+Artists of the month
+Artists of the year
+Your artists
+Tap one to see their songs
+Trending for you
+a year
+a month
+New
+Keep listening: when someone climbs, they'll show up here.
+Discoveries
+Records
+Your most musical day
+The one you repeated most
+Longest streak
+Average on days with music
+Songs of the month
+Songs of the year
+Your songs
+Download your whole listening history (CSV, for Excel or Google Sheets)
+Download my history (CSV)
+Without an account, your stats are saved only on this device and are lost if you clear the site's data. To keep them, just sign in.
+Only familiar
+Mostly familiar
+Half and half
+Mostly new
+Only new
+
+
+
+
+
+The best of you
+Your favorites and what plays most, minus today's
+Deep discovery
+Only new songs from artists close to yours
+Forgotten gems
+You loved them and they haven't played in weeks
+For this moment
+What you usually play at this time of day
+One artist per song
+60 songs, no artist repeats
+Leave your bubble
+The styles you listen to least
+No forgotten gems yet: listen more and come back in a few weeks.
+No songs for this recipe yet.
+Your musical DNA
+your account
+this browser
+Listen to a few songs and here you'll see your styles, how much you explore and what time you listen.
+artists in 30 days
+of what you hear is new to you
+your time of day
+Lab needs the library: wait for the songs to load.
+Recipes
+One tap and done: made from what you listen to.
+1 · Mix styles
+Pick one or several: Lab takes turns between them.
+2 · Add artists and songs
+Optional. A seed song brings its artist, similar ones and its style.
+No artist matches.
+Search seed song…
+Search seed song
+Search artist…
+Search artist for the mix
+3 · Tweak and create
+Familiar or new
+Familiar
+New
+Length
+Max per artist
+No limit
+Order
+Shuffled
+Style journey
+Create the mix
+Another mix
+Create mix
+Pick at least one style, artist or song.
+Clear
+Your mix
+Play the mix on Liquid
+Play on Liquid
+Play the mix
+the mix
+Add the mix to Liquid's queue
+Add the mix to the queue
+To queue
+Save as a playlist in your Liquid
+Save as playlist
+Save to Liquid
+If you like…
+Pick an artist and we'll tell you who to listen to next.
+An artist you like
+· new to you
+We haven't found similar artists yet.
+This artist's radio
+Liquid ATK is on: every style you pick adds songs from outside Liquid. They count as «new», so «Discovery» decides how many.
+No songs for that combination (offline or everything already heard?).
+Mix
+Liquid playlist
+Only on this device
+Automatic
+Searching artists
+All your music
+Searching the library
+Results
+Official, shared and yours
+Your hearts
+Your stats
+Mixes made for you
+Live, from all over the world
+Create a new playlist
+New
+Create a Blend: a playlist with your taste and someone else's
+
+Grid view
+List view
+Import a playlist from Spotify, Apple Music, YouTube or another app
+Import
+Restore a Liquid backup
+Download a backup of your playlists
+Restore deleted playlists
+Play all
+Shuffle play
+Add all these songs to a playlist
+Sort the library
+Back to Playlists
+This playlist no longer exists.
+
+Collaborative
+Saved to your account
+Unpin
+Pin to the top of Playlists
+Show in lists again
+Hide from lists
+Share playlist
+Download as .m3u (VLC and other players)
+Invite someone to this Blend
+Invite
+Invite more people to this playlist
+Make it collaborative: invite someone to add songs
+Collaborate
+Change name, icon or color
+Duplicate this playlist
+Delete playlist
+Remove from this device
+Copy to my playlists
+Clear history
+Without an account, this playlist lives only in this browser: if you clear the cache or the site's data, it's lost. To keep it, just sign in.
+Pinned
+The playlist
+Show
+
+Link copied: paste it anywhere.
+Copy this link to share:
+Liquid ATK songs can't be shared by link: search for it in Liquid ATK.
+Stations can't be shared by link: search for it in Radio.
+Liquid ATK songs don't have a share link.
+This song has no lyrics to share.
+Verse
+
+This playlist is empty: add songs before sharing it.
+Shared playlist
+That song is no longer on Liquid.
+Shared song
+That playlist is no longer on Liquid.
+The songs in that playlist are no longer on Liquid.
+There aren't enough songs by this artist for a radio.
+No songs for this radio.
+Offline: download songs to listen to the radio.
+Following
+Happy early hours
+Quick picks
+Tap one and keep going with a radio from it.
+Your daylist · changes through the day
+Your favorites
+Your daily mixes
+One for each «family» of artists you listen to: half familiar, half similar ones to discover.
+Listen for a bit and they'll adapt to you. They change every day.
+Release radar
+What's new, yours first
+Discover
+Discover weekly
+On repeat
+Your last month
+A month ago
+What was playing a month ago
+A year ago
+What was playing a year ago
+Again
+What was playing around this time
+Never played
+You've never listened to them
+Made for you
+Built from what you really listen to: it updates itself.
+Artists to discover
+Similar to the ones you play most, that you haven't played yet.
+Artists you follow
+Radios
+They start with an artist and keep going with similar ones, endlessly.
+And similar artists
+Explore your styles
+No artist matches the search.
+See more artists
+Back to Artists
+This artist is no longer on Liquid.
+Artist · Following
+Unfollow
+Follow
+Appears on
+If you like it, try
+About the artist
+All
+Songs
+In the lyrics
+Top result
+Unverified
+Following ·
+Recent searches
+Clear all
+Stop listening
+Liquid doesn't have permission to use the microphone: allow it in the site permissions.
+Nothing was heard. Tap the microphone and say a song or an artist.
+Voice couldn't be used right now. Try typing.
+
+Save image
+Share verse
+Image saved: post it to your Stories or Status.
+Downloaded
+Unplayed
+Genre
+Didn't find what you were looking for?
+Ask Lukamon for it: it reaches him instantly, he reads it himself and replies to your email. That's how everyone's library grows.
+Request this song
+Pinned
+Liquid playlists
+Long-press a playlist (or right-click) to pin it to the top.
+My playlists
+Without an account, they're saved only in this browser and are lost if you clear the cache or the site's data. To keep them, just sign in.
+For you
+There's 1 hidden playlist
+The library is empty for now.
+No song matches this filter.
+You don't have favorites yet. Tap a song's heart to save it here.
+Go to Library
+Explore the Library
+Empty playlist. Tap the ＋ on any song in the Library (or long-press it) to add it here.
+No songs here yet.
+song on Liquid ATK
+songs on Liquid ATK
+Not what you were looking for? Request it
+
+No songs to play.
+Offline: download the playlist to listen offline.
+Genres
+On Liquid
+Played
+You haven't listened to it yet
+Remove from favorites
+Playing from Favorites
+Playing from your Library
+That song is already playing.
+Surprise
+Done
+There's nothing else in the queue. Add songs with ＋ › «Play next».
+Now playing
+The queue is empty.
+Open
+The music will pause when this song ends.
+Timer off.
+Timer: music paused. Rest well.
+Timer: when this song ends
+Choose when to pause the music.
+Pick up where you left off
+Liquid updated.
+The radio is live: there are no lyrics here.
+Looking for the lyrics…
+Press play and the lyrics will appear here.
+Offline: this song isn't downloaded. Downloaded songs play without internet.
+The system didn't allow playing with the app in the background
+The browser blocked autoplay. Tap play to listen.
+This song couldn't load. Try again in a moment or try another one.
+Why?
+Offline: there are no downloaded songs in this list.
+Pause
+Shuffle with surprises: there are no similar songs to add here yet.
+Shuffle on
+Shuffle off
+Turn on shuffle
+Turn off shuffle (now with surprises)
+Shuffle with surprises
+Shuffle with surprises (S)
+Shuffle on · again: with surprises (S)
+LIVE
+Live
+Unmute
+Unmute (M)
+Instrumental part
+In sync
+Lyrics earlier (−0.5 s)
+Lyrics later (+0.5 s)
+Smaller lyrics
+Bigger lyrics
+Copy the lyrics
+Share the playing verse as an image
+
+Translate
+Search the lyrics on the web
+Couldn't connect to the lyrics service. Try again in a moment.
+Offline: the lyrics will appear by themselves when you're back online.
+Lyrics not available for this song.
+Word by word
+Sub
+
+Bass
+
+Mids
+
+Vocals
+3.6 kHz
+Treble
+
+Flat
+More bass
+Deep bass
+Reggaeton / Trap
+Hip-hop
+Electronic
+
+Clear vocals
+Bright treble
+Acoustic
+Night (soft)
+Custom
+iOS paused the sound when you switched apps.
+Keep listening
+This song can't be equalized (its server doesn't allow it): it plays without the equalizer.
+This browser doesn't allow equalizing audio.
+Off: with «Flat» the music plays as is.
+Done: it applies as soon as a song plays.
+Radio and Liquid ATK play without the equalizer; your Liquid music uses it.
+This song's server doesn't allow equalizing it: it plays without the equalizer.
+Checking this song's server…
+Done: it applies when you press play.
+The system paused the equalizer: tap play to resume it.
+Changes are heard instantly. A limiter keeps boosts from distorting.
+On iPhone/iPad, with the equalizer on, music may stop when you lock the screen or leave the app (iOS doesn't allow processing audio in the background). With «Flat» it plays as always.
+
+
+
+
+
+
+
+
+
+Surreal
+Fixed
+You have 4 themes, the maximum. Delete one (pencil › Delete) to create another.
+Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
+
+· we tweaked your colors a bit so they're readable
+You already have 4 themes. Delete one to create another.
+Play a song and tap «From the song» again.
+Code copied: send it to anyone and have them paste it in «Create theme».
+Select and copy the code.
+That code doesn't look like a Liquid theme (it starts with LIQ1-).
+
+Offline: download songs to listen to this mix.
+Clear the history of songs played on this device?
+
+
+
+Ultralight mode on: no effects, animations or thumbnails in lists.
+Ultralight mode off: effects are back.
+The hidden playlist shows again.
+
+There are no devices to send the audio to on this network.
+This browser can't send audio to another device.
+
+
+
+
+
+
+
+Tap ⋯ or the compass icon and choose «Open in Safari».
+Tap ⋮ and choose «Open in Chrome» (or your browser).
+There, follow the install steps.
+Tap Share (the square with the ↑ arrow), top right.
+Tap Share (the square with the ↑ arrow), bottom center.
+Tap Share (the square with the ↑ arrow), top right next to the address.
+Tap the ≡ menu (bottom right) and then Share.
+Tap Share (the square with the ↑ arrow) in the browser menu.
+Scroll and choose «Add to Home Screen».
+Tap «Add» and open Liquid from its new icon.
+Tap the ≡ menu (bottom right).
+Choose «Add page to» → «Home screen».
+Confirm and open Liquid from its new icon.
+Tap the ⋮ menu (top or bottom right).
+Choose «Install» or «Add to Home screen».
+⋮ top right
+Choose «Install app» or «Add to Home screen».
+You're already using it as an installed app.
+Done! Liquid is now on your Home Screen.
+Install Liquid on your iPhone so it plays better.
+Install Liquid as an app.
+How
+Install
+
+
+
+
+Very weak
+Weak: add more characters
+Fair: add numbers or symbols
+Good
+Excellent
+At least 10 characters, with letters and numbers
+
+That passkey didn't work. Try again or sign in with your email and password.
+That passkey is no longer on your account (did you delete it?). Sign in with your email and password.
+The passkey was cancelled. You can try again or sign in with your email and password.
+This device already has a passkey for your account.
+You already have the maximum number of passkeys (10): delete one you don't use.
+Passkeys only work from Liquid's website.
+Wrong email or password.
+Too many attempts. Try again in a few minutes or reset your password.
+You've already requested several codes. Wait a while and try again.
+Wrong code.
+That code expired. Request a new one.
+Wait a moment before requesting another code.
+Use at least 10 characters, with letters and numbers.
+This password appeared in a known data breach. Choose another one.
+Choose a password different from the previous one.
+Check the email: something seems to be missing.
+No connection. You can continue without an account and sign in later.
+We're having trouble sending emails. Try again in a few hours.
+Sign in again to keep syncing. Your data on this device is still here.
+We couldn't verify it's you. Try again.
+That email already has an account. Sign in with your password.
+Something went wrong on our side. Try again in a moment.
+You've already sent 5 requests today. Thanks! You can request more tomorrow.
+Write at least the song or artist name.
+We couldn't send your request right now.
+Requests aren't active on the server yet.
+
+
+
+
+We'll send you a 6-digit code
+Our rating
+Everything it brings
+How it learns from you
+Its four themes
+Curated playlists
+Compared with other apps
+Questions
+Create account
+At the end we'll send you a 6-digit code to confirm your email
+Create your password
+What should we call you?
+
+Your initial
+Create and send code
+Check your email
+Sign in
+Reset password
+Send code
+New password
+Save and sign in
+Merge your data
+Done!
+No name
+Offline: it'll save when you're back.
+Syncing…
+Not synced yet.
+a few seconds
+Checking…
+
+Resend code
+this device
+Password changed. We signed out your other sessions.
+Accept the privacy policy to create the account.
+Sending code…
+Signing in…
+We cancelled your account's scheduled deletion.
+Profile saved.
+No account. You can sign in anytime from Settings.
+Show password
+Hide password
+We sent you another code (check Spam too).
+Uploading your playlists and favorites…
+Bringing your account's data…
+All saved
+Couldn't sync right now; it'll retry by itself.
+Signed out on that device.
+Passkey created: next time sign in with «Sign in with passkey».
+Delete this passkey? That device won't be able to sign in without a password anymore.
+Passkey deleted.
+We signed you out on your other devices.
+You signed out. Your data is still on this device.
+
+
+This browser is too old to sync. Update it to use your account.
+Synced
+offline
+Offline: try again when you're back.
+Couldn't do it right now. Try again.
+Link copied: send it to anyone.
+it was deleted
+it was deleted or you left
+To make a playlist collaborative, sign in (so we know who adds each song).
+You were invited to a collaborative playlist: sign in to join.
+the others
+That invitation no longer exists: the playlist was deleted.
+That playlist already has the maximum number of people (50).
+Blend · waiting for someone
+To create a Blend, sign in: that way your taste can be mixed with someone else's.
+Listen to a few more songs so the Blend knows what you like.
+Blend on Liquid
+Let's make a Blend: a playlist with what we both like
+Join my Blend on Liquid
+You were invited to a Blend: sign in to mix your tastes.
+That Blend no longer exists.
+That Blend already has 10 people.
+Listen to a few songs before joining a Blend.
+Guest
+That Jam already ended or doesn't exist.
+to play next
+to the Jam queue
+The host is playing a song that isn't in your Liquid.
+Connecting to your devices…
+Open Liquid with your account on another device (computer, tablet) and it'll show up here.
+This device
+Nothing playing
+Listen here
+Move there
+Your name or nickname
+Join the Jam
+No account and nothing to install. You'll hear the same as the host, on your phone.
+I'd rather sign in with my account
+Listen to the same thing at once, each on your own phone, and add songs to a shared queue. Whoever joins doesn't need an account.
+Start a Jam
+(host)
+Connecting…
+What you play sounds on their phones; what they add to the queue reaches yours.
+You hear the same as the host. «Play next» or «Add to end of queue» sends the song to their queue.
+Invite to the Jam
+End the Jam
+Leave the Jam
+End
+Leave
+React
+Jam chat
+Nobody has written yet. Say hi 👋
+Write to the Jam…
+Message for the Jam
+Send message
+Send
+Couldn't create the Jam right now.
+Jam on Liquid
+Jam link copied: send it to anyone.
+You
+Someone
+Reply
+You were invited to a Jam: sign in to join.
+You left the Jam.
+The song
+Nobody
+Everyone
+Listening now
+What's playing on your Liquid, live.
+Your taste
+Your most played artists and songs from the last month.
+Milestones
+How many milestones you've reached.
+Someone else already has that name. Try another one.
+3 to 24 unaccented letters, numbers, «_» or «.» (not starting or ending with a dot).
+There's nobody with that name on Liquid.
+That's you 🙂
+First choose your name on Liquid.
+You have many unanswered requests: wait for them to be accepted.
+You've reached the friend limit.
+Too many attempts in a row: wait a minute.
+just now
+unknown artist
+Your name on Liquid
+Choose your name on Liquid. Your friends find you with it and you share your profile. Nobody sees your email.
+Get started
+«Listening now» starts off: you decide who sees what.
+View your profile
+Share your profile
+Privacy and name
+Add a friend by their name on Liquid
+Add friend
+Add
+Your friends don't see what you listen to.
+Show your friends what you listen to
+Show them
+Accept
+Decline
+Your friends
+Waiting for a reply
+Back to your friends
+Who sees what
+«Everyone» is anyone with your profile link. With a private session on, nothing is shared.
+Your name
+Change
+If you change it, your friends stay friends; the old link stops working.
+Loading…
+Unfriend
+Request sent
+Accept request
+Sign in to add them
+The last thing they listened to
+Their artists of the month
+Their songs of the month
+You're not showing anything yet: change it in Privacy.
+Their profile is private.
+You're friends now!
+Request sent.
+Your friends can now see what you listen to. Change it anytime in Privacy.
+Add me on Liquid and let's listen together:
+Profile link copied.
+Unknown
+The token is no longer valid: enter a new one.
+Stop logging to ListenBrainz
+Disconnect
+Log everything you listen to on ListenBrainz (open and free) to keep your history outside Liquid. Copy your token from listenbrainz.org/settings.
+ListenBrainz token
+Connect ListenBrainz
+Connect
+That token doesn't look valid.
+ListenBrainz doesn't recognize that token.
+your user
+Can't reach ListenBrainz: try later.
+or send it from your email
+your account's email
+Your request number
+Request another
+Thanks! It reached Lukamon.
+and the acknowledgment is already in your email
+Write your email so Lukamon can reply to you.
+Sending…
+What you requested
+Various
+Welcome to Liquid
+thousands of songs
+Library and search
+Search by song, artist or style. The pills at the top filter (downloaded, favorites, unplayed, by style) and you can sort the list however you like.
+Playlists by style made from the whole library, your own (each song's ＋ button) and automatic ones: «Recently played» and «Your most played». Long-press one to pin it to the top.
+Lab is the mixing lab and has its own place: combine styles and artists and it builds you a custom mix. Whatever you save there comes back to Liquid as just another playlist.
+The player
+DJ transitions between songs, «Up next» to see and reorder the queue, sleep timer and synced lyrics. Every playlist can be downloaded to listen offline.
+Favorites and Stats
+Tap the song at the bottom (or swipe up) to open Now Playing: there the heart saves it to Favorites and you see the lyrics. In Stats you see your minutes, styles and artists of the month.
+Tap the heart to save a song to Favorites. In Stats you see your minutes, hours, styles and artists of the month.
+Make it yours
+Error
+in the background
+in view
+while the song was loading
+while playing
+Hi, the app gave me these errors:
+Liquid: error report
+When you like a song, play, pin or move the bar.
+This device doesn't allow vibration from the web (iPhone/iPad, computer).
+Open in the browser
+your browser
+Open in Safari
+Close the notice
+Nothing is playing.
+The song that's playing isn't in this list.
+Go to it
+Song of the day
+A different one every day, from those you haven't heard yet. Tap it and keep going with a radio.
+No listens to export yet.
+There's nothing else in the queue.
+You need at least two songs coming up.
+Shuffled what's coming up.
+
+
+
+didn't respond in time
+couldn't connect
+Your device
+Internet connection
+(you don't have any)
+Connect to a network or download songs to listen offline.
+Connected, with «Data saver» on: Liquid doesn't download anything on its own.
+Connected, but the network is very slow (2G): songs may take a while to start.
+Connected.
+Liquid volume
+Liquid is muted or the volume is at 0.
+Turn up the volume in the player bar (or press M).
+The timer is lowering the volume to pause.
+Browser
+This browser doesn't play MP3.
+Try an up-to-date Chrome, Edge, Firefox or Safari.
+This browser doesn't play anything until you tap the page.
+Tap ▶ once: from then on it plays by itself.
+The browser stopped the sound (happens when you lock the phone or open another audio app).
+Tap ▶ to continue.
+Plays MP3 without problems.
+What's playing
+The current song
+No song is playing.
+loading was cancelled
+the network failed midway
+the file is damaged or can't be read
+the server doesn't provide it or the format isn't supported
+unknown error
+Try again when the connection is better.
+Try another version of the song (search for it by name).
+a live radio station
+external source
+your download, on this device
+the Liquid library
+Liquid library
+Offline: can't check.
+No songs loaded from this server yet.
+It usually fixes itself in a few minutes. Meanwhile, songs from the other servers and your downloads still play.
+
+
+
+
+Not available.
+Not responding right now. Its songs won't play, but the rest will.
+Other sources
+Turned off by you («Only ad-free sources»): its songs won't play.
+Not responding: your network or a blocker may be preventing it.
+If you use an ad blocker, allow youtube-nocookie.com for YouTube songs.
+Lyrics (LRCLIB)
+Offline: only already saved lyrics show up.
+Accounts server
+Not signed in: you don't need it to listen.
+Offline: your changes are saved and sync when you're back.
+Not responding: it doesn't affect the music; syncing waits.
+Recent failures
+No failures in the last 24 hours.
+Everything's responding fine.
+If you still hear nothing: turn up the device volume, check which speaker or Bluetooth the sound goes to and try another song.
+Couldn't check.
+Check again
+Copy report
+Liquid checks everything that can stop a song from playing. Nothing is sent to anyone.
+Report copied: paste it into an email if you want help.
+Play / pause
+Previous
+Like the current song
+Current song's menu (playlist, queue, radio…)
+Go to the current song in the list
+A random song
+Full-screen lyrics
+A–B loop (start, end, clear)
+Car mode
+Back / forward 5 s
+Shift + ← →
+Previous / next song
+Shift + ↑ ↓
+Jump to 0 %, 10 %… of the song
+Shift + , .
+↓ in the search box
+Go to the results
+Enter in the search box
+Play the first result
+Shift + click on a song
+Ctrl / ⌘ + click
+This help
+
+Space
+Press a key…
+Keyboard shortcuts
+Restore the defaults
+They work in any view, except while you're typing. Tap a key to change it to another.
+Fixed
+Default shortcuts restored.
+Couldn't copy in this browser.
+
+Tap: length / time remaining
+
+Go to the playing song (C)
+The current song
+Back to top
+Lyrics copied.
+Shuffle what's coming up
+Shuffle
+Remove everything coming up
+Clear
+Copy «Artist – Title»
+Copy name
+Name copied.
+Back to normal speed
+Normal speed.
+Night soul
+Your music comes alive while everyone else sleeps. The night is your stage.
+Morning light
+You start the day with a soundtrack. Before coffee, there's already a song.
+Explorer without a map
+You jump from genre to genre fearlessly. Your library is a journey.
+Faithful heart
+King of the loop
+If a song hooks you, you play it until you know it by heart.
+Time traveler
+Vinyl, swing and voices from another era: the past sounds better with you.
+
+
+
+Ballad and bolero
+
+
+
+
+
+Latin fire
+Perreo, cumbia and street: your year had rhythm from start to finish.
+Reggaeton
+Latin pop
+Cumbia and tropical
+
+
+Brazilian funk
+Regional Mexican
+Indie dreamer
+Reverb-drenched guitars and songs that sound like memories.
+
+Dream pop and shoegaze
+Psychedelia
+Alternative
+
+High voltage
+Bass, synths and the dance floor. Your year was electric.
+
+Dance and EDM
+Club and jersey
+Hardtekk and jumpstyle
+
+
+Electric roar
+Distortion, drums and screams: the volume always up.
+
+Punk and post-punk
+
+Street verse
+Rhymes, heavy bass and bars: your year spoke clearly.
+Hip hop and rap
+
+Velvet
+R&B, soul and soft voices: your year sounded like a slow late night.
+Lo-fi and jazzhop
+Totally eclectic
+No mold fits you: a bit of everything, always your way.
+at dusk
+at night
+your music
+Liquid presents
+Tap right to go forward, left to go back, and hold to pause. About 5 minutes, with music.
+This year you listened to
+Your year, day by day
+The first song that hit big in your year. Did you remember?
+Your year sounded like…
+You explored
+Your artist of the year
+of their songs
+of their songs
+The ones that played most
+Your 5 artists
+Your songs of the year
+The countdown
+And number one…
+Your song of the year
+Your musical clock
+Your month
+Your record day
+Your year in numbers
+days with music
+playlist created
+playlists created
+Your liquid personality
+Take it with you
+Share card
+Watch it again
+
+Your Year
+Minutes
+Days with music
+
+Your Liquid Year
+The card is still being drawn…
+My year on Liquid
+Card downloaded: post it to your Stories or Status.
+It's here · only until January 15
+Your songs, artists, genres and what they say about you. About 5 minutes, with music.
+Watch it now
+It's melting…
+Come back anytime
+Watch it again
+Watch it
+
+Plays with YouTube's official player, exactly as YouTube serves it
+All rights reserved by its author
+Live recording shared with the band's permission (Live Music Archive)
+78 rpm record preserved by the Internet Archive
+
+
+
+Wikimedia Commons (via Openverse)
+
+
+
+
+
+
+
+
+
+
+
+
+
+J-pop and city pop
+
+Latin
+
+
+The biggest
+Sets and long live shows
+Without «Unverified»
+Filter Liquid ATK results
+ATK today
+What's playing most this week
+Bringing the freshest from your styles…
+Liquid ATK · beyond your library
+What's playing this week in your styles, outside Liquid. Refreshed every day.
+on Liquid ATK
+What's playing this week
+Beyond Liquid
+Searching more places…
+Searching…
+Couldn't search
+Everything's already on Liquid
+Nothing here
+We hid 1 you already have
+Showing 1 you already have
+Show them
+Hide them
+Searching more…
+See more on Liquid ATK
+Liquid ATK needs a connection to search outside your library.
+Liquid ATK's sources didn't respond. It could be the connection or they may be overloaded.
+Artist on Liquid ATK
+Full profile
+Liquid ATK on: if something isn't on Liquid, search goes and finds it.
+Liquid ATK off: back to Liquid.
+Beyond your library
+Your library, as always
+About Liquid ATK
+music uploaded by the artists themselves
+free labels, live shows recorded with the bands' permission and 78 rpm records
+Creative Commons licensed music
+sets and tracks by DJs and producers
+free and public-domain recordings, mostly classical
+Got it
+With ATK on, when something isn't on Liquid, search finds it among millions of open, legal songs, picks the best version and plays it here, with Liquid covers.
+What plays on ATK comes from:
+Every song belongs to its author and keeps its license: you can see it under «Credits» in the song's + menu. ATK never mixes with Liquid's playlists, mixes or radios. ATK songs can't be downloaded or shared by link.
+see original
+Creative Commons license
+its author's license
+its author
+Unverified: uploaded by someone from the Internet Archive community; its origin and rights aren't confirmed.
+Unverified: uploaded by an account that isn't the artist's official one; it may be a copy, a remix or a cover.
+(see license)
+Only ad-free sources: YouTube is left out.
+YouTube plays again with its official player.
+
+
+Latin
+
+80s
+Spain
+Mexico
+
+
+
+Peru
+United States
+United Kingdom
+France
+Germany
+Italy
+Brazil
+Japan
+South Korea
+Station
+The world's most listened
+Live radio
+Thousands of stations
+PAUSED
+Remove from your stations
+Save to your stations
+Previous station
+Next station
+Search for a station by name
+Search stations
+Radio type
+Your country
+Countries
+Your stations
+Tuning in…
+Couldn't connect to the stations. Check your connection and try again.
+No station matches. Try another name, a genre or a country.
+Liquid started playing in another tab: it paused here.
+Go to a Settings section
+Your week, hour by hour
+Which days and hours you listen most (last 8 weeks).
+The radio is live: no loop.
+Play a song to set the loop.
+The loop end must be at least 1 s after the start.
+Loop cleared.
+Play a song to see its lyrics big.
+There are no lyrics for this song yet. If they show up, they'll appear here.
+Play a song to see its lyrics in a floating window.
+The browser didn't allow opening the floating window.
+Lyrics · Liquid
+Play or pause
+There are no lyrics for this song yet.
+Like
+Nothing playing
+Pick a song on Liquid
+A–B loop
+See your stats
+Play something today so you don't lose it
+What do you like?
+3 artists
+1 more
+Not now
+Complete: you've heard them all
+Plays
+First drop
+Drizzle
+Downpour
+A hundred drops
+Deep puddle
+Stream
+A thousand drops
+Swollen river
+Waterfall
+Ocean
+Hours of music
+First hour
+A whole afternoon
+Ten liquid hours
+A day and then some
+Fifty hours
+A hundred liquid hours
+Submerged
+Abyssal
+A thousand liquid hours
+Streaks
+Three in a row
+A full week
+Two weeks
+A month without missing
+Two moons
+Centenary
+Half a year straight
+A year without a break
+Ten days
+Thirty days
+A hundred days
+A year of days
+Different songs
+Curious
+Nibbler
+Explorer
+Seeker
+Cartographer
+Navigator
+Great explorer
+You've heard (almost) everything
+First faces
+Good ear
+Voice collector
+A hundred voices
+Your own festival
+Encyclopedia
+Styles
+Three colors
+Palette
+Rainbow
+All the colors
+First heart
+Ten heartbeats
+Collector
+Big heart
+A hundred hearts
+Falls in love easily
+Your playlists
+First playlist
+Curator
+Programmer
+Record label
+First follow
+Declared fan
+Fan club
+Superfan
+Completed playlists
+A Liquid playlist listened to in full
+Completionist
+Three out of three
+Ten in full
+Half the catalog
+On loop
+Broken record
+Obsession
+Personal anthem
+Loyalty
+An hour with someone
+Loyal
+Unconditional
+A whole day with one artist
+Early hours
+Owl
+Eagle owl
+Morning
+Morning person
+Afternoon
+After lunch
+Long afternoon
+Night
+Endless night
+Marathons
+Marathon
+Ultramarathon
+Full workday
+Weekends
+Sound weekend
+Liquid Sundays
+Downloads
+
+
+For the road
+Backpack
+No signal
+First ATK trip
+Beyond
+ATK explorer
+On the dial
+Seniority
+A year since your first song
+A month on Liquid
+Half a year on Liquid
+A year on Liquid
+Active months
+Three living months
+Half a year active
+Twelve months of music
+Details
+Milestone collector
+Ten medals
+Showcase
+Halfway
+Liquid legend
+Bronze
+Silver
+Gold
+Platinum
+Designer
+Your own theme in the Theme workshop
+In the cloud
+Your music saved to your account
+Your station
+A station saved in Radio
+· achieved
+Your milestones
+Almost there
+Filter milestones
+None yet: the first one comes with your first song.
+You've got them all!
+See milestones
+More ways to listen
+Full-screen lyrics (K)
+Big lyrics
+Lyrics in a floating window, on top of other apps
+Floating lyrics
+A–B loop: repeat a section (B)
+Car mode: huge buttons (G)
+Private session: what plays doesn't count toward your stats or recommendations
+Private session
+Private session: what plays now doesn't count. It turns off when you close Liquid.
+Private session off: what plays counts again.
+See the queue (Q)
+On iPhone/iPad the next song comes in directly: iOS doesn't allow mixing two songs from the web or starting another with the screen locked.
+When you like something, you stay. One artist marked your year like no one else.
+If it doesn't show up within a minute, check Spam or Promotions
+and mark it as
+Not spam
+Your music, on all your devices
+You never lose favorites or playlists.
+The same on your phone and your computer.
+Your mixes keep learning from you.
+I already have an account
+Continue without an account
+First time? Meet Liquid
+Optional and ad-free. Without an account, everything is saved only in this browser. Your data is never sold or shared.
+Password
+10 characters or more
+Letters
+Numbers
+Uppercase or symbols (extra)
+Name (optional)
+Choose your avatar
+
+I agree that my favorites, playlists, listening and settings are stored in Liquid's private storage. I can download or delete them whenever I want.
+We sent a 6-digit code to
+It may take a minute and land in Spam or Promotions
+6-digit code
+The code expires in
+Can't see it? Check
+
+Open email
+Change email
+Sign in with a passkey (fingerprint, face or PIN)
+Email
+Created the account and never got the code, or resetting your password? Emails come from
+may land in Spam or Promotions
+Forgot your password?
+Enter your email and we'll send you a code to choose a new password.
+New password
+On this device you have:
+your own playlists
+days of listening
+Merge with my account (recommended)
+Use only my account's data
+Celebrate with this one
+· and its radio
+Your music is now safe and follows you to any device.
+Go to Home
+
+Sign in without a password using your device's fingerprint, face or PIN. Nobody else can use it: the key never leaves your phone.
+Create a passkey on this device
+member since
+Sync
+Sync now
+Save profile
+Connected devices
+Sign out everywhere else
+Also delete what's saved on this device (useful on a borrowed phone)
+Sign out
+Changing your email and deleting your account are coming in upcoming versions.
+Your musical DNA · travels with you
+Optional: save favorites, playlists and listening to have them on all your devices. Without an account, everything still works and is saved only in this browser.
+Recap music: on
+Previous scene
+Next scene
+song
+songs
+day
+days
+hour
+hours
+minute
+minutes
+week
+weeks
+month
+months
+year
+years
+artist
+artists
+station
+stations
+time
+times
+favorite
+favorites
+downloaded
+downloaded
+new
+new
+result
+results
+person
+people
+friend
+friends
+milestone
+milestones
+listening now
+pending
+seconds
+play
+plays
+style
+styles
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+{1} {2} since
+Hi{1}
+Did you mean {1}
+Your {1} {2}
+With {1} and {2}
+Genres: {1}
+in {1}
+
+
+Saved to your playlists: «{1}».
+{1} from Lab at the end of the queue.
+· Download paused {1}/{2}: go back to Liquid to continue
+· Downloading {1}/{2}{3}…
+· {1}/{2} downloaded
+Stop downloading {1}
+Remove downloads of {1}
+Download {1} to listen offline
+Remove the downloads of «{1}»? It won't be playable offline anymore.
+Downloads of «{1}» removed.
+Not audio ({1})
+Incomplete download ({1}/{2})
+«{1}» is no longer on the server.
+Couldn't download «{1}». Try again.
+Removed the download of «{1}».
+Downloading «{1}»…
+«{1}» ready to play offline.
+{1} downloaded
+· the app uses {1}
+of {1} available
+· {1} against automatic deletion
+{1} of the {2} music servers
+On iPhone/iPad, {1} doesn't allow downloads yet (CORS isn't enabled on {3}).
+{1} of «{2}» can't be downloaded on iPhone/iPad yet (their server doesn't allow it). The rest will download.
+Heads up: it looks like only about {1} is left free for the app.
+Download {1} from «{2}» to listen offline? It'll take about {3} on this device.{4}{5}
+Download of «{1}» paused ({2}/{3}): it resumes as soon as the connection is back.
+Download of «{1}» stopped ({2}/{3}).
+On iPhone/iPad, {1} can't be downloaded yet: its server doesn't allow it.
+«{1}»: {2} couldn't be downloaded. Tap Download to retry.
+New music · {1} {2}
+
+Collaborative with {1}
+{1} playlists
+It's in {1}
+{1} (yours)
+Open the playlist {1}{2}
+
+Delete «{1}»? It's collaborative: it'll also be deleted for the people you share it with. You'll keep a copy in the Trash for {2} days.
+Leave «{1}»? You'll stop seeing it and won't be able to add songs. You'll keep a copy in the Trash for {2} days.
+Leave the Blend «{1}»?
+Delete «{1}»? You can restore it from the Trash for {2} days.
+«{1}» deleted.
+Restore {1}
+{1} · permanently deleted in {2} day{3}
+«{1}» restored.
+Copied to your playlists: «{1}».
+«{1}» is already in «{2}».
+Added to «{1}»: {2}
+You removed «{1}» from {2}.
+{1} from the list you're viewing
+«{1}» downloaded as .m3u.
+Imported {1} playlist{2}.
+Liquid doesn't sign in to your {1} account. {2}
+Searching 0 of {1}…
+Searching {1} of {2}…
+Searching Liquid ATK 0 of {1}…
+Searching Liquid ATK {1} of {2}…
+({1} on Liquid ATK)
+{1} found{2} · {3} to review · {4} not on Liquid
+Request «{1}»
+Include «{1}»
+Create playlist ({1})
+Request the missing ones ({1})
+; {1} aren't on Liquid
+«{1}» created with {2}{3}.
+{1} songs from «{2}»
+Speed: {1}×
+{1}. This is Liquid. We start with «{2}»{3}.
+A surprise: «{1}»{2}. If you like it, save it.
+One of your favorites: «{1}»{2}.
+Something new for you: «{1}»{2}.
+You've already played this one {1} times: «{2}»{3}.
+Liquid keeps playing: «{1}»{2}.
+DJ transitions on ({1} s mix)
+{1} h {2} min
+{1} % of your music plays at night
+{1} % plays in the morning
+{1} % plays on Saturday and Sunday
+{1} % of what you play is different each time
+{1} takes {2} % of your time
+{1} different styles
+{1} different style{2}
+There isn't enough music {1} yet. Listen for a while and come back: here you'll see your minutes, genres and artists.
+No records for {1}.
+on the same days of the previous {1}
+the previous {1}
+day{1} with music
+your hour · plus {1}
+{1} of {2} days with music
+{1} {2}: {3} min
+{1} months with music
+{1}:00 – {2}:59: {3} min
+Your day: {1}
+The ones that rose most compared with the previous {1}
++{1} pts
+{1} artist{2} played for the first time {3}
+{1} day{2} in a row
+This is how you listen by {1}. It changes with what you play.
+Remove {1}
+Discovery · {1}
+Mixing: {1}
+Recipe · {1}
+{1} · {2} · {3} familiar, {4} new
+Remove {1} from the mix
+Listen to {1}
+{1} and more
+{1} at the end of the queue.
+Lab · If you like {1}: {2}
+{1} in your collection
+{1} live stations
+Previous {1}
+Next {1}
+Trash ({1})
+Play {1}
+Play only the {1} you haven't heard yet
+What you're missing · {1}
+Pinned to the top: «{1}»
+«{1}» is no longer pinned.
+«{1}» is hidden. Show it again in Settings → Hidden content.
+«{1}» shows again.
+Show {1}
+Play {1} by {2}
+(since {1})
+Listen to «{1}»{2} on Liquid{3}
+«{1}» — {2}{3}. Listen on Liquid
+Listen to the playlist «{1}» on Liquid
+The first {1} songs are shared.
+Here's my Liquid playlist «{1}»
+since {1}
+«{1}»{2} was shared with you. Tap play to listen.
+«{1}» was shared with you.
+You already had «{1}».
+«{1}» was saved to your playlists.
+Radio · {1}
+{1} radio
+{1} radio: it keeps refreshing itself with similar artists.
+You unfollowed {1}.
+You follow {1}: they show up first in Artists and on Home.
+{1} play{2}
+Daily mix {1}
+· mostly {1}
+This week: {1}{2}
+{1}, by {2}: start radio
+Because you listened to {1}
+What you usually hear on {1}
+See more ({1})
+· you listened to it {1} {2}
+{1} on Liquid{2}
+· {1} play{2}
+About the artists · {1}
+Artist · {1}{2}
+Song · {1}
+See all · {1}
+Remove «{1}» from recent searches
+
+{1} background
+Genre: {1}
+«{1}» isn't on Liquid yet
+There are {1} hidden playlists
+{1}: show them again in Settings → Hidden content.
+Searching Liquid ATK for «{1}»…
+{1} {2} for «{3}»
+Liquid doesn't have «{1}» yet: Liquid ATK found this
+Liquid doesn't have «{1}»: searching further…
+Nothing on Liquid for «{1}» yet
+{1} result{2} similar to «{4}» (no exact matches)
+{1} result{2} for «{3}»
+Only on Liquid ATK · {1}
+Not available right now · {1}
+Already on Liquid: {1} · {2}
+Played {1} {2}
+· the last one, {1}
+Remove {1} from this playlist
+Add {1} to a playlist
+It won't show up in your mixes or radios again: «{1}».
+«{1}» is back in your mixes.
+Added to favorites: {1}
+Removed from favorites: {1}
+Search: «{1}»
+Artist · {1}
+Playlist · {1}
+At the end of the queue: {1}
+Playing next: {1}
+Remove {1} from the queue
+{1} · {2} · {3} coming up{4}
+…and {1} more
+{1} queue
+Saved as «{1}» ({2}).
+The music will pause in {1} min.
+Timer: {1} min
+· it'll pause at {1}
+Continue «{1}» at {2}. Tap play.
+{1} artwork
+
+Playing: {1}, by {2}
+Shuffle with surprises: {1} not in the list, from similar artists.
+Repeat: {1}
+
+
+
+
+Equalizing «{1}».
+
+
+
+Edit «{1}»
+Readable: text {1}:1 · accent {2}:1{3}
+Theme «{1}» saved.
+Delete the theme «{1}»? You can create another in its place.
+Theme «{1}» deleted.
+Theme «{1}» loaded: save it if you like it.
+
+Audio stuck (attempt {1})
+«{1}» isn't moving: skipping to the next one.
+Couldn't read the download of «{1}». Remove it and download it again.
+Couldn't load «{1}»: skipping to the next one.
+Couldn't load the audio of «{1}».
+{1}-second mix
+{1} · what you're missing
+{1} added to «{2}».
+Playlist created: «{1}».
+Removed from the queue: «{1}».
+The {1} hidden playlists show again.
+Downloading {1} of your favorites…
+You're inside {1}: you can't install from here.
+Open the browser menu ({1}).
+
+used {1} ago
+created {1} ago
+You have {1} attempt{2} left.
+Photo {1}
+Couldn't sync{1}. It'll retry by itself.
+Up to date · {1} ago
+{1} ago
+{1} days
+Your account ({1})
+«{1}» is no longer collaborative{2}: you keep it as your own playlist.
+Add songs to «{1}» with me on Liquid
+You're in «{1}»: what you add will be seen by {2}.
+{1} and {2} more
+Blend · You + {1}
+Blend ready: {1} with what you both like. It changes every day.
+{1} joined your Jam.
+{1} added «{2}» {3}.
+From {1}
+Continue here what was playing on {1}.
+Liquid is open on {1} of your devices.
+Previous on {1}
+Next on {1}
+Listen here to what's playing on {1}
+Move what's playing here to {1}
+You were invited to the Jam {1}. What's your name?
+Code {1}
+In the Jam: {1}
+React with {1}
+Join my Jam on Liquid (code {1}). No account needed.
+Joining the Jam {1}… If it doesn't play by itself, tap ▶.
+Now playing on {1}.
+«{1}» goes to the Jam queue.
+{1} min ago
+{1} h ago
+«{1}» isn't on Liquid yet.
+Listening to {1}'s: «{2}».
+Friends ({1} {2})
+Friends ({1} listening now)
+View {1}'s profile
+Play «{1}» by {2}
+Listened {1}
+Who sees «{1}»
+Requests ({1})
+Accept {1}
+Decline {1}
+Your friends ({1})
+Cancel the request to {1}
+Unfriend {1}
+Add {1}
+· {1} milestones
+{1} minutes listened on Liquid{2}
+Play «{1}»
+{1} milestones reached
+
+
+Logging what you listen to on ListenBrainz as {1}.
+{1} to send when there's a connection.
+ListenBrainz connected: {1}.
+Request for Liquid · {1}
+He'll reply to {1} and you'll get an acknowledgment with your request number.
+«{1}». He'll reply from {2}{3} (check Spam too). When the song arrives on Liquid, we'll let you know here.
+«{1}» is here, the one you requested!
+{1} songs
+Your music in one place: {1} ready to play. We'll show you the essentials in 30 seconds.
+Equalizer curve: {1}
+The app closed by itself {1} {2}
+Device: {1}
+Browser: {1}
+Screen: {1}×{2} · theme {3}
+Send error report ({1})
+You're inside {1}.
+Music cuts out when you leave and it can't be installed. Open it in {1} so it plays properly.
+Link copied: paste it in {1}.
+· ends around {1}
+{1} days ago
+
+Random: {1} · {2}
+Song of the day: {1}, by {2}
+History downloaded: {1} rows.
+Queue cleared ({1}).
+responded {1}
+(slow: {1} s)
+(you have {1})
+Offline. Only downloaded songs play{1}.
+Liquid's volume is very low ({1} %).
+At {1} %. If you hear nothing, also turn up your phone's or computer's volume and check which speaker or Bluetooth the sound goes to.
+{1} won't load: {2}.
+
+{1} is playing, from {2}.
+{1} is still loading, from {2}.
+{1} is ready, from {2}.
+Music server {1}
+Responding{1}.
+Not responding: {1}. Its songs won't play right now.
+Not responding ({1}): new lyrics won't show up, the music plays anyway.
+That's why «{1}» isn't playing.
+Liquid · Why isn't it playing? · {1}
+Verdict: {1}
+«{1}» can't be used: it already does something fixed. Try a letter.
+Swapped: «{1}» moves to {2}.
+{1}: key {2}. Press to change it
+Volume: {1} %
+{1} minutes of music melted this year. This is what they say about you.
+That's {1} whole days of nonstop music.
+That's {1} hours of music.
+Or {1} three-and-a-half-minute songs, back to back.
+{1} days with music
+Your longest streak: {1} {2} in a row without taking off your headphones.
+{1}: that's how it all started
+And {1} different songs: {2} % of Liquid's whole library.
+{1} minutes together · {2} {3}
+{1} % of everything you listened to was theirs.
+You played it {1} {2}: {3} minutes with it.
+{1} minutes with it.
+You're one to listen {1}
+Your hour: {1}:00. And your day: {2}.
+{1} minutes just in {2}.
+{1} minutes of music in a single day.
+What played most: «{1}», by {2}
+With touches of {1}.
+That was your {1}
+Your Liquid Year {1} card
+Save «Your {1} on Liquid»
+
+Liquid {1}
+Your {1} on Liquid
+Saved «{1}» with your {2} of the year.
+Your Liquid Year {1}
+Recap music: {1}
+There isn't enough music in {1} for your Liquid Year yet ({2} minutes needed). Listen a bit more and come back.
+See your Liquid Year {1}
+It arrives December 25: {2} day{3} to go. Everything you listen to until then counts.
+Watch your Liquid Year {1} again
+Your Liquid Year {1} is here.
+
+License {1}
+
+New from {1}
+More from {1} on Liquid ATK
+We hid {1} you already have
+{1} on Liquid.
+Showing {1} you already have
+{1} on Liquid (marked «On Liquid»).
+Full profile · {1}
+Play all by {1}
+Credits: {1} · {2} · via {3}{4}
+You removed «{1}» from your stations.
+«{1}» is in your stations.
+
+
+
+Stations with «{1}»
+{1} stations
+{1} from all over the world, uninterrupted. Pick one and switch stations with «next», also from the lock screen.
+
+Remove {1} from your stations
+Save {1} to your stations
+Your peak music time: {1} at {2}:00.
+Loop: starts at {1}. Press again where it should end.
+Loop {1} – {2} running. Press again to clear it.
+Since {1}…
+{1} days in a row with music
+Pick {1} and your mixes start to feel like you from today.
+You've heard {1} of {2} songs
+You've heard {1} of {2}
+
+{1} hour{2} of music
+{1} different songs
+{1} different artists
+{1} favorite{2}
+{1} playlist{2} of your own
+You follow {1} artist{2}
+{1} Liquid playlists listened to in full
+The same song {1} times
+{1} hour{2} with the same artist
+{1} h of music from 0:00 to 5:59
+{1} h of music from 6:00 to 11:59
+{1} h of music from 12:00 to 19:59
+{1} h of music from 20:00 to 23:59
+{1} hours of music in a single day
+{1} hours on Saturdays and Sundays
+{1} minute{2} on Liquid ATK
+{1} hours on Liquid ATK
+{1} station{2} listened to
+{1} days since your first song
+{1} months with at least an hour of music
+{1} of {2} achieved
+See all {1} milestones
+Achieved · {1}
+To achieve · {1}
+Milestone achieved: {1} ({2}).
+
+Your device: {1}. The app adapts to it by itself.

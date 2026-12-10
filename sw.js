@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v106';
+const VERSION = 'v107';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=102',
-  'app.min.js?v=105',
+  'styles.min.css?v=103',
+  'app.min.js?v=106',
   'favicon.png',
   'logo.svg',
   'manifest.webmanifest',
@@ -36,7 +36,10 @@ const DATA_FILES = [
   'musica/db4.json',
   'musica/db5.json',
   'musica/db6.json',
-  'catalog.json'
+  'catalog.json',
+  // v107: idiomas
+  'i18n/en.json',
+  'i18n/pt.json'
 ];
 
 // v89: se piden saltándose la caché HTTP del navegador (GitHub Pages la deja 10 min). Antes podía

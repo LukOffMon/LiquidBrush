@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: 'tests',
   timeout: 30000,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: 'http://127.0.0.1:4173/' },
+  // La app se escribe en español; las pruebas de idiomas cambian el locale cuando lo necesitan
+  use: { baseURL: 'http://127.0.0.1:4173/', locale: 'es-ES' },
   webServer: {
     command: 'python3 -m http.server 4173 --bind 127.0.0.1',
     url: 'http://127.0.0.1:4173/',

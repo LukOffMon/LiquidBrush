@@ -124,11 +124,11 @@ Player  elige la fuente, cambia a otra si una falla («plan B silencioso») y em
 | 12 | Discord | Rich Presence | ❌ | **Jam como Discord Activity** (sala dentro del canal de voz) + Last.fm/ListenBrainz ⭐ | F7 |
 | 13 | Inicio | Ola + Daily Mix | ✅ | Ajustes de la ola a la vista | F7 |
 | 14 | Ecualizador, volumen, DJ | Ecualizador | ✅ ⭐ | Mantener | — |
-| 15 | Atajos y teclas | Sí | 🟡 | Grabador + MediaSession | F8 |
-| 16 | Idiomas | 11 | ❌ | es, en y pt primero, después más | F8 |
-| 17 | Diagnóstico | Sí | 🟡 | «¿Por qué no suena?» por fuente | F8 |
-| 18 | Offline | Caché | ✅ ⭐ | `storage.persist` | F8 |
-| 19 | Privacidad | Docs | 🟡 | PRIVACY y STORAGE públicos | F8 |
+| 15 | Atajos y teclas | Sí | ✅ | Grabador con intercambio y teclas reservadas + MediaSession | F8 |
+| 16 | Idiomas | 11 | 🟡 | es, en y pt (v107); la música no se traduce. Más idiomas = un archivo de texto más | F8 |
+| 17 | Diagnóstico | Sí | ✅ ⭐ | «¿Por qué no suena?»: primero la causa, por fuente | F8 |
+| 18 | Offline | Caché | ✅ ⭐ | `storage.persist` («Proteger mis datos») | F8 |
+| 19 | Privacidad | Docs | ✅ | PRIVACY y STORAGE públicos, enlazados en Ajustes | F8 |
 | 20 | Precio | Plus a $4 | ⭐ | Gratis, todo | — |
 | 21 | Móvil | No | ⭐ PWA | Navegación y gestos pulidos | F4 |
 | 22 | Landing | tryliner.tech | 🟡 | Landing que suena + tabla de evidencias | F9 |
@@ -279,4 +279,8 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 **Lo que falta de F7:** desplegar el Worker 1.6.0 (con permiso; aplicar antes la migración 0003 en D1); Last.fm (necesita que el dueño cree una clave y un secreto de API en last.fm/api, y firmar en el Worker); Jam como Discord Activity (necesita que el dueño registre la app en el portal de Discord y que Discord la apruebe para ser pública).
 
-**Siguiente fase según el orden decidido:** F8, plataforma (i18n es/en/pt, grabador de atajos, diagnóstico, `storage.persist`).
+| F8 · Plataforma (v107) | ✅ Hecho | Idiomas es/en/pt: el español es la fuente y la clave; `tools/i18n.py` extrae ~2200 textos de `app.js` e `index.html` (escáner JS de verdad: plantillas anidadas, comentarios, regex) y construye `i18n/en.json` y `i18n/pt.json` (92 %; lo que falta son marcas y nombres). En la app, un `MutationObserver` traduce texto, `aria-label`, `title`, `placeholder`, `alt`, avisos y el título; plantillas con huecos `{1}` ordenadas por especificidad; nunca toca títulos, artistas, letras ni nombres de amigos. En español no se carga nada. Quien ya usaba Liquid sigue en español; quien llega nuevo, el idioma del navegador. Voz del DJ, búsqueda por voz, fechas y Turnstile en el idioma elegido. Diagnóstico con la causa primero; grabador de atajos con intercambio; «Proteger mis datos»; PRIVACY y STORAGE. `tests/idiomas.spec.js`, `tests/plataforma.spec.js` en verde. Coste medido: ~0,1 s de hilo principal al abrir la biblioteca en inglés |
+
+**Lo que falta de F8:** revisar las traducciones con un hablante nativo (sobre todo pt-BR); añadir más idiomas (un `xx.txt` y `py tools/i18n.py construir`).
+
+**Siguiente:** F5, archivos locales (soltar o elegir carpeta, OPFS, ID3); después F9, landing y veredicto.
