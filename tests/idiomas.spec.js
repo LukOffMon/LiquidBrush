@@ -17,7 +17,7 @@ async function preparar(page, settings) {
 
 // Textos visibles que siguen en español (sin contar títulos, artistas ni nombres de playlists)
 const sobras = (page) => page.evaluate(() => {
-  const fuera = 'script,style,[translate="no"],.track-title,.track-artist,.qp-title,.qp-artist,.artist-name,.artist-meta,.explore-name,.pl-card-name,.pl-card-desc,.home-tile-name,.home-hero-sub,.chip,.radio-card-name,.radio-card-meta,.sotd-title,.sotd-artist,.recent-title,.recent-artist,.search-top-title';
+  const fuera = 'script,style,[translate="no"],.track-title,.track-artist,.qp-title,.qp-artist,.artist-name,.artist-meta,.explore-name,.pl-card-name,.pl-card-desc,.home-tile-name,.home-card-title,.home-hero-sub,.chip,.radio-card-name,.radio-card-meta,.sotd-title,.sotd-artist,.recent-title,.recent-artist,.search-top-title';
   const out = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n = w.nextNode();

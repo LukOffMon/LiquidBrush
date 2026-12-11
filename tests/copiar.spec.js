@@ -89,12 +89,12 @@ test('copia una playlist: las canciones entran con sus datos y la playlist queda
   await abrirCopiar(page);
   await page.locator('[data-copiar-campo="texto"]').fill('https://www.youtube.com/playlist?list=PL1');
   await page.locator('[data-copiar-campo="nombre"]').fill('Mi Copia');
-  await page.locator('.copiar-formato', { hasText: 'MP3 320' }).click();
+
   await page.locator('[data-copiar="empezar"]').click();
 
   const tarjeta = page.locator('.copiar-card');
   await expect(tarjeta).toContainText('Lista: 2 canciones en este dispositivo · 1 no se pudo bajar', { timeout: 20000 });
-  expect(log.posts[0]).toEqual({ texto: 'https://www.youtube.com/playlist?list=PL1', nombre: 'Mi Copia', formato: 'mp3', desde: 0, tanda: 100, revisar: true });
+  expect(log.posts[0]).toEqual({ texto: 'https://www.youtube.com/playlist?list=PL1', nombre: 'Mi Copia', formato: 'm4a', desde: 0, tanda: 100, revisar: true });
   expect([...log.auth]).toContain(`Bearer ${CLAVE}`);
   expect(log.canciones.sort()).toEqual([1, 2]);
   await expect(page.locator('.toast').last()).toContainText('Copia lista: 2 canciones en «Mi Copia» (1 no se pudieron bajar)');

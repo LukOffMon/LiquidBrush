@@ -19230,12 +19230,9 @@ void main() {
   const COPIAR_LISTA_KEY = 'liquidbrush:copias';
   const PAQUETE_FORMATO = 'liquid-paquete';
   const PAQUETE_VERSION = 1;
-  const COPIAR_FORMATOS = [
-    ['m4a', 'M4A', 'Recomendado: el audio original, rápido y suena en todos los teléfonos.'],
-    ['opus', 'Opus', 'El original de YouTube con algo más de calidad. No suena en iPhones con iOS antiguo.'],
-    ['mp3', 'MP3 320', 'Para cualquier aparato (coche, altavoces). Se recodifica: tarda un poco más.'],
-    ['flac', 'FLAC', 'Sin pérdidas, pero a partir del audio de YouTube: no suena mejor que M4A y ocupa unas 5 veces más.']
-  ];
+  // v112: Copiar usa siempre M4A: el audio original sin recodificar (lo más rápido y ligero para el motor)
+  // y que suena en todos los teléfonos. Los nombres de los formatos viejos siguen para las copias de antes
+  const COPIAR_NOMBRES = { m4a: 'M4A', opus: 'Opus', mp3: 'MP3 320', flac: 'FLAC' };
 
   // Lee un ZIP por trozos (sin cargarlo entero en memoria): sin comprimir, como los del motor, o con deflate si
   // alguien lo volvió a comprimir. Comprueba el CRC de cada archivo para no guardar una canción dañada.
@@ -19435,10 +19432,7 @@ void main() {
       const texto = this.borrador.texto.trim();
       if (!texto) { showToast('Pega primero el enlace de una playlist.'); return; }
       if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'); return; }
-      const fmt = this.borrador.formato;
-      if (fmt === 'opus' && IS_IOS && !document.createElement('audio').canPlayType('audio/ogg; codecs=opus')) {
-        if (!confirm('Este iPhone no reproduce Opus. ¿Copiarla en Opus de todos modos (para guardar los archivos)? Para escucharla aquí, elige M4A.')) return;
-      }
+      const fmt = 'm4a';
       this.boton(true);
       try {
         const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto, nombre: this.borrador.nombre.trim(), formato: fmt, desde: 0, tanda: this.TANDA, revisar: true }) });
@@ -19797,20 +19791,7 @@ void main() {
       nombre.placeholder = 'Nombre de la playlist (opcional)';
       nombre.setAttribute('aria-label', 'Nombre de la playlist');
       nombre.value = b.nombre;
-      const formatos = makeEl('div', 'copiar-formatos');
-      formatos.setAttribute('role', 'radiogroup');
-      formatos.setAttribute('aria-label', 'Formato del audio');
-      COPIAR_FORMATOS.forEach(([valor, titulo, pista]) => {
-        const label = makeEl('label', 'copiar-formato');
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = 'copiarFormato';
-        input.value = valor;
-        input.checked = b.formato === valor;
-        input.dataset.copiarCampo = 'formato';
-        label.append(input, makeEl('strong', '', titulo), makeEl('span', '', pista));
-        formatos.append(label);
-      });
+      const formatos = makeEl('p', 'lab-hint copiar-formato-fijo', 'Formato: M4A, el audio original. Rápido, ligero y suena en todos los teléfonos.');
       const zips = makeEl('label', 'copiar-check');
       const zipsInput = document.createElement('input');
       zipsInput.type = 'checkbox';
@@ -19908,7 +19889,7 @@ void main() {
       const nombre = c.nombre || c.playlist?.nombre || (c.estado === 'leyendo' || c.estado === 'en_cola' ? 'Leyendo la playlist…' : 'Playlist');
       const head = makeEl('div', 'copiar-card-head');
       head.append(makeEl('strong', 'copiar-card-title', nombre));
-      const formato = COPIAR_FORMATOS.find(([v]) => v === c.formato)?.[1] || '';
+      const formato = COPIAR_NOMBRES[c.formato] || '';
       head.append(makeEl('span', 'copiar-card-meta', [formato, total ? songsLabel(total) : ''].filter(Boolean).join(' · ')));
       card.append(head);
 
