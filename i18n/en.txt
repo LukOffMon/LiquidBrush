@@ -164,6 +164,7 @@ Appearance
 Theme
 Font
 Songs and lyrics always use a classic font.
+Modern
 Street
 Graffiti
 Language
@@ -836,7 +837,11 @@ On iPhone/iPad, with the equalizer on, music may stop when you lock the screen o
 
 
 
+Night
+
+
 Surreal
+Liquid has a new look: cleaner and lighter. You can switch back in Settings → Appearance.
 Fixed
 You have 4 themes, the maximum. Delete one (pencil › Delete) to create another.
 Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
@@ -1447,7 +1452,7 @@ From YouTube or Spotify to this device, with all its details. Plays offline.
 Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
 Links or songs to copy
 Playlist name (optional)
-
+Format: M4A, the original audio. Fast, light and plays on every phone.
 Also save the files (ZIPs of up to 100 songs) on this device
 Copy the playlist to this device
 Your copies
@@ -1722,7 +1727,6 @@ Morning person
 Afternoon
 After lunch
 Long afternoon
-Night
 Endless night
 Marathons
 Marathon

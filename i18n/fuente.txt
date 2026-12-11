@@ -164,6 +164,7 @@
 = Tema
 = Fuente
 = Las canciones y las letras siempre usan una letra clásica.
+= Moderna
 = Callejera
 = Grafiti
 = Idioma
@@ -827,6 +828,8 @@
 = El sistema pausó el ecualizador: toca reproducir para reanudarlo.
 = Los cambios se oyen al momento. Un limitador evita que los realces distorsionen.
 = En iPhone/iPad, con el ecualizador encendido la música puede pararse al bloquear la pantalla o salir de la app (iOS no deja procesar el audio en segundo plano). Con «Plano» suena como siempre.
+= Geist
+= 'Geist', 'Inter', system-ui, sans-serif
 = Inter
 = 'Inter', system-ui, sans-serif
 = Syne
@@ -834,9 +837,11 @@
 = Times
 = 'Times New Roman', Tinos, Times, Georgia, serif
 = 'Rubik Wet Paint', 'Syne', sans-serif
+= Noche
 = radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
 = Surrealista
+= Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.
 = Fijo
 = Tienes 4 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
 = Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
@@ -1722,7 +1727,6 @@
 = Tarde
 = Sobremesa
 = Tarde larga
-= Noche
 = Noche eterna
 = Maratones
 = Maratón

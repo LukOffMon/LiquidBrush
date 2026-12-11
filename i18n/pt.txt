@@ -164,6 +164,7 @@ Aparência
 Tema
 Fonte
 Músicas e letras sempre usam uma fonte clássica.
+Moderna
 De rua
 Grafite
 Idioma
@@ -836,7 +837,11 @@ No iPhone/iPad, com o equalizador ligado a música pode parar ao bloquear a tela
 
 
 
+Noite
+
+
 Surrealista
+O Liquid estreia visual novo: mais limpo e leve. Você pode voltar ao anterior em Ajustes → Aparência.
 Fixo
 Você tem 4 temas, o máximo. Apague um (lápis › Apagar) para criar outro.
 Toque em um para usar. Crie o seu com «Criar tema» ou retoque Claro e Escuro com o lápis.
@@ -1447,7 +1452,7 @@ Do YouTube ou Spotify para este dispositivo, com seus dados. Toca sem conexão.
 Cole o link de uma playlist do YouTube ou do Spotify (um por linha), ou músicas “Artista – Título”
 Links ou músicas para copiar
 Nome da playlist (opcional)
-
+Formato: M4A, o áudio original. Rápido, leve e toca em todos os celulares.
 Salvar também os arquivos (ZIP de até 100 músicas) neste dispositivo
 Copiar a playlist para este dispositivo
 Suas cópias
@@ -1722,7 +1727,6 @@ Matinal
 Tarde
 Depois do almoço
 Tarde longa
-Noite
 Noite eterna
 Maratonas
 Maratona

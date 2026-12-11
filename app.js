@@ -629,7 +629,7 @@
   const iconoGuardable = (icon) => (/^art:/.test(String(icon || '')) ? icon : `ic:${iconoDePlaylist(icon)}`);
 
   /* ---------- Configuración (botón Ajustes) ---------- */
-  const FONTS = ['street', 'graffiti', 'classic'];
+  const FONTS = ['moderna', 'street', 'graffiti', 'classic'];
   const TEXT_SIZES = ['system', 'small', 'normal', 'large', 'xl'];
   const settings = (() => {
     const saved = storage.get(KEYS.settings, {}) || {};
@@ -637,7 +637,8 @@
       ? saved.eq.gains.map((g) => clamp(Number(g) || 0, -12, 12))
       : [0, 0, 0, 0, 0];
     return {
-      font: FONTS.includes(saved.font) ? saved.font : 'street',
+      // v112: «Moderna» (Geist) de serie: limpia y fácil de leer
+      font: FONTS.includes(saved.font) ? saved.font : 'moderna',
       textSize: TEXT_SIZES.includes(saved.textSize) ? saved.textSize : 'system',
       plView: saved.plView === 'list' ? 'list' : 'grid',
       motion: saved.motion !== false,
@@ -10816,6 +10817,7 @@ void main() {
   const TEMA_SURREAL = 'chrome';
   const TEMAS_MAX = 4;
   const TEMA_FUENTES = {
+    geist: { label: 'Geist', title: "'Geist', 'Inter', system-ui, sans-serif", brand: "'Geist', 'Inter', system-ui, sans-serif" },
     inter: { label: 'Inter', title: "'Inter', system-ui, sans-serif", brand: "'Inter', system-ui, sans-serif" },
     syne: { label: 'Syne', title: "'Syne', 'Inter', sans-serif", brand: "'Syne', 'Inter', sans-serif" },
     serif: { label: 'Times', title: "'Times New Roman', Tinos, Times, Georgia, serif", brand: "'Times New Roman', Tinos, Times, Georgia, serif" },
@@ -10823,7 +10825,10 @@ void main() {
   };
   const TEMA_FORMAS = { recto: 8, suave: 16, redondo: 24 };
   const TEMA_AMBIENTES = ['liso', 'aura', 'degradado'];
+  // v112: «Noche», el aspecto de serie: casi negro, neutro, un acento lima y nada que distraiga
+  const TEMA_NOCHE = { id: 'noche', name: 'Noche', bg: '#0a0a0b', accent: '#d4ff7a', glow: '#c8c8d0', font: 'geist', shape: 'suave', aura: 'liso', glass: 12, tint: 7 };
   const TEMAS_DE_BASE = [
+    TEMA_NOCHE,
     { id: 'claro', name: 'Claro', bg: '#f4f3f0', accent: '#151515', glow: '#e0245e', font: 'inter', shape: 'suave', aura: 'liso', glass: 45, tint: 20 },
     { id: 'oscuro', name: 'Oscuro', bg: '#111114', accent: '#f1f1f4', glow: '#8ab4ff', font: 'inter', shape: 'suave', aura: 'liso', glass: 55, tint: 30 }
   ];
@@ -10946,7 +10951,7 @@ void main() {
   // Los temas viejos se traducen al de base más parecido
   const TEMAS_VIEJOS = { minimal: 'claro', yem: 'oscuro', ebano: 'oscuro' };
   function temaActivo() {
-    const id = storage.get(KEYS.theme, TEMA_SURREAL);
+    const id = storage.get(KEYS.theme, temas.de('noche') ? 'noche' : TEMA_SURREAL);
     return TEMAS_VIEJOS[id] || id;
   }
 
@@ -10973,6 +10978,22 @@ void main() {
     window.lbLoadFonts?.(base, settings.font);
     if (els.metaTheme) els.metaTheme.setAttribute('content', t.bg);
     return { base, css };
+  }
+
+  // v112: una sola vez, el diseño nuevo: tema Noche y letra Moderna (quien eligió otro tema propio lo conserva)
+  function disenoNuevo() {
+    const MARCA = 'liquidbrush:diseno-v112';
+    if (storage.get(MARCA, false)) return;
+    storage.set(MARCA, true);
+    if (!temas.de('noche')) { temas.lista.unshift(limpiarTema(TEMA_NOCHE)); temas.guardar(); }
+    const antes = storage.get(KEYS.theme, null);
+    const cambia = !antes || antes === 'chrome';
+    if (cambia) storage.set(KEYS.theme, 'noche');
+    const letra = settings.font === 'street';
+    if (letra) { settings.font = 'moderna'; saveSettings(); applyLook(); }
+    if (antes && (cambia || letra)) {
+      setTimeout(() => showToast('Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.'), 2500);
+    }
   }
 
   function applyTheme(id) {
@@ -16476,6 +16497,7 @@ void main() {
     taste.load();
 
     temas.cargar();
+    disenoNuevo();
     applyTheme(temaActivo());
   }
 

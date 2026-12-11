@@ -11,18 +11,19 @@
 }
 
 /* ---------- Temas ---------- */
+/* v112: de serie, el tema Noche (casi negro, neutro, acento lima). El Taller de temas lo sobrescribe */
 :root {
-  --bg: #121212;
-  --bg-2: #181818;
-  --surface: #1c1c1c;
-  --surface-2: #282828;
-  --surface-hover: #2e2e2e;
-  --text: #ffffff;
-  --text-muted: #a7a7a7;
-  --accent: #1db954;
-  --accent-2: #1ed760;
-  --on-accent: #000000;
-  --heart: #1ed760;
+  --bg: #0a0a0b;
+  --bg-2: #101012;
+  --surface: #131315;
+  --surface-2: #1b1b1e;
+  --surface-hover: #232327;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent: #d4ff7a;
+  --accent-2: #e2ffa3;
+  --on-accent: #0b0d06;
+  --heart: #d4ff7a;
   --border: rgba(255, 255, 255, 0.08);
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   --glow: none;
@@ -92,6 +93,12 @@
 /* La interfaz usa una letra callejera; canciones, artistas y letras siguen con Inter */
 :root {
   --song-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root[data-font="moderna"] {
+  --ui-font: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --heading-font: var(--ui-font);
+  --song-font: var(--ui-font);
 }
 
 :root[data-font="street"] {
@@ -11897,3 +11904,39 @@ body.is-radio #lyricsBtn {
 .ultra .cover-wrap { aspect-ratio: auto !important; height: auto !important; min-height: 0 !important; background: none !important; }
 .ultra .track { min-height: 44px; padding-block: 6px; }
 .ultra .track-title { font-weight: 600; }
+
+/* ---------- v112: diseño moderno (letra «Moderna») ----------
+   Menos peso y menos ruido: titulares de peso medio, controles sobrios, sin brillos ni sombras de neón.
+   Todo depende de las variables del tema, así que funciona con cualquier tema del Taller */
+:root[data-font="moderna"] body { letter-spacing: -0.006em; font-feature-settings: 'ss01', 'cv11'; }
+:root[data-font="moderna"] :is(h1, h2, h3, .view-title, .np-title, .pl-hero-name, .home-greeting, .sheet-title, .lab-section-title) {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+:root[data-font="moderna"] .np-title { font-weight: 650; letter-spacing: -0.03em; }
+:root[data-font="moderna"] .brand-name { font-weight: 650; letter-spacing: -0.03em; }
+:root[data-font="moderna"] .tab { font-weight: 500; }
+:root[data-font="moderna"] .tab.is-active { font-weight: 600; box-shadow: none; }
+:root[data-font="moderna"] .tabs { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border: 1px solid var(--border); }
+:root[data-font="moderna"] :is(.btn, .chip) { font-weight: 500; }
+:root[data-font="moderna"] .btn { border-radius: 12px; }
+:root[data-font="moderna"] .btn-primary { font-weight: 600; box-shadow: none; }
+:root[data-font="moderna"] .track-title { font-weight: 500; }
+:root[data-font="moderna"] .track-artist, :root[data-font="moderna"] .np-artist { font-weight: 400; }
+:root[data-font="moderna"] .count { font-weight: 500; }
+:root[data-font="moderna"] .np-eyebrow { font-weight: 500; letter-spacing: 0.06em; }
+:root[data-font="moderna"] .play-btn { box-shadow: none; }
+:root[data-font="moderna"] { --glow: none; --text-glow: none; }
+/* Superficies planas: sin brillos de vidrio en botones, chips ni barras (se ve más limpio y pinta menos) */
+:root[data-font="moderna"] :is(.icon-btn, .chip, .btn, .play-btn, .tab, .topbar, .player, .search input, .home-hero, .stat-card) {
+  background-image: none !important;
+}
+:root[data-font="moderna"] :is(.icon-btn, .chip, .btn:not(.btn-primary), .topbar, .player) { box-shadow: none !important; }
+:root[data-font="moderna"] .icon-btn:not(.play-btn) { background-color: color-mix(in srgb, var(--surface-2) 85%, transparent); border: 1px solid var(--border); }
+:root[data-font="moderna"] .icon-btn:not(.play-btn):hover { background-color: var(--surface-hover); }
+:root[data-font="moderna"] .play-btn { background-color: var(--accent) !important; color: var(--on-accent); }
+:root[data-font="moderna"] .chip { background-color: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+:root[data-font="moderna"] .topbar { background-color: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--border); }
+:root[data-font="moderna"] .liquid-bg { opacity: 0.35 !important; }
+/* La portada grande nunca más ancha que su imagen (600 px) en pantallas de alta densidad: siempre nítida */
+:root[data-font="moderna"] .now-playing .cover-wrap { max-width: 340px; margin-inline: auto; }
