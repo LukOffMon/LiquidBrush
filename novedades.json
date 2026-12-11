@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v112",
+      "date": "diciembre 2026",
+      "title": "Copiar, más fácil de empezar",
+      "items": [
+        "Si aún no has conectado tu motor, la pestaña Copiar empieza por «Conecta tu motor»: pega su dirección y una clave, y listo.",
+        "El motor ya se puede encender en tu propia laptop con Windows, gratis y sin tarjeta."
+      ]
+    },
+    {
       "version": "v111",
       "date": "diciembre 2026",
       "title": "Copiar playlists",

@@ -3127,7 +3127,33 @@
       await procesar(texto, file.name, nombre);
     }
 
-    return { abrir, archivo, leer, emparejar };
+    // v112 (Copiar): de una tanda del motor, las canciones que ya están en Liquid (biblioteca o ATK).
+    // Solo coincidencias seguras: una dudosa se baja, que es mejor que rellenar con otra canción
+    async function yaTengo(lista) {
+      const hallados = {};
+      const sinHallar = [];
+      for (let i = 0; i < lista.length; i++) {
+        const x = lista[i];
+        const e = { titulo: x.titulo || '', artista: x.artista || '', segundos: Number(x.segundos) || 0, album: x.album || '' };
+        if (!e.titulo) continue;
+        const r = emparejar(e);
+        if (r.estado === 'si' && r.track?.id) hallados[x.n] = r.track.id; else sinHallar.push([x.n, e]);
+        if (i % 40 === 39) await new Promise((ok) => { setTimeout(ok, 0); });
+      }
+      if (sinHallar.length && navigator.onLine && atk.on()) {
+        const cola = sinHallar.slice(0, MAX_ATK);
+        const obrero = async () => {
+          while (cola.length) {
+            const [n, e] = cola.shift();
+            const r = await desdeAtk(e).catch(() => ({ estado: 'falta' }));
+            if (r.estado === 'si' && r.track?.id) hallados[n] = r.track.id;
+          }
+        };
+        await Promise.all([obrero(), obrero(), obrero()]);
+      }
+      return hallados;
+    }
+    return { abrir, archivo, leer, emparejar, yaTengo };
   })();
 
   /* ---------- Transiciones DJ ---------- */
@@ -19320,7 +19346,31 @@ void main() {
     guardar() { storage.set(COPIAR_LISTA_KEY, this.copias.slice(0, 40)); },
     buscar(id) { return this.copias.find((c) => c.id === id); },
     // Una copia sigue «viva» mientras el motor trabaja o quedan canciones por traer a este dispositivo
-    viva: (c) => !c.pausa && !['caducada', 'borrada'].includes(c.local) && (!c.terminada || (c.cola || []).length > 0),
+    viva: (c) => !c.pausa && !['caducada', 'borrada'].includes(c.local) && (!c.terminada || (c.cola || []).length > 0 || copiar.hayTanda(c)),
+    // v112: las listas largas se copian de 100 en 100; al acabar una tanda se pide la siguiente sola
+    TANDA: 100,
+    hayTanda: (c) => c.siguiente != null && c.estado === 'listo' && Boolean(c.texto) && !c.cerrada,
+    plDe: (c) => `copia-${(c.serie || c.id).slice(0, 12)}`,
+    async siguienteTanda(c) {
+      if (c.pidiendo || (c.cola || []).length) return;
+      c.pidiendo = true;
+      try {
+        const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto: c.texto, nombre: c.nombre || '', formato: c.formato, desde: c.siguiente, tanda: c.tanda || this.TANDA, revisar: true }) }, this.motorDe(c));
+        const r = await res.json().catch(() => ({}));
+        if (res.status === 429 || res.status === 507 || res.status >= 500) { c.red = res.status >= 500; return; } // se reintenta en el siguiente ciclo
+        if (!res.ok) { c.siguiente = null; c.error = this.explicar(res.status, r); this.cerrar(c); return; }
+        Object.assign(c, {
+          serie: c.serie || c.id, anteriores: [...(c.anteriores || []), c.id], previas: (c.previas || 0) + (c.listas || 0),
+          fallidasPrevias: [...(c.fallidasPrevias || []), ...(c.fallidas || [])].slice(-500),
+          id: r.id, seq: 0, estado: 'en_cola', terminada: false, siguiente: null, listas: 0, faltan: 0, fallidas: [], partes: [], red: false
+        });
+        this.guardar();
+      } catch {
+        c.red = true;
+      } finally {
+        c.pidiendo = false;
+      }
+    },
     activas() { return this.copias.filter((c) => this.viva(c)); },
 
     nueva(id, extra = {}) {
@@ -19337,17 +19387,17 @@ void main() {
     async empezar() {
       const texto = this.borrador.texto.trim();
       if (!texto) { showToast('Pega primero el enlace de una playlist.'); return; }
-      if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (abajo, en «Motor»).'); return; }
+      if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'); return; }
       const fmt = this.borrador.formato;
       if (fmt === 'opus' && IS_IOS && !document.createElement('audio').canPlayType('audio/ogg; codecs=opus')) {
         if (!confirm('Este iPhone no reproduce Opus. ¿Copiarla en Opus de todos modos (para guardar los archivos)? Para escucharla aquí, elige M4A.')) return;
       }
       this.boton(true);
       try {
-        const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto, nombre: this.borrador.nombre.trim(), formato: fmt }) });
+        const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto, nombre: this.borrador.nombre.trim(), formato: fmt, desde: 0, tanda: this.TANDA, revisar: true }) });
         const r = await res.json().catch(() => ({}));
         if (!res.ok) { showToast(this.explicar(res.status, r)); return; }
-        this.nueva(r.id, { formato: fmt, nombre: this.borrador.nombre.trim(), zips: this.borrador.zips, motor: this.motor().url });
+        this.nueva(r.id, { formato: fmt, nombre: this.borrador.nombre.trim(), zips: this.borrador.zips, motor: this.motor().url, texto: texto.slice(0, 200000), tanda: this.TANDA, serie: r.id });
         this.borrador.texto = '';
         this.borrador.nombre = '';
         showToast('Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.');
@@ -19385,6 +19435,7 @@ void main() {
         for (const c of this.activas()) {
           if (!c.terminada) await this.consultar(c);
           this.traer(c);
+          if (c.terminada && this.hayTanda(c) && !(c.cola || []).length) await this.siguienteTanda(c);
         }
         if (this.activas().some((c) => c.red)) espera = 15000;
       } finally {
@@ -19426,12 +19477,35 @@ void main() {
       Object.assign(c, {
         estado: r.estado, total: r.total, listas: r.listas, faltan: r.faltan, actual: r.actual, aviso: r.aviso, error: r.error,
         errorTipo: r.error_tipo, fallidas: r.fallidas || [], partes: r.partes || [], descarga: r.descarga, orden: r.orden,
-        playlist: r.playlist || c.playlist, caduca: r.caduca
+        playlist: r.playlist || c.playlist, caduca: r.caduca,
+        listaTotal: r.lista_total || r.total, siguiente: r.siguiente ?? null
       });
+      if (r.estado === 'revisando' && (r.lista || []).length && c.revisada !== c.id) this.revisar(c, r.lista);
       if (!c.nombre && r.playlist?.nombre) c.nombre = r.playlist.nombre;
       if (['listo', 'error', 'cancelado'].includes(r.estado)) c.terminada = true;
       this.guardar();
-      if (c.terminada && !(c.cola || []).length) this.cerrar(c);
+      if (c.terminada && !(c.cola || []).length && !this.hayTanda(c)) this.cerrar(c);
+    },
+    // El motor pregunta cuáles ya tienes: esas entran a la playlist desde tu biblioteca o ATK y no se bajan
+    async revisar(c, lista) {
+      if (c.revisando === c.id) return;
+      const id = c.id;
+      c.revisando = id;
+      try {
+        const hallados = await importador.yaTengo(lista);
+        if (c.id !== id) return;
+        Object.entries(hallados).forEach(([n, tid]) => { c.ids[n] = tid; });
+        const ns = Object.keys(hallados).map(Number);
+        c.yaTenia = (c.yaTenia || 0) + ns.length;
+        const res = await this.pedir(`/trabajos/${id}/saltar`, { method: 'POST', body: JSON.stringify({ ns }) }, this.motorDe(c));
+        if (res.ok || res.status === 404) c.revisada = id;
+        if (ns.length) { this.asegurarPlaylist(c); renderList(); }
+        this.guardar();
+      } catch {
+        // si falla, el motor baja todo al pasar su espera: no se pierde nada
+      } finally {
+        if (c.revisando === id) c.revisando = null;
+      }
     },
     traer(c) {
       while (this.bajando < 2 && (c.cola || []).some((x) => !x.trayendo) && !c.pausa) {
@@ -19485,13 +19559,15 @@ void main() {
     // Cada pocas canciones: Biblioteca y playlist al día (no en cada una: con 1000 canciones se notaría)
     trasEntrar(c) {
       c.nuevas = (c.nuevas || 0) + 1;
-      if (c.nuevas % 10 === 0 || !(c.cola || []).length) {
+      if (c.nuevas % 25 === 0 || !(c.cola || []).length) {
         misArchivos.guardar();
         misArchivos.adjuntar();
         this.asegurarPlaylist(c);
         renderList();
       } else this.repintar();
-      if (c.terminada && !(c.cola || []).length) this.cerrar(c);
+      if (c.terminada && !(c.cola || []).length) {
+        if (this.hayTanda(c)) this.programar(300); else this.cerrar(c);
+      }
     },
     cerrar(c) {
       if (c.cerrada) return;
@@ -19508,16 +19584,16 @@ void main() {
       } else if (c.estado === 'error' && !n) {
         showToast(c.error || 'No se pudo copiar esa playlist.');
       } else {
-        const faltan = c.faltan ? ` (${c.faltan} no se pudieron bajar)` : '';
-        showToast(`Copia lista: ${songsLabel(n)} en «${nombre}»${faltan}.`, pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
+        const faltan = [c.yaTenia ? `${c.yaTenia} ya las tenías` : '', c.faltan ? `${c.faltan} no se pudieron bajar` : ''].filter(Boolean).join(', ');
+        showToast(`Copia lista: ${songsLabel(n)} en «${nombre}»${faltan ? ` (${faltan})` : ''}.`, pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
         if (c.zips && c.estado === 'listo') this.bajarZips(c, true);
       }
     },
     // La playlist con el orden original. Mismo id en todos tus dispositivos: no se duplica al sincronizar
     asegurarPlaylist(c) {
-      const ids = Object.entries(c.ids || {}).sort((a, b) => a[0] - b[0]).map(([, id]) => id).filter((id) => misArchivos.tracks.has(id));
+      const ids = Object.entries(c.ids || {}).sort((a, b) => a[0] - b[0]).map(([, id]) => id).filter((id) => misArchivos.tracks.has(id) || findTrack(id));
       if (!ids.length) return null;
-      const plId = `copia-${c.id.slice(0, 12)}`;
+      const plId = this.plDe(c);
       let pl = findLocal(plId);
       if (!pl) {
         if (c.plHecha) return null; // la borraste tú: no vuelve a aparecer
@@ -19528,7 +19604,8 @@ void main() {
       }
       // Lo que ya tenía (incluidas canciones que añadiste tú) se queda; las de la copia van en su orden
       const deCopia = new Set(ids);
-      const propias = pl.trackIds.filter((id) => !deCopia.has(id) && !String(id).startsWith('file:pk'));
+      const deEsta = new Set(Object.values(c.ids || {}));
+      const propias = pl.trackIds.filter((id) => !deCopia.has(id) && !deEsta.has(id) && !String(id).startsWith('file:pk'));
       const antes = pl.trackIds.join();
       pl.trackIds = [...ids, ...propias];
       if (pl.trackIds.join() !== antes) saveLocalPlaylists();
@@ -19700,7 +19777,7 @@ void main() {
       fila.append(empezar);
       if (!this.listo()) {
         empezar.disabled = true;
-        fila.append(makeEl('p', 'lab-hint', 'Primero conecta Liquid con tu motor (abajo, en «Motor»).'));
+        fila.append(makeEl('p', 'lab-hint', 'Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'));
       }
       nueva.append(texto, nombre, formatos, zips, fila);
 
@@ -19738,14 +19815,18 @@ void main() {
       abrirZip.removeAttribute('data-action');
       recibir.append(filaCodigo, abrirZip, archivo);
 
-      const motor = makeEl('details', 'lab-section copiar-motor');
-      motor.open = !this.listo();
-      const sum = makeEl('summary', 'lab-section-title', 'Motor');
-      const explica = makeEl('p', 'lab-hint', 'El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.');
+      // Sin motor, lo primero que se ve es conectarlo (en el móvil, al final quedaba fuera de la pantalla)
+      const sinMotor = !this.listo();
+      const motor = makeEl('details', `lab-section copiar-motor${sinMotor ? ' is-primero' : ''}`);
+      motor.open = sinMotor;
+      const sum = makeEl('summary', 'lab-section-title', sinMotor ? 'Conecta tu motor' : 'Motor');
+      const explica = makeEl('p', 'lab-hint', sinMotor
+        ? 'Paso 1: pega la dirección y una clave de tu motor (las que te dio al encenderlo en tu laptop o servidor). Se guardan solo en este dispositivo.'
+        : 'El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.');
       const url = makeEl('input', 'lab-search');
       url.type = 'url';
       url.dataset.copiarCampo = 'url';
-      url.placeholder = 'https://motor.tu-dominio.com';
+      url.placeholder = 'https://tu-laptop.tu-red.ts.net';
       url.setAttribute('aria-label', 'Dirección del motor');
       url.value = m.url;
       url.autocomplete = 'off';
@@ -19763,7 +19844,7 @@ void main() {
       resultado.setAttribute('role', 'status');
       motor.append(sum, explica, url, clave, probar, resultado);
 
-      panel.replaceChildren(nueva, lista, recibir, motor);
+      panel.replaceChildren(...(sinMotor ? [motor, nueva, lista, recibir] : [nueva, lista, recibir, motor]));
       this.pintarCopias();
     },
     pintarCopias() {
@@ -19776,7 +19857,7 @@ void main() {
       const card = makeEl('article', 'copiar-card');
       card.dataset.id = c.id;
       const recibidas = Object.keys(c.ids || {}).length;
-      const total = c.total || 0;
+      const total = c.listaTotal || c.total || 0;
       const nombre = c.nombre || c.playlist?.nombre || (c.estado === 'leyendo' || c.estado === 'en_cola' ? 'Leyendo la playlist…' : 'Playlist');
       const head = makeEl('div', 'copiar-card-head');
       head.append(makeEl('strong', 'copiar-card-title', nombre));
@@ -19787,7 +19868,7 @@ void main() {
       // Progreso: la barra cuenta lo que ya está en este dispositivo; la marca clara, lo que ya bajó el motor
       const barra = makeEl('div', 'archivos-barra copiar-barra');
       const motorHecho = makeEl('b');
-      motorHecho.style.width = `${total ? Math.round(((c.listas || 0) / total) * 100) : 0}%`;
+      motorHecho.style.width = `${total ? Math.round((((c.previas || 0) + (c.listas || 0)) / total) * 100) : 0}%`;
       const aqui = makeEl('i');
       aqui.style.width = `${total ? Math.round((recibidas / total) * 100) : 0}%`;
       barra.append(motorHecho, aqui);
@@ -19806,11 +19887,12 @@ void main() {
       if (c.aviso) card.append(makeEl('p', 'copiar-aviso', c.aviso));
       if (c.error && (c.estado === 'error' || c.local === 'clave')) card.append(makeEl('p', 'copiar-error', c.error));
 
-      if ((c.fallidas || []).length) {
+      const fallidas = [...(c.fallidasPrevias || []), ...(c.fallidas || [])];
+      if (fallidas.length) {
         const det = makeEl('details', 'copiar-fallidas');
-        det.append(makeEl('summary', '', c.fallidas.length === 1 ? '1 no se pudo bajar' : `${c.fallidas.length} no se pudieron bajar`));
+        det.append(makeEl('summary', '', fallidas.length === 1 ? '1 no se pudo bajar' : `${fallidas.length} no se pudieron bajar`));
         const ul = makeEl('ul');
-        c.fallidas.slice(0, 200).forEach((f) => ul.append(makeEl('li', '', `${f.artista ? `${f.artista} – ` : ''}${f.titulo}${f.motivo ? ` · ${f.motivo}` : ''}`)));
+        fallidas.slice(0, 200).forEach((f) => ul.append(makeEl('li', '', `${f.artista ? `${f.artista} – ` : ''}${f.titulo}${f.motivo ? ` · ${f.motivo}` : ''}`)));
         det.append(ul);
         card.append(det);
       }
@@ -19824,7 +19906,7 @@ void main() {
         acciones.append(b);
         return b;
       };
-      const plId = `copia-${c.id.slice(0, 12)}`;
+      const plId = this.plDe(c);
       if (findLocal(plId)) boton('abrir', 'Abrir la playlist', 'playlist-add', 'Abrir', 'btn btn-small btn-primary');
       if (c.pausa) boton('seguir', 'Reanudar la copia', 'play', 'Reanudar');
       if (c.terminada && c.faltan && c.local !== 'caducada') boton('reintentar', 'Volver a intentar las que faltaron', 'repeat', 'Reintentar las que faltan');
@@ -19848,12 +19930,15 @@ void main() {
       if (c.red) return `Sin conexión con el motor: sigo cuando vuelva (${recibidas} de ${total || '…'}).`;
       if (c.estado === 'error' && !recibidas) return 'No se pudo copiar.';
       if (c.estado === 'en_cola' || c.estado === 'leyendo') return 'Leyendo la playlist…';
+      if (c.estado === 'revisando') return 'Viendo cuáles ya tienes en Liquid…';
+      const tanda = c.tanda && total > c.tanda ? ` · tanda ${Math.floor((c.previas || 0) / c.tanda) + 1} de ${Math.ceil(total / c.tanda)}` : '';
+      if (this.hayTanda(c) && !(c.cola || []).length) return `${recibidas} de ${total} en este dispositivo${tanda}. Pidiendo las siguientes ${c.tanda}…`;
       if (!c.terminada) {
         const vuelta = c.estado === 'reintentando' ? ' Reintentando las que fallaron…' : '';
-        return `${recibidas} de ${total} en este dispositivo · ${c.listas || 0} listas en el motor.${vuelta}`;
+        return `${recibidas} de ${total} en este dispositivo${tanda} · ${c.listas || 0} listas en el motor.${vuelta}`;
       }
       if ((c.cola || []).length) return `Trayendo a este dispositivo: ${recibidas} de ${c.listas || total}…`;
-      return `Lista: ${songsLabel(recibidas)} en este dispositivo${c.faltan ? ` · ${c.faltan === 1 ? '1 no se pudo bajar' : `${c.faltan} no se pudieron bajar`}` : ''}.`;
+      return `Lista: ${songsLabel(recibidas)} en este dispositivo${c.yaTenia ? ` (${c.yaTenia} ya las tenías)` : ''}${c.faltan ? ` · ${c.faltan === 1 ? '1 no se pudo bajar' : `${c.faltan} no se pudieron bajar`}` : ''}.`;
     },
     alCambiar(event) {
       const campo = event.target.dataset?.copiarCampo;
@@ -19893,7 +19978,7 @@ void main() {
           this.activarBoton();
           break;
         }
-        case 'abrir': openPlaylist(`local:copia-${b.dataset.id.slice(0, 12)}`); break;
+        case 'abrir': { const cc = this.buscar(b.dataset.id); openPlaylist(`local:${cc ? this.plDe(cc) : `copia-${b.dataset.id.slice(0, 12)}`}`); break; }
         case 'seguir': if (c) this.seguir(c); break;
         case 'reintentar': if (c) this.reintentar(c); break;
         case 'zips': if (c) this.bajarZips(c); break;

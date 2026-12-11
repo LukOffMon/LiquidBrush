@@ -1415,7 +1415,7 @@
 = Ojo: el servidor está casi lleno.
 = No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Pega primero el enlace de una playlist.
-= Primero conecta Liquid con tu motor (abajo, en «Motor»).
+= Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).
 = Este iPhone no reproduce Opus. ¿Copiarla en Opus de todos modos (para guardar los archivos)? Para escucharla aquí, elige M4A.
 = Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.
 = No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.
@@ -1451,7 +1451,9 @@
 = Recibir
 = Abrir un paquete de Liquid (.zip)
 = Abrir un paquete (.zip)
+= Conecta tu motor
 = Motor
+= Paso 1: pega la dirección y una clave de tu motor (las que te dio al encenderlo en tu laptop o servidor). Se guardan solo en este dispositivo.
 = El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.
 = Dirección del motor
 = Clave del motor

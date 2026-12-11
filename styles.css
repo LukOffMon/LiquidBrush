@@ -11853,3 +11853,19 @@ body.is-radio #lyricsBtn {
 .copiar-formato:has(input:checked) span { display: block; }
 /* Seis botones en la barra de abajo: que «Biblioteca» quepa entera */
 .bottom-nav:has(> .nav-btn:nth-child(6)) .nav-btn { font-size: 0.64rem; padding-inline: 0; letter-spacing: -0.01em; }
+/* v112: sin motor, «Conecta tu motor» va primero y se distingue */
+.copiar-motor.is-primero { border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* v112: el menú ya no esconde pestañas. Donde hay sitio, todas a la vista (en dos filas si hace falta);
+   en el móvil sigue deslizándose, sin cortar la pestaña activa */
+@media (min-width: 600px) {
+  .tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    border-radius: 22px;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .tab { padding: 7px 14px; }
+}

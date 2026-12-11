@@ -1415,7 +1415,7 @@ Spotify sem chaves: de cada lista são copiadas as primeiras 100 músicas.
 Atenção: o servidor está quase cheio.
 Não foi possível conectar. Confira o endereço e se o motor está ligado.
 Cole primeiro o link de uma playlist.
-Primeiro conecte o Liquid ao seu motor (abaixo, em “Motor”).
+Primeiro conecte o Liquid ao seu motor (acima, em “Conecte seu motor”).
 Este iPhone não toca Opus. Copiar em Opus mesmo assim (para guardar os arquivos)? Para ouvir aqui, escolha M4A.
 Copiando… Pode continuar usando o Liquid: as músicas vão entrando sozinhas.
 Não foi possível conectar ao motor. Confira sua conexão ou se o motor está ligado.
@@ -1451,7 +1451,9 @@ Receber a cópia desse código
 Receber
 Abrir um pacote do Liquid (.zip)
 Abrir um pacote (.zip)
+Conecte seu motor
 Motor
+Passo 1: cole o endereço e uma chave do seu motor (as que ele mostrou ao ligar no seu notebook ou servidor). Ficam salvos só neste dispositivo.
 O motor é o seu servidor do playlist-mp3: baixa as músicas e passa para o Liquid. O endereço e a chave ficam salvos só neste dispositivo.
 Endereço do motor
 Chave do motor

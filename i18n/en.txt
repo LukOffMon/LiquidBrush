@@ -1415,7 +1415,7 @@ Spotify has no keys: only the first 100 songs of each list are copied.
 Heads up: the server is almost full.
 Couldn't connect. Check the address and that the engine is running.
 Paste a playlist link first.
-First connect Liquid to your engine (below, under “Engine”).
+First connect Liquid to your engine (above, in “Connect your engine”).
 This iPhone can't play Opus. Copy it as Opus anyway (to keep the files)? To listen here, choose M4A.
 Copying… Keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
@@ -1451,7 +1451,9 @@ Receive the copy from that code
 Receive
 Open a Liquid package (.zip)
 Open a package (.zip)
+Connect your engine
 Engine
+Step 1: paste your engine's address and one key (the ones it gave you when you started it on your laptop or server). They're saved only on this device.
 The engine is your playlist-mp3 server: it downloads the songs and hands them to Liquid. The address and key are saved only on this device.
 Engine address
 Engine key
