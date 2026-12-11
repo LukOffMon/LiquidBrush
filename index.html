@@ -49,7 +49,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=107">
+  <link rel="stylesheet" href="styles.min.css?v=108">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -382,6 +382,13 @@
         </button>
         <div class="cover-wrap">
           <img id="cover" class="cover" alt="Carátula" width="300" height="300">
+          <div id="mp3Lcd" class="mp3-lcd" aria-hidden="true" hidden>
+            <div class="mp3-lcd-top"><span id="mp3LcdPos">--/--</span><span id="mp3LcdEstado">■ STOP</span></div>
+            <div id="mp3LcdTitle" class="mp3-lcd-title">Liquid</div>
+            <div id="mp3LcdArtist" class="mp3-lcd-artist"></div>
+            <div class="mp3-lcd-bar"><i id="mp3LcdFill"></i></div>
+            <div class="mp3-lcd-time"><span id="mp3LcdCur">0:00</span><span id="mp3LcdTot">0:00</span></div>
+          </div>
         </div>
 
         <div class="np-info">
@@ -888,45 +895,6 @@
         <div id="cuentaAjuste" class="cuenta-ajuste"></div>
       </section>
 
-      <section class="settings-group" aria-labelledby="setUltraTitle">
-        <h3 id="setUltraTitle" class="settings-group-title">Rendimiento</h3>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Modo ultraligero</span>
-            <span class="setting-hint">Lo más rápido posible: sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas en las listas (no se descargan), vibración ni letras tipográficas descargadas; Inicio más corto y portada pequeña. Ideal para teléfonos lentos o con poca batería. Tus ajustes de apariencia se guardan y vuelven al desactivarlo.</span>
-          </span>
-          <input id="ultraToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-      </section>
-
-      <section class="settings-group settings-atk" aria-labelledby="setAtkTitle">
-        <h3 id="setAtkTitle" class="settings-group-title">Liquid ATK</h3>
-        <div class="setting">
-          <span class="setting-text">
-            <span class="setting-name">Liquid ATK · siempre activo</span>
-            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.</span>
-          </span>
-        </div>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Ocultar lo que ya está en Liquid</span>
-            <span class="setting-hint">Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».</span>
-          </span>
-          <input id="atkOwnedToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Solo fuentes sin anuncios</span>
-            <span class="setting-hint">Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.</span>
-          </span>
-          <input id="noAdsToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">Acerca de ATK y créditos</button>
-      </section>
-
       <section class="settings-group" aria-labelledby="setLookTitle">
         <h3 id="setLookTitle" class="settings-group-title">Apariencia</h3>
         <div class="setting tema-setting">
@@ -1000,66 +968,6 @@
         </label>
       </section>
 
-      <section class="settings-group" aria-labelledby="setLbTitle">
-        <h3 id="setLbTitle" class="settings-group-title">Tu historial en ListenBrainz</h3>
-        <div id="lbSettings"></div>
-      </section>
-
-      <section class="settings-group" aria-labelledby="setAppTitle">
-        <h3 id="setAppTitle" class="settings-group-title">App en tu teléfono</h3>
-        <p id="installNote" class="sheet-note">Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
-        <button id="installBtn" class="btn" type="button" hidden>Instalar Liquid</button>
-        <ol id="installSteps" class="install-steps" hidden></ol>
-      </section>
-
-      <section class="settings-group" aria-labelledby="setHiddenTitle">
-        <h3 id="setHiddenTitle" class="settings-group-title">Contenido oculto</h3>
-        <p class="sheet-note">Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.</p>
-        <p id="hiddenEmpty" class="sheet-note">No tienes playlists ocultas.</p>
-        <ul id="hiddenList" class="hidden-list"></ul>
-        <button id="hiddenShowAll" class="btn" type="button" hidden>Mostrar todas</button>
-      </section>
-
-      <section class="settings-group" aria-labelledby="setDownTitle">
-        <h3 id="setDownTitle" class="settings-group-title">Descargas y espacio</h3>
-        <p id="storageInfo" class="sheet-note">Calculando…</p>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Descargar favoritas</span>
-            <span class="setting-hint">Cada canción que marques con el corazón se guarda para escucharla sin conexión (no con ahorro de datos).</span>
-          </span>
-          <input id="autoFavToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <button id="clearDownloads" class="btn" type="button" hidden>Borrar todas las descargas</button>
-      </section>
-
-      <section class="settings-group" aria-labelledby="setHelpTitle">
-        <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
-        <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
-        <button id="diagBtn" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
-        <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
-        <details id="whatsNew" class="privacy-note">
-          <summary>Novedades de esta versión</summary>
-          <div id="whatsNewBody" class="update-notes"></div>
-        </details>
-        <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">
-          <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Escribir a officiallukamon@gmail.com
-        </a>
-        <p class="sheet-note">Ideas, mensajes o errores que encuentres: escribe a ese correo.</p>
-        <p id="deviceInfo" class="sheet-note"></p>
-        <a id="errorReport" class="btn" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> <span>Enviar informe de errores</span>
-        </a>
-        <details class="privacy-note">
-          <summary>Privacidad: qué se guarda y dónde</summary>
-          <p id="privacyLocalNote" class="sheet-note">Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan <strong>solo en este navegador</strong> mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.</p>
-          <p class="sheet-note">La app se conecta a los servidores de la música (Cloudflare R2), a las fuentes de Liquid ATK (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) con lo que buscas, al reproductor oficial de YouTube (se apaga con «Solo fuentes sin anuncios»), a LRCLIB para las letras (título, artista y duración) y a Google Fonts. No hay publicidad ni analítica.</p>
-          <p class="sheet-note"><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacidad completa</a> · <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md" target="_blank" rel="noopener">Qué se guarda en tu dispositivo</a></p>
-          <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
-        </details>
-      </section>
-
       <section class="settings-group" aria-labelledby="setSoundTitle">
         <h3 id="setSoundTitle" class="settings-group-title">Sonido · Ecualizador</h3>
         <label class="setting">
@@ -1105,6 +1013,105 @@
         </label>
         <div id="eqBands" class="eq-bands"></div>
         <p id="eqNote" class="sheet-note"></p>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setUltraTitle">
+        <h3 id="setUltraTitle" class="settings-group-title">Rendimiento</h3>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Modo MP3 (ultraligero)</span>
+            <span class="setting-hint">Liquid se vuelve un reproductor MP3 de toda la vida: pantallita de texto en vez de portada, listas solo con texto y nada que se mueva. Sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas, letra animada ni búsquedas en Liquid ATK; la barra de tiempo se actualiza una vez por segundo. Lo que menos gasta en teléfonos lentos, con poca batería o mientras el motor copia. Tus ajustes de apariencia vuelven al desactivarlo.</span>
+          </span>
+          <input id="ultraToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section class="settings-group settings-atk" aria-labelledby="setAtkTitle">
+        <h3 id="setAtkTitle" class="settings-group-title">Liquid ATK</h3>
+        <div class="setting">
+          <span class="setting-text">
+            <span class="setting-name">Liquid ATK · siempre activo</span>
+            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.</span>
+          </span>
+        </div>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Ocultar lo que ya está en Liquid</span>
+            <span class="setting-hint">Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».</span>
+          </span>
+          <input id="atkOwnedToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Solo fuentes sin anuncios</span>
+            <span class="setting-hint">Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.</span>
+          </span>
+          <input id="noAdsToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">Acerca de ATK y créditos</button>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setDownTitle">
+        <h3 id="setDownTitle" class="settings-group-title">Descargas y espacio</h3>
+        <p id="storageInfo" class="sheet-note">Calculando…</p>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Descargar favoritas</span>
+            <span class="setting-hint">Cada canción que marques con el corazón se guarda para escucharla sin conexión (no con ahorro de datos).</span>
+          </span>
+          <input id="autoFavToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <button id="clearDownloads" class="btn" type="button" hidden>Borrar todas las descargas</button>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setAppTitle">
+        <h3 id="setAppTitle" class="settings-group-title">App en tu teléfono</h3>
+        <p id="installNote" class="sheet-note">Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
+        <button id="installBtn" class="btn" type="button" hidden>Instalar Liquid</button>
+        <ol id="installSteps" class="install-steps" hidden></ol>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setLbTitle">
+        <h3 id="setLbTitle" class="settings-group-title">Tu historial en ListenBrainz</h3>
+        <div id="lbSettings"></div>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setHiddenTitle">
+        <h3 id="setHiddenTitle" class="settings-group-title">Contenido oculto</h3>
+        <p class="sheet-note">Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.</p>
+        <p id="hiddenEmpty" class="sheet-note">No tienes playlists ocultas.</p>
+        <ul id="hiddenList" class="hidden-list"></ul>
+        <button id="hiddenShowAll" class="btn" type="button" hidden>Mostrar todas</button>
+      </section>
+
+      <section class="settings-group" aria-labelledby="setHelpTitle">
+        <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
+        <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
+        <button id="diagBtn" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
+        <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
+        <details id="whatsNew" class="privacy-note">
+          <summary>Novedades de esta versión</summary>
+          <div id="whatsNewBody" class="update-notes"></div>
+        </details>
+        <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Escribir a officiallukamon@gmail.com
+        </a>
+        <p class="sheet-note">Ideas, mensajes o errores que encuentres: escribe a ese correo.</p>
+        <p id="deviceInfo" class="sheet-note"></p>
+        <a id="errorReport" class="btn" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> <span>Enviar informe de errores</span>
+        </a>
+        <details class="privacy-note">
+          <summary>Privacidad: qué se guarda y dónde</summary>
+          <p id="privacyLocalNote" class="sheet-note">Tus favoritas, playlists, historial, Stats, búsquedas y ajustes se guardan <strong>solo en este navegador</strong> mientras no inicies sesión (la cuenta es opcional). Si borras los datos del sitio, se pierden. Para no perderlos, basta con iniciar sesión.</p>
+          <p class="sheet-note">La app se conecta a los servidores de la música (Cloudflare R2), a las fuentes de Liquid ATK (Audius, Jamendo, hearthis.at, Internet Archive, Openverse) con lo que buscas, al reproductor oficial de YouTube (se apaga con «Solo fuentes sin anuncios»), a LRCLIB para las letras (título, artista y duración) y a Google Fonts. No hay publicidad ni analítica.</p>
+          <p class="sheet-note"><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacidad completa</a> · <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md" target="_blank" rel="noopener">Qué se guarda en tu dispositivo</a></p>
+          <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
+        </details>
       </section>
     </form>
   </dialog>
@@ -1154,6 +1161,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=110" defer></script>
+  <script src="app.min.js?v=111" defer></script>
 </body>
 </html>

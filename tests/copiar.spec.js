@@ -75,7 +75,7 @@ async function motorFalso(page, { pasos = 2, claveBuena = CLAVE } = {}) {
 
 const abrirCopiar = async (page) => {
   await page.goto('./');
-  await expect(page.locator('#libCount')).not.toHaveText('0');
+  await expect(page.locator('#libCount')).not.toHaveText('0', { timeout: 20000 });
   const enMovil = await page.locator('#bottomNav').isVisible();
   await page.locator(enMovil ? '.nav-btn[data-nav="copiar"]' : '.tab[data-view="copiar"]').click();
   await expect(page.locator('#copiarPanel')).toBeVisible();
@@ -89,12 +89,12 @@ test('copia una playlist: las canciones entran con sus datos y la playlist queda
   await abrirCopiar(page);
   await page.locator('[data-copiar-campo="texto"]').fill('https://www.youtube.com/playlist?list=PL1');
   await page.locator('[data-copiar-campo="nombre"]').fill('Mi Copia');
-  await page.locator('.copiar-formato', { hasText: 'MP3 320' }).click();
+
   await page.locator('[data-copiar="empezar"]').click();
 
   const tarjeta = page.locator('.copiar-card');
   await expect(tarjeta).toContainText('Lista: 2 canciones en este dispositivo · 1 no se pudo bajar', { timeout: 20000 });
-  expect(log.posts[0]).toEqual({ texto: 'https://www.youtube.com/playlist?list=PL1', nombre: 'Mi Copia', formato: 'mp3' });
+  expect(log.posts[0]).toEqual({ texto: 'https://www.youtube.com/playlist?list=PL1', nombre: 'Mi Copia', formato: 'm4a', desde: 0, tanda: 100, revisar: true });
   expect([...log.auth]).toContain(`Bearer ${CLAVE}`);
   expect(log.canciones.sort()).toEqual([1, 2]);
   await expect(page.locator('.toast').last()).toContainText('Copia lista: 2 canciones en «Mi Copia» (1 no se pudieron bajar)');
@@ -143,6 +143,9 @@ test('clave mala, motor caído y sin motor: se explica qué pasa', async ({ page
   // Sin motor: Copiar está desactivado y se ve dónde conectarlo
   await expect(page.locator('[data-copiar="empezar"]')).toBeDisabled();
   await expect(page.locator('.copiar-motor')).toHaveAttribute('open', '');
+  // …y va lo primero, para que en el móvil no quede escondido al final
+  await expect(page.locator('#copiarPanel > *').first()).toHaveClass(/copiar-motor/);
+  await expect(page.locator('.copiar-motor summary')).toHaveText('Conecta tu motor');
   await page.locator('[data-copiar-campo="url"]').fill(`${MOTOR}/`);
   await page.locator('[data-copiar-campo="clave"]').fill(CLAVE);
   await page.locator('[data-copiar="probar"]').click();
@@ -257,4 +260,78 @@ test('un paquete .zip de Liquid se reconoce solo: comprueba cada canción y arma
   // Un paquete de una versión futura que esta no entiende
   await page.locator('#copiarZip').setInputFiles({ name: 'raro.zip', mimeType: 'application/zip', buffer: zip([['liquid.json', Buffer.from('{"formato":"otro"}')]]) });
   await expect(page.locator('.toast').last()).toContainText('versión de Liquid más nueva o está dañado');
+});
+
+// v112: una lista larga se copia por tandas; al terminar una, Liquid pide sola la siguiente donde se quedó
+test('las listas largas se copian por tandas y siguen solas hasta el final', async ({ page }) => {
+  await preparar(page);
+  const posts = [];
+  const TOTAL = 5;
+  const POR = 2;
+  const idDe = (desde) => String.fromCharCode(98 + desde / POR).repeat(32);
+  await page.route(`${MOTOR}/api/liquid/**`, async (route) => {
+    const req = route.request();
+    const ruta = new URL(req.url()).pathname.replace('/api/liquid', '');
+    if (ruta === '/salud') return route.fulfill({ json: { ok: true, version: '1.1.0', autorizado: true, clave: true, spotify: true, espacio: true, tandas: true } });
+    if (ruta === '/trabajos' && req.method() === 'POST') {
+      const b = req.postDataJSON();
+      posts.push(b);
+      return route.fulfill({ status: 201, json: { id: idDe(b.desde), estado: 'leyendo' } });
+    }
+    const t = /^\/trabajos\/([0-9a-f]{32})$/.exec(ruta);
+    if (t) {
+      const desde = (t[1].charCodeAt(0) - 98) * POR;
+      const ns = Array.from({ length: Math.min(POR, TOTAL - desde) }, (_, i) => desde + i + 1);
+      const sig = desde + POR < TOTAL ? desde + POR : null;
+      return route.fulfill({ json: {
+        id: t[1], estado: 'listo', formato: 'mp3', total: ns.length, listas: ns.length, faltan: 0, seq: ns.length, desde, lista_total: TOTAL, siguiente: sig,
+        playlist: { nombre: 'Larga' }, canciones: ns.map((n, i) => cancion(n, i + 1)), mas: false, fallidas: [], partes: [], orden: ns, descarga: TOKEN
+      } });
+    }
+    if (/\/cancion\/\d+$/.test(ruta)) return route.fulfill({ status: 200, body: MP3, headers: { 'content-type': 'audio/mpeg' } });
+    return route.fulfill({ status: 404, json: { error: 'No existe.' } });
+  });
+  await abrirCopiar(page);
+  await page.locator('[data-copiar-campo="texto"]').fill('https://www.youtube.com/playlist?list=PLlarga');
+  await page.locator('[data-copiar="empezar"]').click();
+  const tarjeta = page.locator('.copiar-card');
+  await expect(tarjeta).toContainText('Lista: 5 canciones en este dispositivo', { timeout: 30000 });
+  expect(posts.map((p) => p.desde)).toEqual([0, 2, 4]);
+  await expect(page.locator('.copiar-card')).toHaveCount(1);
+  await tarjeta.locator('[data-copiar="abrir"]').click();
+  await expect(page.locator('#trackList .track .track-title')).toHaveText(['Tema 1', 'Tema 2', 'Tema 3', 'Tema 4', 'Tema 5']);
+});
+
+// v112: lo que ya está en Liquid no se vuelve a bajar: entra a la playlist desde la biblioteca
+test('las canciones que ya tienes no se bajan: rellenan la playlist desde tu biblioteca', async ({ page }) => {
+  await preparar(page);
+  const saltadas = [];
+  const pedidas = [];
+  await page.route(`${MOTOR}/api/liquid/**`, async (route) => {
+    const req = route.request();
+    const ruta = new URL(req.url()).pathname.replace('/api/liquid', '');
+    if (ruta === '/salud') return route.fulfill({ json: { ok: true, version: '1.1.0', autorizado: true, clave: true, spotify: true, espacio: true, tandas: true, revisar: true } });
+    if (ruta === '/trabajos' && req.method() === 'POST') return route.fulfill({ status: 201, json: { id: ID, estado: 'leyendo' } });
+    if (ruta === `/trabajos/${ID}/saltar`) { saltadas.push(...req.postDataJSON().ns); return route.fulfill({ json: { ok: true, ya_tenia: saltadas.length } }); }
+    if (ruta === `/trabajos/${ID}`) {
+      const base = { id: ID, formato: 'mp3', total: 2, faltan: 0, desde: 0, lista_total: 2, siguiente: null, playlist: { nombre: 'Mezcla' }, orden: [1, 2], descarga: TOKEN, fallidas: [], partes: [], mas: false };
+      if (!saltadas.length) {
+        return route.fulfill({ json: { ...base, estado: 'revisando', listas: 0, seq: 0, canciones: [],
+          lista: [{ n: 1, artista: 'Queen', titulo: 'Bohemian Rhapsody', segundos: 0 }, { n: 2, artista: 'Artista 2', titulo: 'Tema 2', segundos: 3 }] } });
+      }
+      return route.fulfill({ json: { ...base, estado: 'listo', listas: 1, seq: 1, ya_tenia: 1, lista: [], canciones: [cancion(2, 1)] } });
+    }
+    const m = /\/cancion\/(\d+)$/.exec(ruta);
+    if (m) { pedidas.push(Number(m[1])); return route.fulfill({ status: 200, body: MP3, headers: { 'content-type': 'audio/mpeg' } }); }
+    return route.fulfill({ status: 404, json: { error: 'No existe.' } });
+  });
+  await abrirCopiar(page);
+  await page.locator('[data-copiar-campo="texto"]').fill('https://www.youtube.com/playlist?list=PLmezcla');
+  await page.locator('[data-copiar="empezar"]').click();
+  const tarjeta = page.locator('.copiar-card');
+  await expect(tarjeta).toContainText('(1 ya las tenías)', { timeout: 30000 });
+  expect(saltadas).toEqual([1]);
+  expect(pedidas).toEqual([2]);
+  await tarjeta.locator('[data-copiar="abrir"]').click();
+  await expect(page.locator('#trackList .track .track-title')).toHaveText([/Bohemian Rhapsody/, 'Tema 2']);
 });

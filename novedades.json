@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v112",
+      "date": "diciembre 2026",
+      "title": "Copiar sin límites y modo MP3",
+      "items": [
+        "Listas largas sin límite de 100: Copiar baja de 100 en 100 y sigue solo donde se quedó, aunque cierres Liquid.",
+        "Lo que ya tienes no se vuelve a bajar: las canciones que están en tu biblioteca o en Liquid ATK rellenan la playlist al momento.",
+        "Modo MP3 (Ajustes → Rendimiento): una pantallita de texto en vez de portada y nada que se mueva. Lo que menos gasta.",
+        "El motor gasta menos: menos descargas a la vez y prioridad baja, para que tu laptop siga ligera mientras copia.",
+        "El menú ya no esconde pestañas, Configuración va ordenada por temas y la página de presentación está más limpia.",
+        "Si aún no has conectado tu motor, Copiar empieza por «Conecta tu motor»."
+      ]
+    },
+    {
       "version": "v111",
       "date": "diciembre 2026",
       "title": "Copiar playlists",

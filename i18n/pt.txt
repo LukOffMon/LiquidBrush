@@ -9,6 +9,7 @@ Ajustes
 Fechar Tocando agora
 Fechar
 Capa
+
 Ir para o que está tocando
 Carregando biblioteca…
 Música que derrete nos seus ouvidos.
@@ -159,17 +160,6 @@ Seu e-mail
 (para te responder)
 Enviar pedido
 Sua conta
-Desempenho
-Modo ultraleve
-O mais rápido possível: sem vidro, sombras, animações, fundo, visualizador, miniaturas nas listas (não são baixadas), vibração nem fontes baixadas; Início mais curto e capa pequena. Ideal para celulares lentos ou com pouca bateria. Seus ajustes de aparência ficam salvos e voltam ao desativar.
-
-Liquid ATK · sempre ativo
-Se algo não está no Liquid, a busca encontra entre milhões de músicas abertas (artistas independentes, ao vivo, selos livres), escolhe a melhor versão e toca aqui. Faz parte do Liquid: está sempre ligado.
-Ocultar o que já está no Liquid
-As músicas que você já tem no Liquid não se repetem de fora, mesmo escritas de outro jeito («Artista - Título», «(Official Video)», «Remastered»…). Remixes, ao vivo e covers aparecem. Desative para vê-las marcadas «No Liquid».
-Só fontes sem anúncios
-Cole em Buscar um link do YouTube ou YouTube Music e ele toca aqui, com o player oficial à vista (o YouTube pode mostrar anúncios). Ative para ficar só com fontes sem anúncios.
-Sobre o ATK e créditos
 Aparência
 Tema
 Fonte
@@ -193,19 +183,40 @@ Fundo líquido
 O fundo se move com as cores da capa enquanto toca. Sem animações fica parado; com o tema Surrealista não aparece.
 Vibração
 Ao curtir, tocar ou mover a barra.
-Seu histórico no ListenBrainz
-App no seu celular
-Instale o Liquid como app: ícone próprio, tela cheia, abre na hora e continua tocando com a tela desligada.
-Instalar o Liquid
-Conteúdo oculto
-Para ocultar uma playlist, abra-a e toque no olho riscado. Ela continua existindo (as músicas estão na Biblioteca), só deixa de aparecer em Playlists, Início, Buscar e Lab.
-Você não tem playlists ocultas.
-Mostrar todas
+Som · Equalizador
+Velocidade
+Sem mudar o tom. Teclado: Shift + , e Shift + .
+Fade ao pausar
+O som baixa e sobe suave em vez de cortar (não no iPhone).
+Volume equalizado
+Todas as músicas tocam na mesma intensidade, mesmo vindo de discos diferentes (não no iPhone).
+DJ com voz
+A cada poucas músicas, uma voz apresenta a que começa (suas favoritas, novidades, surpresas) e abaixa a música enquanto fala.
+Perfil
+Desempenho
+Modo MP3 (ultraleve)
+O Liquid vira um tocador de MP3 clássico: telinha de texto no lugar da capa, listas só com texto e nada se mexendo. Sem vidro, sombras, animações, fundo, visualizador, miniaturas, letra animada nem buscas no Liquid ATK; a barra de tempo atualiza uma vez por segundo. O que menos gasta em celulares lentos, com pouca bateria ou enquanto o motor copia. Seus ajustes de aparência voltam ao desativar.
+
+Liquid ATK · sempre ativo
+Se algo não está no Liquid, a busca encontra entre milhões de músicas abertas (artistas independentes, ao vivo, selos livres), escolhe a melhor versão e toca aqui. Faz parte do Liquid: está sempre ligado.
+Ocultar o que já está no Liquid
+As músicas que você já tem no Liquid não se repetem de fora, mesmo escritas de outro jeito («Artista - Título», «(Official Video)», «Remastered»…). Remixes, ao vivo e covers aparecem. Desative para vê-las marcadas «No Liquid».
+Só fontes sem anúncios
+Cole em Buscar um link do YouTube ou YouTube Music e ele toca aqui, com o player oficial à vista (o YouTube pode mostrar anúncios). Ative para ficar só com fontes sem anúncios.
+Sobre o ATK e créditos
 Downloads e espaço
 Calculando…
 Baixar favoritas
 Cada música que você marcar com o coração fica salva para ouvir sem conexão (não com economia de dados).
 Apagar todos os downloads
+App no seu celular
+Instale o Liquid como app: ícone próprio, tela cheia, abre na hora e continua tocando com a tela desligada.
+Instalar o Liquid
+Seu histórico no ListenBrainz
+Conteúdo oculto
+Para ocultar uma playlist, abra-a e toque no olho riscado. Ela continua existindo (as músicas estão na Biblioteca), só deixa de aparecer em Playlists, Início, Buscar e Lab.
+Você não tem playlists ocultas.
+Mostrar todas
 Ajuda
 Ver o tutorial de novo
 Por que não toca?
@@ -221,16 +232,6 @@ O app se conecta aos servidores de música (Cloudflare R2), às fontes do Liquid
 Privacidade completa
 O que fica salvo no seu dispositivo
 Se você entrar
-Som · Equalizador
-Velocidade
-Sem mudar o tom. Teclado: Shift + , e Shift + .
-Fade ao pausar
-O som baixa e sobe suave em vez de cortar (não no iPhone).
-Volume equalizado
-Todas as músicas tocam na mesma intensidade, mesmo vindo de discos diferentes (não no iPhone).
-DJ com voz
-A cada poucas músicas, uma voz apresenta a que começa (suas favoritas, novidades, surpresas) e abaixa a música enquanto fala.
-Perfil
 Pular
 Voltar
 Próximo
@@ -762,6 +763,16 @@ Desativar aleatório (agora com surpresas)
 Aleatório com surpresas
 Aleatório com surpresas (S)
 Aleatório ativado · de novo: com surpresas (S)
+
+
+
+
+
+
+
+
+
+
 AO VIVO
 Ao vivo
 Ativar som
@@ -842,8 +853,8 @@ Apagar o histórico de músicas ouvidas neste dispositivo?
 
 
 
-Modo ultraleve ativado: sem efeitos, animações nem miniaturas nas listas.
-Modo ultraleve desativado: os efeitos voltam.
+Modo MP3 ativado: telinha de texto, listas sem imagens e nada se mexendo.
+Modo MP3 desativado: a capa e os efeitos voltam.
 A playlist oculta volta a aparecer.
 
 Não há dispositivos para enviar o áudio nesta rede.
@@ -1415,7 +1426,7 @@ Spotify sem chaves: de cada lista são copiadas as primeiras 100 músicas.
 Atenção: o servidor está quase cheio.
 Não foi possível conectar. Confira o endereço e se o motor está ligado.
 Cole primeiro o link de uma playlist.
-Primeiro conecte o Liquid ao seu motor (abaixo, em “Motor”).
+Primeiro conecte o Liquid ao seu motor (acima, em “Conecte seu motor”).
 Este iPhone não toca Opus. Copiar em Opus mesmo assim (para guardar os arquivos)? Para ouvir aqui, escolha M4A.
 Copiando… Pode continuar usando o Liquid: as músicas vão entrando sozinhas.
 Não foi possível conectar ao motor. Confira sua conexão ou se o motor está ligado.
@@ -1451,7 +1462,9 @@ Receber a cópia desse código
 Receber
 Abrir um pacote do Liquid (.zip)
 Abrir um pacote (.zip)
+Conecte seu motor
 Motor
+Passo 1: cole o endereço e uma chave do seu motor (as que ele mostrou ao ligar no seu notebook ou servidor). Ficam salvos só neste dispositivo.
 O motor é o seu servidor do playlist-mp3: baixa as músicas e passa para o Liquid. O endereço e a chave ficam salvos só neste dispositivo.
 Endereço do motor
 Chave do motor
@@ -1472,6 +1485,7 @@ Tirar da lista
 A cópia não está mais no motor: peça de novo.
 Pausada: a chave do motor não está correta.
 Não foi possível copiar.
+Vendo quais você já tem no Liquid…
 Tentando de novo as que falharam…
 Testando…
 Esse pacote é de uma versão mais nova do Liquid ou está danificado. Atualize o Liquid e tente de novo.
@@ -2270,20 +2284,23 @@ O motor respondeu com um erro ({1}).
 Conectado ao motor {1} (yt-dlp {2}).
 A cópia “{1}” não está mais no motor; aqui você tem {2}.
 A cópia “{1}” não está mais no motor. Peça de novo.
-({1} não puderam ser baixadas)
+{1} você já tinha
+{1} não puderam ser baixadas
 Cópia pronta: {1} em “{2}”{3}.
 Abra o Liquid → Copiar → “Receber com um código” e cole: {1}
 Cópia de “{1}”
 Recebendo “{1}” neste dispositivo…
 Tirar “{1}” da lista? As músicas que já chegaram ficam no Liquid.
-{1} não puderam ser baixadas
 O motor guarda por mais {1} para seus outros dispositivos.
 {1} neste dispositivo. A cópia não está mais no motor.
 Pausada: não há espaço neste dispositivo ({1} de {2}).
 Sem conexão com o motor: continuo quando voltar ({1} de {2}).
-{1} de {2} neste dispositivo · {3} prontas no motor.{4}
+· lote {1} de {2}
+{1} de {2} neste dispositivo{3}. Pedindo as próximas {4}…
+
 Trazendo para este dispositivo: {1} de {2}…
-Pronta: {1} neste dispositivo{2}.
+({1} você já tinha)
+
 “{1}” não pôde ser aberto: o ZIP está danificado ou incompleto.
 {1} de “{2}” adicionadas.
 {1} vieram danificadas.
