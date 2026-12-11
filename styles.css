@@ -11869,3 +11869,31 @@ body.is-radio #lyricsBtn {
   }
   .tab { padding: 7px 14px; }
 }
+
+/* ---------- v112: modo MP3 (ultraligero) ----------
+   Como un reproductor de bolsillo: en vez de la portada, una pantallita de texto de cristal líquido;
+   listas compactas solo con texto. Colores planos: nada que mezclar ni difuminar. */
+.mp3-lcd { display: none; }
+.ultra .cover-wrap .cover { display: none !important; }
+.ultra .mp3-lcd:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 14px 16px 12px;
+  border-radius: 10px;
+  border: 3px solid #2b3326;
+  background: #b9c7a3;
+  color: #1c2416;
+  font: 600 0.95rem/1.25 ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  letter-spacing: 0.02em;
+}
+.mp3-lcd-top, .mp3-lcd-time { display: flex; justify-content: space-between; font-size: 0.78rem; opacity: 0.85; }
+.mp3-lcd-title { font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp3-lcd-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp3-lcd-bar { height: 8px; border: 2px solid #1c2416; padding: 1px; }
+.mp3-lcd-bar i { display: block; height: 100%; width: 0; background: #1c2416; }
+.ultra .cover-wrap { aspect-ratio: auto !important; height: auto !important; min-height: 0 !important; background: none !important; }
+.ultra .track { min-height: 44px; padding-block: 6px; }
+.ultra .track-title { font-weight: 600; }

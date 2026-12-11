@@ -9,6 +9,7 @@
 = Cerrar Sonando
 = Cerrar
 = Carátula
+= ■ STOP
 = Ir a lo que suena
 = Cargando biblioteca…
 = Música que se derrite en tus oídos.
@@ -159,17 +160,6 @@
 = (para responderte)
 = Enviar petición
 = Tu cuenta
-= Rendimiento
-= Modo ultraligero
-= Lo más rápido posible: sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas en las listas (no se descargan), vibración ni letras tipográficas descargadas; Inicio más corto y portada pequeña. Ideal para teléfonos lentos o con poca batería. Tus ajustes de apariencia se guardan y vuelven al desactivarlo.
-= Liquid ATK
-= Liquid ATK · siempre activo
-= Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.
-= Ocultar lo que ya está en Liquid
-= Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».
-= Solo fuentes sin anuncios
-= Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.
-= Acerca de ATK y créditos
 = Apariencia
 = Tema
 = Fuente
@@ -193,19 +183,40 @@
 = El fondo se mueve con los colores de la portada mientras suena. Sin animaciones se queda quieto; con el tema Surrealista no se ve.
 = Vibración
 = Al dar «Me gusta», reproducir o mover la barra.
-= Tu historial en ListenBrainz
-= App en tu teléfono
-= Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.
-= Instalar Liquid
-= Contenido oculto
-= Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.
-= No tienes playlists ocultas.
-= Mostrar todas
+= Sonido · Ecualizador
+= Velocidad
+= Sin cambiar el tono. Teclado: Mayús + , y Mayús + .
+= Fundido al pausar
+= El sonido baja y sube suave en vez de cortarse (no en iPhone).
+= Volumen igualado
+= Todas las canciones suenan a la misma intensidad, aunque vengan de discos distintos (no en iPhone).
+= DJ con voz
+= Cada pocas canciones, una voz presenta la que empieza (tus favoritas, lo nuevo, las sorpresas) y baja la música mientras habla.
+= Perfil
+= Rendimiento
+= Modo MP3 (ultraligero)
+= Liquid se vuelve un reproductor MP3 de toda la vida: pantallita de texto en vez de portada, listas solo con texto y nada que se mueva. Sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas, letra animada ni búsquedas en Liquid ATK; la barra de tiempo se actualiza una vez por segundo. Lo que menos gasta en teléfonos lentos, con poca batería o mientras el motor copia. Tus ajustes de apariencia vuelven al desactivarlo.
+= Liquid ATK
+= Liquid ATK · siempre activo
+= Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.
+= Ocultar lo que ya está en Liquid
+= Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».
+= Solo fuentes sin anuncios
+= Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.
+= Acerca de ATK y créditos
 = Descargas y espacio
 = Calculando…
 = Descargar favoritas
 = Cada canción que marques con el corazón se guarda para escucharla sin conexión (no con ahorro de datos).
 = Borrar todas las descargas
+= App en tu teléfono
+= Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.
+= Instalar Liquid
+= Tu historial en ListenBrainz
+= Contenido oculto
+= Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.
+= No tienes playlists ocultas.
+= Mostrar todas
 = Ayuda
 = Ver el tutorial otra vez
 = ¿Por qué no suena?
@@ -221,16 +232,6 @@
 = Privacidad completa
 = Qué se guarda en tu dispositivo
 = Si inicias sesión
-= Sonido · Ecualizador
-= Velocidad
-= Sin cambiar el tono. Teclado: Mayús + , y Mayús + .
-= Fundido al pausar
-= El sonido baja y sube suave en vez de cortarse (no en iPhone).
-= Volumen igualado
-= Todas las canciones suenan a la misma intensidad, aunque vengan de discos distintos (no en iPhone).
-= DJ con voz
-= Cada pocas canciones, una voz presenta la que empieza (tus favoritas, lo nuevo, las sorpresas) y baja la música mientras habla.
-= Perfil
 = Saltar
 = Atrás
 = Siguiente
@@ -762,6 +763,16 @@
 = Aleatorio con sorpresas
 = Aleatorio con sorpresas (S)
 = Aleatorio activado · otra vez: con sorpresas (S)
+= mp3Lcd
+= mp3LcdPos
+= mp3LcdTitle
+= mp3LcdArtist
+= mp3LcdEstado
+= ❚❚ PAUSA
+= ▶ PLAY
+= mp3LcdFill
+= mp3LcdCur
+= mp3LcdTot
 = EN VIVO
 = En directo
 = Activar sonido
@@ -842,8 +853,8 @@
 = button, a, input
 = Home
 = End
-= Modo ultraligero activado: sin efectos, animaciones ni miniaturas en las listas.
-= Modo ultraligero desactivado: vuelven los efectos.
+= Modo MP3 activado: pantallita de texto, listas sin imágenes y nada que se mueva.
+= Modo MP3 desactivado: vuelven la portada y los efectos.
 = La playlist oculta vuelve a verse.
 = input[data-band]
 = No hay dispositivos para enviar el audio en esta red.
@@ -1474,6 +1485,7 @@
 = La copia ya no está en el motor: pídela otra vez.
 = En pausa: la clave del motor no es correcta.
 = No se pudo copiar.
+= Viendo cuáles ya tienes en Liquid…
 = Reintentando las que fallaron…
 = Probando…
 = Ese paquete es de una versión de Liquid más nueva o está dañado. Actualiza Liquid y vuelve a intentarlo.
@@ -2272,20 +2284,23 @@
 ~ Conectado al motor {1} (yt-dlp {2}).
 ~ La copia «{1}» ya no está en el motor; aquí tienes {2}.
 ~ La copia «{1}» ya no está en el motor. Pídela otra vez.
-~ ({1} no se pudieron bajar)
+~ {1} ya las tenías
+~ {1} no se pudieron bajar
 ~ Copia lista: {1} en «{2}»{3}.
 ~ Abre Liquid → Copiar → «Recibir con un código» y pega: {1}
 ~ Copia de «{1}»
 ~ Recibiendo «{1}» en este dispositivo…
 ~ ¿Quitar «{1}» de la lista? Las canciones que ya llegaron se quedan en Liquid.
-~ {1} no se pudieron bajar
 ~ El motor la guarda {1} más para tus otros dispositivos.
 ~ {1} en este dispositivo. La copia ya no está en el motor.
 ~ En pausa: no queda espacio en este dispositivo ({1} de {2}).
 ~ Sin conexión con el motor: sigo cuando vuelva ({1} de {2}).
-~ {1} de {2} en este dispositivo · {3} listas en el motor.{4}
+~ · tanda {1} de {2}
+~ {1} de {2} en este dispositivo{3}. Pidiendo las siguientes {4}…
+~ {1} de {2} en este dispositivo{3} · {4} listas en el motor.{5}
 ~ Trayendo a este dispositivo: {1} de {2}…
-~ Lista: {1} en este dispositivo{2}.
+~ ({1} ya las tenías)
+~ Lista: {1} en este dispositivo{2}{3}.
 ~ «{1}» no se pudo abrir: el ZIP está dañado o incompleto.
 ~ {1} de «{2}» añadidas.
 ~ {1} venían dañadas.

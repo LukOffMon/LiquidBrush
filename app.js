@@ -8986,6 +8986,7 @@
     // Debajo del artista, sus géneros de verdad («Indie · Rock»; antes, el nombre de su playlist)
     const generos = track.generos.join(' · ');
     els.npArtist.textContent = track.knownArtist || track.artist || generos;
+    mp3Lcd.pista(track);
     els.npAlbum.textContent = track.knownArtist ? generos || track.genre || track.album : '';
     els.miniTitle.textContent = splitTitle(track.title).main;
     els.miniArtist.textContent = track.knownArtist || track.artist || generos;
@@ -9381,7 +9382,44 @@
   }
 
   /* ---------- Progreso ---------- */
+  // v112: la pantallita del modo MP3 (ultraligero): texto plano, sin imágenes ni animaciones
+  const mp3Lcd = {
+    ultimo: -1,
+    el: (id) => document.getElementById(id),
+    pista(track) {
+      if (!settings.ultra || !track) return;
+      this.el('mp3Lcd').hidden = false;
+      const pos = state.queue.length ? `${String(state.queueIndex + 1).padStart(2, '0')}/${String(state.queue.length).padStart(2, '0')}` : '--/--';
+      this.el('mp3LcdPos').textContent = pos;
+      this.el('mp3LcdTitle').textContent = track.title || '';
+      this.el('mp3LcdArtist').textContent = track.knownArtist || track.artist || '';
+      this.estado();
+    },
+    estado() {
+      if (!settings.ultra) return;
+      this.el('mp3LcdEstado').textContent = els.audio.paused ? '❚❚ PAUSA' : '▶ PLAY';
+    },
+    tiempo(current, duration) {
+      if (!settings.ultra) return;
+      const ok = Number.isFinite(duration) && duration > 0;
+      this.el('mp3LcdFill').style.width = `${ok ? clamp((current / duration) * 100, 0, 100) : 0}%`;
+      this.el('mp3LcdCur').textContent = formatTime(current);
+      this.el('mp3LcdTot').textContent = ok ? formatTime(duration) : (state.currentTrack?.radio ? 'VIVO' : '0:00');
+    },
+    aplicar() {
+      const lcd = this.el('mp3Lcd');
+      if (!lcd) return;
+      lcd.hidden = !settings.ultra;
+      this.ultimo = -1;
+      if (settings.ultra && state.currentTrack) {
+        this.pista(state.currentTrack);
+        this.tiempo(els.audio.currentTime, getDuration());
+      }
+    }
+  };
+
   function updateProgressUI(current, duration) {
+    mp3Lcd.tiempo(current, duration);
     // Radio: va en directo, sin barra ni final
     if (state.currentTrack?.radio) {
       els.progress.max = '100';
@@ -9598,7 +9636,7 @@
 
   // Con Sonando o la letra grande a la vista y la música sonando, el barrido va a 60 fps;
   // si no, basta con «timeupdate» (4 veces por segundo)
-  const lyricsSmooth = () => settings.motion !== false && !reducedMotion();
+  const lyricsSmooth = () => settings.motion !== false && !settings.ultra && !reducedMotion();
   let lyricsFrame = 0;
   function lyricsLoop() {
     lyricsFrame = 0;
@@ -11570,6 +11608,12 @@ void main() {
       // v80: con la app escondida (pantalla bloqueada, otra app) no se repinta nada: menos batería y
       // menos trabajo para el teléfono mientras suena en segundo plano. Al volver se pone al día.
       if (state.isSeeking || document.hidden) return;
+      // Modo MP3: la pantalla se pone al día una vez por segundo, como un reproductor de bolsillo
+      if (settings.ultra) {
+        const seg = Math.floor(time);
+        if (seg === mp3Lcd.ultimo) return;
+        mp3Lcd.ultimo = seg;
+      }
       updateProgressUI(time, getDuration());
       syncLyrics(time);
     });
@@ -11597,6 +11641,8 @@ void main() {
       if (!state.isSeeking) updateProgressUI(els.audio.currentTime, getDuration());
     });
     on('volumechange', updateVolumeUI);
+    on('play', () => mp3Lcd.estado());
+    on('pause', () => mp3Lcd.estado());
     // Si una canción no carga mientras suena la lista, se salta sola (hasta 3 seguidas)
     let errorSkips = 0;
     on('playing', () => { errorSkips = 0; });
@@ -12256,10 +12302,11 @@ void main() {
         updateDynamicColor(state.currentTrack);
         els.cover.src = settings.ultra ? state.currentTrack.thumb || state.currentTrack.cover : state.currentTrack.cover;
       }
+      mp3Lcd.aplicar();
       renderList();
       showToast(settings.ultra
-        ? 'Modo ultraligero activado: sin efectos, animaciones ni miniaturas en las listas.'
-        : 'Modo ultraligero desactivado: vuelven los efectos.');
+        ? 'Modo MP3 activado: pantallita de texto, listas sin imágenes y nada que se mueva.'
+        : 'Modo MP3 desactivado: vuelven la portada y los efectos.');
     });
     els.hiddenList.addEventListener('click', (event) => {
       const button = event.target.closest('[data-action="unhide-playlist"]');

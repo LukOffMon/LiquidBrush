@@ -9,6 +9,7 @@ Settings
 Close Now Playing
 Close
 Artwork
+
 Go to what's playing
 Loading library…
 Music that melts in your ears.
@@ -159,17 +160,6 @@ Your email
 (so we can reply)
 Send request
 Your account
-Performance
-Ultralight mode
-As fast as possible: no glass, shadows, animations, background, visualizer, list thumbnails (they aren't downloaded), vibration or downloaded fonts; a shorter Home and a small cover. Ideal for slow phones or low battery. Your appearance settings are kept and come back when you turn it off.
-
-Liquid ATK · always on
-If something isn't on Liquid, search finds it among millions of open songs (independent artists, live shows, free labels), picks the best version and plays it here. It's part of Liquid: it's always on.
-Hide what's already on Liquid
-Songs you already have on Liquid aren't repeated from outside, even if they're written differently («Artist - Title», «(Official Video)», «Remastered»…). Remixes, live versions and covers do show up. Turn it off to see them marked «On Liquid».
-Only ad-free sources
-Paste a YouTube or YouTube Music link into Search and it plays here, with its official player in view (YouTube may show its ads). Turn this on to keep only ad-free sources.
-About ATK and credits
 Appearance
 Theme
 Font
@@ -193,19 +183,40 @@ Liquid background
 The background moves with the cover's colors while it plays. Without animations it stays still; with the Surreal theme it isn't shown.
 Vibration
 When you like a song, play, or move the bar.
-Your history on ListenBrainz
-App on your phone
-Install Liquid as an app: its own icon, full screen, opens instantly and keeps playing with the screen off.
-Install Liquid
-Hidden content
-To hide a playlist, open it and tap the crossed-out eye. It still exists (its songs are in the Library), it just stops showing in Playlists, Home, Search and Lab.
-You have no hidden playlists.
-Show all
+Sound · Equalizer
+Speed
+Without changing the pitch. Keyboard: Shift + , and Shift + .
+Fade on pause
+Sound fades down and up smoothly instead of cutting (not on iPhone).
+Volume leveling
+Every song plays at the same loudness, even from different records (not on iPhone).
+DJ with voice
+Every few songs, a voice introduces the one starting (your favorites, new stuff, surprises) and lowers the music while it talks.
+Profile
+Performance
+MP3 mode (ultra-light)
+Liquid turns into a classic MP3 player: a little text screen instead of the cover, text-only lists and nothing moving. No glass, shadows, animations, background, visualizer, thumbnails, animated lyrics or Liquid ATK searches; the time bar updates once per second. The lightest option for slow phones, low battery or while the engine copies. Your look settings come back when you turn it off.
+
+Liquid ATK · always on
+If something isn't on Liquid, search finds it among millions of open songs (independent artists, live shows, free labels), picks the best version and plays it here. It's part of Liquid: it's always on.
+Hide what's already on Liquid
+Songs you already have on Liquid aren't repeated from outside, even if they're written differently («Artist - Title», «(Official Video)», «Remastered»…). Remixes, live versions and covers do show up. Turn it off to see them marked «On Liquid».
+Only ad-free sources
+Paste a YouTube or YouTube Music link into Search and it plays here, with its official player in view (YouTube may show its ads). Turn this on to keep only ad-free sources.
+About ATK and credits
 Downloads and storage
 Calculating…
 Download favorites
 Every song you mark with the heart is saved to play offline (not in data saver).
 Delete all downloads
+App on your phone
+Install Liquid as an app: its own icon, full screen, opens instantly and keeps playing with the screen off.
+Install Liquid
+Your history on ListenBrainz
+Hidden content
+To hide a playlist, open it and tap the crossed-out eye. It still exists (its songs are in the Library), it just stops showing in Playlists, Home, Search and Lab.
+You have no hidden playlists.
+Show all
 Help
 Watch the tutorial again
 Why isn't it playing?
@@ -221,16 +232,6 @@ The app connects to the music servers (Cloudflare R2), to Liquid ATK's sources (
 Full privacy policy
 What's saved on your device
 If you sign in
-Sound · Equalizer
-Speed
-Without changing the pitch. Keyboard: Shift + , and Shift + .
-Fade on pause
-Sound fades down and up smoothly instead of cutting (not on iPhone).
-Volume leveling
-Every song plays at the same loudness, even from different records (not on iPhone).
-DJ with voice
-Every few songs, a voice introduces the one starting (your favorites, new stuff, surprises) and lowers the music while it talks.
-Profile
 Skip
 Back
 Next
@@ -762,6 +763,16 @@ Turn off shuffle (now with surprises)
 Shuffle with surprises
 Shuffle with surprises (S)
 Shuffle on · again: with surprises (S)
+
+
+
+
+
+
+
+
+
+
 LIVE
 Live
 Unmute
@@ -842,8 +853,8 @@ Clear the history of songs played on this device?
 
 
 
-Ultralight mode on: no effects, animations or thumbnails in lists.
-Ultralight mode off: effects are back.
+MP3 mode on: a little text screen, image-free lists and nothing moving.
+MP3 mode off: the cover and effects are back.
 The hidden playlist shows again.
 
 There are no devices to send the audio to on this network.
@@ -1474,6 +1485,7 @@ Remove from the list
 The copy is no longer on the engine: request it again.
 Paused: the engine key isn't right.
 Couldn't copy it.
+Checking which ones you already have in Liquid…
 Retrying the ones that failed…
 Testing…
 That package is from a newer version of Liquid or it's damaged. Update Liquid and try again.
@@ -2272,20 +2284,23 @@ The engine replied with an error ({1}).
 Connected to engine {1} (yt-dlp {2}).
 The copy “{1}” is no longer on the engine; you have {2} here.
 The copy “{1}” is no longer on the engine. Request it again.
-({1} couldn't be downloaded)
+{1} you already had
+{1} couldn't be downloaded
 Copy ready: {1} in “{2}”{3}.
 Open Liquid → Copy → “Receive with a code” and paste: {1}
 Copy of “{1}”
 Receiving “{1}” on this device…
 Remove “{1}” from the list? The songs that already arrived stay in Liquid.
-{1} couldn't be downloaded
 The engine keeps it {1} longer for your other devices.
 {1} on this device. The copy is no longer on the engine.
 Paused: this device is out of space ({1} of {2}).
 No connection to the engine: I'll continue when it's back ({1} of {2}).
-{1} of {2} on this device · {3} ready on the engine.{4}
+· batch {1} of {2}
+{1} of {2} on this device{3}. Requesting the next {4}…
+
 Bringing to this device: {1} of {2}…
-Ready: {1} on this device{2}.
+({1} you already had)
+
 “{1}” couldn't be opened: the ZIP is damaged or incomplete.
 {1} from “{2}” added.
 {1} were damaged.

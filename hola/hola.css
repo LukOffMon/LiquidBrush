@@ -147,3 +147,34 @@ footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
   .verso, .btn, .demo-play { transition: none; }
 }
 @media (max-width: 560px) { section { padding: 52px 0; } .final { padding: 72px 0; } }
+
+/* ---------- v112: presentación más limpia ----------
+   Fondo casi negro con un solo brillo suave, menú flotante en píldora, portada centrada con titulares
+   de peso medio y botones sobrios: menos ruido, todo se lee de un vistazo */
+:root { --bg: #09090b; --line: rgba(255, 255, 255, .09); --muted: #a1a1aa; --radius: 18px; }
+.liquido { background: radial-gradient(90% 60% at 50% 110%, rgba(198, 255, 61, .16) 0%, transparent 60%), radial-gradient(80% 50% at 50% -10%, rgba(139, 108, 255, .18) 0%, transparent 60%), var(--bg); }
+.liquido i { opacity: .14 !important; filter: blur(110px); }
+.top { position: sticky; top: 12px; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.top .wrap { width: min(960px, 100% - 24px); min-height: 56px; padding: 6px 8px 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(16, 16, 20, .72); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+.marca { font-weight: 700; font-size: 18px; }
+.top nav a { font-size: 14px; font-weight: 500; }
+h1, h2 { font-weight: 600; letter-spacing: -.04em; }
+h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04; }
+section h2 { font-size: clamp(32px, 4.4vw, 52px); }
+.gratis h2 { font-size: clamp(48px, 9vw, 112px); }
+.heroe { padding: 72px 0 32px; }
+.heroe .wrap { grid-template-columns: 1fr; gap: 40px; justify-items: center; text-align: center; }
+.heroe p.lead { margin-left: auto; margin-right: auto; color: #c4c4cc; }
+.ctas, .sellos { justify-content: center; }
+.kicker { font-size: 12.5px; font-weight: 600; letter-spacing: .12em; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.demo { width: min(720px, 100%); text-align: left; border-radius: 24px; background: rgba(18, 18, 22, .78); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.btn { min-height: 48px; padding: 0 20px; border-radius: 14px; font-weight: 600; font-size: 16px; background: rgba(255, 255, 255, .04); }
+.btn:hover { transform: none; background: rgba(255, 255, 255, .08); }
+.btn-chrome { background: #d7ff8a; color: #0d0f08; box-shadow: 0 0 0 1px rgba(215, 255, 138, .4), 0 12px 32px rgba(198, 255, 61, .14); }
+.btn-chrome:hover { background: #e2ffa6; filter: none; }
+.sellos li, .lista-gratis li { font-weight: 500; background: rgba(255, 255, 255, .025); }
+.carta { background: rgba(255, 255, 255, .025); transition: border-color .2s, background .2s; }
+.carta:hover { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); }
+.carta h3 { font-weight: 600; }
+section .intro { color: #b4b4bc; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .carta { transition: none; } }
