@@ -284,6 +284,7 @@
     tourSkip: $('tourSkip'),
     tourAgain: $('tourAgain'),
     labPanel: $('labPanel'),
+    copiarPanel: $('copiarPanel'),
     temaStrip: $('temaStrip'),
     temaHint: $('temaHint'),
     temaDialog: $('temaDialog'),
@@ -1102,6 +1103,7 @@
   async function loadTracks() {
     // v109: tus archivos, antes de la primera lista (para que «Continúa donde lo dejaste» los encuentre)
     await misArchivos.cargar();
+    setTimeout(() => copiar.cargar(), 1200);
     let cached = null;
     let cachedSig = '';
     try {
@@ -2111,7 +2113,7 @@
     short: 'Más cortas primero',
     added: 'Añadidas recientemente'
   };
-  const VIEWS = ['home', 'library', 'playlists', 'artists', 'favorites', 'stats', 'radio', 'lab'];
+  const VIEWS = ['home', 'library', 'playlists', 'artists', 'favorites', 'stats', 'radio', 'lab', 'copiar'];
 
   const library = {
     catalog: null,
@@ -5500,6 +5502,7 @@
       favorites: () => ['Tus corazones', 'Favoritas'],
       stats: () => [periodInfo().label, 'Tus estadísticas'],
       lab: () => ['Mezclas a tu medida', 'Lab'],
+      copiar: () => ['De YouTube o Spotify a este dispositivo', 'Copiar'],
       radio: () => [radio.total ? `${radio.total.toLocaleString(LOCALE)} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
     };
     const [eyebrow, title] = (titles[state.view] || titles.library)();
@@ -5516,7 +5519,7 @@
     }
 
     const actions = makeEl('div', 'view-actions');
-    if (state.view === 'lab' || state.view === 'home' || state.view === 'artists' || state.view === 'radio') {
+    if (state.view === 'lab' || state.view === 'copiar' || state.view === 'home' || state.view === 'artists' || state.view === 'radio') {
       // Sin acciones en la cabecera: todo está en su panel
     } else if (state.view === 'stats') {
       // Mes o año anterior y siguiente («Desde siempre» no tiene)
@@ -7599,13 +7602,15 @@
     els.alphaRail.hidden = true;
     const showHome = state.view === 'home' || state.view === 'artists';
     const showLab = state.view === 'lab';
+    const showCopiar = state.view === 'copiar';
     const showRadio = state.view === 'radio';
-    const showStats = state.view === 'stats' || showLab || showHome || showRadio;
+    const showStats = state.view === 'stats' || showLab || showHome || showRadio || showCopiar;
     const showGrid = state.view === 'playlists' && !searching;
     els.homePanel.hidden = !showHome;
     els.playlistGrid.hidden = !showGrid;
     els.statsPanel.hidden = state.view !== 'stats';
     els.labPanel.hidden = !showLab;
+    els.copiarPanel.hidden = !showCopiar;
     if (els.radioPanel) els.radioPanel.hidden = !showRadio;
     els.trackList.hidden = showGrid || showStats;
     if (state.view !== 'playlist') setViewTint('');
@@ -7634,6 +7639,13 @@
 
     if (showLab) {
       renderLab();
+      els.trackList.replaceChildren();
+      els.listInfo.textContent = '';
+      return;
+    }
+
+    if (showCopiar) {
+      copiar.pintar();
       els.trackList.replaceChildren();
       els.listInfo.textContent = '';
       return;
@@ -12101,6 +12113,16 @@ void main() {
     });
 
     // Lab
+    // v111: Copiar playlist
+    els.copiarPanel.addEventListener('click', (event) => copiar.alClic(event));
+    els.copiarPanel.addEventListener('input', (event) => copiar.alCambiar(event));
+    els.copiarPanel.addEventListener('change', (event) => copiar.alCambiar(event));
+    els.copiarPanel.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.target.dataset?.copiarCampo !== 'codigo') return;
+      event.preventDefault();
+      copiar.borrador.codigo = event.target.value;
+      copiar.recibir(event.target.value);
+    });
     els.labPanel.addEventListener('click', (event) => {
       const target = event.target.closest('[data-lab-action]');
       if (target && !target.disabled) handleLabAction(target);
@@ -12282,6 +12304,7 @@ void main() {
       if (target === 'library' && state.view !== 'library') setView('library');
       if (target === 'playlists' && state.view !== 'playlists') setView('playlists');
       if (target === 'lab' && state.view !== 'lab') setView('lab');
+      if (target === 'copiar' && state.view !== 'copiar') setView('copiar');
       if (target === 'radio' && state.view !== 'radio') setView('radio');
       // El foco va primero (iOS solo abre el teclado dentro del toque)
       if (target === 'search') {
@@ -16137,6 +16160,7 @@ void main() {
     const active = searching ? 'search'
       : state.view === 'home' ? 'home'
       : state.view === 'lab' ? 'lab'
+      : state.view === 'copiar' ? 'copiar'
       : state.view === 'radio' ? 'radio' : 'library';
     els.bottomNav.querySelectorAll('.nav-btn').forEach((button) => {
       const on = button.dataset.nav === active;
@@ -18777,8 +18801,12 @@ void main() {
       if (this.trabajo) { showToast('Ya se están añadiendo canciones: espera a que termine.'); return; }
       if (!this.soporta()) { showToast('Este navegador no deja guardar archivos (¿navegación privada?).'); return; }
       await this.cargar();
+      // v111: un paquete de Liquid (ZIP del motor o su carpeta descomprimida, con liquid.json) se reconoce solo
+      if (await paquete.desdeCarpeta(entradas)) return;
+      const zips = entradas.filter((e) => /\.zip$/i.test(e.file?.name || ''));
+      for (const z of zips) await paquete.abrir(z.file);
       const archivos = entradas.filter((e) => this.esAudio(e.file));
-      if (!archivos.length) { showToast('Ahí no hay canciones. Liquid lee MP3, M4A, AAC, FLAC, OGG, Opus y WAV.'); return; }
+      if (!archivos.length) { if (!zips.length) showToast('Ahí no hay canciones. Liquid lee MP3, M4A, AAC, FLAC, OGG, Opus y WAV.'); return; }
       const trabajo = { cancelado: false, total: archivos.length, hechas: 0, repetidas: 0, noSuenan: 0, lleno: false };
       this.trabajo = trabajo;
       this.abrir();
@@ -18844,6 +18872,79 @@ void main() {
       if (trabajo.cancelado) partes.push('Parado.');
       const verlas = trabajo.hechas ? { label: 'Verlas', run: () => this.verEnBiblioteca() } : null;
       showToast(partes.join(' ') || 'No se añadió nada.', verlas);
+    },
+    // v111: una canción de «Copiar playlist» o de un paquete de Liquid: sus datos llegan listos (liquid.json),
+    // así que no se adivinan del nombre. Mismo id en todos tus dispositivos: file:pk + id de la canción en el motor
+    async anadirConDatos(blob, c, pk) {
+      await this.cargar();
+      const id = `file:pk${c.id}`;
+      if (this.tracks.has(id)) return { id, ya: true };
+      const tipo = c.mime || blob.type || TIPO_POR_EXT[c.ext] || 'audio/mpeg';
+      const cache = await caches.open(ARCHIVOS_CACHE);
+      const tags = await etiquetas.leer(blob);
+      const nombre = `${[c.artista, c.titulo].filter(Boolean).join(' - ') || 'Cancion'}.${c.ext || 'm4a'}`;
+      const d = {
+        id,
+        t: c.titulo || tags.title || 'Sin título',
+        a: c.artista || tags.artist || '',
+        aa: c.artista_album || tags.albumArtist || '',
+        al: c.album || tags.album || '',
+        g: c.genero || tags.genre || '',
+        s: Math.round(c.segundos || tags.seconds || 0),
+        n: String(c.archivo || nombre).split('/').pop(),
+        b: blob.size,
+        ty: tipo,
+        c: await this.portadaGuardada(cache, tags.cover),
+        at: Date.now(),
+        pk,
+        pn: c.n || 0
+      };
+      // Si no cabe, el error (QuotaExceededError) sube a quien llamó: la copia se pone en pausa sin perder nada
+      await cache.put(this.url(id), new Response(blob, { headers: { 'content-type': tipo, 'content-length': String(blob.size), [ARCHIVOS_META]: encodeURIComponent(JSON.stringify(d)) } }));
+      this.lista.push(d);
+      this.registrar(d);
+      return { id, ya: false };
+    },
+    // Un paquete entero (ZIP o carpeta de Liquid), con el progreso en la hoja «Tus archivos»
+    async anadirLote(items, pk, onId) {
+      const res = { hechas: 0, repetidas: 0, danadas: 0, lleno: false };
+      if (this.trabajo) { showToast('Ya se están añadiendo canciones: espera a que termine.'); return res; }
+      if (!this.soporta()) { showToast('Este navegador no deja guardar archivos (¿navegación privada?).'); return res; }
+      await this.cargar();
+      const trabajo = { cancelado: false, total: items.length, hechas: 0, repetidas: 0, noSuenan: 0, lleno: false };
+      this.trabajo = trabajo;
+      this.abrir();
+      this.pintar();
+      if (typeof navigator.storage?.persist === 'function') navigator.storage.persist().catch(() => {});
+      try {
+        for (const { c, abrir } of items) {
+          if (trabajo.cancelado) break;
+          trabajo.actual = [c.artista, c.titulo].filter(Boolean).join(' – ');
+          this.pintar();
+          const id = `file:pk${c.id}`;
+          if (this.tracks.has(id)) { trabajo.repetidas++; onId(c.n, id); continue; }
+          let blob = null;
+          try { blob = await abrir(); } catch { blob = null; }
+          if (!blob) { trabajo.noSuenan++; continue; }
+          try {
+            await this.anadirConDatos(blob, c, pk);
+          } catch (error) {
+            if (error?.name === 'QuotaExceededError') { trabajo.lleno = true; break; }
+            trabajo.noSuenan++;
+            continue;
+          }
+          onId(c.n, id);
+          trabajo.hechas++;
+          if (trabajo.hechas % 20 === 0) { this.adjuntar(); renderList(); this.guardar(); }
+        }
+      } finally {
+        this.trabajo = null;
+        await this.guardar();
+        this.adjuntar();
+        renderList();
+        this.pintar();
+      }
+      return { hechas: trabajo.hechas, repetidas: trabajo.repetidas, danadas: trabajo.noSuenan, lleno: trabajo.lleno };
     },
     verEnBiblioteca() {
       this.ui.dialog?.close();
@@ -18962,7 +19063,7 @@ void main() {
         const archivos = document.createElement('input');
         archivos.type = 'file';
         archivos.multiple = true;
-        archivos.accept = 'audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.webm';
+        archivos.accept = 'audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.webm,.zip,application/zip';
         archivos.hidden = true;
         archivos.id = 'archivosInput';
         const carpeta = document.createElement('input');
@@ -19040,6 +19141,842 @@ void main() {
           makeButton('btn btn-ghost btn-small', 'archivos-quitar', 'Quitar todas tus canciones de Liquid', 'delete', 'Quitar todas')
         );
       }
+    }
+  };
+
+
+  /* ---------- Copiar playlist (v111) ----------
+     Pegas una playlist de YouTube o de Spotify (o canciones «Artista – Título») y Liquid la copia a este dispositivo.
+     - La baja el «motor» (playlist-mp3 en tu servidor, con yt-dlp): un navegador no puede leer el audio de YouTube.
+     - Cada canción llega con sus datos (género, álbum, año, portada…), entra sola en «Tus archivos» y la playlist
+       se arma en el orden original. Suena sin conexión y con todo lo de Liquid.
+     - Si cierras Liquid a medias, sigue al volver. Con un código, la misma copia entra en tus otros dispositivos.
+     - Opcional: los ZIP (100 canciones como mucho cada uno) para guardarlos. Cada ZIP lleva «liquid.json»: Liquid
+       lo reconoce solo al abrirlo o soltarlo (también la carpeta ya descomprimida). */
+  const COPIAR_MOTOR_KEY = 'liquidbrush:motor';
+  const COPIAR_LISTA_KEY = 'liquidbrush:copias';
+  const PAQUETE_FORMATO = 'liquid-paquete';
+  const PAQUETE_VERSION = 1;
+  const COPIAR_FORMATOS = [
+    ['m4a', 'M4A', 'Recomendado: el audio original, rápido y suena en todos los teléfonos.'],
+    ['opus', 'Opus', 'El original de YouTube con algo más de calidad. No suena en iPhones con iOS antiguo.'],
+    ['mp3', 'MP3 320', 'Para cualquier aparato (coche, altavoces). Se recodifica: tarda un poco más.'],
+    ['flac', 'FLAC', 'Sin pérdidas, pero a partir del audio de YouTube: no suena mejor que M4A y ocupa unas 5 veces más.']
+  ];
+
+  // Lee un ZIP por trozos (sin cargarlo entero en memoria): sin comprimir, como los del motor, o con deflate si
+  // alguien lo volvió a comprimir. Comprueba el CRC de cada archivo para no guardar una canción dañada.
+  const zipLector = (() => {
+    const le16 = (v, i) => v.getUint16(i, true);
+    const le32 = (v, i) => v.getUint32(i, true);
+    const le64 = (v, i) => Number(v.getBigUint64(i, true));
+    const utf8 = new TextDecoder('utf-8');
+    let tabla = null;
+    function crc32(bytes, crc = 0) {
+      if (!tabla) {
+        tabla = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          tabla[n] = c >>> 0;
+        }
+      }
+      let c = (crc ^ 0xffffffff) >>> 0;
+      for (let i = 0; i < bytes.length; i++) c = tabla[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    async function crcDe(blob) {
+      let crc = 0;
+      const paso = 4 * 2 ** 20;
+      for (let i = 0; i < blob.size; i += paso) crc = crc32(new Uint8Array(await blob.slice(i, i + paso).arrayBuffer()), crc);
+      return crc;
+    }
+    async function leer(file) {
+      const desde = Math.max(0, file.size - 65557);
+      const cola = new DataView(await file.slice(desde).arrayBuffer());
+      let eocd = -1;
+      for (let i = cola.byteLength - 22; i >= 0; i--) if (le32(cola, i) === 0x06054b50) { eocd = i; break; }
+      if (eocd < 0) throw new Error('No es un ZIP.');
+      let total = le16(cola, eocd + 10);
+      let tamCd = le32(cola, eocd + 12);
+      let iniCd = le32(cola, eocd + 16);
+      const loc = eocd - 20;
+      if ((iniCd === 0xffffffff || total === 0xffff || tamCd === 0xffffffff) && loc >= 0 && le32(cola, loc) === 0x07064b50) {
+        const off = le64(cola, loc + 8);
+        const z = new DataView(await file.slice(off, off + 56).arrayBuffer());
+        if (le32(z, 0) === 0x06064b50) { total = le64(z, 32); tamCd = le64(z, 40); iniCd = le64(z, 48); }
+      }
+      if (iniCd + tamCd > file.size) throw new Error('ZIP incompleto.');
+      const cd = new DataView(await file.slice(iniCd, iniCd + tamCd).arrayBuffer());
+      const entradas = [];
+      let i = 0;
+      for (let k = 0; k < total && i + 46 <= cd.byteLength; k++) {
+        if (le32(cd, i) !== 0x02014b50) break;
+        const metodo = le16(cd, i + 10);
+        const crc = le32(cd, i + 16);
+        let comp = le32(cd, i + 20);
+        let tam = le32(cd, i + 24);
+        const nl = le16(cd, i + 28);
+        const xl = le16(cd, i + 30);
+        const cl = le16(cd, i + 32);
+        let local = le32(cd, i + 42);
+        const nombre = utf8.decode(new Uint8Array(cd.buffer, cd.byteOffset + i + 46, nl));
+        for (let x = i + 46 + nl; x + 4 <= i + 46 + nl + xl;) {
+          const id = le16(cd, x);
+          const sz = le16(cd, x + 2);
+          if (id === 1) { // ZIP64: los campos que no cabían en 32 bits
+            let p = x + 4;
+            if (tam === 0xffffffff) { tam = le64(cd, p); p += 8; }
+            if (comp === 0xffffffff) { comp = le64(cd, p); p += 8; }
+            if (local === 0xffffffff) local = le64(cd, p);
+          }
+          x += 4 + sz;
+        }
+        if (!nombre.endsWith('/')) entradas.push({ nombre, metodo, crc, comp, tam, local });
+        i += 46 + nl + xl + cl;
+      }
+      async function datos(e) {
+        const h = new DataView(await file.slice(e.local, e.local + 30).arrayBuffer());
+        if (h.byteLength < 30 || le32(h, 0) !== 0x04034b50) throw new Error('ZIP dañado.');
+        const ini = e.local + 30 + le16(h, 26) + le16(h, 28);
+        const trozo = file.slice(ini, ini + e.comp);
+        if (trozo.size !== e.comp) throw new Error('ZIP incompleto.');
+        if (e.metodo === 0) return trozo;
+        if (e.metodo === 8 && typeof DecompressionStream === 'function') {
+          return new Response(trozo.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        }
+        throw new Error('Este ZIP usa una compresión que este navegador no sabe abrir.');
+      }
+      return { entradas, datos };
+    }
+    return { leer, crcDe, crc32 };
+  })();
+
+  const copiar = {
+    copias: [],
+    borrador: { texto: '', nombre: '', formato: 'm4a', zips: false, codigo: '' },
+    cargada: false,
+    timer: 0,
+    corriendo: false,
+    bajando: 0,
+    bloqueo: null,
+    pintarTimer: 0,
+    salud: null,
+
+    /* --- Ajustes del motor (solo en este dispositivo) --- */
+    motor() {
+      const m = storage.get(COPIAR_MOTOR_KEY, null) || {};
+      return { url: String(m.url || '').trim().replace(/\/+$/, ''), clave: String(m.clave || '').trim() };
+    },
+    guardarMotor(url, clave) {
+      const limpia = String(url || '').trim().replace(/\/+$/, '').replace(/\/api\/liquid$/, '');
+      storage.set(COPIAR_MOTOR_KEY, { url: limpia, clave: String(clave || '').trim() });
+      this.salud = null;
+    },
+    listo() { const m = this.motor(); return Boolean(m.url && /^https?:\/\//.test(m.url)); },
+    api(ruta, m = this.motor()) { return `${m.url}/api/liquid${ruta}`; },
+    async pedir(ruta, opciones = {}, m = this.motor()) {
+      const cab = { ...(opciones.headers || {}) };
+      if (m.clave) cab.Authorization = `Bearer ${m.clave}`;
+      if (opciones.body && !cab['Content-Type']) cab['Content-Type'] = 'application/json';
+      const res = await fetch(this.api(ruta, m), { ...opciones, headers: cab, cache: 'no-store' });
+      return res;
+    },
+    async probar() {
+      if (!this.listo()) return { ok: false, texto: 'Escribe la dirección del motor (https://…).' };
+      try {
+        const res = await this.pedir('/salud');
+        if (!res.ok) return { ok: false, texto: `El motor respondió con un error (${res.status}).` };
+        const s = await res.json();
+        this.salud = s;
+        if (s.clave && !s.autorizado) return { ok: false, texto: 'Conectado, pero la clave no es correcta.' };
+        const partes = [`Conectado al motor ${s.version} (yt-dlp ${s.ytdlp}).`];
+        if (!s.spotify) partes.push('Spotify sin claves: de cada lista se copian las primeras 100 canciones.');
+        if (!s.espacio) partes.push('Ojo: el servidor está casi lleno.');
+        return { ok: true, texto: partes.join(' ') };
+      } catch {
+        return { ok: false, texto: 'No se pudo conectar. Revisa la dirección y que el motor esté encendido.' };
+      }
+    },
+
+    /* --- Lista de copias de este dispositivo --- */
+    cargar() {
+      if (this.cargada) return;
+      this.cargada = true;
+      const lista = storage.get(COPIAR_LISTA_KEY, []);
+      this.copias = Array.isArray(lista) ? lista.filter((c) => c && /^[0-9a-f]{32}$/.test(c.id)) : [];
+      // Lo que se estaba trayendo cuando se cerró Liquid se vuelve a pedir
+      this.copias.forEach((c) => {
+        c.cola = (c.cola || []).map(({ trayendo, ...x }) => x);
+        c.ids = c.ids || {};
+      });
+      if (this.activas().length) this.programar(1500);
+      window.addEventListener('online', () => this.programar(300));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.programar(300);
+        this.mantenerDespierto();
+      });
+    },
+    guardar() { storage.set(COPIAR_LISTA_KEY, this.copias.slice(0, 40)); },
+    buscar(id) { return this.copias.find((c) => c.id === id); },
+    // Una copia sigue «viva» mientras el motor trabaja o quedan canciones por traer a este dispositivo
+    viva: (c) => !c.pausa && !['caducada', 'borrada'].includes(c.local) && (!c.terminada || (c.cola || []).length > 0),
+    activas() { return this.copias.filter((c) => this.viva(c)); },
+
+    nueva(id, extra = {}) {
+      let c = this.buscar(id);
+      if (!c) {
+        c = { id, estado: 'en_cola', creado: Date.now(), seq: 0, cola: [], ids: {}, total: 0, listas: 0, faltan: 0, fallidas: [], partes: [],
+          formato: 'm4a', nombre: '', zips: false, zipsBajados: [], terminada: false, local: '', ...extra };
+        this.copias.unshift(c);
+      } else Object.assign(c, extra);
+      this.guardar();
+      return c;
+    },
+
+    async empezar() {
+      const texto = this.borrador.texto.trim();
+      if (!texto) { showToast('Pega primero el enlace de una playlist.'); return; }
+      if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (abajo, en «Motor»).'); return; }
+      const fmt = this.borrador.formato;
+      if (fmt === 'opus' && IS_IOS && !document.createElement('audio').canPlayType('audio/ogg; codecs=opus')) {
+        if (!confirm('Este iPhone no reproduce Opus. ¿Copiarla en Opus de todos modos (para guardar los archivos)? Para escucharla aquí, elige M4A.')) return;
+      }
+      this.boton(true);
+      try {
+        const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto, nombre: this.borrador.nombre.trim(), formato: fmt }) });
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok) { showToast(this.explicar(res.status, r)); return; }
+        this.nueva(r.id, { formato: fmt, nombre: this.borrador.nombre.trim(), zips: this.borrador.zips, motor: this.motor().url });
+        this.borrador.texto = '';
+        this.borrador.nombre = '';
+        showToast('Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.');
+        this.programar(600);
+        renderList();
+      } catch {
+        showToast('No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.');
+      } finally {
+        this.boton(false);
+      }
+    },
+    boton(ocupado) {
+      const b = els.copiarPanel?.querySelector('[data-copiar="empezar"]');
+      if (b) { b.disabled = ocupado; b.classList.toggle('is-busy', ocupado); }
+    },
+    explicar(status, r = {}) {
+      if (status === 401) return 'La clave del motor no es correcta. Revísala en «Motor».';
+      if (r.error) return r.error;
+      if (status === 429) return 'Ya hay copias en marcha: espera a que termine alguna.';
+      if (status === 507) return 'El servidor no tiene espacio ahora mismo. Prueba más tarde.';
+      return `El motor respondió con un error (${status}).`;
+    },
+
+    /* --- El bucle: preguntar al motor y traer canciones --- */
+    programar(ms = 3000) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.ciclo(), ms);
+    },
+    async ciclo() {
+      if (this.corriendo) return;
+      this.corriendo = true;
+      let espera = 3000;
+      try {
+        if (!navigator.onLine) { espera = 10000; return; }
+        for (const c of this.activas()) {
+          if (!c.terminada) await this.consultar(c);
+          this.traer(c);
+        }
+        if (this.activas().some((c) => c.red)) espera = 15000;
+      } finally {
+        this.corriendo = false;
+        this.mantenerDespierto();
+        if (this.activas().length) this.programar(espera);
+        this.repintar();
+      }
+    },
+    motorDe(c) {
+      const m = this.motor();
+      return c.motorClave ? { url: c.motor || m.url, clave: c.motorClave } : { url: c.motor || m.url, clave: m.clave };
+    },
+    async consultar(c) {
+      let r;
+      for (let vueltas = 0; vueltas < 6; vueltas++) {
+        let res;
+        try {
+          res = await this.pedir(`/trabajos/${c.id}?desde=${c.seq || 0}`, {}, this.motorDe(c));
+        } catch {
+          c.red = true;
+          return;
+        }
+        c.red = false;
+        if (res.status === 404) {
+          c.local = 'caducada';
+          c.terminada = true;
+          this.cerrar(c);
+          return;
+        }
+        if (res.status === 401) { c.local = 'clave'; c.error = 'La clave del motor no es correcta.'; c.pausa = true; this.guardar(); return; }
+        if (!res.ok) { c.red = true; return; }
+        r = await res.json();
+        const enCola = new Set((c.cola || []).map((x) => x.n));
+        (r.canciones || []).forEach((x) => { if (!c.ids[x.n] && !enCola.has(x.n)) { c.cola.push(x); enCola.add(x.n); } });
+        c.seq = Math.max(c.seq || 0, r.seq && !r.mas ? r.seq : Math.max(0, ...(r.canciones || []).map((x) => x.seq || 0)));
+        if (!r.mas) break;
+      }
+      Object.assign(c, {
+        estado: r.estado, total: r.total, listas: r.listas, faltan: r.faltan, actual: r.actual, aviso: r.aviso, error: r.error,
+        errorTipo: r.error_tipo, fallidas: r.fallidas || [], partes: r.partes || [], descarga: r.descarga, orden: r.orden,
+        playlist: r.playlist || c.playlist, caduca: r.caduca
+      });
+      if (!c.nombre && r.playlist?.nombre) c.nombre = r.playlist.nombre;
+      if (['listo', 'error', 'cancelado'].includes(r.estado)) c.terminada = true;
+      this.guardar();
+      if (c.terminada && !(c.cola || []).length) this.cerrar(c);
+    },
+    traer(c) {
+      while (this.bajando < 2 && (c.cola || []).some((x) => !x.trayendo) && !c.pausa) {
+        const x = c.cola.find((y) => !y.trayendo);
+        x.trayendo = true;
+        this.bajando++;
+        this.traerUna(c, x).finally(() => {
+          this.bajando--;
+          delete x.trayendo;
+          if (!c.pausa) this.traer(c);
+        });
+      }
+    },
+    async traerUna(c, x) {
+      const id = `file:pk${x.id}`;
+      try {
+        if (!misArchivos.tracks.has(id)) {
+          let blob = null;
+          for (let intento = 0; intento < 4 && !blob; intento++) {
+            try {
+              const res = await this.pedir(`/trabajos/${c.id}/cancion/${x.n}`, {}, this.motorDe(c));
+              if (res.status === 404) { c.cola = c.cola.filter((y) => y !== x); this.guardar(); return; }
+              if (!res.ok) throw new Error(String(res.status));
+              const b = await res.blob();
+              if (x.bytes && b.size !== x.bytes) throw new Error('incompleta');
+              blob = new Blob([b], { type: x.mime || b.type });
+            } catch {
+              if (!navigator.onLine) { c.red = true; return; }
+              await new Promise((r) => { setTimeout(r, 1500 * 2 ** intento); });
+            }
+          }
+          if (!blob) { c.red = true; return; }
+          await misArchivos.anadirConDatos(blob, x, c.id);
+        }
+        c.ids[x.n] = id;
+        c.cola = c.cola.filter((y) => y !== x);
+        c.red = false;
+        this.guardar();
+        this.trasEntrar(c);
+      } catch (error) {
+        if (error?.name === 'QuotaExceededError') {
+          c.pausa = true;
+          c.local = 'lleno';
+          this.guardar();
+          showToast('No queda espacio en este dispositivo: la copia está en pausa. Libera espacio y pulsa «Reanudar».');
+        } else {
+          c.red = true;
+        }
+      }
+    },
+    // Cada pocas canciones: Biblioteca y playlist al día (no en cada una: con 1000 canciones se notaría)
+    trasEntrar(c) {
+      c.nuevas = (c.nuevas || 0) + 1;
+      if (c.nuevas % 10 === 0 || !(c.cola || []).length) {
+        misArchivos.guardar();
+        misArchivos.adjuntar();
+        this.asegurarPlaylist(c);
+        renderList();
+      } else this.repintar();
+      if (c.terminada && !(c.cola || []).length) this.cerrar(c);
+    },
+    cerrar(c) {
+      if (c.cerrada) return;
+      c.cerrada = true;
+      misArchivos.guardar();
+      misArchivos.adjuntar();
+      const pl = this.asegurarPlaylist(c);
+      this.guardar();
+      renderList();
+      const n = Object.keys(c.ids).length;
+      const nombre = c.nombre || c.playlist?.nombre || 'tu playlist';
+      if (c.local === 'caducada') {
+        showToast(n ? `La copia «${nombre}» ya no está en el motor; aquí tienes ${songsLabel(n)}.` : `La copia «${nombre}» ya no está en el motor. Pídela otra vez.`);
+      } else if (c.estado === 'error' && !n) {
+        showToast(c.error || 'No se pudo copiar esa playlist.');
+      } else {
+        const faltan = c.faltan ? ` (${c.faltan} no se pudieron bajar)` : '';
+        showToast(`Copia lista: ${songsLabel(n)} en «${nombre}»${faltan}.`, pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
+        if (c.zips && c.estado === 'listo') this.bajarZips(c, true);
+      }
+    },
+    // La playlist con el orden original. Mismo id en todos tus dispositivos: no se duplica al sincronizar
+    asegurarPlaylist(c) {
+      const ids = Object.entries(c.ids || {}).sort((a, b) => a[0] - b[0]).map(([, id]) => id).filter((id) => misArchivos.tracks.has(id));
+      if (!ids.length) return null;
+      const plId = `copia-${c.id.slice(0, 12)}`;
+      let pl = findLocal(plId);
+      if (!pl) {
+        if (c.plHecha) return null; // la borraste tú: no vuelve a aparecer
+        pl = { id: plId, name: (c.nombre || c.playlist?.nombre || 'Playlist copiada').slice(0, 60), emoji: 'ic:disc',
+          color: PLAYLIST_COLORS[hashString(c.id) % PLAYLIST_COLORS.length], portada: '', trackIds: [], createdAt: Date.now() };
+        library.local.push(pl);
+        c.plHecha = true;
+      }
+      // Lo que ya tenía (incluidas canciones que añadiste tú) se queda; las de la copia van en su orden
+      const deCopia = new Set(ids);
+      const propias = pl.trackIds.filter((id) => !deCopia.has(id) && !String(id).startsWith('file:pk'));
+      const antes = pl.trackIds.join();
+      pl.trackIds = [...ids, ...propias];
+      if (pl.trackIds.join() !== antes) saveLocalPlaylists();
+      return pl;
+    },
+
+    /* --- ZIPs para guardar --- */
+    urlParte(c, k) {
+      const m = this.motorDe(c);
+      return `${m.url}/api/liquid/trabajos/${c.id}/parte/${k}?t=${encodeURIComponent(c.descarga || '')}`;
+    },
+    bajarZips(c, solos = false) {
+      const partes = (c.partes || []).filter((p) => !solos || !(c.zipsBajados || []).includes(p.n));
+      if (!partes.length) return;
+      // El gestor de descargas del navegador: sigue aunque cierres Liquid y retoma si se corta
+      partes.forEach((p, i) => setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = this.urlParte(c, p.n);
+        a.download = p.nombre || '';
+        a.rel = 'noopener';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        c.zipsBajados = [...new Set([...(c.zipsBajados || []), p.n])];
+        this.guardar();
+      }, i * 1500));
+    },
+
+    /* --- Pasar una copia a otro dispositivo --- */
+    codigo(c) {
+      const m = this.motorDe(c);
+      const json = JSON.stringify({ u: m.url, k: m.clave, t: c.id, n: c.nombre || c.playlist?.nombre || '' });
+      return `LQ1.${btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    },
+    leerCodigo(texto) {
+      const m = /LQ1\.([A-Za-z0-9_-]+)/.exec(String(texto || ''));
+      if (!m) return null;
+      try {
+        const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        const d = JSON.parse(decodeURIComponent(escape(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)))));
+        return /^[0-9a-f]{32}$/.test(d.t) && /^https?:\/\//.test(d.u) ? d : null;
+      } catch {
+        return null;
+      }
+    },
+    async compartir(c) {
+      const codigo = this.codigo(c);
+      const texto = `Abre Liquid → Copiar → «Recibir con un código» y pega: ${codigo}`;
+      try {
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `Copia de «${c.nombre || 'playlist'}»`, text: texto }); return; }
+      } catch (error) { if (error?.name === 'AbortError') return; }
+      try {
+        await navigator.clipboard.writeText(codigo);
+        showToast('Código copiado. En tu otro dispositivo: Copiar → Recibir con un código. Incluye la clave del motor: compártelo solo con gente de confianza.');
+      } catch {
+        prompt('Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):', codigo);
+      }
+    },
+    recibir(texto) {
+      const d = this.leerCodigo(texto);
+      if (!d) { showToast('Ese código no es de Liquid. Debe empezar por «LQ1.».'); return; }
+      if (!this.listo()) this.guardarMotor(d.u, d.k);
+      const m = this.motor();
+      const extra = { nombre: d.n || '', motor: d.u };
+      if (d.u !== m.url || d.k !== m.clave) extra.motorClave = d.k;
+      const c = this.nueva(d.t, extra);
+      Object.assign(c, { pausa: false, terminada: false, cerrada: false, local: '' });
+      this.borrador.codigo = '';
+      this.guardar();
+      showToast(`Recibiendo «${d.n || 'la copia'}» en este dispositivo…`);
+      this.programar(200);
+      renderList();
+    },
+
+    /* --- Acciones de cada copia --- */
+    async reintentar(c) {
+      try {
+        const res = await this.pedir(`/trabajos/${c.id}/reintentar`, { method: 'POST' }, this.motorDe(c));
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok) { showToast(this.explicar(res.status, r)); return; }
+        Object.assign(c, { terminada: false, cerrada: false, estado: 'en_cola', pausa: false });
+        this.guardar();
+        this.programar(500);
+        renderList();
+      } catch {
+        showToast('No se pudo conectar con el motor.');
+      }
+    },
+    seguir(c) {
+      Object.assign(c, { pausa: false, local: c.local === 'lleno' || c.local === 'clave' ? '' : c.local, red: false });
+      this.guardar();
+      this.programar(100);
+      renderList();
+    },
+    async quitar(c) {
+      if (!confirm(`¿Quitar «${c.nombre || 'esta copia'}» de la lista? Las canciones que ya llegaron se quedan en Liquid.`)) return;
+      if (!c.terminada) this.pedir(`/trabajos/${c.id}`, { method: 'DELETE' }, this.motorDe(c)).catch(() => {});
+      this.copias = this.copias.filter((x) => x !== c);
+      this.guardar();
+      renderList();
+    },
+
+    // Que la pantalla no se apague mientras llegan canciones (si se apaga, el navegador lo congela)
+    async mantenerDespierto() {
+      const hace = this.activas().some((c) => !c.terminada || (c.cola || []).length) && document.visibilityState === 'visible';
+      try {
+        if (hace && !this.bloqueo && navigator.wakeLock) {
+          this.bloqueo = await navigator.wakeLock.request('screen');
+          this.bloqueo.addEventListener('release', () => { this.bloqueo = null; });
+        } else if (!hace && this.bloqueo) {
+          await this.bloqueo.release();
+          this.bloqueo = null;
+        }
+      } catch { this.bloqueo = null; }
+    },
+    repintar() {
+      if (state.view !== 'copiar' || this.pintarTimer) return;
+      this.pintarTimer = setTimeout(() => {
+        this.pintarTimer = 0;
+        if (state.view === 'copiar') this.pintarCopias();
+      }, 250);
+    },
+
+    /* --- La pestaña --- */
+    pintar() {
+      this.cargar();
+      const panel = els.copiarPanel;
+      const b = this.borrador;
+      const m = this.motor();
+
+      const nueva = labSection('Copiar una playlist', 'De YouTube o Spotify a este dispositivo, con sus datos. Suena sin conexión.');
+      const texto = makeEl('textarea', 'copiar-texto');
+      texto.rows = 3;
+      texto.dataset.copiarCampo = 'texto';
+      texto.placeholder = 'Pega el enlace de una playlist de YouTube o de Spotify (uno por línea), o canciones «Artista – Título»';
+      texto.setAttribute('aria-label', 'Enlaces o canciones para copiar');
+      texto.value = b.texto;
+      const nombre = makeEl('input', 'lab-search copiar-nombre');
+      nombre.type = 'text';
+      nombre.maxLength = 80;
+      nombre.dataset.copiarCampo = 'nombre';
+      nombre.placeholder = 'Nombre de la playlist (opcional)';
+      nombre.setAttribute('aria-label', 'Nombre de la playlist');
+      nombre.value = b.nombre;
+      const formatos = makeEl('div', 'copiar-formatos');
+      formatos.setAttribute('role', 'radiogroup');
+      formatos.setAttribute('aria-label', 'Formato del audio');
+      COPIAR_FORMATOS.forEach(([valor, titulo, pista]) => {
+        const label = makeEl('label', 'copiar-formato');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'copiarFormato';
+        input.value = valor;
+        input.checked = b.formato === valor;
+        input.dataset.copiarCampo = 'formato';
+        label.append(input, makeEl('strong', '', titulo), makeEl('span', '', pista));
+        formatos.append(label);
+      });
+      const zips = makeEl('label', 'copiar-check');
+      const zipsInput = document.createElement('input');
+      zipsInput.type = 'checkbox';
+      zipsInput.checked = b.zips;
+      zipsInput.dataset.copiarCampo = 'zips';
+      zips.append(zipsInput, makeEl('span', '', 'Guardar también los archivos (ZIP de hasta 100 canciones) en este dispositivo'));
+      const fila = makeEl('div', 'lab-create-row');
+      const empezar = makeButton('btn btn-primary', 'copiar-empezar', 'Copiar la playlist a este dispositivo', 'download', 'Copiar');
+      empezar.dataset.copiar = 'empezar';
+      empezar.removeAttribute('data-action');
+      fila.append(empezar);
+      if (!this.listo()) {
+        empezar.disabled = true;
+        fila.append(makeEl('p', 'lab-hint', 'Primero conecta Liquid con tu motor (abajo, en «Motor»).'));
+      }
+      nueva.append(texto, nombre, formatos, zips, fila);
+
+      const lista = labSection('Tus copias', '');
+      const copias = makeEl('div', 'copiar-lista');
+      copias.id = 'copiarLista';
+      lista.append(copias);
+      lista.hidden = !this.copias.length;
+
+      const recibir = labSection('Recibir en este dispositivo', 'Una copia que hiciste en otro dispositivo, o un paquete de Liquid que ya tienes.');
+      const filaCodigo = makeEl('div', 'lab-create-row');
+      const codigo = makeEl('input', 'lab-search');
+      codigo.type = 'text';
+      codigo.dataset.copiarCampo = 'codigo';
+      codigo.placeholder = 'Pega un código LQ1.…';
+      codigo.setAttribute('aria-label', 'Código de una copia');
+      codigo.value = b.codigo;
+      const recibirBtn = makeButton('btn', 'copiar-recibir', 'Recibir la copia de ese código', 'inbox', 'Recibir');
+      recibirBtn.dataset.copiar = 'recibir';
+      recibirBtn.removeAttribute('data-action');
+      filaCodigo.append(codigo, recibirBtn);
+      const archivo = document.createElement('input');
+      archivo.type = 'file';
+      archivo.accept = '.zip,application/zip';
+      archivo.multiple = true;
+      archivo.hidden = true;
+      archivo.id = 'copiarZip';
+      archivo.addEventListener('change', async () => {
+        const files = [...archivo.files];
+        archivo.value = '';
+        for (const f of files) await paquete.abrir(f);
+      });
+      const abrirZip = makeButton('btn btn-ghost', 'copiar-zip', 'Abrir un paquete de Liquid (.zip)', 'folder', 'Abrir un paquete (.zip)');
+      abrirZip.dataset.copiar = 'zip';
+      abrirZip.removeAttribute('data-action');
+      recibir.append(filaCodigo, abrirZip, archivo);
+
+      const motor = makeEl('details', 'lab-section copiar-motor');
+      motor.open = !this.listo();
+      const sum = makeEl('summary', 'lab-section-title', 'Motor');
+      const explica = makeEl('p', 'lab-hint', 'El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.');
+      const url = makeEl('input', 'lab-search');
+      url.type = 'url';
+      url.dataset.copiarCampo = 'url';
+      url.placeholder = 'https://motor.tu-dominio.com';
+      url.setAttribute('aria-label', 'Dirección del motor');
+      url.value = m.url;
+      url.autocomplete = 'off';
+      const clave = makeEl('input', 'lab-search');
+      clave.type = 'password';
+      clave.dataset.copiarCampo = 'clave';
+      clave.placeholder = 'Clave del motor';
+      clave.setAttribute('aria-label', 'Clave del motor');
+      clave.autocomplete = 'off';
+      clave.value = m.clave;
+      const probar = makeButton('btn btn-small', 'copiar-probar', 'Guardar y probar la conexión con el motor', 'check', 'Guardar y probar');
+      probar.dataset.copiar = 'probar';
+      probar.removeAttribute('data-action');
+      const resultado = makeEl('p', 'lab-hint copiar-salud');
+      resultado.setAttribute('role', 'status');
+      motor.append(sum, explica, url, clave, probar, resultado);
+
+      panel.replaceChildren(nueva, lista, recibir, motor);
+      this.pintarCopias();
+    },
+    pintarCopias() {
+      const caja = els.copiarPanel?.querySelector('#copiarLista');
+      if (!caja) return;
+      caja.closest('.lab-section').hidden = !this.copias.length;
+      caja.replaceChildren(...this.copias.map((c) => this.tarjeta(c)));
+    },
+    tarjeta(c) {
+      const card = makeEl('article', 'copiar-card');
+      card.dataset.id = c.id;
+      const recibidas = Object.keys(c.ids || {}).length;
+      const total = c.total || 0;
+      const nombre = c.nombre || c.playlist?.nombre || (c.estado === 'leyendo' || c.estado === 'en_cola' ? 'Leyendo la playlist…' : 'Playlist');
+      const head = makeEl('div', 'copiar-card-head');
+      head.append(makeEl('strong', 'copiar-card-title', nombre));
+      const formato = COPIAR_FORMATOS.find(([v]) => v === c.formato)?.[1] || '';
+      head.append(makeEl('span', 'copiar-card-meta', [formato, total ? songsLabel(total) : ''].filter(Boolean).join(' · ')));
+      card.append(head);
+
+      // Progreso: la barra cuenta lo que ya está en este dispositivo; la marca clara, lo que ya bajó el motor
+      const barra = makeEl('div', 'archivos-barra copiar-barra');
+      const motorHecho = makeEl('b');
+      motorHecho.style.width = `${total ? Math.round(((c.listas || 0) / total) * 100) : 0}%`;
+      const aqui = makeEl('i');
+      aqui.style.width = `${total ? Math.round((recibidas / total) * 100) : 0}%`;
+      barra.append(motorHecho, aqui);
+      barra.setAttribute('role', 'progressbar');
+      barra.setAttribute('aria-valuemin', '0');
+      barra.setAttribute('aria-valuemax', String(total || 1));
+      barra.setAttribute('aria-valuenow', String(recibidas));
+      barra.setAttribute('aria-label', 'Canciones en este dispositivo');
+      card.append(barra);
+
+      const estado = makeEl('p', 'copiar-card-estado');
+      estado.setAttribute('aria-live', 'polite');
+      estado.textContent = this.textoEstado(c, recibidas, total);
+      card.append(estado);
+      if (c.actual && !c.terminada) card.append(makeEl('p', 'sheet-note copiar-actual', c.actual));
+      if (c.aviso) card.append(makeEl('p', 'copiar-aviso', c.aviso));
+      if (c.error && (c.estado === 'error' || c.local === 'clave')) card.append(makeEl('p', 'copiar-error', c.error));
+
+      if ((c.fallidas || []).length) {
+        const det = makeEl('details', 'copiar-fallidas');
+        det.append(makeEl('summary', '', c.fallidas.length === 1 ? '1 no se pudo bajar' : `${c.fallidas.length} no se pudieron bajar`));
+        const ul = makeEl('ul');
+        c.fallidas.slice(0, 200).forEach((f) => ul.append(makeEl('li', '', `${f.artista ? `${f.artista} – ` : ''}${f.titulo}${f.motivo ? ` · ${f.motivo}` : ''}`)));
+        det.append(ul);
+        card.append(det);
+      }
+
+      const acciones = makeEl('div', 'copiar-card-acciones');
+      const boton = (accion, etiqueta, icono, texto, clase = 'btn btn-small') => {
+        const b = makeButton(clase, `copiar-${accion}`, etiqueta, icono, texto);
+        b.dataset.copiar = accion;
+        b.dataset.id = c.id;
+        b.removeAttribute('data-action');
+        acciones.append(b);
+        return b;
+      };
+      const plId = `copia-${c.id.slice(0, 12)}`;
+      if (findLocal(plId)) boton('abrir', 'Abrir la playlist', 'playlist-add', 'Abrir', 'btn btn-small btn-primary');
+      if (c.pausa) boton('seguir', 'Reanudar la copia', 'play', 'Reanudar');
+      if (c.terminada && c.faltan && c.local !== 'caducada') boton('reintentar', 'Volver a intentar las que faltaron', 'repeat', 'Reintentar las que faltan');
+      if (c.estado === 'listo' && (c.partes || []).length && c.local !== 'caducada') {
+        const peso = (c.partes || []).reduce((s, p) => s + (p.bytes || 0), 0);
+        boton('zips', 'Bajar los archivos en ZIP para guardarlos', 'download', c.partes.length === 1 ? `ZIP (${formatBytes(peso)})` : `${c.partes.length} ZIP (${formatBytes(peso)})`);
+      }
+      if (c.local !== 'caducada') boton('compartir', 'Pasar esta copia a otro dispositivo', 'devices', 'A otro dispositivo');
+      boton('quitar', 'Quitar de la lista', 'close', '', 'btn btn-small btn-ghost');
+      card.append(acciones);
+      if (c.caduca && c.local !== 'caducada') {
+        const dias = Math.max(0, Math.round((Date.parse(c.caduca) - Date.now()) / 3600000));
+        if (c.terminada) card.append(makeEl('p', 'sheet-note', `El motor la guarda ${dias < 48 ? `${dias} h` : `${Math.round(dias / 24)} días`} más para tus otros dispositivos.`));
+      }
+      return card;
+    },
+    textoEstado(c, recibidas, total) {
+      if (c.local === 'caducada') return recibidas ? `${songsLabel(recibidas)} en este dispositivo. La copia ya no está en el motor.` : 'La copia ya no está en el motor: pídela otra vez.';
+      if (c.local === 'lleno') return `En pausa: no queda espacio en este dispositivo (${recibidas} de ${total}).`;
+      if (c.local === 'clave') return 'En pausa: la clave del motor no es correcta.';
+      if (c.red) return `Sin conexión con el motor: sigo cuando vuelva (${recibidas} de ${total || '…'}).`;
+      if (c.estado === 'error' && !recibidas) return 'No se pudo copiar.';
+      if (c.estado === 'en_cola' || c.estado === 'leyendo') return 'Leyendo la playlist…';
+      if (!c.terminada) {
+        const vuelta = c.estado === 'reintentando' ? ' Reintentando las que fallaron…' : '';
+        return `${recibidas} de ${total} en este dispositivo · ${c.listas || 0} listas en el motor.${vuelta}`;
+      }
+      if ((c.cola || []).length) return `Trayendo a este dispositivo: ${recibidas} de ${c.listas || total}…`;
+      return `Lista: ${songsLabel(recibidas)} en este dispositivo${c.faltan ? ` · ${c.faltan === 1 ? '1 no se pudo bajar' : `${c.faltan} no se pudieron bajar`}` : ''}.`;
+    },
+    alCambiar(event) {
+      const campo = event.target.dataset?.copiarCampo;
+      if (!campo) return;
+      if (campo === 'zips') this.borrador.zips = event.target.checked;
+      else if (campo === 'url' || campo === 'clave') {
+        const panel = els.copiarPanel;
+        this.guardarMotor(panel.querySelector('[data-copiar-campo="url"]').value, panel.querySelector('[data-copiar-campo="clave"]').value);
+        this.activarBoton();
+      } else this.borrador[campo] = event.target.value;
+    },
+    // Copiar se puede pulsar en cuanto hay una dirección de motor (si la clave está mal, el motor lo dirá)
+    activarBoton() {
+      const emp = els.copiarPanel?.querySelector('[data-copiar="empezar"]');
+      if (!emp) return;
+      emp.disabled = !this.listo();
+      const pista = emp.parentElement.querySelector('.lab-hint');
+      if (pista) pista.hidden = this.listo();
+    },
+    async alClic(event) {
+      const b = event.target.closest('[data-copiar]');
+      if (!b || !els.copiarPanel.contains(b)) return;
+      const accion = b.dataset.copiar;
+      const c = b.dataset.id ? this.buscar(b.dataset.id) : null;
+      switch (accion) {
+        case 'empezar': this.empezar(); break;
+        case 'recibir': this.recibir(this.borrador.codigo); break;
+        case 'zip': els.copiarPanel.querySelector('#copiarZip')?.click(); break;
+        case 'probar': {
+          const panel = els.copiarPanel;
+          this.guardarMotor(panel.querySelector('[data-copiar-campo="url"]').value, panel.querySelector('[data-copiar-campo="clave"]').value);
+          const out = panel.querySelector('.copiar-salud');
+          out.textContent = 'Probando…';
+          const r = await this.probar();
+          out.textContent = r.texto;
+          out.classList.toggle('is-error', !r.ok);
+          this.activarBoton();
+          break;
+        }
+        case 'abrir': openPlaylist(`local:copia-${b.dataset.id.slice(0, 12)}`); break;
+        case 'seguir': if (c) this.seguir(c); break;
+        case 'reintentar': if (c) this.reintentar(c); break;
+        case 'zips': if (c) this.bajarZips(c); break;
+        case 'compartir': if (c) this.compartir(c); break;
+        case 'quitar': if (c) this.quitar(c); break;
+        default: break;
+      }
+    }
+  };
+
+  /* Paquete de Liquid: un ZIP del motor (o su carpeta descomprimida) con liquid.json. Se reconoce solo:
+     se comprueba cada archivo (tamaño y CRC) y entra en «Tus archivos» con sus datos y su playlist. */
+  const paquete = {
+    valido: (m) => Boolean(m) && m.formato === PAQUETE_FORMATO && Number(m.version) >= 1 && Array.isArray(m.canciones)
+      && typeof m.trabajo === 'string' && /^[0-9a-f]{32}$/.test(m.trabajo),
+    // ¿Es un ZIP de Liquid? true si lo era (aunque fallara algo), false si es otro ZIP
+    async abrir(file) {
+      let zip;
+      try { zip = await zipLector.leer(file); } catch { showToast(`«${file.name}» no se pudo abrir: el ZIP está dañado o incompleto.`); return true; }
+      const man = zip.entradas.filter((e) => /(^|\/)liquid\.json$/.test(e.nombre)).sort((a, b) => a.nombre.length - b.nombre.length)[0];
+      if (!man) { showToast(`«${file.name}» no es un paquete de Liquid (no trae liquid.json).`); return false; }
+      let m;
+      try { m = JSON.parse(await (await zip.datos(man)).text()); } catch { m = null; }
+      if (!this.valido(m)) { showToast('Ese paquete es de una versión de Liquid más nueva o está dañado. Actualiza Liquid y vuelve a intentarlo.'); return true; }
+      if (Number(m.version) > PAQUETE_VERSION) showToast('Ese paquete es de una versión más nueva: entra lo que esta versión entiende.');
+      const base = man.nombre.slice(0, -'liquid.json'.length);
+      const porNombre = new Map(zip.entradas.map((e) => [e.nombre, e]));
+      const items = m.canciones.map((c) => ({
+        c,
+        abrir: async () => {
+          const e = porNombre.get(base + c.archivo) || porNombre.get(c.archivo);
+          if (!e) return null;
+          const blob = await zip.datos(e);
+          if (c.bytes && blob.size !== c.bytes) return null;
+          if (c.crc32 && (await zipLector.crcDe(blob)).toString(16).padStart(8, '0') !== String(c.crc32).toLowerCase()) return null;
+          return new Blob([blob], { type: c.mime || TIPO_POR_EXT[c.ext] || '' });
+        }
+      }));
+      await this.importar(m, items);
+      return true;
+    },
+    // Carpeta descomprimida (soltada o elegida): liquid.json y sus audios, aunque se hayan movido de subcarpeta
+    async desdeCarpeta(entradas) {
+      const man = entradas.find((e) => /(^|\/)liquid\.json$/i.test(e.ruta || e.file.name));
+      if (!man) return false;
+      let m;
+      try { m = JSON.parse(await man.file.text()); } catch { m = null; }
+      if (!this.valido(m)) return false;
+      const porNombre = new Map();
+      entradas.forEach((e) => porNombre.set(e.file.name, e.file));
+      const items = m.canciones.map((c) => ({
+        c,
+        abrir: async () => {
+          const f = porNombre.get(String(c.archivo).split('/').pop());
+          if (!f || (c.bytes && f.size !== c.bytes)) return null;
+          return new Blob([f], { type: c.mime || TIPO_POR_EXT[c.ext] || f.type });
+        }
+      }));
+      await this.importar(m, items);
+      return true;
+    },
+    async importar(m, items) {
+      const c = copiar.nueva(m.trabajo, {});
+      if (!c.nombre) c.nombre = m.playlist?.nombre || '';
+      c.playlist = c.playlist || m.playlist;
+      c.formato = m.audio || c.formato;
+      c.total = Math.max(c.total || 0, m.playlist?.total || 0);
+      if (Array.isArray(m.faltan)) { c.fallidas = m.faltan; c.faltan = m.faltan.length; }
+      c.terminada = true;
+      c.estado = c.estado === 'en_cola' ? 'listo' : c.estado;
+      const res = await misArchivos.anadirLote(items, m.trabajo, (n, id) => { c.ids[n] = id; });
+      c.listas = Math.max(c.listas || 0, Object.keys(c.ids).length);
+      copiar.guardar();
+      const pl = copiar.asegurarPlaylist(c);
+      renderList();
+      const partes = [];
+      if (res.hechas) partes.push(`${songsLabel(res.hechas)} de «${c.nombre || 'tu paquete'}» añadidas.`);
+      if (res.repetidas) partes.push(res.repetidas === 1 ? '1 ya estaba.' : `${res.repetidas} ya estaban.`);
+      if (res.danadas) partes.push(res.danadas === 1 ? '1 venía dañada.' : `${res.danadas} venían dañadas.`);
+      if (res.lleno) partes.push('No queda espacio en este dispositivo para más.');
+      if (m.parte && m.parte.de > 1) partes.push(`Parte ${m.parte.n} de ${m.parte.de}.`);
+      const titulo = res.hechas ? '' : `«${c.nombre || 'Paquete de Liquid'}»: `;
+      showToast(titulo + (partes.join(' ') || 'No se añadió nada.'), pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
     }
   };
 

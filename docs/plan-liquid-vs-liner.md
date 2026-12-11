@@ -291,4 +291,6 @@ El dueño delegó las decisiones. Estas son las tomadas:
 
 | v110 · YouTube por nombre | ✅ Hecho (falta la clave) | Buscar pregunta a YouTube sin pegar el enlace. Worker 1.7.0: `GET /yt/buscar?q=` con la API oficial (clave en el secreto `YT_CLAVE`), caché de 7 días en el borde y freno por IP; sin clave o sin cupo responde 503. Entonces la app pregunta a MusicBrainz (una petición por segundo, en fila, con reintento) por el vídeo oficial de cada grabación. Con «Solo fuentes sin anuncios» no se pregunta. `tests/youtube.spec.js` |
 
+| v111 · Copiar playlists | ✅ Hecho (falta encender el motor) | Pestaña Copiar: playlist de YouTube o Spotify → «Tus archivos» con datos de Deezer (álbum, género, año, portada) y playlist en el orden original. Formatos M4A (sin recodificar), Opus, MP3 320 y FLAC. Sigue tras recargar o sin conexión, pasa a otro dispositivo con un código `LQ1.` y reconoce paquetes .zip de hasta 100 canciones con `liquid.json` y CRC32. Motor: `playlist-mp3/liquid_motor.py` (repo CuauhtemocUca, en `main`; se enciende en una laptop con Windows + Tailscale Funnel, en Oracle Always Free o con Docker). Ver `docs/copiar-playlist.md`. `tests/copiar.spec.js` |
+
 **Siguiente:** lo que queda depende del dueño (fusionar el PR, desplegar el Worker, claves de YouTube, Last.fm y Discord). Sin bloqueo: medir Lighthouse, modo TV, QR del Jam, más idiomas.

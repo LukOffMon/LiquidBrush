@@ -11807,3 +11807,49 @@ body.is-radio #lyricsBtn {
 .soltar-caja .icon { width: 48px; height: 48px; color: var(--accent); }
 .soltar-caja strong { font-size: 1.35rem; }
 .soltar-caja span { opacity: .8; font-family: var(--ui-font, var(--font)); }
+
+/* ---------- Copiar playlist (v111) ---------- */
+.tab-copiar .icon { width: 16px; height: 16px; }
+@media (max-width: 860px) { .tab-copiar { display: none; } }
+.copiar-texto { width: 100%; min-height: 84px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.92rem; line-height: 1.45; resize: vertical; outline: none; }
+.copiar-texto:focus, .copiar .lab-search:focus { border-color: var(--accent); }
+.copiar .lab-search { max-width: none; }
+.copiar-formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.copiar-formato { position: relative; display: grid; gap: 2px; padding: 10px 12px 10px 36px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); cursor: pointer; }
+.copiar-formato input { position: absolute; left: 12px; top: 12px; margin: 0; accent-color: var(--accent); }
+.copiar-formato strong { font-size: 0.9rem; }
+.copiar-formato span { font-size: 0.76rem; color: var(--text-muted); line-height: 1.35; }
+.copiar-formato:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.copiar-formato:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copiar-check { display: flex; align-items: flex-start; gap: 10px; font-size: 0.86rem; cursor: pointer; }
+.copiar-check input { margin-top: 3px; accent-color: var(--accent); }
+.copiar-lista { display: grid; gap: 10px; }
+.copiar-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); }
+.copiar-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.copiar-card-title { font-size: 1rem; overflow-wrap: anywhere; }
+.copiar-card-meta { font-size: 0.78rem; color: var(--text-muted); }
+.copiar-barra { position: relative; }
+.copiar-barra b { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: inherit; transition: width .25s ease; }
+.copiar-barra i { position: relative; }
+.copiar-card-estado { margin: 0; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.copiar-actual { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copiar-aviso, .copiar-error { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 0.8rem; line-height: 1.4; }
+.copiar-aviso { background: color-mix(in srgb, #ffb648 16%, transparent); }
+.copiar-error, .copiar-salud.is-error { color: #ff7a93; }
+.copiar-error { background: color-mix(in srgb, #ff7a93 12%, transparent); }
+.copiar-fallidas summary { cursor: pointer; font-size: 0.82rem; color: var(--text-muted); }
+.copiar-fallidas ul { margin: 8px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; font-size: 0.8rem; color: var(--text-muted); }
+.copiar-card-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.copiar-motor > summary { cursor: pointer; list-style: revert; }
+.copiar-motor[open] { gap: 10px; }
+.copiar-salud { min-height: 1.2em; }
+.btn.is-busy { opacity: .6; pointer-events: none; }
+.copiar-formato, .copiar-check, .copiar-card, .copiar .lab-hint, .copiar-texto { font-family: var(--ui-font, var(--font)); }
+/* Formatos: la explicación solo del elegido (en el móvil, cuatro tarjetas largas empujaban todo hacia abajo) */
+.copiar-formatos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.copiar-formato { padding: 10px 12px 10px 34px; }
+.copiar-formato span { display: none; }
+.copiar-formato:has(input:checked) { grid-column: 1 / -1; }
+.copiar-formato:has(input:checked) span { display: block; }
+/* Seis botones en la barra de abajo: que «Biblioteca» quepa entera */
+.bottom-nav:has(> .nav-btn:nth-child(6)) .nav-btn { font-size: 0.64rem; padding-inline: 0; letter-spacing: -0.01em; }

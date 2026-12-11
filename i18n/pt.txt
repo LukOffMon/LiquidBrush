@@ -36,6 +36,7 @@ Favoritas
 
 
 
+Copiar
 Ouvidas recentemente
 Conteúdo da seção
 Filtros
@@ -140,7 +141,6 @@ A capa colore o app
 Compartilhar ou importar um tema
 Cada tema cabe num código curto. Passe para quem quiser: a pessoa cola aqui e pronto.
 Código deste tema
-Copiar
 Cole um código LIQ1-…
 Código de um tema para importar
 Usar
@@ -576,6 +576,7 @@ Oficiais, compartilhadas e suas
 Seus corações
 Suas estatísticas
 Mixes sob medida
+Do YouTube ou Spotify para este dispositivo
 Ao vivo, do mundo todo
 Criar uma playlist nova
 Nova
@@ -1382,6 +1383,7 @@ Não há mais espaço neste dispositivo.
 Parado.
 Ver
 Nada foi adicionado.
+
 Seus arquivos foram removidos do Liquid.
 
 Solte sua música aqui
@@ -1398,6 +1400,85 @@ Ver seus arquivos na Biblioteca
 Ver na Biblioteca
 Remover todas as suas músicas do Liquid
 Remover todas
+Recomendado: o áudio original, rápido e toca em todos os celulares.
+
+O original do YouTube com um pouco mais de qualidade. Não toca em iPhones com iOS antigo.
+
+Para qualquer aparelho (carro, caixas de som). É recodificado: demora um pouco mais.
+Sem perdas, mas a partir do áudio do YouTube: não soa melhor que M4A e ocupa umas 5 vezes mais.
+Não é um ZIP.
+ZIP incompleto.
+ZIP danificado.
+Este ZIP usa uma compressão que este navegador não consegue abrir.
+Conectado, mas a chave não está correta.
+Spotify sem chaves: de cada lista são copiadas as primeiras 100 músicas.
+Atenção: o servidor está quase cheio.
+Não foi possível conectar. Confira o endereço e se o motor está ligado.
+Cole primeiro o link de uma playlist.
+Primeiro conecte o Liquid ao seu motor (abaixo, em “Motor”).
+Este iPhone não toca Opus. Copiar em Opus mesmo assim (para guardar os arquivos)? Para ouvir aqui, escolha M4A.
+Copiando… Pode continuar usando o Liquid: as músicas vão entrando sozinhas.
+Não foi possível conectar ao motor. Confira sua conexão ou se o motor está ligado.
+A chave do motor não está correta. Confira em “Motor”.
+Já há cópias em andamento: espere alguma terminar.
+O servidor está sem espaço agora. Tente mais tarde.
+A chave do motor não está correta.
+Não há espaço neste dispositivo: a cópia está pausada. Libere espaço e toque em “Retomar”.
+sua playlist
+Não foi possível copiar essa playlist.
+Playlist copiada
+
+Código copiado. No outro dispositivo: Copiar → Receber com um código. Inclui a chave do motor: compartilhe só com pessoas de confiança.
+Copie este código e cole no outro dispositivo (Copiar → Receber com um código):
+Esse código não é do Liquid. Deve começar com “LQ1.”.
+a cópia
+Não foi possível conectar ao motor.
+esta cópia
+Copiar uma playlist
+Do YouTube ou Spotify para este dispositivo, com seus dados. Toca sem conexão.
+Cole o link de uma playlist do YouTube ou do Spotify (um por linha), ou músicas “Artista – Título”
+Links ou músicas para copiar
+Nome da playlist (opcional)
+Formato do áudio
+Salvar também os arquivos (ZIP de até 100 músicas) neste dispositivo
+Copiar a playlist para este dispositivo
+Suas cópias
+Receber neste dispositivo
+Uma cópia que você fez em outro dispositivo, ou um pacote do Liquid que você já tem.
+Cole um código LQ1.…
+Código de uma cópia
+Receber a cópia desse código
+Receber
+Abrir um pacote do Liquid (.zip)
+Abrir um pacote (.zip)
+Motor
+O motor é o seu servidor do playlist-mp3: baixa as músicas e passa para o Liquid. O endereço e a chave ficam salvos só neste dispositivo.
+Endereço do motor
+Chave do motor
+Salvar e testar a conexão com o motor
+Salvar e testar
+Lendo a playlist…
+Músicas neste dispositivo
+1 não pôde ser baixada
+Abrir a playlist
+Retomar a cópia
+Retomar
+Tentar de novo as que faltaram
+Tentar as que faltam
+Baixar os arquivos em ZIP para guardá-los
+Passar esta cópia para outro dispositivo
+Para outro dispositivo
+Tirar da lista
+A cópia não está mais no motor: peça de novo.
+Pausada: a chave do motor não está correta.
+Não foi possível copiar.
+Tentando de novo as que falharam…
+Testando…
+Esse pacote é de uma versão mais nova do Liquid ou está danificado. Atualize o Liquid e tente de novo.
+Esse pacote é de uma versão mais nova: entra o que esta versão entende.
+seu pacote
+1 veio danificada.
+Pacote do Liquid
 
 Toca com o player oficial do YouTube, do jeito que o YouTube entrega
 Todos os direitos reservados pelo autor
@@ -2185,6 +2266,30 @@ Removida «{1}».
 Remover {1} do Liquid ({2})? As cópias que o Liquid salvou neste dispositivo são apagadas; seus arquivos originais não são tocados.
 Adicionando {1} de {2}…
 {1} · {2} neste dispositivo
+O motor respondeu com um erro ({1}).
+Conectado ao motor {1} (yt-dlp {2}).
+A cópia “{1}” não está mais no motor; aqui você tem {2}.
+A cópia “{1}” não está mais no motor. Peça de novo.
+({1} não puderam ser baixadas)
+Cópia pronta: {1} em “{2}”{3}.
+Abra o Liquid → Copiar → “Receber com um código” e cole: {1}
+Cópia de “{1}”
+Recebendo “{1}” neste dispositivo…
+Tirar “{1}” da lista? As músicas que já chegaram ficam no Liquid.
+{1} não puderam ser baixadas
+O motor guarda por mais {1} para seus outros dispositivos.
+{1} neste dispositivo. A cópia não está mais no motor.
+Pausada: não há espaço neste dispositivo ({1} de {2}).
+Sem conexão com o motor: continuo quando voltar ({1} de {2}).
+{1} de {2} neste dispositivo · {3} prontas no motor.{4}
+Trazendo para este dispositivo: {1} de {2}…
+Pronta: {1} neste dispositivo{2}.
+“{1}” não pôde ser aberto: o ZIP está danificado ou incompleto.
+{1} de “{2}” adicionadas.
+{1} vieram danificadas.
+Parte {1} de {2}.
+
+
 
 Licença {1}
 

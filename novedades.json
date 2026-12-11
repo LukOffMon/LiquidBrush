@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v111",
+      "date": "diciembre 2026",
+      "title": "Copiar playlists",
+      "items": [
+        "Nueva pestaña «Copiar»: pega una playlist de YouTube o de Spotify y Liquid la copia a este dispositivo, con título, artista, álbum, género, año y portada.",
+        "Elige el formato: M4A (recomendado, el audio original y rápido), Opus, MP3 320 o FLAC.",
+        "Las canciones van entrando solas mientras usas Liquid y la playlist queda en el orden original. Si cierras Liquid, sigue al volver.",
+        "Las playlists largas también se guardan en paquetes .zip de hasta 100 canciones. Al abrir uno en Liquid se reconoce solo.",
+        "Pasa una copia a tu otro dispositivo con un código. Necesitas tu propio motor (playlist-mp3) encendido."
+      ]
+    },
+    {
       "version": "v110",
       "date": "diciembre 2026",
       "title": "YouTube sin pegar enlaces",
