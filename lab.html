@@ -3,7 +3,7 @@
 <html lang="es" data-theme="chrome" data-mode="lab">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-FkhbWxYT2E8/A3iq/ZnqTGhSXtdKPbSPsccaTioEdmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-+Y37hvuF4cDPt2VUULC0BLEMN0JFyr4JDH7ZDj82l+k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta name="theme-color" content="#100d1c">
@@ -95,7 +95,7 @@
         if (standalone) root.classList.add('is-standalone');
         if (lowEnd) root.classList.add('is-lowend');
       } catch (e) { /* sin detección: la app funciona igual */ }
-      root.setAttribute('data-font', 'street');
+      root.setAttribute('data-font', 'moderna');
       root.setAttribute('data-text', 'system');
       try {
         var saved = JSON.parse(localStorage.getItem('liquidbrush:theme'));
@@ -108,10 +108,14 @@
           tv.id = 'lbTemaVars';
           tv.textContent = tema.css;
           document.head.appendChild(tv);
+        } else if (!saved || saved === 'noche') {
+          /* v112: el tema Noche de serie, ya pintado desde el primer momento (sin pasar por el cromo) */
+          root.setAttribute('data-theme', 'dark');
+          root.setAttribute('data-tfont', 'geist');
         } else if (saved === 'minimal') root.setAttribute('data-theme', 'minimal');
         else if (saved === 'yem' || saved === 'ebano') root.setAttribute('data-theme', 'dark');
         var settings = JSON.parse(localStorage.getItem('liquidbrush:settings')) || {};
-        if (['street', 'graffiti', 'classic'].indexOf(settings.font) !== -1) root.setAttribute('data-font', settings.font);
+        root.setAttribute('data-font', ['moderna', 'street', 'graffiti', 'classic'].indexOf(settings.font) !== -1 ? settings.font : 'moderna');
         if (['system', 'small', 'normal', 'large', 'xl'].indexOf(settings.textSize) !== -1) root.setAttribute('data-text', settings.textSize);
         if (settings.motion === false) root.classList.add('no-motion');
         if (settings.ultra === true) root.classList.add('ultra', 'lite', 'no-motion');
@@ -119,6 +123,7 @@
       /* Solo se descargan las letras tipográficas del tema y la fuente elegidos (antes, las seis siempre) */
       var FONT_URL = {
         inter: 'Inter:wght@400;600;700;800',
+        geist: 'Geist:wght@400;500;600;700',
         marker: 'Permanent+Marker',
         sedgwick: 'Sedgwick+Ave',
         rubik: 'Rubik+Wet+Paint',
@@ -133,6 +138,7 @@
         if (tfont === 'rubik') need.push('rubik', 'syne');
         if (tfont === 'syne') need.push('syne');
         if (tfont === 'serif') need.push('tinos');
+        if (tfont === 'geist' || font === 'moderna') need.push('geist');
         if (font === 'street') need.push('marker');
         if (font === 'graffiti') need.push('sedgwick', 'marker');
         need.forEach(function (key) {
@@ -910,6 +916,7 @@
             <span class="setting-hint">Las canciones y las letras siempre usan una letra clásica.</span>
           </span>
           <select id="fontSelect" class="setting-select">
+            <option value="moderna">Moderna</option>
             <option value="street">Callejera</option>
             <option value="graffiti">Grafiti</option>
             <option value="classic">Clásica</option>
