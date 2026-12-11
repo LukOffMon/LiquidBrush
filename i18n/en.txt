@@ -1411,23 +1411,20 @@ See your files in the Library
 See them in the Library
 Remove all your songs from Liquid
 Remove all
-Recommended: the original audio, fast, and it plays on every phone.
 
-YouTube's original with a bit more quality. Won't play on iPhones with older iOS.
 
-For any device (car, speakers). It's re-encoded, so it takes a bit longer.
-Lossless, but made from YouTube's audio: it won't sound better than M4A and takes about 5 times the space.
 It's not a ZIP.
 Incomplete ZIP.
 Damaged ZIP.
 This ZIP uses compression this browser can't open.
 Connected, but the key isn't right.
+Your engine is an old version: it downloads songs you already have again and can't copy long lists in batches. Update it (run the installer again).
 Spotify has no keys: only the first 100 songs of each list are copied.
 Heads up: the server is almost full.
 Couldn't connect. Check the address and that the engine is running.
 Paste a playlist link first.
 First connect Liquid to your engine (above, in “Connect your engine”).
-This iPhone can't play Opus. Copy it as Opus anyway (to keep the files)? To listen here, choose M4A.
+Your engine is out of date: it will also download what you already have, and at most one batch. Update it on your laptop.
 Copying… Keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
 The engine key isn't right. Check it under “Engine”.
@@ -1450,7 +1447,7 @@ From YouTube or Spotify to this device, with all its details. Plays offline.
 Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
 Links or songs to copy
 Playlist name (optional)
-Audio format
+
 Also save the files (ZIPs of up to 100 songs) on this device
 Copy the playlist to this device
 Your copies

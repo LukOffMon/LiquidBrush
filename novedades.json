@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "v113",
+      "date": "diciembre 2026",
+      "title": "Avisa si tu motor está viejo",
+      "items": [
+        "Si tu motor es una versión vieja, Copiar te avisa: sin actualizarlo, vuelve a bajar lo que ya tienes y no sigue por tandas."
+      ]
+    },
+    {
       "version": "v112",
       "date": "diciembre 2026",
       "title": "Copiar sin límites y modo MP3",
