@@ -19383,6 +19383,7 @@ void main() {
         this.salud = s;
         if (s.clave && !s.autorizado) return { ok: false, texto: 'Conectado, pero la clave no es correcta.' };
         const partes = [`Conectado al motor ${s.version} (yt-dlp ${s.ytdlp}).`];
+        if (!s.tandas || !s.revisar) partes.push('Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).');
         if (!s.spotify) partes.push('Spotify sin claves: de cada lista se copian las primeras 100 canciones.');
         if (!s.espacio) partes.push('Ojo: el servidor está casi lleno.');
         return { ok: true, texto: partes.join(' ') };
@@ -19456,6 +19457,11 @@ void main() {
       if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'); return; }
       const fmt = 'm4a';
       this.boton(true);
+      // Un motor viejo no sabe saltar lo que ya tienes ni seguir por tandas: se avisa antes de empezar
+      if (!this.salud) await this.probar().catch(() => null);
+      if (this.salud && (!this.salud.tandas || !this.salud.revisar)) {
+        showToast('Tu motor está desactualizado: bajará también lo que ya tienes y como mucho una tanda. Actualízalo en tu laptop.');
+      }
       try {
         const res = await this.pedir('/trabajos', { method: 'POST', body: JSON.stringify({ texto, nombre: this.borrador.nombre.trim(), formato: fmt, desde: 0, tanda: this.TANDA, revisar: true }) });
         const r = await res.json().catch(() => ({}));

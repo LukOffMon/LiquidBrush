@@ -1423,11 +1423,13 @@ ZIP incompleto.
 ZIP danificado.
 Este ZIP usa uma compressão que este navegador não consegue abrir.
 Conectado, mas a chave não está correta.
+Seu motor é uma versão antiga: baixa de novo músicas que você já tem e não copia listas longas em lotes. Atualize (execute o instalador de novo).
 Spotify sem chaves: de cada lista são copiadas as primeiras 100 músicas.
 Atenção: o servidor está quase cheio.
 Não foi possível conectar. Confira o endereço e se o motor está ligado.
 Cole primeiro o link de uma playlist.
 Primeiro conecte o Liquid ao seu motor (acima, em “Conecte seu motor”).
+Seu motor está desatualizado: vai baixar também o que você já tem e no máximo um lote. Atualize no seu notebook.
 Copiando… Pode continuar usando o Liquid: as músicas vão entrando sozinhas.
 Não foi possível conectar ao motor. Confira sua conexão ou se o motor está ligado.
 A chave do motor não está correta. Confira em “Motor”.

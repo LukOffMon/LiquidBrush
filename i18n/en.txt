@@ -1423,11 +1423,13 @@ Incomplete ZIP.
 Damaged ZIP.
 This ZIP uses compression this browser can't open.
 Connected, but the key isn't right.
+Your engine is an old version: it downloads songs you already have again and can't copy long lists in batches. Update it (run the installer again).
 Spotify has no keys: only the first 100 songs of each list are copied.
 Heads up: the server is almost full.
 Couldn't connect. Check the address and that the engine is running.
 Paste a playlist link first.
 First connect Liquid to your engine (above, in “Connect your engine”).
+Your engine is out of date: it will also download what you already have, and at most one batch. Update it on your laptop.
 Copying… Keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
 The engine key isn't right. Check it under “Engine”.

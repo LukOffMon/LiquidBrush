@@ -1423,11 +1423,13 @@
 = ZIP dañado.
 = Este ZIP usa una compresión que este navegador no sabe abrir.
 = Conectado, pero la clave no es correcta.
+= Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).
 = Spotify sin claves: de cada lista se copian las primeras 100 canciones.
 = Ojo: el servidor está casi lleno.
 = No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Pega primero el enlace de una playlist.
 = Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).
+= Tu motor está desactualizado: bajará también lo que ya tienes y como mucho una tanda. Actualízalo en tu laptop.
 = Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.
 = No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.
 = La clave del motor no es correcta. Revísala en «Motor».
