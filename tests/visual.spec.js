@@ -23,7 +23,8 @@ async function sonar(page, { lrc = '[00:00.30] Primera línea flotante\n[00:02.0
     localStorage.setItem('liquidbrush:tour', 'true');
     localStorage.setItem('liquidbrush:cuenta-ofrecida', 'true');
   });
-  await page.addInitScript((t) => localStorage.setItem('liquidbrush:theme', JSON.stringify(t)), tema);
+  // v112: el diseño nuevo ya se ofreció (si no, el Surrealista de serie pasaría a Noche)
+  await page.addInitScript((t) => { localStorage.setItem('liquidbrush:theme', JSON.stringify(t)); localStorage.setItem('liquidbrush:diseno-v112', 'true'); }, tema);
   const wav = silentWav();
   await page.route(/r2\.dev/, (route) => (/\.(jpe?g|png|webp)/i.test(route.request().url())
     ? route.continue()

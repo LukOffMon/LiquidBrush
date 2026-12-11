@@ -164,6 +164,7 @@ Appearance
 Theme
 Font
 Songs and lyrics always use a classic font.
+Modern
 Street
 Graffiti
 Language
@@ -836,7 +837,11 @@ On iPhone/iPad, with the equalizer on, music may stop when you lock the screen o
 
 
 
+Night
+
+
 Surreal
+Liquid has a new look: cleaner and lighter. You can switch back in Settings → Appearance.
 Fixed
 You have 4 themes, the maximum. Delete one (pencil › Delete) to create another.
 Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
@@ -1411,12 +1416,8 @@ See your files in the Library
 See them in the Library
 Remove all your songs from Liquid
 Remove all
-Recommended: the original audio, fast, and it plays on every phone.
 
-YouTube's original with a bit more quality. Won't play on iPhones with older iOS.
 
-For any device (car, speakers). It's re-encoded, so it takes a bit longer.
-Lossless, but made from YouTube's audio: it won't sound better than M4A and takes about 5 times the space.
 It's not a ZIP.
 Incomplete ZIP.
 Damaged ZIP.
@@ -1427,7 +1428,6 @@ Heads up: the server is almost full.
 Couldn't connect. Check the address and that the engine is running.
 Paste a playlist link first.
 First connect Liquid to your engine (above, in “Connect your engine”).
-This iPhone can't play Opus. Copy it as Opus anyway (to keep the files)? To listen here, choose M4A.
 Copying… Keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
 The engine key isn't right. Check it under “Engine”.
@@ -1450,7 +1450,7 @@ From YouTube or Spotify to this device, with all its details. Plays offline.
 Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
 Links or songs to copy
 Playlist name (optional)
-Audio format
+Format: M4A, the original audio. Fast, light and plays on every phone.
 Also save the files (ZIPs of up to 100 songs) on this device
 Copy the playlist to this device
 Your copies
@@ -1725,7 +1725,6 @@ Morning person
 Afternoon
 After lunch
 Long afternoon
-Night
 Endless night
 Marathons
 Marathon

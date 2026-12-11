@@ -164,6 +164,7 @@
 = Tema
 = Fuente
 = Las canciones y las letras siempre usan una letra clásica.
+= Moderna
 = Callejera
 = Grafiti
 = Idioma
@@ -827,6 +828,8 @@
 = El sistema pausó el ecualizador: toca reproducir para reanudarlo.
 = Los cambios se oyen al momento. Un limitador evita que los realces distorsionen.
 = En iPhone/iPad, con el ecualizador encendido la música puede pararse al bloquear la pantalla o salir de la app (iOS no deja procesar el audio en segundo plano). Con «Plano» suena como siempre.
+= Geist
+= 'Geist', 'Inter', system-ui, sans-serif
 = Inter
 = 'Inter', system-ui, sans-serif
 = Syne
@@ -834,9 +837,11 @@
 = Times
 = 'Times New Roman', Tinos, Times, Georgia, serif
 = 'Rubik Wet Paint', 'Syne', sans-serif
+= Noche
 = radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
 = Surrealista
+= Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.
 = Fijo
 = Tienes 4 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
 = Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
@@ -1411,12 +1416,8 @@
 = Verlas en la Biblioteca
 = Quitar todas tus canciones de Liquid
 = Quitar todas
-= Recomendado: el audio original, rápido y suena en todos los teléfonos.
 = Opus
-= El original de YouTube con algo más de calidad. No suena en iPhones con iOS antiguo.
 = MP3 320
-= Para cualquier aparato (coche, altavoces). Se recodifica: tarda un poco más.
-= Sin pérdidas, pero a partir del audio de YouTube: no suena mejor que M4A y ocupa unas 5 veces más.
 = No es un ZIP.
 = ZIP incompleto.
 = ZIP dañado.
@@ -1427,7 +1428,6 @@
 = No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Pega primero el enlace de una playlist.
 = Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).
-= Este iPhone no reproduce Opus. ¿Copiarla en Opus de todos modos (para guardar los archivos)? Para escucharla aquí, elige M4A.
 = Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.
 = No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.
 = La clave del motor no es correcta. Revísala en «Motor».
@@ -1450,7 +1450,7 @@
 = Pega el enlace de una playlist de YouTube o de Spotify (uno por línea), o canciones «Artista – Título»
 = Enlaces o canciones para copiar
 = Nombre de la playlist (opcional)
-= Formato del audio
+= Formato: M4A, el audio original. Rápido, ligero y suena en todos los teléfonos.
 = Guardar también los archivos (ZIP de hasta 100 canciones) en este dispositivo
 = Copiar la playlist a este dispositivo
 = Tus copias
@@ -1725,7 +1725,6 @@
 = Tarde
 = Sobremesa
 = Tarde larga
-= Noche
 = Noche eterna
 = Maratones
 = Maratón
