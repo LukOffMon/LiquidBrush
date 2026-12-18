@@ -11299,6 +11299,29 @@ body.is-radio #lyricsBtn {
   margin-top: 10px;
 }
 
+/* v114: entrar con el teléfono (QR) */
+.cuenta-qr-btn { justify-content: center; gap: 8px; }
+.cuenta-qr, .cuenta-qr-aprobar { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.cuenta-qr-codigo {
+  display: grid;
+  place-items: center;
+  width: min(240px, 70vw);
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--glass-edge, rgba(255, 255, 255, .24)), 0 18px 50px rgba(0, 0, 0, .35);
+  transition: opacity .3s, filter .3s;
+}
+.cuenta-qr-codigo svg { width: 100%; height: 100%; display: block; border-radius: 12px; }
+.cuenta-qr-codigo .cuenta-texto { color: #333; }
+.cuenta-qr.is-caducado .cuenta-qr-codigo { opacity: .35; filter: blur(2px); }
+.cuenta-qr-pasos { margin: 0; padding-left: 1.3em; text-align: left; display: grid; gap: 6px; font-size: .9rem; line-height: 1.4; color: var(--text-muted); }
+.cuenta-qr-verif, .cuenta-qr-numero { color: var(--accent); font-variant-numeric: tabular-nums; }
+.cuenta-qr-numero { margin: 0; font: 800 3.4rem/1 var(--song-font); letter-spacing: .12em; }
+.cuenta-qr-estado { margin: 0; min-height: 1.3em; font-size: .86rem; color: var(--text-muted); }
+.cuenta-qr-aprobar .cuenta-acciones { width: 100%; }
+
 /* ---------- v100: reproductor oficial de YouTube (siempre a la vista, ≥200×200) ---------- */
 .embed-stage {
   position: fixed;

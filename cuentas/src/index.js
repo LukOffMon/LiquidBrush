@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -1168,6 +1168,84 @@ async function passkeysLista(env, request, idTexto) {
   return json(env, request, { ok: true, passkeys: results.map((p) => ({ id: aB64url(new Uint8Array(p.id)), nombre: p.nombre, creada: p.creada, usada: p.usada })) });
 }
 
+/* ---------- v114: entrar con un QR desde el teléfono ---------- */
+// El dispositivo nuevo pide un QR y pregunta con su secreto; el teléfono (con sesión) lo aprueba.
+// Contra el phishing de QR: el teléfono enseña el nombre del dispositivo y un número que también sale
+// en la otra pantalla, y solo se aprueba a mano. El id del QR no sirve de nada sin el secreto.
+const QR_SEG = 3 * MIN;        // validez de un QR sin escanear
+const QR_RECOGER_SEG = MIN;    // tras aprobarlo, el dispositivo tiene 1 minuto para recoger la sesión
+
+function idQr(texto) {
+  let id;
+  try { id = deB64url(String(texto || '')); } catch { id = null; }
+  if (!id || id.length !== 16) throw new ErrorApi('qr_caducado', 410);
+  return id;
+}
+
+async function qrNuevo(env, request) {
+  await frenoIp(env, request, 'qr');
+  const b = await cuerpo(request);
+  const t = ahora();
+  const id = bytesAleatorios(16);
+  const secreto = aB64url(bytesAleatorios(32));
+  const verif = String(10 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90));
+  await env.DB.prepare('INSERT INTO qr_entradas (id, secreto_hash, verif, dispositivo, creada, caduca) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(id, await sha256(secreto), verif, nombreDispositivo(request, b.dispositivo), t, t + QR_SEG).run();
+  return json(env, request, { ok: true, id: aB64url(id), secreto, verif, caduca: QR_SEG }, 201);
+}
+
+// El teléfono: qué dispositivo pide entrar (antes de aprobar)
+async function qrVer(env, request) {
+  await frenoIp(env, request, 'qr-ver');
+  await autenticar(env, request);
+  const id = idQr((await cuerpo(request)).id);
+  const fila = await env.DB.prepare('SELECT verif, dispositivo FROM qr_entradas WHERE id = ?1 AND usuario IS NULL AND caduca > ?2')
+    .bind(id, ahora()).first();
+  if (!fila) throw new ErrorApi('qr_caducado', 410);
+  return json(env, request, { ok: true, verif: fila.verif, dispositivo: fila.dispositivo });
+}
+
+async function qrAprobar(env, request) {
+  await frenoIp(env, request, 'qr-ver');
+  const { usuario } = await autenticar(env, request);
+  const id = idQr((await cuerpo(request)).id);
+  const t = ahora();
+  const r = await env.DB.prepare('UPDATE qr_entradas SET usuario = ?1, aprobada = ?2, caduca = ?3 WHERE id = ?4 AND usuario IS NULL AND caduca > ?2 RETURNING dispositivo')
+    .bind(usuario, t, t + QR_RECOGER_SEG, id).first();
+  if (!r) throw new ErrorApi('qr_caducado', 410);
+  await actividad(env, usuario, 'qr', r.dispositivo).run();
+  return json(env, request, { ok: true });
+}
+
+async function qrRechazar(env, request) {
+  await autenticar(env, request);
+  const id = idQr((await cuerpo(request)).id);
+  await env.DB.prepare('DELETE FROM qr_entradas WHERE id = ?1 AND usuario IS NULL').bind(id).run();
+  return json(env, request, { ok: true });
+}
+
+// El dispositivo nuevo pregunta cada pocos segundos. Sin freno por IP: sin el secreto (32 bytes) no hay nada que adivinar.
+async function qrEstado(env, request) {
+  const b = await cuerpo(request);
+  const id = idQr(b.id);
+  if (!/^[\w-]{43}$/.test(String(b.secreto || ''))) throw new ErrorApi('qr_caducado', 410);
+  const t = ahora();
+  const fila = await env.DB.prepare('SELECT secreto_hash, usuario, caduca FROM qr_entradas WHERE id = ?1').bind(id).first();
+  if (!fila || fila.caduca < t || !iguales(new Uint8Array(fila.secreto_hash), await sha256(b.secreto))) throw new ErrorApi('qr_caducado', 410);
+  if (!fila.usuario) return json(env, request, { ok: true, listo: false });
+  // Se borra al recogerla: cada QR da una sola sesión aunque lleguen dos preguntas a la vez
+  const usada = await env.DB.prepare('DELETE FROM qr_entradas WHERE id = ?1 AND usuario IS NOT NULL RETURNING usuario, dispositivo').bind(id).first();
+  if (!usada) throw new ErrorApi('qr_caducado', 410);
+  const usuarioId = new Uint8Array(usada.usuario);
+  const u = await env.DB.prepare('SELECT id, correo, nombre, avatar, creado, borrar_el FROM usuarios WHERE id = ?1').bind(usuarioId).first();
+  if (!u) throw new ErrorApi('qr_caducado', 410);
+  const { sentencia, sesion } = await crearSesion(env, request, usuarioId, usada.dispositivo);
+  const lote = [sentencia, actividad(env, usuarioId, 'entrada', usada.dispositivo)];
+  if (u.borrar_el) lote.push(env.DB.prepare('UPDATE usuarios SET borrar_el = NULL WHERE id = ?1').bind(usuarioId));
+  await env.DB.batch(lote);
+  return json(env, request, { ok: true, listo: true, sesion, perfil: perfil({ ...u, borrar_el: null }), borradoCancelado: Boolean(u.borrar_el) });
+}
+
 /* ---------- Limpieza diaria (Cron) ---------- */
 async function borrarArchivos(env, id) {
   const prefijo = `cuentas/${aB64url(new Uint8Array(id))}/`;
@@ -1199,6 +1277,7 @@ async function limpieza(env) {
     env.DB.prepare('DELETE FROM sesiones WHERE caduca < ?1 OR revocada < ?2').bind(t, t - 30 * DIA),
     env.DB.prepare('DELETE FROM actividad WHERE fecha < ?1').bind(t - 90 * DIA),
     env.DB.prepare('DELETE FROM contadores WHERE caduca < ?1').bind(t),
+    env.DB.prepare('DELETE FROM qr_entradas WHERE caduca < ?1').bind(t),
     // Blends que se quedaron sin nadie
     env.DB.prepare('DELETE FROM blends WHERE NOT EXISTS (SELECT 1 FROM blends_miembros m WHERE m.blend = blends.id)'),
     env.DB.prepare('PRAGMA optimize')
@@ -1267,6 +1346,12 @@ export default {
       if (ami) return await socialAmigo(env, request, ami[1], ami[2] || '');
       const per = ruta.match(/^\/social\/perfil\/([^/]{1,80})$/);
       if (per && m === 'GET') return await socialPerfil(env, request, per[1]);
+      // v114: entrar con QR
+      if (ruta === '/qr' && m === 'POST') return await qrNuevo(env, request);
+      if (ruta === '/qr/ver' && m === 'POST') return await qrVer(env, request);
+      if (ruta === '/qr/aprobar' && m === 'POST') return await qrAprobar(env, request);
+      if (ruta === '/qr/rechazar' && m === 'POST') return await qrRechazar(env, request);
+      if (ruta === '/qr/estado' && m === 'POST') return await qrEstado(env, request);
       if (ruta === '/admin/prueba-correo' && m === 'POST') return await pruebaCorreo(env, request);
       return fallo(env, request, 'no_encontrado', 404);
     } catch (error) {

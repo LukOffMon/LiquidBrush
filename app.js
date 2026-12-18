@@ -12838,6 +12838,147 @@ void main() {
   const HOLA_URL = `https://lukoffmon.github.io/LiquidBrush/hola/${IDIOMA === 'es' ? '' : `${IDIOMA}/`}`;
   const CORREO_REMITENTE = 'liquidbulletofficial@gmail.com';
 
+  /* ---------- v114: QR propio (sin dependencias) ---------- */
+  // Modo byte, corrección M, versiones 1–10 (hasta 213 bytes): basta para un enlace de Liquid.
+  // Devuelve la matriz de módulos (true = oscuro); qrSvg la pinta como SVG.
+  const qrMatriz = (() => {
+    const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];       // bytes de corrección por bloque (nivel M)
+    const BLOQUES = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];             // bloques (nivel M)
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; };
+    const bit = (x, i) => ((x >>> i) & 1) !== 0;
+    const modulosCrudos = (v) => {
+      let r = (16 * v + 128) * v + 64;
+      if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+      return r;
+    };
+    const bytesDatos = (v) => Math.floor(modulosCrudos(v) / 8) - ECC[v] * BLOQUES[v];
+    function divisor(grado) {
+      const r = new Array(grado).fill(0); r[grado - 1] = 1;
+      let raiz = 1;
+      for (let i = 0; i < grado; i++) {
+        for (let j = 0; j < r.length; j++) { r[j] = mul(r[j], raiz); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+        raiz = mul(raiz, 0x02);
+      }
+      return r;
+    }
+    function resto(datos, div) {
+      const r = div.map(() => 0);
+      for (const b of datos) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }
+      return r;
+    }
+    return function qrMatriz(texto) {
+      const datos = [...new TextEncoder().encode(String(texto))];
+      let v = 1;
+      while (v <= 10 && 4 + (v < 10 ? 8 : 16) + datos.length * 8 > bytesDatos(v) * 8) v++;
+      if (v > 10) throw new Error('qr_largo');
+      // Bits: modo byte, longitud, datos, terminador y relleno
+      const bits = [];
+      const poner = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+      poner(4, 4); poner(datos.length, v < 10 ? 8 : 16); datos.forEach((b) => poner(b, 8));
+      const cap = bytesDatos(v) * 8;
+      poner(0, Math.min(4, cap - bits.length));
+      poner(0, (8 - (bits.length % 8)) % 8);
+      for (let p = 0xec; bits.length < cap; p ^= 0xec ^ 0x11) poner(p, 8);
+      const cw = [];
+      for (let i = 0; i < bits.length; i += 8) cw.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+      // Corrección de errores e intercalado
+      const nb = BLOQUES[v], ne = ECC[v], crudos = Math.floor(modulosCrudos(v) / 8);
+      const cortos = nb - (crudos % nb), largoCorto = Math.floor(crudos / nb), div = divisor(ne);
+      const bloques = [];
+      for (let i = 0, k = 0; i < nb; i++) {
+        const d = cw.slice(k, k + largoCorto - ne + (i < cortos ? 0 : 1)); k += d.length;
+        const e = resto(d, div); if (i < cortos) d.push(0);
+        bloques.push(d.concat(e));
+      }
+      const final = [];
+      for (let i = 0; i < bloques[0].length; i++) bloques.forEach((b, j) => { if (i !== largoCorto - ne || j >= cortos) final.push(b[i]); });
+      // Patrones fijos
+      const n = v * 4 + 17;
+      const m = Array.from({ length: n }, () => new Array(n).fill(false));
+      const fijo = Array.from({ length: n }, () => new Array(n).fill(false));
+      const fijar = (x, y, o) => { m[y][x] = o; fijo[y][x] = true; };
+      for (let i = 0; i < n; i++) { fijar(6, i, i % 2 === 0); fijar(i, 6, i % 2 === 0); }
+      [[3, 3], [n - 4, 3], [3, n - 4]].forEach(([x, y]) => {
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+          const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy;
+          if (xx >= 0 && xx < n && yy >= 0 && yy < n) fijar(xx, yy, d !== 2 && d !== 4);
+        }
+      });
+      if (v > 1) {
+        const na = Math.floor(v / 7) + 2, paso = Math.ceil((v * 4 + 4) / (na * 2 - 2)) * 2, pos = [6];
+        for (let p = n - 7; pos.length < na; p -= paso) pos.splice(1, 0, p);
+        pos.forEach((x, i) => pos.forEach((y, j) => {
+          if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) return;
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fijar(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        }));
+      }
+      const formato = (mascara) => {
+        const d = mascara; // nivel M = 00
+        let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+        const b = ((d << 10) | r) ^ 0x5412;
+        for (let i = 0; i <= 5; i++) fijar(8, i, bit(b, i));
+        fijar(8, 7, bit(b, 6)); fijar(8, 8, bit(b, 7)); fijar(7, 8, bit(b, 8));
+        for (let i = 9; i < 15; i++) fijar(14 - i, 8, bit(b, i));
+        for (let i = 0; i < 8; i++) fijar(n - 1 - i, 8, bit(b, i));
+        for (let i = 8; i < 15; i++) fijar(8, n - 15 + i, bit(b, i));
+        fijar(8, n - 8, true);
+      };
+      formato(0);
+      if (v >= 7) {
+        let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+        const b = (v << 12) | r;
+        for (let i = 0; i < 18; i++) { const a = n - 11 + (i % 3), c = Math.floor(i / 3); fijar(a, c, bit(b, i)); fijar(c, a, bit(b, i)); }
+      }
+      // Datos en zigzag
+      let i = 0;
+      for (let der = n - 1; der >= 1; der -= 2) {
+        if (der === 6) der = 5;
+        for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+          const x = der - j, arriba = ((der + 1) & 2) === 0, y = arriba ? n - 1 - vert : vert;
+          if (!fijo[y][x] && i < final.length * 8) { m[y][x] = bit(final[i >>> 3], 7 - (i & 7)); i++; }
+        }
+      }
+      // Máscara: la de menos penalización (rachas, cuadros 2×2 y equilibrio)
+      const MASCARAS = [
+        (x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+        (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+        (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0
+      ];
+      const aplicar = (k) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fijo[y][x] && MASCARAS[k](x, y)) m[y][x] = !m[y][x]; };
+      const penalizacion = () => {
+        let p = 0, oscuros = 0;
+        for (let a = 0; a < n; a++) {
+          let rf = 1, rc = 1;
+          for (let b = 1; b < n; b++) {
+            if (m[a][b] === m[a][b - 1]) { rf++; if (rf === 5) p += 3; else if (rf > 5) p++; } else rf = 1;
+            if (m[b][a] === m[b - 1][a]) { rc++; if (rc === 5) p += 3; else if (rc > 5) p++; } else rc = 1;
+          }
+        }
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          if (m[y][x]) oscuros++;
+          if (x < n - 1 && y < n - 1 && m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+        }
+        return p + Math.floor(Math.abs(oscuros * 20 - n * n * 10) / (n * n)) * 10;
+      };
+      let mejor = 0, menor = Infinity;
+      for (let k = 0; k < 8; k++) {
+        aplicar(k); formato(k);
+        const p = penalizacion();
+        if (p < menor) { menor = p; mejor = k; }
+        aplicar(k);
+      }
+      aplicar(mejor); formato(mejor);
+      return m;
+    };
+  })();
+
+  function qrSvg(texto, { claro = '#fff', oscuro = '#0a0a0b' } = {}) {
+    const m = qrMatriz(texto), n = m.length, borde = 4;
+    let d = '';
+    m.forEach((fila, y) => fila.forEach((o, x) => { if (o) d += `M${x + borde} ${y + borde}h1v1h-1z`; }));
+    return `<svg viewBox="0 0 ${n + borde * 2} ${n + borde * 2}" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect width="100%" height="100%" fill="${claro}"/><path d="${d}" fill="${oscuro}"/></svg>`;
+  }
+
   const cuenta = (() => {
     const K = {
       sesion: 'liquidbrush:cuenta',
@@ -12850,6 +12991,12 @@ void main() {
     if (!sesion || !sesion.renovacion) sesion = null;
     const ui = { dialog: null, body: null, pantalla: 'bienvenida', datos: {}, temporizadores: [] };
     const sync = { estado: sesion ? 'pendiente' : 'apagado', ultima: sesion?.ultimaSync || 0, enCurso: null, error: '' };
+    // v114: ?qr=ID llega cuando el teléfono escanea el QR de otro dispositivo. Se lee al evaluar el módulo
+    // (al arrancar, otros enlaces borran la query) y se atiende en init o al terminar de entrar.
+    let qrPendiente = (() => { const id = new URLSearchParams(location.search).get('qr'); return /^[\w-]{22}$/.test(id || '') ? id : null; })();
+    let qrVuelta = 0;
+    // Entrar con QR necesita el servidor de cuentas 1.8.0 o más
+    const qrPosible = () => { const [a = 0, b = 0] = String(storage.get('liquidbrush:cuentas-version', null)?.v || '').split('.').map(Number); return a > 1 || (a === 1 && b >= 8); };
 
     /* ---------- API ---------- */
     class ErrorCuenta extends Error {
@@ -13068,6 +13215,8 @@ void main() {
       passkey_ya_existe: 'Este dispositivo ya tiene una passkey de tu cuenta.',
       demasiadas: 'Ya tienes el máximo de passkeys (10): borra alguna que no uses.',
       origen: 'Las passkeys solo funcionan desde la web de Liquid.',
+      // v114: entrar con QR
+      qr_caducado: 'Ese QR caducó o ya se usó. Genera otro en el dispositivo donde quieres entrar.',
       credenciales: 'Correo o contraseña incorrectos.',
       demasiados_intentos: 'Demasiados intentos. Prueba en unos minutos o recupera tu contraseña.',
       demasiados_envios: 'Ya pediste varios códigos. Espera un rato y vuelve a intentarlo.',
@@ -13196,6 +13345,7 @@ void main() {
         <div class="cuenta-acciones">
           <button type="button" class="btn btn-primary cuenta-cta" data-cuenta="ir" data-ir="alta">Crear cuenta</button>
           <button type="button" class="btn" data-cuenta="ir" data-ir="entrar">Ya tengo cuenta</button>
+          <button type="button" class="btn cuenta-qr-btn" data-cuenta="ir" data-ir="qr"${qrPosible() ? '' : ' hidden'}>${ico('phone')} Entrar con el teléfono (QR)</button>
           <button type="button" class="btn btn-ghost" data-cuenta="sin-cuenta">Seguir sin cuenta</button>
         </div>
         <p class="cuenta-conoce-titulo">¿Primera vez? Conoce Liquid</p>
@@ -13287,12 +13437,46 @@ void main() {
           ${errorBox}
           ${botonPrincipal('Entrar', 'enviar')}
           ${passkeysPosibles() ? `<button type="button" class="btn cuenta-passkey" data-cuenta="passkey-entrar">${ico('lock')} Entrar con passkey (huella, cara o PIN)</button>` : ''}
+          <button type="button" class="btn cuenta-passkey cuenta-qr-btn" data-cuenta="ir" data-ir="qr"${qrPosible() ? '' : ' hidden'}>${ico('phone')} Entrar con el teléfono (QR)</button>
           <p class="cuenta-aviso">${ico('mail')} ¿Creaste la cuenta y nunca te llegó el código, o vas a recuperar la contraseña? Los correos salen de <b>${CORREO_REMITENTE}</b> y <b>pueden llegar a Spam o Promociones</b>: revisa ahí antes de pedir otro.</p>
           <div class="cuenta-fila">
             <button type="button" class="btn btn-ghost cuenta-link" data-cuenta="ir" data-ir="recuperar">¿Olvidaste tu contraseña?</button>
             <button type="button" class="btn btn-ghost cuenta-link" data-cuenta="ir" data-ir="alta-1">Crear cuenta</button>
           </div>
         </form>`,
+
+      // v114: el dispositivo sin sesión enseña un QR; el teléfono con sesión lo aprueba
+      qr: () => `
+        ${cabecera('Entrar con el teléfono', 'entrar')}
+        <div class="cuenta-qr">
+          <div class="cuenta-qr-codigo"><span class="cuenta-texto">Preparando el QR…</span></div>
+          <ol class="cuenta-qr-pasos">
+            <li>En tu teléfono, abre la cámara (Liquid tiene que tener tu cuenta abierta allí).</li>
+            <li>Apunta a este código y toca el enlace que aparece.</li>
+            <li>Comprueba que el teléfono muestra el número <b class="cuenta-qr-verif">··</b> y toca «Sí, entrar».</li>
+          </ol>
+          <p class="cuenta-qr-estado" role="status" aria-live="polite"></p>
+          ${errorBox}
+          <button type="button" class="btn" data-cuenta="ir" data-ir="qr" hidden>Generar otro QR</button>
+        </div>`,
+
+      'qr-aprobar': (d) => `
+        ${cabecera('¿Entrar en otro dispositivo?', '')}
+        <div class="cuenta-qr-aprobar">
+          ${d.qrInfo ? `
+            <p class="cuenta-texto">Se abrirá tu cuenta en <b>${esc(d.qrInfo.dispositivo || 'otro dispositivo')}</b>.</p>
+            <p class="cuenta-qr-numero" aria-label="Número de comprobación">${esc(d.qrInfo.verif)}</p>
+            <p class="cuenta-aviso">${ico('lock')} Aprueba solo si tienes ese dispositivo delante y muestra este mismo número. Si alguien te mandó el QR, toca «No soy yo».</p>
+            ${errorBox}
+            <div class="cuenta-acciones">
+              <button type="button" class="btn btn-primary cuenta-cta" data-cuenta="qr-aprobar">Sí, entrar</button>
+              <button type="button" class="btn btn-ghost" data-cuenta="qr-rechazar">No soy yo</button>
+            </div>`
+          : d.qrError ? `
+            <p class="cuenta-texto">${esc(d.qrError)}</p>
+            <div class="cuenta-acciones"><button type="button" class="btn" data-cuenta="cerrar">Cerrar</button></div>`
+          : '<p class="cuenta-texto">Comprobando el QR…</p>'}
+        </div>`,
 
       recuperar: (d) => `
         ${cabecera('Recuperar contraseña', 'entrar', pasos(1, 3))}
@@ -13482,7 +13666,16 @@ void main() {
         const clave = ui.body.querySelector('input[name="clave"]');
         clave?.addEventListener('input', () => medidor(clave));
       },
+      bienvenida: () => mostrarBotonQr(),
+      qr: () => qrEmpezar(),
+      'qr-aprobar': (d) => {
+        if (d.qrInfo || d.qrError) return;
+        api('/qr/ver', { cuerpo: { id: d.qrId }, auth: true })
+          .then((r) => { if (ui.pantalla === 'qr-aprobar') ir('qr-aprobar', { qrInfo: { dispositivo: r.dispositivo, verif: r.verif } }); })
+          .catch((e) => { if (ui.pantalla === 'qr-aprobar') ir('qr-aprobar', { qrError: mensaje(e) }); });
+      },
       entrar: () => {
+        mostrarBotonQr();
         // Los ojos de la escena se cierran mientras escribes la contraseña
         const ojos = ui.body.querySelector('.cuenta-ojos');
         const clave = ui.body.querySelector('input[name="clave"]');
@@ -13607,7 +13800,77 @@ void main() {
       }
     }
 
+    /* ---------- v114: entrar con QR ---------- */
+    // El botón sale si el servidor ya lo admite; si lo último que se supo es una versión anterior, se pregunta otra vez
+    async function mostrarBotonQr() {
+      if (qrPosible()) return;
+      try {
+        const d = await (await fetch(`${CUENTA_API}/`, { cache: 'no-store' })).json();
+        storage.set('liquidbrush:cuentas-version', { v: d.version || '', t: Date.now() });
+      } catch { return; }
+      if (qrPosible()) ui.body?.querySelectorAll('.cuenta-qr-btn').forEach((b) => { b.hidden = false; });
+    }
+
+    // Dispositivo sin sesión: pide un QR y pregunta cada 2,5 s si el teléfono ya lo aprobó
+    async function qrEmpezar() {
+      const vuelta = ++qrVuelta;
+      const vigente = () => vuelta === qrVuelta && ui.pantalla === 'qr' && ui.dialog?.open;
+      const caja = ui.body.querySelector('.cuenta-qr');
+      const estado = caja.querySelector('.cuenta-qr-estado');
+      const otro = caja.querySelector('[data-ir="qr"]');
+      const error = caja.querySelector('.cuenta-error');
+      const fallar = (texto) => {
+        limpiarTemporizadores();
+        caja.classList.add('is-caducado');
+        estado.textContent = '';
+        error.textContent = texto;
+        error.hidden = false;
+        otro.hidden = false;
+      };
+      let qr;
+      try {
+        qr = await api('/qr', { cuerpo: { dispositivo: storage.get(K.dispositivo, null) } });
+      } catch (e) {
+        if (vigente()) fallar(mensaje(e));
+        return;
+      }
+      if (!vigente()) return;
+      caja.querySelector('.cuenta-qr-codigo').innerHTML = qrSvg(`${appBase()}?qr=${qr.id}`);
+      caja.querySelector('.cuenta-qr-verif').textContent = qr.verif;
+      const fin = Date.now() + qr.caduca * 1000;
+      let preguntando = false;
+      const tick = async () => {
+        if (!vigente()) return;
+        const quedan = Math.max(0, Math.round((fin - Date.now()) / 1000));
+        if (!quedan) { fallar('El QR caducó. Genera otro.'); return; }
+        estado.textContent = `Esperando al teléfono… caduca en ${formatTime(quedan)}`;
+        if (preguntando) return;
+        preguntando = true;
+        try {
+          const d = await api('/qr/estado', { cuerpo: { id: qr.id, secreto: qr.secreto } });
+          if (d.listo && vuelta === qrVuelta) {
+            limpiarTemporizadores();
+            estado.textContent = '¡Aprobado! Entrando…';
+            await iniciado(d);
+          }
+        } catch (e) {
+          // Sin conexión o un fallo pasajero: se vuelve a preguntar en el siguiente tic
+          if (e.codigo === 'qr_caducado' && vigente()) fallar(mensaje(e));
+        } finally { preguntando = false; }
+      };
+      tick();
+      ui.temporizadores.push(setInterval(tick, 2500));
+    }
+
+    // Teléfono con sesión: abre la pantalla para aprobar el QR escaneado
+    function abrirQrAprobar() {
+      const id = qrPendiente;
+      qrPendiente = null;
+      if (id) abrir('qr-aprobar', { qrId: id, qrInfo: null, qrError: null });
+    }
+
     function bienvenidaMiembro() {
+      if (qrPendiente) { renderList(); abrirQrAprobar(); return; }
       let cancion = null;
       try { cancion = quickPicks()[0]?.id || null; } catch { /* sin biblioteca */ }
       ir('miembro', { cancion });
@@ -13773,6 +14036,21 @@ void main() {
             const form = ui.body.querySelector('form');
             if (form) errorEn(form, e); else showToast(mensaje(e));
           } finally { target.disabled = false; }
+          break;
+        case 'qr-aprobar':
+          target.disabled = true;
+          try {
+            await api('/qr/aprobar', { cuerpo: { id: ui.datos.qrId }, auth: true });
+            cerrar();
+            showToast('Aprobado: el otro dispositivo ya está entrando con tu cuenta.');
+          } catch (e) {
+            ir('qr-aprobar', { qrInfo: null, qrError: mensaje(e) });
+          }
+          break;
+        case 'qr-rechazar':
+          api('/qr/rechazar', { cuerpo: { id: ui.datos.qrId }, auth: true }).catch(() => {});
+          cerrar();
+          showToast('Listo: ese dispositivo no entrará con tu cuenta.');
           break;
         case 'passkey-crear':
           target.disabled = true;
@@ -14281,7 +14559,16 @@ void main() {
 
       // ?cuenta=alta|entrar (desde la review o un correo)
       const pedido = new URLSearchParams(location.search).get('cuenta');
-      if (pedido) {
+      if (qrPendiente) {
+        // v114: el teléfono escaneó el QR de otro dispositivo. Sin sesión aquí, primero hay que entrar
+        const params = new URLSearchParams(location.search);
+        params.delete('qr');
+        try { history.replaceState(history.state, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`); } catch { /* sin historial */ }
+        setTimeout(() => {
+          if (sesion) abrirQrAprobar();
+          else { abrir('entrar'); showToast('Entra con tu cuenta en este teléfono para aprobar el otro dispositivo.'); }
+        }, 600);
+      } else if (pedido) {
         setTimeout(() => abrir(sesion ? 'cuenta' : pedido === 'alta' ? 'alta-1' : 'entrar'), 600);
         try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* sin historial */ }
       } else if (!LAB_MODE && !sesion && !storage.get(K.ofrecida, false)) {
