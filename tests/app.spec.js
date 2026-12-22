@@ -2316,3 +2316,50 @@ test('v97: el DJ con voz presenta la primera canción y baja la música mientras
   // v115: la gota saluda según la hora y nombra la canción
   expect(await page.evaluate(() => window.__dichas[1])).toMatch(/^(Buenos días|Buenas tardes|Buenas noches|Buenas madrugadas)\. .*«/);
 });
+
+// v116: la gota entiende órdenes dichas de muchas formas, números en palabras y nombres mal oídos
+test('v116: la gota entiende las órdenes de voz y encuentra artistas aunque se oigan mal', async ({ page }) => {
+  await page.route(/r2.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(240) }));
+  await page.goto('./?view=library');
+  await expect(page.locator('#libCount')).not.toHaveText('0');
+  const leido = await page.evaluate(() => {
+    const g = window.liquidGota;
+    const i = (f) => g.entender(g.limpiar(f));
+    return {
+      siguiente: i('oye gota siguiente por favor').tipo,
+      saltar: i('adelanta treinta segundos').segundos,
+      atrasar: i('atrasa diez segundos').segundos,
+      minuto: i('ve al minuto dos y diez segundos').segundos,
+      dormir: i('apágate en una hora y quince minutos').minutos,
+      media: i('apágate en media hora').minutos,
+      alAcabar: i('cuando termine esta canción apágate').minutos,
+      volumen: i('volumen al cincuenta').valor,
+      repetir: i('repite esta canción').modo,
+      orden: i('quita el aleatorio').on,
+      cola: i('después pon bohemian rhapsody').tipo,
+      radio: i('radio de queen').tipo,
+      noGusta: i('no me gusta').tipo,
+      ayuda: i('qué puedes hacer').tipo,
+      poner: i('pon algo para dormir').tipo
+    };
+  });
+  expect(leido).toEqual({
+    siguiente: 'siguiente', saltar: 30, atrasar: -10, minuto: 130, dormir: 75, media: 30, alAcabar: -1,
+    volumen: 0.5, repetir: 'one', orden: false, cola: 'cola', radio: 'radio', noGusta: 'noMeGusta', ayuda: 'ayuda', poner: 'poner'
+  });
+  // Un artista de la biblioteca, dicho como lo oiría el reconocimiento
+  const artista = await page.evaluate(() => {
+    const g = window.liquidGota;
+    // Un artista de la lista, con una vocal cambiada como un error de reconocimiento
+    const nombres = [...new Set([...document.querySelectorAll('.track .track-artist')].map((e) => e.textContent.split(/[,&·]/)[0].trim()))].filter((n) => /^[a-z ]{6,}$/i.test(n));
+    const real = nombres[0];
+    const oido = real.replace(/[aeiou](?=[^aeiou]*$)/i, (v) => ({ a: 'e', e: 'a', i: 'e', o: 'u', u: 'o' }[v.toLowerCase()] || v));
+    const r = g.resolver(oido);
+    return { real, oido, encontrado: r?.tipo === 'artista' ? r.nombre : (r?.track?.knownArtist || r?.track?.artist || '') };
+  });
+  expect(artista.oido).not.toBe(artista.real);
+  expect(artista.encontrado.toLowerCase()).toContain(artista.real.toLowerCase());
+  // Y la orden completa hace lo que dice
+  await page.evaluate(() => window.liquidGota.comando(['volumen al 40']));
+  expect(await page.evaluate(() => document.querySelector('audio').volume)).toBeCloseTo(0.4, 2);
+});

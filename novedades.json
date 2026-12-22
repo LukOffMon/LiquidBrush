@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v116",
+      "date": "diciembre 2026",
+      "title": "La gota te entiende mucho mejor",
+      "items": [
+        "La gota entiende lo que dices de muchas formas y aunque el micrófono oiga mal los nombres («pon teim impala» pone Tame Impala). Escucha varias versiones de lo que dijiste y se queda con la que tiene sentido, y entiende números dichos con palabras.",
+        "Órdenes nuevas: «pon algo para dormir / estudiar / entrenar», un estilo («pon reggaetón»), tus playlists por su nombre, «mis favoritas», «lo que más escucho», «algo nuevo», «radio de…», «algo parecido», «después pon…», «adelanta treinta segundos», «ve al minuto dos», «desde el principio», «repite esta», «quita el aleatorio», «volumen al cincuenta», «apágate en una hora y quince minutos», «cuando termine esta canción», «no me gusta», «qué hora es» y «qué puedes hacer».",
+        "Suena un tono corto cuando empieza a escucharte y otro cuando lo hizo; deja de escuchar sola si no hablas, y si no te entendió te pregunta y vuelve a escucharte una vez.",
+        "Ya no tiene sombra debajo y se dibuja con mucho menos trabajo: no se acumulan animaciones mientras habla y, si algo falla al dibujarla, se queda quieta sin afectar a la app."
+      ]
+    },
+    {
       "version": "v115",
       "date": "diciembre 2026",
       "title": "La gota libre, tu laptop, logo nuevo y modo MP3",

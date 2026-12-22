@@ -472,21 +472,93 @@ Oi. Sou a gota do Liquid: vou te contando o que toca. Toque em mim para pedir al
 Assistente do Liquid: toque para pedir algo por voz; arraste para fixá-lo
 Este navegador não me deixa te ouvir. Tente no Chrome, Edge ou Safari.
 Preciso de permissão para usar o microfone. Ative nas permissões do site.
+Não encontro o microfone.
+Sem conexão não consigo te entender. Tente daqui a pouco.
 Não te ouvi. Toque em mim e diga o que quer ouvir.
 Nada está tocando. Toque em mim e diga o que quer ouvir.
 É uma das suas favoritas.
-Não entendi. Tente de novo.
+
+Lo-fi e jazzhop
+
+
+Dream pop e shoegaze
+
+Eletrônica
+Reggaeton
+Dance e EDM
+
+
+Pop latino
+
+Club e jersey
+Hip hop e rap
+
+
+
+Hardtekk e jumpstyle
+Balada e bolero
+
+
+
+
+
+
+
+
+
+
+J-pop e city pop
+
+
+
+Punk e post-punk
+
+Cumbia e tropical
+
+Regional mexicano
+
+
+Funk brasileiro
+
+
+Psicodelia
+
+Surpresa
+Sua música
+Vou tocar algo da sua música.
+Suas favoritas
+Suas favoritas, no aleatório.
+Você ainda não tem favoritas. Diga “curti” quando tocar uma que você ame.
+Suas mais ouvidas.
+Ainda não sei quais são suas mais ouvidas. Ouça um pouco e eu toco.
+O que você ouviu há pouco.
+Você ainda não ouviu nada aqui.
+Para descobrir
+Coisas que você nunca ouviu aqui.
+Não entendi. O que eu toco?
+Ainda não entendi. Toque em mim quando quiser e diga, por exemplo, “toque” e um artista.
 Vou ficar quieta. Toque em mim quando quiser.
 Voltei.
-Me diga o que tocar.
-Mais alto.
-Mais baixo.
+Peça um artista, uma música, uma playlist ou um estilo, por exemplo “toque algo para dormir”. Também: próxima, pausa, aumenta o volume, rádio de um artista, depois toque…, avança trinta segundos, desligue em meia hora, o que está tocando? e curti.
+É pra isso que estou aqui.
+Quando quiser.
+Um prazer.
+Nada está tocando agora.
+Sem repetir.
+Repito esta música.
+Repito a lista.
+Aleatório ativado.
+Aleatório desativado.
+Temporizador removido.
+Desligo quando esta música acabar.
 Toque algo primeiro.
 Salva nas suas favoritas.
-Aleatório ativado.
-É pra isso que estou aqui.
+Feito, nas suas favoritas.
+Anotado: favorita.
+Entendido. Tiro e passo para outra.
 O que eu toco?
-Não entendi. Diga, por exemplo: “toca” e um artista, “próxima” ou “o que está tocando?”.
+Diga de qual artista você quer a rádio.
+Mais como esta, sem parar.
 Transições DJ desativadas
 de manhã
 à tarde
@@ -699,7 +771,6 @@ Feliz madrugada
 Seleção rápida
 Toque em uma e continue com uma rádio a partir dela.
 Sua daylist · muda com o dia
-Suas favoritas
 Seus mixes do dia
 Um para cada «família» de artistas que você ouve: metade conhecidas, metade parecidas para descobrir.
 Ouça um pouco e eles vão se adaptar a você. Mudam todo dia.
@@ -784,7 +855,6 @@ Remover dos favoritos
 Tocando de Favoritas
 Tocando da sua Biblioteca
 Essa música já está tocando.
-Surpresa
 Pronto
 Não há mais nada na fila. Adicione músicas com ＋ › «Tocar a seguir».
 Tocando agora
@@ -859,8 +929,6 @@ Mais graves
 Graves profundos
 Reggaeton / Trap
 Hip-hop
-Eletrônica
-
 Vozes claras
 Agudos brilhantes
 Acústico
@@ -1351,49 +1419,22 @@ Viajante do tempo
 Vinis, swing e vozes de outra época: o passado soa melhor com você.
 
 
-
-Balada e bolero
-
-
-
-
-
 Fogo latino
 Perreo, cumbia e rua: seu ano teve ritmo do começo ao fim.
-Reggaeton
-Pop latino
-Cumbia e tropical
 
 
-Funk brasileiro
-Regional mexicano
 Sonhador indie
 Guitarras com reverb e músicas que soam a lembrança.
-
-Dream pop e shoegaze
-Psicodelia
 Alternativo
-
 Alta voltagem
 Graves, sintetizadores e pista de dança. Seu ano foi elétrico.
 
-Dance e EDM
-Club e jersey
-Hardtekk e jumpstyle
-
-
 Rugido elétrico
 Distorção, bateria e gritos: o volume sempre no alto.
-
-Punk e post-punk
-
 Verso de rua
 Rimas, graves pesados e barras: seu ano falou claro.
-Hip hop e rap
-
 Veludo
 R&B, soul e vozes suaves: seu ano soou como madrugada lenta.
-Lo-fi e jazzhop
 Eclético total
 Nenhum molde te serve: um pouco de tudo, sempre do seu jeito.
 ao entardecer
@@ -1572,10 +1613,6 @@ Wikimedia Commons (via Openverse)
 
 
 
-
-
-J-pop e city pop
-
 Latino
 
 
@@ -1627,7 +1664,6 @@ Não verificado: enviada por uma conta que não é a oficial do artista; pode se
 (ver licença)
 Só fontes sem anúncios: o YouTube fica de fora.
 O YouTube volta a tocar com o player oficial.
-
 
 Latina
 
@@ -2079,10 +2115,22 @@ Te deixo com “{1}”{2}.
 
 Você já ouviu {1} vezes.
 Tocando “{1}”{2}.{3}
+Tocando a playlist {1}.
+Para {1}
+Lá vai algo para {1}.
+Lá vai um pouco de {1}.
+São {1}:{2}.
 Desligo em {1} minutos.
-{1}. Me diga um artista, uma faixa ou um estilo e eu toco.
+Volume {1}%
+
+Rádio de {1}.
+Não encontro “{1}” na sua música.
+Depois toca {1}.
+Buscando “{1}”.
+{1}. O que eu toco?
 Tocando {1}.
-Tocando “{1}”{2}.
+Lá vai {1}.
+{1}, no aleatório.
 Não tenho “{1}” no Liquid. Vou buscar fora.
 Transições DJ ativadas (mixagem de {1} s)
 {1} h {2} min
