@@ -167,6 +167,8 @@ Let it talk
 Introduces songs now and then and lowers the music while it talks.
 Subtitles
 Shows what the drop says.
+Let it roam
+It moves around the screen by itself. Drag it to pin it wherever you like; tap it twice to let it roam again.
 Appearance
 Theme
 Text size
@@ -206,6 +208,14 @@ More search
 Hide outside duplicates
 What you already have in Liquid doesn’t show up again from outside.
 Where outside music comes from
+Your laptop
+Your own music server.
+Your laptop's address
+Connect
+Paste a playlist or song
+Link to download on your laptop
+Add
+Disconnect
 Downloads and storage
 Calculating…
 Download favorites
@@ -288,6 +298,28 @@ The eye between hands
 Chess of drops
 
 
+
+Your pass expired: connect again with your password.
+Your laptop's password
+Follow
+Your own music server: paste a playlist or song and your laptop saves it to your Liquid. Only you have access, with your password.
+Type your laptop's address (the installer shows it).
+I can't find your laptop at that address. Is it on?
+Connected. Loading your music…
+Couldn't connect.
+Password to add music
+Downloading on your laptop. I'll let you know when it's done.
+The laptop didn't answer.
+unknown error
+new song
+new songs
+Done: you already had all of that.
+
+
+Queued
+Error
+
+Disconnected. Its songs leave your Library.
 Untitled
 Unknown artist
 Empty library
@@ -309,7 +341,6 @@ Offline: this song isn't downloaded.
 · Available offline
 The audio server doesn't allow saving it (CORS)
 File too small
-
 
 Download
 This song can't be downloaded on iPhone/iPad yet: its server doesn't allow it (CORS isn't enabled).
@@ -438,8 +469,7 @@ Good evening
 
 
 Hi. I’m Liquid’s drop: I’ll tell you what’s playing. Tap me to ask for something.
-Liquid assistant: tap to ask with your voice
-
+Liquid assistant: tap to ask for something by voice; drag it to pin it
 This browser won’t let me hear you. Try Chrome, Edge or Safari.
 I need permission to use the microphone. Turn it on in the site permissions.
 I didn’t hear you. Tap me and tell me what you want to hear.
@@ -702,7 +732,6 @@ Back to Artists
 This artist is no longer on Liquid.
 Artist · Following
 Unfollow
-Follow
 Appears on
 If you like it, try
 About the artist
@@ -865,7 +894,6 @@ Drop
 
 Surreal
 Liquid has a new look: cleaner and lighter. You can switch back in Settings → Appearance.
-Liquid debuts the Drop theme. You can go back to Night in Settings → Appearance.
 Fixed
 You have 5 themes, the maximum. Delete one (pencil › Delete) to create another.
 Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
@@ -1146,11 +1174,9 @@ Profile link copied.
 Unknown
 The token is no longer valid: enter a new one.
 Stop logging to ListenBrainz
-Disconnect
 Log everything you listen to on ListenBrainz (open and free) to keep your history outside Liquid. Copy your token from listenbrainz.org/settings.
 ListenBrainz token
 Connect ListenBrainz
-Connect
 That token doesn't look valid.
 ListenBrainz doesn't recognize that token.
 your user
@@ -1177,7 +1203,6 @@ Favorites and Stats
 Tap the song at the bottom (or swipe up) to open Now Playing: there the heart saves it to Favorites and you see the lyrics. In Stats you see your minutes, styles and artists of the month.
 Tap the heart to save a song to Favorites. In Stats you see your minutes, hours, styles and artists of the month.
 Make it yours
-Error
 in the background
 in view
 while the song was loading
@@ -1230,7 +1255,6 @@ loading was cancelled
 the network failed midway
 the file is damaged or can't be read
 the server doesn't provide it or the format isn't supported
-unknown error
 Try again when the connection is better.
 Try another version of the song (search for it by name).
 a live radio station
@@ -1955,6 +1979,14 @@ Genres: {1}
 in {1}
 
 
+~ The laptop answered {1}
+~ Connected to {1}{2}. Only you can listen and add music.
+~ Couldn't download: {1}
+~ Done: {1} {2} in your Liquid.
+~ Downloading{1}
+~ · {1} new
+~ Done{1}
+
 Saved to your playlists: «{1}».
 {1} from Lab at the end of the queue.
 · Download paused {1}/{2}: go back to Liquid to continue
@@ -2044,6 +2076,7 @@ One of your classics: “{1}”{2}.
 Now, “{1}”{2}.
 Still playing: “{1}”{2}.
 I’ll leave you with “{1}”{2}.
+
 You’ve played it {1} times.
 Playing “{1}”{2}.{3}
 I’ll turn off in {1} minutes.
@@ -2204,7 +2237,6 @@ The {1} hidden playlists show again.
 Downloading {1} of your favorites…
 You're inside {1}: you can't install from here.
 Open the browser menu ({1}).
-
 used {1} ago
 created {1} ago
 You have {1} attempt{2} left.

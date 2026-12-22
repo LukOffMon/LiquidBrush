@@ -167,6 +167,8 @@ Deixar falar
 Apresenta faixas de vez em quando e abaixa a música enquanto fala.
 Legendas
 Mostra o que a gota diz.
+Deixar passear
+Ela se move sozinha pela tela. Arraste para fixá-la onde quiser; toque duas vezes para soltá-la.
 Aparência
 Tema
 Tamanho do texto
@@ -206,6 +208,14 @@ Mais busca
 Ocultar repetidas de fora
 O que você já tem no Liquid não aparece de novo de fora.
 De onde vem a música de fora
+Seu laptop
+Seu próprio servidor de música.
+Endereço do seu laptop
+Conectar
+Cole uma playlist ou música
+Link para baixar no seu laptop
+Adicionar
+Desconectar
 Downloads e espaço
 Calculando…
 Baixar favoritas
@@ -288,6 +298,28 @@ O olho entre mãos
 Xadrez de gotas
 
 
+
+Seu passe expirou: conecte de novo com sua senha.
+Senha do seu laptop
+Seguir
+Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
+Digite o endereço do seu laptop (o instalador mostra).
+Não encontro seu laptop nesse endereço. Ele está ligado?
+Conectado. Carregando sua música…
+Não foi possível conectar.
+Senha para adicionar música
+Baixando no seu laptop. Aviso quando terminar.
+O laptop não respondeu.
+erro desconhecido
+música nova
+músicas novas
+Pronto: você já tinha tudo isso.
+
+
+Na fila
+Erro
+
+Desconectado. As músicas dele saem da Biblioteca.
 Sem título
 Artista desconhecido
 Biblioteca vazia
@@ -309,7 +341,6 @@ Sem conexão: esta música não está baixada.
 · Disponível sem conexão
 O servidor do áudio não permite salvá-lo (CORS)
 Arquivo pequeno demais
-
 
 Baixar
 No iPhone/iPad esta música ainda não pode ser baixada: o servidor dela ainda não permite (falta ativar CORS).
@@ -438,8 +469,7 @@ Boa noite
 
 
 Oi. Sou a gota do Liquid: vou te contando o que toca. Toque em mim para pedir algo.
-Assistente do Liquid: toque para pedir algo com a voz
-
+Assistente do Liquid: toque para pedir algo por voz; arraste para fixá-lo
 Este navegador não me deixa te ouvir. Tente no Chrome, Edge ou Safari.
 Preciso de permissão para usar o microfone. Ative nas permissões do site.
 Não te ouvi. Toque em mim e diga o que quer ouvir.
@@ -702,7 +732,6 @@ Voltar para Artistas
 Este artista não está mais no Liquid.
 Artista · Seguindo
 Deixar de seguir
-Seguir
 Aparece em
 Se gostar, experimente
 Sobre o artista
@@ -865,7 +894,6 @@ Gota
 
 Surrealista
 O Liquid estreia visual novo: mais limpo e leve. Você pode voltar ao anterior em Ajustes → Aparência.
-O Liquid estreia o tema Gota. Você pode voltar ao Noite em Ajustes → Aparência.
 Fixo
 Você tem 5 temas, o máximo. Apague um (lápis › Apagar) para criar outro.
 Toque em um para usar. Crie o seu com «Criar tema» ou retoque Claro e Escuro com o lápis.
@@ -1146,11 +1174,9 @@ Link do seu perfil copiado.
 Desconhecido
 O token não vale mais: coloque um novo.
 Parar de registrar no ListenBrainz
-Desconectar
 Registre tudo o que você ouve no ListenBrainz (aberto e gratuito) para ter seu histórico fora do Liquid. Copie seu token em listenbrainz.org/settings.
 Token do ListenBrainz
 Conectar ListenBrainz
-Conectar
 Esse token não parece válido.
 O ListenBrainz não reconhece esse token.
 seu usuário
@@ -1177,7 +1203,6 @@ Favoritas e Stats
 Toque na música embaixo (ou deslize para cima) para abrir Tocando agora: ali o coração a salva em Favoritas e você vê a letra. Em Stats você vê seus minutos, estilos e artistas do mês.
 Toque no coração para salvar uma música em Favoritas. Em Stats você vê seus minutos, horas, estilos e artistas do mês.
 Deixe com a sua cara
-Erro
 em segundo plano
 à vista
 enquanto a música carregava
@@ -1230,7 +1255,6 @@ o carregamento foi cancelado
 a rede falhou no meio
 o arquivo está danificado ou não pode ser lido
 o servidor não a entrega ou o formato não serve
-erro desconhecido
 Tente de novo quando a conexão melhorar.
 Tente outra versão da música (busque pelo nome).
 uma rádio ao vivo
@@ -1955,6 +1979,14 @@ Gêneros: {1}
 em {1}
 
 
+~ O laptop respondeu {1}
+~ Conectado a {1}{2}. Só você pode ouvir e adicionar música.
+~ Não foi possível baixar: {1}
+~ Pronto: {1} {2} no seu Liquid.
+~ Baixando{1}
+~ · {1} novas
+~ Pronto{1}
+
 Salva nas suas playlists: «{1}».
 {1} do Lab no fim da fila.
 · Download pausado {1}/{2}: volte ao Liquid para continuar
@@ -2044,6 +2076,7 @@ Um clássico seu: “{1}”{2}.
 Agora, “{1}”{2}.
 Segue tocando “{1}”{2}.
 Te deixo com “{1}”{2}.
+
 Você já ouviu {1} vezes.
 Tocando “{1}”{2}.{3}
 Desligo em {1} minutos.
@@ -2204,7 +2237,6 @@ As {1} playlists ocultas voltam a aparecer.
 Baixando {1} das suas favoritas…
 Você está dentro do {1}: daqui não dá para instalar.
 Abra o menu do navegador ({1}).
-
 usada há {1}
 criada há {1}
 Restam {1} tentativa{2}.

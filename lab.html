@@ -928,6 +928,14 @@
           <input id="gotaSubsToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Que pasee</span>
+            <span class="setting-hint">Se mueve sola por la pantalla. Arrástrala para dejarla fija donde quieras; tócala dos veces para soltarla.</span>
+          </span>
+          <input id="gotaPaseaToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
       </section>
 
       <section class="settings-group" aria-labelledby="setLookTitle">
@@ -1067,6 +1075,21 @@
           </label>
           <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">De dónde sale la música de fuera</button>
         </details>
+      </section>
+
+      <section class="settings-group laptop-group" aria-labelledby="setLaptopTitle">
+        <h3 id="setLaptopTitle" class="settings-group-title">Tu laptop</h3>
+        <p id="laptopEstado" class="sheet-note">Tu propio servidor de música.</p>
+        <div id="laptopConexion" class="laptop-fila">
+          <input id="laptopUrl" class="laptop-input" type="url" inputmode="url" placeholder="https://tu-laptop.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección de tu laptop">
+          <button id="laptopConectar" class="btn btn-small" type="button">Conectar</button>
+        </div>
+        <div id="laptopAgregarFila" class="laptop-fila" hidden>
+          <input id="laptopEnlace" class="laptop-input" type="url" inputmode="url" placeholder="Pega una playlist o canción" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Enlace para descargar en tu laptop">
+          <button id="laptopAgregar" class="btn btn-small btn-primary" type="button">Agregar</button>
+        </div>
+        <ul id="laptopTrabajos" class="laptop-trabajos" hidden></ul>
+        <button id="laptopSalir" class="btn btn-ghost btn-small" type="button" hidden>Desconectar</button>
       </section>
 
       <section class="settings-group" aria-labelledby="setDownTitle">

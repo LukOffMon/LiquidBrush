@@ -1,0 +1,5 @@
+fastapi>=0.115
+uvicorn>=0.30
+yt-dlp
+spotdl>=4.2
+mutagen>=1.47

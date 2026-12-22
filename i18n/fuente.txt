@@ -167,6 +167,8 @@
 = Presenta canciones de vez en cuando y baja la música mientras habla.
 = Subtítulos
 = Muestra lo que dice la gota.
+= Que pasee
+= Se mueve sola por la pantalla. Arrástrala para dejarla fija donde quieras; tócala dos veces para soltarla.
 = Apariencia
 = Tema
 = Tamaño del texto
@@ -206,6 +208,14 @@
 = Ocultar repetidas de fuera
 = Lo que ya tienes en Liquid no sale otra vez desde fuera.
 = De dónde sale la música de fuera
+= Tu laptop
+= Tu propio servidor de música.
+= Dirección de tu laptop
+= Conectar
+= Pega una playlist o canción
+= Enlace para descargar en tu laptop
+= Agregar
+= Desconectar
 = Descargas y espacio
 = Calculando…
 = Descargar favoritas
@@ -288,6 +298,28 @@
 = Ajedrez de gotas
 = pt-BR
 = dialog[open]
+= Content-Type
+= El pase caducó: vuelve a conectar con tu contraseña.
+= Contraseña de tu laptop
+= Seguir
+= Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.
+= Escribe la dirección de tu laptop (la muestra el instalador).
+= No encuentro tu laptop en esa dirección. ¿Está encendida?
+= Conectada. Cargando tu música…
+= No se pudo conectar.
+= Contraseña para agregar música
+= Descargando en tu laptop. Te aviso al terminar.
+= La laptop no respondió.
+= error desconocido
+= canción nueva
+= canciones nuevas
+= Listo: ya tenías todo eso.
+= Ver
+= en cola
+= En cola
+= Error
+= Enter
+= Desconectada. Sus canciones salen de la Biblioteca.
 = Sin título
 = Artista desconocido
 = Biblioteca vacía
@@ -309,7 +341,6 @@
 = · Disponible sin conexión
 = El servidor del audio no permite guardarlo (CORS)
 = Archivo demasiado pequeño
-= Content-Type
 = Content-Length
 = Descargar
 = En iPhone/iPad esta canción aún no se puede descargar: su servidor no lo permite todavía (falta activar CORS).
@@ -438,8 +469,7 @@
 = es-ES
 = en-US
 = Hola. Soy la gota de Liquid: te iré contando qué suena. Tócame para pedirme algo.
-= Asistente de Liquid: toca para pedir algo con la voz
-= Enter
+= Asistente de Liquid: toca para pedir algo con la voz; arrástrala para dejarla fija
 = Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.
 = Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.
 = No te oí. Tócame y dime qué quieres escuchar.
@@ -702,7 +732,6 @@
 = Este artista ya no está en Liquid.
 = Artista · Siguiendo
 = Dejar de seguir
-= Seguir
 = Aparece en
 = Si te gusta, prueba
 = Acerca del artista
@@ -865,7 +894,6 @@
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
 = Surrealista
 = Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.
-= Liquid estrena el tema Gota. Puedes volver a Noche en Ajustes → Apariencia.
 = Fijo
 = Tienes 5 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
 = Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
@@ -1146,11 +1174,9 @@
 = Desconocido
 = El token ya no vale: pon uno nuevo.
 = Dejar de apuntar en ListenBrainz
-= Desconectar
 = Apunta todo lo que escuchas en ListenBrainz (abierto y gratuito) para tener tu historial fuera de Liquid. Copia tu token de listenbrainz.org/settings.
 = Token de ListenBrainz
 = Conectar ListenBrainz
-= Conectar
 = Ese token no parece válido.
 = ListenBrainz no reconoce ese token.
 = tu usuario
@@ -1177,7 +1203,6 @@
 = Toca la canción de abajo (o desliza hacia arriba) para abrir Sonando: ahí el corazón la guarda en Favoritas y ves la letra. En Stats ves tus minutos, estilos y artistas del mes.
 = Toca el corazón para guardar una canción en Favoritas. En Stats ves tus minutos, horas, estilos y artistas del mes.
 = Hazla tuya
-= Error
 = en segundo plano
 = a la vista
 = mientras cargaba la canción
@@ -1230,7 +1255,6 @@
 = falló la red a mitad
 = el archivo está dañado o no se puede leer
 = el servidor no la da o el formato no vale
-= error desconocido
 = Vuelve a intentarlo cuando la conexión vaya mejor.
 = Prueba otra versión de la canción (búscala por su nombre).
 = una radio en directo
@@ -1954,6 +1978,14 @@
 ~ Géneros: {1}
 ~ dentro de {1}
 ~ HTTP {1}
+~ Bearer {1}
+~ La laptop respondió {1}
+~ Conectada a {1}{2}. Solo tú puedes escucharla y agregar música.
+~ No se pudo descargar: {1}
+~ Listo: {1} {2} en tu Liquid.
+~ Descargando{1}
+~ · {1} nuevas
+~ Listo{1}
 ~ song:{1}~{2}
 ~ Guardada en tus playlists: «{1}».
 ~ {1} de Lab al final de la cola.
@@ -2044,6 +2076,7 @@
 ~ Ahora, «{1}»{2}.
 ~ Sigue sonando «{1}»{2}.
 ~ Te dejo con «{1}»{2}.
+~ translate3d({1}px, {2}px, 0)
 ~ La has escuchado {1} veces.
 ~ Suena «{1}»{2}.{3}
 ~ Me apago en {1} minutos.
@@ -2204,7 +2237,6 @@
 ~ Descargando {1} de tus favoritas…
 ~ Estás dentro de {1}: desde aquí no se puede instalar.
 ~ Abre el menú del navegador ({1}).
-~ Bearer {1}
 ~ usada hace {1}
 ~ creada hace {1}
 ~ Te quedan {1} intento{2}.

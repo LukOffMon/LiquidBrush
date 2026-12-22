@@ -655,7 +655,10 @@
       // v115: la gota flotante (asistente de voz) y sus subtítulos (apagados: habla, no escribe)
       gota: saved.gota !== false,
       gotaSubs: saved.gotaSubs === true,
-      gotaPos: saved.gotaPos && typeof saved.gotaPos === 'object' ? { x: Number(saved.gotaPos.x) || 0, y: Number(saved.gotaPos.y) || 0 } : null,
+      gotaPasea: saved.gotaPasea !== false,
+      // Dónde la dejaste fijada (fracción de la pantalla, sirve en cualquier tamaño); null = pasea sola
+      gotaPos: saved.gotaPos && typeof saved.gotaPos === 'object' && Number.isFinite(saved.gotaPos.fx)
+        ? { fx: clamp(Number(saved.gotaPos.fx), 0, 1), fy: clamp(Number(saved.gotaPos.fy) || 0, 0, 1) } : null,
       // El tiempo total del reproductor muestra lo que queda («−1:12»): se cambia tocándolo
       remaining: saved.remaining === true,
       // Tamaño de las letras de las canciones (A− / A+ debajo de la letra)
@@ -797,10 +800,229 @@
     return response.json();
   }
 
+  /* ---------- v116: tu laptop, tu servidor de música personal ----------
+     Pegas un enlace (playlist o canción), escribes tu contraseña y la laptop la descarga; sus canciones
+     entran en tu Biblioteca y suenan (o se descargan) desde la laptop. Escuchar usa un pase que se guarda
+     en este dispositivo al conectar; agregar música pide la contraseña siempre. Ver servidor/README.md. */
+  const LAPTOP_FUENTE = { name: 'laptop', list: '', base: '' };
+  const laptop = {
+    KEY: 'liquidbrush:laptop',
+    FILAS: 'liquidbrush:laptop-filas',
+    datos: undefined,
+    sondeo: 0,
+    vistos: new Set(),
+    leer() {
+      if (this.datos === undefined) this.datos = storage.get(this.KEY, null);
+      return this.datos && this.datos.url && this.datos.pase ? this.datos : null;
+    },
+    guardar(d) {
+      this.datos = d;
+      if (d) storage.set(this.KEY, d);
+      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); } catch { /* sin localStorage */ } }
+    },
+    limpiarUrl(url) {
+      let u = String(url || '').trim().replace(/\/+$/, '');
+      if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+      return u;
+    },
+    async pedir(ruta, opciones = {}) {
+      const d = this.leer();
+      const url = opciones.url || d?.url;
+      const headers = { 'Content-Type': 'application/json' };
+      if (d?.pase && !opciones.sinPase) headers.Authorization = `Bearer ${d.pase}`;
+      const r = await fetch(`${url}${ruta}`, { method: opciones.cuerpo ? 'POST' : 'GET', headers, cache: 'no-store', body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined });
+      let json = null;
+      try { json = await r.json(); } catch { /* sin cuerpo */ }
+      if (!r.ok) {
+        const error = new Error(json?.detail || `La laptop respondió ${r.status}`);
+        error.status = r.status;
+        throw error;
+      }
+      return json;
+    },
+    // Filas para la Biblioteca: el audio va con el pase (un <audio> no puede mandar cabeceras)
+    async filas() {
+      const d = this.leer();
+      if (!d) return [];
+      try {
+        const rows = await this.pedir('/api/biblioteca');
+        const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
+          ...row,
+          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${encodeURIComponent(d.pase)}`,
+          source: LAPTOP_FUENTE
+        }));
+        try { localStorage.setItem(this.FILAS, JSON.stringify(filas.map(({ source, ...f }) => f))); } catch { /* sin espacio */ }
+        return filas;
+      } catch (error) {
+        console.warn('[Liquid] Tu laptop no responde; se usan sus canciones de la última vez.', error);
+        if (error.status === 401) this.estado('El pase caducó: vuelve a conectar con tu contraseña.');
+        // Apagada o sin conexión: sus canciones siguen en la Biblioteca (sonarán al volver)
+        try { return (JSON.parse(localStorage.getItem(this.FILAS) || '[]')).map((f) => ({ ...f, source: LAPTOP_FUENTE })); } catch { return []; }
+      }
+    },
+    // Pide la contraseña en una hoja propia (no se guarda en ningún sitio de este dispositivo)
+    // La hoja va fuera de Ajustes (un formulario dentro de otro no funciona)
+    hojaClave() {
+      let dlg = document.getElementById('laptopClave');
+      if (dlg) return dlg;
+      dlg = makeEl('dialog', 'laptop-clave');
+      dlg.id = 'laptopClave';
+      dlg.setAttribute('aria-labelledby', 'laptopClaveTitulo');
+      const form = makeEl('form', 'laptop-clave-form');
+      form.method = 'dialog';
+      const titulo = makeEl('h3', 'laptop-clave-titulo', 'Contraseña de tu laptop');
+      titulo.id = 'laptopClaveTitulo';
+      const input = makeEl('input', 'laptop-input');
+      input.type = 'password';
+      input.autocomplete = 'current-password';
+      input.required = true;
+      input.setAttribute('aria-labelledby', 'laptopClaveTitulo');
+      const botones = makeEl('div', 'laptop-clave-botones');
+      const cancelar = makeEl('button', 'btn btn-ghost btn-small', 'Cancelar');
+      cancelar.type = 'button';
+      const ok = makeEl('button', 'btn btn-small btn-primary', 'Seguir');
+      ok.type = 'submit';
+      botones.append(cancelar, ok);
+      form.append(titulo, input, botones);
+      dlg.append(form);
+      document.body.append(dlg);
+      // Sin depender del evento «close» (la app escucha los diálogos a su manera): enviar, Cancelar o Esc
+      form.addEventListener('submit', (e) => { e.preventDefault(); this.terminarClave(input.value); });
+      cancelar.addEventListener('click', () => this.terminarClave(null));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); this.terminarClave(null); });
+      return dlg;
+    },
+    esperaClave: null,
+    terminarClave(valor) {
+      const dlg = document.getElementById('laptopClave');
+      const input = dlg?.querySelector('input');
+      if (input) input.value = '';
+      if (dlg?.open) dlg.close();
+      const resolver = this.esperaClave;
+      this.esperaClave = null;
+      resolver?.(valor || null);
+    },
+    clave(titulo) {
+      const dlg = this.hojaClave();
+      const input = dlg.querySelector('input[type="password"]');
+      dlg.querySelector('.laptop-clave-titulo').textContent = titulo;
+      input.value = '';
+      this.terminarClave(null);
+      return new Promise((resolve) => {
+        this.esperaClave = resolve;
+        dlg.showModal();
+        setTimeout(() => input.focus(), 60);
+      });
+    },
+    estado(texto) {
+      const p = document.getElementById('laptopEstado');
+      if (p) p.textContent = texto;
+    },
+    pintar() {
+      const d = this.leer();
+      const $ = (id) => document.getElementById(id);
+      if (!$('laptopEstado')) return;
+      $('laptopConexion').hidden = Boolean(d);
+      $('laptopAgregarFila').hidden = !d;
+      $('laptopSalir').hidden = !d;
+      if (d) {
+        const n = state.tracks.filter((t) => t.id.startsWith('laptop:')).length;
+        let host = d.url;
+        try { host = new URL(d.url).host; } catch { /* se deja tal cual */ }
+        this.estado(`Conectada a ${host}${n ? ` · ${n} ${n === 1 ? 'canción' : 'canciones'}` : ''}. Solo tú puedes escucharla y agregar música.`);
+      } else {
+        this.estado('Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.');
+        if (!$('laptopUrl').value) $('laptopUrl').value = this.datos?.url || '';
+      }
+    },
+    async conectar() {
+      const url = this.limpiarUrl(document.getElementById('laptopUrl').value);
+      if (!url) { showToast('Escribe la dirección de tu laptop (la muestra el instalador).'); return; }
+      try { await this.pedir('/api/hola', { url, sinPase: true }); } catch {
+        showToast('No encuentro tu laptop en esa dirección. ¿Está encendida?');
+        return;
+      }
+      const clave = await this.clave('Contraseña de tu laptop');
+      if (!clave) return;
+      try {
+        const r = await this.pedir('/api/entrar', { url, sinPase: true, cuerpo: { clave } });
+        this.guardar({ url, pase: r.pase });
+        showToast('Conectada. Cargando tu música…');
+        setTimeout(() => location.reload(), 900);
+      } catch (error) {
+        showToast(error.message || 'No se pudo conectar.');
+      }
+    },
+    async agregar() {
+      const input = document.getElementById('laptopEnlace');
+      const enlace = input.value.trim();
+      if (!/^https?:\/\/\S+$/i.test(enlace)) { showToast('Pega un enlace que empiece por https://'); return; }
+      const clave = await this.clave('Contraseña para agregar música');
+      if (!clave) return;
+      try {
+        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave } });
+        if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
+        input.value = '';
+        showToast('Descargando en tu laptop. Te aviso al terminar.');
+        this.vigilar();
+      } catch (error) {
+        showToast(error.message || 'La laptop no respondió.');
+      }
+    },
+    vigilar() {
+      clearTimeout(this.sondeo);
+      const vuelta = async () => {
+        let lista;
+        try { lista = (await this.pedir('/api/trabajos')).trabajos || []; } catch { this.sondeo = setTimeout(vuelta, 15000); return; }
+        this.pintarTrabajos(lista);
+        lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600)
+          .forEach((t) => {
+            this.vistos.add(t.id);
+            if (t.estado === 'error') showToast(`No se pudo descargar: ${t.error || 'error desconocido'}`);
+            else showToast(t.nuevas ? `Listo: ${t.nuevas} ${t.nuevas === 1 ? 'canción nueva' : 'canciones nuevas'} en tu Liquid.` : 'Listo: ya tenías todo eso.',
+              t.nuevas ? { label: 'Ver', run: () => location.reload() } : null);
+          });
+        if (lista.some((t) => t.estado === 'en cola' || t.estado === 'descargando')) this.sondeo = setTimeout(vuelta, 4000);
+      };
+      vuelta();
+    },
+    pintarTrabajos(lista) {
+      const ul = document.getElementById('laptopTrabajos');
+      if (!ul) return;
+      const recientes = lista.filter((t) => t.estado !== 'listo' || Date.now() / 1000 - (t.fin || 0) < 1800).slice(0, 5);
+      ul.hidden = !recientes.length;
+      ul.replaceChildren(...recientes.map((t) => {
+        let sitio = t.url;
+        try { sitio = new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
+        const cuenta = t.total ? `${t.hechas}/${t.total}` : t.hechas ? `${t.hechas}` : '';
+        const texto = { 'en cola': 'En cola', descargando: `Descargando${cuenta ? ` ${cuenta}` : '…'}`, listo: `Listo${t.nuevas ? ` · ${t.nuevas} nuevas` : ''}`, error: 'Error' }[t.estado] || t.estado;
+        const li = makeEl('li', `laptop-trabajo is-${t.estado.replace(' ', '-')}`);
+        li.append(makeEl('span', 'laptop-trabajo-sitio', sitio), makeEl('span', 'laptop-trabajo-estado', texto));
+        return li;
+      }));
+    },
+    init() {
+      const $ = (id) => document.getElementById(id);
+      if (!$('laptopEstado')) return;
+      $('laptopConectar').addEventListener('click', () => this.conectar());
+      $('laptopUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.conectar(); } });
+      $('laptopAgregar').addEventListener('click', () => this.agregar());
+      $('laptopEnlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.agregar(); } });
+      $('laptopSalir').addEventListener('click', () => {
+        this.guardar(null);
+        showToast('Desconectada. Sus canciones salen de la Biblioteca.');
+        setTimeout(() => location.reload(), 900);
+      });
+      $('settingsBtn')?.addEventListener('click', () => this.pintar());
+      this.pintar();
+      if (this.leer()) this.vigilar();
+    }
+  };
+
   // Lee todas las listas en paralelo; una caída no impide mostrar las demás
   async function fetchTrackData() {
-    const results = await Promise.allSettled(CONFIG.sources.map(fetchFromList));
-    const rows = [];
+    const [results, deLaptop] = await Promise.all([Promise.allSettled(CONFIG.sources.map(fetchFromList)), laptop.filas()]);
+    const rows = [...deLaptop];
     let anyOk = false;
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') {
@@ -820,7 +1042,7 @@
   function buildTrack(t, i) {
     const title = t.title || 'Sin título';
     const album = t.album || '';
-    const source = t.source || CONFIG.sources.find((s) => s.name === t.sourceName) || CONFIG.sources[0];
+    const source = t.source || CONFIG.sources.find((s) => s.name === t.sourceName) || (t.sourceName === 'laptop' ? LAPTOP_FUENTE : CONFIG.sources[0]);
     const rawId = String(t.id ?? i + 1);
     const coverUrl = resolveMediaUrl(t.cover, source);
     const seed = `${album}|${title}`;
@@ -3760,22 +3982,27 @@
     raf: 0, w: 0, h: 0, dpr: 1, t0: 0, ultimo: 0,
     nivel: 0, voz: 0, habla: false, escucha: false, rec: null, picos: [],
     subTimer: 0,
+    // Física: posición (esquina de su caja), velocidad, adónde pasea, el dedo que la arrastra y el bamboleo
+    x: 0, y: 0, vx: 0, vy: 0, meta: null, metaHasta: 0, arrastre: null, soltada: false, temblor: 0,
+    gotitas: [], puesta: false, L: null, Lt: 0, acento: '#b9a2ff', acentoT: 0,
     activa: () => settings.gota !== false && !settings.ultra && !LAB_MODE,
+    // Quieta: la fijaste (arrastrándola), apagaste «Que pasee» o el sistema pide menos movimiento
+    fija: () => Boolean(settings.gotaPos) || settings.gotaPasea === false || reducedMotion(),
     init() {
       if (LAB_MODE) return;
       const el = makeEl('div', 'gota');
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
-      el.setAttribute('aria-label', 'Asistente de Liquid: toca para pedir algo con la voz');
-      const copa = makeEl('div', 'gota-copa');
+      el.setAttribute('aria-label', 'Asistente de Liquid: toca para pedir algo con la voz; arrástrala para dejarla fija');
       const canvas = document.createElement('canvas');
       canvas.className = 'gota-canvas';
       canvas.setAttribute('aria-hidden', 'true');
-      copa.append(canvas, makeEl('span', 'gota-brillo'));
+      // Solo el cuerpo de la gota recibe toques: lo transparente de alrededor deja pasar los dedos
+      const toque = makeEl('span', 'gota-toque');
       const sub = makeEl('p', 'gota-sub');
       sub.setAttribute('aria-live', 'polite');
       sub.hidden = true;
-      el.append(copa, sub);
+      el.append(canvas, toque, sub);
       document.body.append(el);
       Object.assign(this, { el, canvas, ctx: canvas.getContext('2d'), sub });
       this.picos = Array.from({ length: 9 }, (_, i) => ({ fase: (i / 9) * Math.PI * 2, v: 0 }));
@@ -3783,7 +4010,7 @@
       this.colocar();
       this.gestos();
       this.ajustes();
-      window.addEventListener('resize', () => { this.medir(); this.colocar(); });
+      window.addEventListener('resize', () => { this.medir(); this.L = null; this.colocar(); });
       // Al desplazar se aparta (casi transparente y sin tapar toques), para no esconder los botones de la lista
       let quieta = 0;
       const apartar = () => {
@@ -3811,6 +4038,37 @@
         s.checked = settings.gotaSubs === true;
         s.addEventListener('change', () => { settings.gotaSubs = s.checked; saveSettings(); if (!s.checked) this.sub.hidden = true; });
       }
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) {
+        p.checked = settings.gotaPasea !== false && !settings.gotaPos;
+        p.addEventListener('change', () => {
+          if (p.checked) this.soltarla(false);
+          else { settings.gotaPasea = false; this.fijarAqui(); }
+        });
+      }
+    },
+    // La deja fija donde está ahora (en fracción de pantalla: aguanta giros y cambios de tamaño)
+    fijarAqui() {
+      const L = this.limites();
+      settings.gotaPos = {
+        fx: clamp((this.x - L.x0) / Math.max(1, L.x1 - L.x0), 0, 1),
+        fy: clamp((this.y - L.y0) / Math.max(1, L.y1 - L.y0), 0, 1),
+      };
+      saveSettings();
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) p.checked = false;
+    },
+    // Vuelve a pasear sola por la app
+    soltarla(avisar = true) {
+      settings.gotaPos = null;
+      settings.gotaPasea = true;
+      saveSettings();
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) p.checked = true;
+      this.meta = null;
+      this.temblor = 1;
+      if (avisar) haptic(12);
+      this.despertar();
     },
     aplicar() {
       if (!this.el) return;
@@ -3818,50 +4076,83 @@
       this.despertar();
     },
     medir() {
-      const r = this.canvas.getBoundingClientRect();
+      const r = this.el.getBoundingClientRect();
+      this.tam = Math.max(40, r.width || 84);
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
-      this.w = Math.max(1, r.width || 58);
-      this.h = Math.max(1, r.height || 72);
+      this.w = this.tam;
+      this.h = this.tam;
       this.canvas.width = Math.round(this.w * this.dpr);
       this.canvas.height = Math.round(this.h * this.dpr);
     },
-    // Posición: la guardada (arrastrada) o, de serie, abajo a la derecha encima del reproductor
+    // Por dónde puede andar: entre la barra de arriba y el reproductor (o la barra de abajo)
+    limites(t = performance.now()) {
+      if (this.L && t - this.Lt < 700) return this.L;
+      const s = this.tam || 84;
+      const top = document.querySelector('.topbar');
+      const arriba = Math.max(6, top && top.offsetParent !== null ? top.getBoundingClientRect().bottom + 2 : 6);
+      let abajo = window.innerHeight - 6;
+      document.querySelectorAll('.player, .bottom-nav').forEach((n) => {
+        const r = n.getBoundingClientRect();
+        if (r.height && r.top > window.innerHeight / 2) abajo = Math.min(abajo, r.top - 2);
+      });
+      // Lo transparente del lienzo puede salirse un poco del borde: la gota en sí no
+      const margen = s * 0.14;
+      this.L = { x0: -margen, x1: window.innerWidth - s + margen, y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen) };
+      this.Lt = t;
+      return this.L;
+    },
+    // Donde descansa si no pasea: donde la fijaste o, de serie, abajo a la derecha encima del reproductor
+    puntoFijo(L) {
+      const p = settings.gotaPos;
+      if (p) return { x: L.x0 + p.fx * (L.x1 - L.x0), y: L.y0 + p.fy * (L.y1 - L.y0) };
+      return { x: L.x1 - 4, y: L.y1 - 4 };
+    },
     colocar() {
       if (!this.el) return;
-      const player = document.querySelector('.player');
-      const alto = player ? Math.max(0, window.innerHeight - player.getBoundingClientRect().top) : 140;
-      this.el.style.setProperty('--gota-abajo', `${Math.round(alto + 12)}px`);
-      const p = settings.gotaPos;
-      if (p) {
-        const maxX = window.innerWidth - this.el.offsetWidth - 8;
-        const maxY = window.innerHeight - alto - this.el.offsetHeight - 8;
-        this.el.style.left = `${clamp(p.x, 8, Math.max(8, maxX))}px`;
-        this.el.style.top = `${clamp(p.y, 64, Math.max(64, maxY))}px`;
-        this.el.classList.add('is-libre');
+      this.L = null;
+      const L = this.limites();
+      if (!this.puesta || this.fija()) {
+        const p = this.puntoFijo(L);
+        this.x = p.x;
+        this.y = p.y;
+        this.puesta = true;
       }
+      this.x = clamp(this.x, L.x0, L.x1);
+      this.y = clamp(this.y, L.y0, L.y1);
+      this.pintarPos();
+    },
+    pintarPos() {
+      this.el.style.transform = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0)`;
+      // El globo de subtítulos sale hacia el lado con más sitio
+      this.el.classList.toggle('is-izq', this.x + this.tam / 2 < window.innerWidth / 2);
     },
     gestos() {
       const el = this.el;
       let inicio = null;
       let largo = 0;
       let movido = false;
+      let ultimoToque = 0;
+      let tocarTimer = 0;
       el.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
-        const r = el.getBoundingClientRect();
-        inicio = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+        inicio = { x: e.clientX, y: e.clientY, dx: e.clientX - this.x, dy: e.clientY - this.y };
         movido = false;
-        el.setPointerCapture?.(e.pointerId);
+        e.target.setPointerCapture?.(e.pointerId);
         clearTimeout(largo);
-        largo = setTimeout(() => { if (!movido) { inicio = null; haptic(14); this.queSuena(); } }, 550);
+        largo = setTimeout(() => { if (!movido && inicio) { inicio = null; clearTimeout(tocarTimer); haptic(14); this.queSuena(); } }, 550);
       });
       el.addEventListener('pointermove', (e) => {
         if (!inicio) return;
         if (!movido && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 8) return;
-        movido = true;
-        clearTimeout(largo);
-        el.classList.add('is-libre', 'is-arrastrando');
-        el.style.left = `${e.clientX - inicio.dx}px`;
-        el.style.top = `${e.clientY - inicio.dy}px`;
+        if (!movido) {
+          movido = true;
+          clearTimeout(largo);
+          el.classList.add('is-arrastrando');
+          haptic(8);
+        }
+        // La gota sigue al dedo con un muelle: se estira, se retrasa un poco y rebota
+        this.arrastre = { x: e.clientX - inicio.dx, y: e.clientY - inicio.dy };
+        this.despertar();
       });
       const soltar = () => {
         clearTimeout(largo);
@@ -3869,16 +4160,28 @@
         const tocada = !movido;
         inicio = null;
         el.classList.remove('is-arrastrando');
-        if (tocada) { this.tocar(); return; }
-        // Se pega al borde más cercano (izquierda o derecha)
-        const r = el.getBoundingClientRect();
-        const x = r.left + r.width / 2 < window.innerWidth / 2 ? 8 : window.innerWidth - r.width - 8;
-        settings.gotaPos = { x, y: r.top };
-        saveSettings();
-        this.colocar();
+        if (tocada) {
+          // Dos toques: vuelve a pasear sola; un toque: te escucha
+          const ahora = performance.now();
+          clearTimeout(tocarTimer);
+          if (ahora - ultimoToque < 320) { ultimoToque = 0; this.soltarla(); return; }
+          ultimoToque = ahora;
+          tocarTimer = setTimeout(() => this.tocar(), 280);
+          return;
+        }
+        // Sale con la inercia del dedo, se frena como un líquido y se queda fija donde para
+        this.arrastre = null;
+        this.soltada = true;
+        this.temblor = Math.max(this.temblor, 0.6);
+        this.despertar();
       };
       el.addEventListener('pointerup', soltar);
-      el.addEventListener('pointercancel', () => { clearTimeout(largo); inicio = null; el.classList.remove('is-arrastrando'); });
+      el.addEventListener('pointercancel', () => {
+        clearTimeout(largo);
+        inicio = null;
+        if (this.arrastre) { this.arrastre = null; this.soltada = true; }
+        el.classList.remove('is-arrastrando');
+      });
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.tocar(); } });
       el.addEventListener('contextmenu', (e) => e.preventDefault());
     },
@@ -4055,15 +4358,77 @@
       const beat = Math.pow(Math.max(0, Math.sin(t * 0.0066)), 6);
       return 0.28 + beat * 0.5 + Math.sin(t * 0.0021) * 0.06;
     },
+    // Movimiento: arrastrada (muelle al dedo), soltada (inercia y frenado), paseando o quieta en su sitio
+    mover(t, dt) {
+      const L = this.limites(t);
+      let ax;
+      let ay;
+      if (this.arrastre) {
+        ax = (this.arrastre.x - this.x) * 260 - this.vx * 21;
+        ay = (this.arrastre.y - this.y) * 260 - this.vy * 21;
+      } else if (this.soltada) {
+        ax = -this.vx * 4.5;
+        ay = -this.vy * 4.5;
+        if (Math.hypot(this.vx, this.vy) < 14) {
+          this.soltada = false;
+          this.fijarAqui();
+          this.temblor = Math.max(this.temblor, 0.7);
+          haptic(6);
+        }
+      } else if (!this.fija()) {
+        // Pasea: elige un sitio, va sin prisa (ondulando), descansa y elige otro
+        if (!this.meta || t > this.metaHasta) {
+          this.meta = { x: L.x0 + Math.random() * (L.x1 - L.x0), y: L.y0 + Math.random() * (L.y1 - L.y0) };
+          this.metaHasta = t + 8000 + Math.random() * 7000;
+        }
+        const dx = this.meta.x - this.x;
+        const dy = this.meta.y - this.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const vel = d > 6 ? Math.min(30, d * 0.5) : 0;
+        ax = ((dx / d) * vel - this.vx) * 1.5 + Math.sin(t * 0.0011) * 6;
+        ay = ((dy / d) * vel - this.vy) * 1.5 + Math.cos(t * 0.0008) * 6;
+      } else {
+        const p = this.puntoFijo(L);
+        ax = (p.x - this.x) * 30 - this.vx * 10;
+        ay = (p.y - this.y) * 30 - this.vy * 10;
+      }
+      this.vx += ax * dt;
+      this.vy += ay * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      // Choca con los bordes como un líquido: rebota poco y se bambolea
+      const choca = (v) => { this.temblor = Math.max(this.temblor, Math.min(1, Math.abs(v) / 700)); return -v * 0.4; };
+      if (this.x < L.x0) { this.x = L.x0; if (this.vx < 0) this.vx = choca(this.vx); }
+      if (this.x > L.x1) { this.x = L.x1; if (this.vx > 0) this.vx = choca(this.vx); }
+      if (this.y < L.y0) { this.y = L.y0; if (this.vy < 0) this.vy = choca(this.vy); }
+      if (this.y > L.y1) { this.y = L.y1; if (this.vy > 0) this.vy = choca(this.vy); }
+      this.pintarPos();
+      // Al ir rápido suelta gotitas por detrás, que vuelven a juntarse con ella
+      const rapidez = Math.hypot(this.vx, this.vy);
+      if (rapidez > 320 && this.gotitas.length < 5 && Math.random() < 0.35) {
+        const ang = Math.atan2(this.vy, this.vx) + Math.PI + (Math.random() - 0.5) * 0.9;
+        const lejos = this.tam * (0.3 + Math.random() * 0.12);
+        this.gotitas.push({ x: Math.cos(ang) * lejos, y: Math.sin(ang) * lejos, r: 1.6 + Math.random() * 2.4 });
+      }
+      this.gotitas = this.gotitas.filter((g) => {
+        const k = Math.pow(0.06, dt);
+        g.x *= k;
+        g.y *= k;
+        return Math.hypot(g.x, g.y) > this.tam * 0.16;
+      });
+    },
     frame(t) {
       this.raf = 0;
       if (!this.activa() || document.hidden) return;
-      // ~40 fps con música o voz; ~12 fps en reposo (respira despacio y gasta poco)
-      const vivo = this.habla || this.escucha || (!els.audio.paused && !els.audio.ended) || this.voz > 0.02;
-      const paso = vivo ? 24 : 100;
+      // Arrastrándola, a todo ritmo; paseando, con música o voz, ~33 fps; quieta y en silencio, ~11 fps
+      const vivo = this.habla || this.escucha || (!els.audio.paused && !els.audio.ended) || this.voz > 0.02 || this.temblor > 0.03;
+      const quieta = this.fija() && !this.arrastre && !this.soltada && Math.hypot(this.vx, this.vy) < 1 && !this.gotitas.length;
+      const paso = this.arrastre ? 0 : (vivo || !quieta) ? 30 : 90;
       if (t - this.ultimo < paso) { this.raf = requestAnimationFrame((n) => this.frame(n)); return; }
-      const dt = Math.min(0.1, (t - (this.ultimo || t)) / 1000);
+      const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
       this.ultimo = t;
+      this.mover(t, dt);
+      this.temblor *= Math.pow(0.035, dt);
       const calma = reducedMotion() ? 0.35 : 1;
       const objetivo = this.energia(t);
       this.nivel += (objetivo - this.nivel) * (objetivo > this.nivel ? 0.45 : 0.12);
@@ -4080,22 +4445,73 @@
       const { ctx, dpr, w, h } = this;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const cx = w / 2 + Math.sin(t * 0.0009) * 2.5 * calma;
-      const cy = h * 0.56 + Math.sin(t * 0.0013) * 2 * calma;
-      const base = Math.min(w, h) * 0.27 * (1 + this.voz * 0.12 * calma);
+      const cx0 = w / 2;
+      const cy0 = h / 2;
+      const base = Math.min(w, h) * 0.2 * (1 + this.voz * 0.12 * calma);
+      // Color del acento (se relee de vez en cuando: cambia con el tema)
+      if (t - this.acentoT > 2000) {
+        this.acentoT = t;
+        this.acento = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b9a2ff';
+      }
+      // Sombra suave en el suelo: flota
+      ctx.save();
+      ctx.translate(cx0, cy0 + base * 1.45);
+      ctx.scale(1, 0.32);
+      const sombra = ctx.createRadialGradient(0, 0, 1, 0, 0, base * 1.1);
+      sombra.addColorStop(0, 'rgba(0,0,0,.32)');
+      sombra.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sombra;
+      ctx.beginPath();
+      ctx.arc(0, 0, base * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Halo del color de la app cuando habla o te escucha
+      const halo = Math.max(this.escucha ? 0.55 + 0.25 * Math.sin(t * 0.006) : 0, this.voz * 0.6);
+      if (halo > 0.02) {
+        const g0 = ctx.createRadialGradient(cx0, cy0, base * 0.6, cx0, cy0, base * 2.3);
+        ctx.globalAlpha = halo;
+        g0.addColorStop(0, this.acento);
+        g0.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g0;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+      // Gotitas sueltas que vuelven a ella
+      this.gotitas.forEach((g) => {
+        ctx.beginPath();
+        ctx.arc(cx0 + g.x, cy0 + g.y, g.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#07060b';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx0 + g.x - g.r * 0.3, cy0 + g.y - g.r * 0.35, g.r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fill();
+      });
+      // Se estira en la dirección en que se mueve y se aplasta de lado (como una gota de verdad)
+      const rapidez = Math.hypot(this.vx, this.vy);
+      const estira = Math.min(0.34, rapidez / 1300) * calma;
+      const rumbo = Math.atan2(this.vy, this.vx);
+      ctx.translate(cx0, cy0);
+      ctx.rotate(rumbo);
+      ctx.scale(1 + estira, 1 - estira * 0.55);
+      ctx.rotate(-rumbo);
+      const cx = Math.sin(t * 0.0009) * 1.5 * calma;
+      const cy = Math.sin(t * 0.0013) * 1.5 * calma;
       const N = 72;
       const pts = [];
+      const puas = 0.8 * (1 - estira * 1.8);
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2;
-        // Forma de gota blanda (se estira de lado, como en la copa)
-        let r = base * (1 + 0.18 * Math.cos(a * 2 + t * 0.0012) * calma + 0.07 * Math.sin(a * 3 - t * 0.0017) * calma);
-        r *= 1 + 0.22 * Math.cos(a) ** 2;
+        // Gota blanda que respira, más el bamboleo al chocar o al soltarla
+        let r = base * (1 + 0.16 * Math.cos(a * 2 + t * 0.0012) * calma + 0.07 * Math.sin(a * 3 - t * 0.0017) * calma);
+        r *= 1 + 0.12 * Math.cos(a) ** 2;
+        r *= 1 + this.temblor * 0.16 * Math.sin(a * 3 + t * 0.022) * calma;
         // Picos de ferrofluido: estrechos y afilados, crecen con la música y la voz
         this.picos.forEach((p) => {
           const cerca = Math.cos(a - p.fase - t * 0.0004);
-          if (cerca > 0) r += base * 0.95 * p.v * calma * Math.pow(cerca, 26);
+          if (cerca > 0) r += base * puas * p.v * calma * Math.pow(cerca, 26);
         });
-        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.82]);
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9]);
       }
       ctx.beginPath();
       pts.forEach(([x, y], i) => {
@@ -6771,7 +7187,10 @@
     play.replaceChildren(svgIcon('play'));
     art.append(play);
     const names = [...new Set(tracks.map((t) => mainArtist(t)).filter(Boolean))].slice(0, 3).join(', ');
-    card.append(art, makeEl('span', 'home-card-title', sub), makeEl('span', 'home-card-sub', names || songsLabel(tracks.length)));
+    const subEl = makeEl('span', 'home-card-sub', names || songsLabel(tracks.length));
+    // Nombres de artistas: son de la música, no se traducen
+    if (names) subEl.setAttribute('translate', 'no');
+    card.append(art, makeEl('span', 'home-card-title', sub), subEl);
     return card;
   }
 
@@ -11454,7 +11873,6 @@ void main() {
     // Solo quien seguía con el de serie (Noche) o sin elegir: un tema elegido a propósito (Surrealista, Claro, propio) se respeta
     if (!antes || antes === 'noche') {
       storage.set(KEYS.theme, 'gota');
-      if (antes) setTimeout(() => showToast('Liquid estrena el tema Gota. Puedes volver a Noche en Ajustes → Apariencia.'), 2500);
     }
   }
 
@@ -23576,8 +23994,9 @@ void main() {
     atk.init();
     djVoz.init();
     gota.init();
+    laptop.init();
     // Solo al probar en local: la gota a mano desde la consola
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.liquidGota = gota;
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, { liquidGota: gota, liquidLaptop: laptop });
     // v97: SKd ya no existe; fuera la dirección, la clave y los pedidos que guardaba en este navegador
     // v97: tampoco hay fondo de pantalla: fuera el último fondo recordado
     try { ['liquidbrush:skd', 'liquidbrush:skd-pedidos', 'liquidbrush:wall-last'].forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ }

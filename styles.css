@@ -12001,8 +12001,6 @@ body.is-radio #lyricsBtn {
   }
   .topbar { background: color-mix(in srgb, var(--bg) 96%, transparent) !important; }
   .player { background: var(--player-bg, var(--bg)) !important; border-top: 1px solid var(--border); }
-  .track { content-visibility: auto; contain-intrinsic-size: auto 60px; }
-  .home-section { content-visibility: auto; contain-intrinsic-size: auto 240px; }
   .bottom-nav .nav-btn span { font-size: 0.68rem; letter-spacing: 0; }
 }
 
@@ -12071,67 +12069,50 @@ body.is-radio #lyricsBtn {
   border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-/* --- La gota: ferrofluido en una copa de cristal, flotando --- */
+/* --- La gota: ferrofluido libre, sin carcasa. Pasea por la app o se queda donde la dejes --- */
 .gota {
   position: fixed;
-  right: 14px;
-  bottom: var(--gota-abajo, 150px);
+  left: 0;
+  top: 0;
   z-index: 60;
-  width: 62px;
-  touch-action: none;
+  width: 84px;
+  height: 84px;
+  /* Solo el cuerpo (.gota-toque) recibe toques: lo de alrededor deja pasar los dedos */
+  pointer-events: none;
+  will-change: transform;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
+  transition: opacity .25s ease;
 }
 .gota[hidden] { display: none; }
-.gota.is-libre { right: auto; bottom: auto; }
-.gota:focus-visible { outline: none; }
-.gota:focus-visible .gota-copa { outline: 2px solid var(--accent); outline-offset: 3px; }
-.gota-copa {
-  position: relative;
-  width: 62px;
-  height: 76px;
-  border-radius: 24px;
-  padding: 6px;
-  /* La carcasa: crema mate como la del auricular, con un cristal dentro */
-  background: linear-gradient(160deg, #f2ece3 0%, #d9d1c5 55%, #bfb6a9 100%);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 4px rgba(0, 0, 0, .18);
-  transition: transform .25s cubic-bezier(.2, .9, .3, 1.3);
-}
-.gota-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 18px;
-  /* El cristal: líquido claro, como el aceite del vídeo */
-  background: radial-gradient(120% 90% at 50% 30%, #f7f3df 0%, #e8e0c2 55%, #cfc4a0 100%);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), inset 0 -1px 0 rgba(255, 255, 255, .5);
-}
-.gota-brillo {
+.gota-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.gota-toque {
   position: absolute;
-  inset: 8px 10px auto auto;
-  width: 14px;
-  height: 22px;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0));
-  transform: rotate(18deg);
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
 }
-.gota.is-arrastrando .gota-copa { transform: scale(1.08); }
-.gota.is-hablando .gota-copa { transform: scale(1.06); }
-.gota.is-escuchando .gota-copa {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent), 0 10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .7);
-  animation: gota-escucha 1.4s ease-in-out infinite;
-}
+.gota.is-arrastrando .gota-toque { cursor: grabbing; }
+.gota:focus-visible { outline: none; }
+.gota:focus-visible .gota-toque { outline: 2px solid var(--accent); outline-offset: 4px; }
+.gota.is-escuchando .gota-toque { animation: gota-escucha 1.4s ease-in-out infinite; }
 @keyframes gota-escucha {
-  50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent), 0 10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .7); }
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+  50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); }
 }
-/* Subtítulos (solo si se activan): un globo pequeño al lado */
+/* Subtítulos (solo si se activan): un globo al lado con más sitio */
 .gota-sub {
   position: absolute;
-  right: calc(100% + 10px);
-  bottom: 8px;
+  right: calc(100% - 10px);
+  top: 50%;
+  transform: translateY(-50%);
   width: max-content;
   max-width: min(240px, calc(100vw - 110px));
   margin: 0;
@@ -12143,15 +12124,12 @@ body.is-radio #lyricsBtn {
   font-size: .82rem;
   line-height: 1.35;
   box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+  pointer-events: none;
 }
 .gota-sub[hidden] { display: none; }
-.gota.is-libre .gota-sub { right: auto; left: calc(100% + 10px); border-radius: 16px 16px 16px 4px; }
-.gota.is-libre[style*="left: 8px"] .gota-sub { left: calc(100% + 10px); right: auto; }
-@media (min-width: 900px) {
-  .gota { right: 24px; }
-}
+.gota.is-izq .gota-sub { right: auto; left: calc(100% - 10px); border-radius: 16px 16px 16px 4px; }
 @media (prefers-reduced-motion: reduce) {
-  .gota-copa, .gota.is-escuchando .gota-copa { transition: none; animation: none; }
+  .gota.is-escuchando .gota-toque { animation: none; box-shadow: 0 0 0 3px var(--accent); }
 }
 
 /* =====================================================================
@@ -12321,10 +12299,37 @@ body.is-radio #lyricsBtn {
     backdrop-filter: none !important;
   }
 }
-.gota { transition: opacity .25s ease; }
-.gota.is-apartada { opacity: .18; pointer-events: none; }
+.gota.is-apartada { opacity: .18; }
+.gota.is-apartada .gota-toque { pointer-events: none; }
 @media (max-width: 760px) {
-  .gota { width: 54px; right: 10px; }
-  .gota-copa { width: 54px; height: 66px; border-radius: 21px; padding: 5px; }
-  .gota-canvas { border-radius: 16px; }
+  .gota { width: 76px; height: 76px; }
 }
+
+/* =====================================================================
+   v116: Tu laptop (servidor de música personal)
+   ===================================================================== */
+.laptop-fila { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.laptop-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, rgba(255, 255, 255, .06));
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16 px: el iPhone no hace zoom al escribir */
+}
+.laptop-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.laptop-trabajos { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 6px; }
+.laptop-trabajo { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, rgba(255, 255, 255, .05)); font-size: .85rem; }
+.laptop-trabajo-sitio { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, inherit); }
+.laptop-trabajo-estado { flex: none; font-weight: 600; }
+.laptop-trabajo.is-descargando .laptop-trabajo-estado { color: var(--accent); }
+.laptop-trabajo.is-error .laptop-trabajo-estado { color: #ff6b7a; }
+.laptop-clave { width: min(360px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface, #15131b); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.laptop-clave::backdrop { background: rgba(0, 0, 0, .55); }
+.laptop-clave-form { display: grid; gap: 14px; margin: 0; }
+.laptop-clave-titulo { margin: 0; font-size: 1.05rem; }
+.laptop-clave-botones { display: flex; justify-content: flex-end; gap: 8px; }
