@@ -11963,3 +11963,368 @@ body.is-radio #lyricsBtn {
 :root[data-font="moderna"] .liquid-bg { opacity: 0.35 !important; }
 /* La portada grande nunca más ancha que su imagen (600 px) en pantallas de alta densidad: siempre nítida */
 :root[data-font="moderna"] .now-playing .cover-wrap { max-width: 340px; margin-inline: auto; }
+
+/* =====================================================================
+   v115: rediseño «gota»
+   Más calma y menos ruido: paleta violeta a juego con el logo, superficies
+   sólidas en el teléfono (sin vidrio: se desplaza más fluido), Ajustes
+   plegables, la gota (asistente) y un modo MP3 de verdad.
+   ===================================================================== */
+
+/* --- Paleta del tema oscuro: negro cálido y violeta suave (el logo) --- */
+[data-theme="dark"] {
+  --bg: #08070b;
+  --bg-2: #0e0c14;
+  --surface: #121018;
+  --surface-2: #1a1722;
+  --surface-hover: #221e2c;
+  --text: #f3f1f7;
+  --text-muted: #a29db0;
+  --accent: #b9a2ff;
+  --accent-2: #d3c4ff;
+  --on-accent: #120c22;
+  --heart: #c9b4ff;
+  --border: rgba(214, 200, 255, 0.08);
+  --player-bg: #0c0a11;
+  --radius: 18px;
+}
+
+/* Logo de la cabecera: el nuevo, con esquinas suaves */
+.brand-logo { border-radius: 10px; object-fit: cover; }
+
+/* --- Rendimiento en el teléfono: el vidrio (backdrop-filter) es lo que más
+   cuesta al desplazar. Superficies sólidas y sombras más ligeras. --- */
+@media (max-width: 760px) {
+  .topbar, .player, .bottom-nav, .sheet, .library-head, .tabs, .chips, .toast {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .topbar { background: color-mix(in srgb, var(--bg) 96%, transparent) !important; }
+  .player { background: var(--player-bg, var(--bg)) !important; border-top: 1px solid var(--border); }
+  .track { content-visibility: auto; contain-intrinsic-size: auto 60px; }
+  .home-section { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+  .bottom-nav .nav-btn span { font-size: 0.68rem; letter-spacing: 0; }
+}
+
+/* Los avisos salen encima del reproductor, sin tapar la lista ni la gota */
+.toast { max-width: min(420px, calc(100vw - 32px)); }
+
+/* --- Ajustes: bloques cortos y lo demás plegado --- */
+.settings-fold,
+.settings-more {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+}
+.settings-fold > summary,
+.settings-more > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 2px;
+  font-weight: 600;
+  color: var(--text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.settings-fold > summary::-webkit-details-marker,
+.settings-more > summary::-webkit-details-marker { display: none; }
+.settings-fold > summary::after,
+.settings-more > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform .2s ease;
+  flex: none;
+}
+.settings-fold[open] > summary::after,
+.settings-more[open] > summary::after { transform: rotate(-135deg) translateX(-2px); }
+.settings-more { margin-top: 14px; border-top: 0; }
+.settings-more > summary {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.settings-more[open] > summary { margin-bottom: 12px; }
+.settings-fuera { margin: 0 0 4px; line-height: 1.5; }
+.settings .setting-hint { font-size: .8rem; line-height: 1.35; }
+
+/* Etiqueta «Fuera de Liquid»: discreta, legible */
+.atk-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* --- La gota: ferrofluido en una copa de cristal, flotando --- */
+.gota {
+  position: fixed;
+  right: 14px;
+  bottom: var(--gota-abajo, 150px);
+  z-index: 60;
+  width: 62px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.gota[hidden] { display: none; }
+.gota.is-libre { right: auto; bottom: auto; }
+.gota:focus-visible { outline: none; }
+.gota:focus-visible .gota-copa { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gota-copa {
+  position: relative;
+  width: 62px;
+  height: 76px;
+  border-radius: 24px;
+  padding: 6px;
+  /* La carcasa: crema mate como la del auricular, con un cristal dentro */
+  background: linear-gradient(160deg, #f2ece3 0%, #d9d1c5 55%, #bfb6a9 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 4px rgba(0, 0, 0, .18);
+  transition: transform .25s cubic-bezier(.2, .9, .3, 1.3);
+}
+.gota-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  /* El cristal: líquido claro, como el aceite del vídeo */
+  background: radial-gradient(120% 90% at 50% 30%, #f7f3df 0%, #e8e0c2 55%, #cfc4a0 100%);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), inset 0 -1px 0 rgba(255, 255, 255, .5);
+}
+.gota-brillo {
+  position: absolute;
+  inset: 8px 10px auto auto;
+  width: 14px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0));
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+.gota.is-arrastrando .gota-copa { transform: scale(1.08); }
+.gota.is-hablando .gota-copa { transform: scale(1.06); }
+.gota.is-escuchando .gota-copa {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent), 0 10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .7);
+  animation: gota-escucha 1.4s ease-in-out infinite;
+}
+@keyframes gota-escucha {
+  50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent), 0 10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .7); }
+}
+/* Subtítulos (solo si se activan): un globo pequeño al lado */
+.gota-sub {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 8px;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 110px));
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: .82rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+}
+.gota-sub[hidden] { display: none; }
+.gota.is-libre .gota-sub { right: auto; left: calc(100% + 10px); border-radius: 16px 16px 16px 4px; }
+.gota.is-libre[style*="left: 8px"] .gota-sub { left: calc(100% + 10px); right: auto; }
+@media (min-width: 900px) {
+  .gota { right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gota-copa, .gota.is-escuchando .gota-copa { transition: none; animation: none; }
+}
+
+/* =====================================================================
+   v115: modo MP3 — reproductor de bolsillo retro-futurista
+   Carcasa de grafito, pantalla de cristal líquido ámbar, letra mono y
+   listas numeradas grandes que se leen de un vistazo. Nada se mueve.
+   ===================================================================== */
+:root.ultra,
+:root.ultra[data-theme]:not([data-theme="chrome"]):not(.x) {
+  --bg: #0d0e0f;
+  --bg-2: #121314;
+  --surface: #17181a;
+  --surface-2: #1e2022;
+  --surface-hover: #26282b;
+  --text: #f1e6cf;
+  --text-muted: #b3a88f;
+  --accent: #ffb547;
+  --accent-2: #ffd08a;
+  --on-accent: #1a1204;
+  --border: rgba(255, 210, 140, 0.14);
+  --player-bg: #141517;
+  --lcd-bg: #1d1406;
+  --lcd-ink: #ffb547;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+.ultra body { color: var(--text); }
+.ultra .brand-name { font-family: var(--mono); letter-spacing: .18em; text-transform: uppercase; font-size: .95rem; }
+.ultra .brand-name::after { content: ' MP3'; color: var(--accent); }
+
+/* La pantalla */
+.ultra .mp3-lcd:not([hidden]) {
+  max-width: 380px;
+  padding: 16px 18px 14px;
+  gap: 8px;
+  border-radius: 14px;
+  border: 0;
+  outline: 6px solid #232527;
+  outline-offset: 0;
+  margin-block: 8px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 140% at 30% 0%, #2a1d08 0%, var(--lcd-bg) 60%, #120c03 100%);
+  color: var(--lcd-ink);
+  font: 600 1rem/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.ultra .mp3-lcd-top, .ultra .mp3-lcd-time { font-size: .78rem; opacity: .9; }
+.ultra .mp3-lcd-title { font-size: 1.3rem; font-weight: 700; letter-spacing: .03em; text-transform: none; }
+.ultra .mp3-lcd-artist { text-transform: none; opacity: .85; }
+.ultra .mp3-lcd-bar { height: 10px; border: 2px solid var(--lcd-ink); padding: 2px; border-radius: 2px; }
+.ultra .mp3-lcd-bar i { background: repeating-linear-gradient(90deg, var(--lcd-ink) 0 6px, transparent 6px 8px); }
+
+/* Listas: como el menú de un reproductor. Número, título grande y artista debajo.
+   La fila tocada o la que suena se invierte (fondo ámbar, letra oscura). */
+.ultra .track-list { counter-reset: none; }
+.ultra .track {
+  min-height: 60px;
+  padding: 8px 12px;
+  margin: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.ultra .track-main { gap: 12px; }
+.ultra .track-num, .ultra .track-index {
+  font: 600 .85rem/1 var(--mono);
+  color: var(--text-muted);
+  min-width: 2.2em;
+}
+.ultra .track-title {
+  font-family: var(--font);
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ultra .track-artist {
+  font-size: .86rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.ultra .track:active,
+.ultra .track.is-playing,
+.ultra .track.is-current {
+  background: var(--accent);
+}
+.ultra .track:active :is(.track-title, .track-artist, .track-num, .track-index),
+.ultra .track.is-playing :is(.track-title, .track-artist, .track-num, .track-index),
+.ultra .track.is-current :is(.track-title, .track-artist, .track-num, .track-index) {
+  color: var(--on-accent);
+}
+.ultra .track .atk-mark { color: var(--accent); background: transparent; }
+
+/* Inicio y artistas sin fotos: chips de texto planos */
+.ultra .home-card, .ultra .pl-card, .ultra .artist-card, .ultra .chip {
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.ultra .chip img, .ultra .home-card img, .ultra .pl-card img, .ultra .artist-card img { display: none !important; }
+.ultra .tab, .ultra .chip { font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em; font-size: .74rem; }
+.ultra .tab.is-active { background: var(--accent); color: var(--on-accent); }
+
+/* Los botones: teclas físicas, planas y grandes */
+.ultra .player { border-top: 2px solid #26282b; }
+.ultra .player .icon-btn { border-radius: 10px; background: var(--surface-2); border: 1px solid #2c2e31; }
+.ultra .player .play-btn { background: var(--accent); color: var(--on-accent); border-radius: 50%; border: 0; }
+.ultra .mini-cover { display: none !important; }
+.ultra .mini-title { font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.ultra .bottom-nav .nav-btn span { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-size: .62rem; }
+.ultra .bottom-nav .nav-btn.is-active { color: var(--accent); }
+.ultra .search { border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+.ultra .search input { font-family: var(--mono); }
+
+/* Modo MP3: ninguna foto ni portada en listas, Buscar e Inicio (solo texto) */
+.ultra :is(.library, .search-panel, .home-panel, .radio, .lab, .stats) img,
+.ultra :is(.library, .search-panel) picture { display: none !important; }
+.ultra :is(.library, .search-panel, .home-panel) [style*="background-image"] { background-image: none !important; }
+.ultra :is(.home-tile, .home-card, .pl-card, .genre-card, .style-card) {
+  background: var(--surface) !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+}
+.ultra :is(.home-tile, .home-card, .pl-card) :is(.home-tile-name, .home-card-title, .pl-card-name, h3, strong) {
+  color: var(--text) !important;
+  text-shadow: none !important;
+}
+.ultra .explore-grid { gap: 6px; }
+.ultra .explore-tile {
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  padding: 14px 12px !important;
+  border-radius: 6px;
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  justify-content: flex-start;
+}
+.ultra .explore-tile::before, .ultra .explore-tile::after { display: none !important; }
+.ultra .explore-name { font: 600 .85rem/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--text) !important; }
+
+/* Arreglo v115: sin portada, el título ocupaba la columna de 46 px de la portada y se cortaba
+   («Coco Jam…»). En modo MP3 la fila es flexible: el texto se lleva todo el ancho. */
+.ultra .track-main { display: flex !important; align-items: center; gap: 12px; min-width: 0; }
+.ultra .track-text { flex: 1 1 auto; min-width: 0; width: auto !important; }
+.ultra .track { grid-template-columns: minmax(0, 1fr) auto auto !important; }
+.ultra .track-title .track-version, .ultra .track-title small { font-weight: 500; color: var(--text-muted); }
+.ultra .track.is-current .track-main *, .ultra .track.is-current .track-duration { color: var(--on-accent) !important; opacity: 1; }
+.ultra .track.is-current .icon-btn { background: rgba(0, 0, 0, .22); color: var(--on-accent); }
+/* Pantalla de Sonando en modo MP3: la pantallita manda; sin fotos ni títulos repetidos */
+.ultra .now-playing img:not(.brand-logo) { display: none !important; }
+.ultra .mp3-lcd-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+.ultra .np-text :is(.np-title, .np-artist, .np-album) { display: none; }
+.ultra .np-eyebrow { font-family: var(--mono); letter-spacing: .06em; }
+/* v115: ATK ya no se nombra en la interfaz: solo «Fuera de Liquid» */
+.settings-atk .setting-name::after,
+.atk-home .home-section-title::before { content: none !important; display: none !important; }
+@media (max-width: 760px) {
+  .icon-btn, .nav-btn, .play-btn {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+.gota { transition: opacity .25s ease; }
+.gota.is-apartada { opacity: .18; pointer-events: none; }
+@media (max-width: 760px) {
+  .gota { width: 54px; right: 10px; }
+  .gota-copa { width: 54px; height: 66px; border-radius: 21px; padding: 5px; }
+  .gota-canvas { border-radius: 16px; }
+}

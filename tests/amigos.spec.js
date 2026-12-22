@@ -187,6 +187,8 @@ test.describe('v106: ListenBrainz', () => {
 
     // Ajustes → ListenBrainz: un token que no vale, luego el bueno
     await page.locator('#settingsBtn').click();
+    // v115: ListenBrainz va plegado en «Más»
+    await page.locator('.settings-more > summary').click();
     const caja = page.locator('#lbSettings');
     await caja.locator('#lbToken').fill('token-malo-123');
     await caja.locator('[type="submit"]').click();

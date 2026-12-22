@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-+Y37hvuF4cDPt2VUULC0BLEMN0JFyr4JDH7ZDj82l+k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid — música que se derrite: tu reproductor web personal, surrealista y cromado.">
-  <meta name="theme-color" content="#100d1c">
+  <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,7 +49,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=110">
+  <link rel="stylesheet" href="styles.min.css?v=112">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -362,7 +362,7 @@
     <!-- Barra superior -->
     <header class="topbar">
       <a class="brand" href="./" aria-label="Liquid, inicio">
-        <img class="brand-logo" src="logo.svg" alt="" width="36" height="36">
+        <img class="brand-logo" src="logo.png" alt="" width="36" height="36">
         <span class="brand-name">Liquid<span></span></span>
       </a>
       <div class="topbar-actions">
@@ -901,6 +901,35 @@
         <div id="cuentaAjuste" class="cuenta-ajuste"></div>
       </section>
 
+      <!-- v115: Ajustes en seis bloques cortos; lo que casi nadie toca va plegado en «Más» -->
+      <section class="settings-group settings-gota" aria-labelledby="setGotaTitle">
+        <h3 id="setGotaTitle" class="settings-group-title">Asistente</h3>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">La gota</span>
+            <span class="setting-hint">Tu DJ: baila con la música, presenta canciones y te escucha si la tocas.</span>
+          </span>
+          <input id="gotaToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label id="djVozRow" class="setting switch" hidden>
+          <span class="setting-text">
+            <span class="setting-name">Que hable</span>
+            <span class="setting-hint">Presenta canciones de vez en cuando y baja la música mientras habla.</span>
+          </span>
+          <input id="djVozToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="setting switch">
+          <span class="setting-text">
+            <span class="setting-name">Subtítulos</span>
+            <span class="setting-hint">Muestra lo que dice la gota.</span>
+          </span>
+          <input id="gotaSubsToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </section>
+
       <section class="settings-group" aria-labelledby="setLookTitle">
         <h3 id="setLookTitle" class="settings-group-title">Apariencia</h3>
         <div class="setting tema-setting">
@@ -911,29 +940,7 @@
           <div id="temaStrip" class="tema-strip" role="radiogroup" aria-label="Tema"></div>
         </div>
         <label class="setting">
-          <span class="setting-text">
-            <span class="setting-name">Fuente</span>
-            <span class="setting-hint">Las canciones y las letras siempre usan una letra clásica.</span>
-          </span>
-          <select id="fontSelect" class="setting-select">
-            <option value="moderna">Moderna</option>
-            <option value="street">Callejera</option>
-            <option value="graffiti">Grafiti</option>
-            <option value="classic">Clásica</option>
-          </select>
-        </label>
-        <label class="setting">
-          <span class="setting-text">
-            <span class="setting-name">Idioma</span>
-            <span class="setting-hint">Language · Idioma</span>
-          </span>
-          <select id="idiomaSelect" class="setting-select" translate="no"></select>
-        </label>
-        <label class="setting">
-          <span class="setting-text">
-            <span class="setting-name">Tamaño del texto</span>
-            <span class="setting-hint">«Del sistema» sigue el tamaño de letra de tu móvil.</span>
-          </span>
+          <span class="setting-text"><span class="setting-name">Tamaño del texto</span></span>
           <select id="textSizeSelect" class="setting-select">
             <option value="system">Del sistema</option>
             <option value="small">Pequeño</option>
@@ -943,45 +950,68 @@
           </select>
         </label>
         <label class="setting">
-          <span class="setting-text"><span class="setting-name">Playlists</span></span>
-          <select id="plViewSelect" class="setting-select">
-            <option value="grid">Cuadrícula</option>
-            <option value="list">Lista</option>
-          </select>
+          <span class="setting-text"><span class="setting-name">Idioma</span></span>
+          <select id="idiomaSelect" class="setting-select" translate="no"></select>
         </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Animaciones</span>
-            <span class="setting-hint">Rebotes al tocar y transiciones entre vistas.</span>
-          </span>
-          <input id="motionToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Fondo líquido</span>
-            <span class="setting-hint">El fondo se mueve con los colores de la portada mientras suena. Sin animaciones se queda quieto; con el tema Surrealista no se ve.</span>
-          </span>
-          <input id="liquidoToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting switch" id="hapticsRow">
-          <span class="setting-text">
-            <span class="setting-name">Vibración</span>
-            <span id="hapticsHint" class="setting-hint">Al dar «Me gusta», reproducir o mover la barra.</span>
-          </span>
-          <input id="hapticsToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
+        <details class="settings-fold">
+          <summary>Más de apariencia</summary>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-name">Fuente</span></span>
+            <select id="fontSelect" class="setting-select">
+              <option value="moderna">Moderna</option>
+              <option value="street">Callejera</option>
+              <option value="graffiti">Grafiti</option>
+              <option value="classic">Clásica</option>
+            </select>
+          </label>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-name">Playlists</span></span>
+            <select id="plViewSelect" class="setting-select">
+              <option value="grid">Cuadrícula</option>
+              <option value="list">Lista</option>
+            </select>
+          </label>
+          <label class="setting switch">
+            <span class="setting-text"><span class="setting-name">Animaciones</span></span>
+            <input id="motionToggle" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <label class="setting switch">
+            <span class="setting-text">
+              <span class="setting-name">Fondo líquido</span>
+              <span class="setting-hint">Se tiñe con la portada que suena.</span>
+            </span>
+            <input id="liquidoToggle" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <label class="setting switch" id="hapticsRow">
+            <span class="setting-text">
+              <span class="setting-name">Vibración</span>
+              <span id="hapticsHint" class="setting-hint"></span>
+            </span>
+            <input id="hapticsToggle" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </details>
       </section>
 
       <section class="settings-group" aria-labelledby="setSoundTitle">
-        <h3 id="setSoundTitle" class="settings-group-title">Sonido · Ecualizador</h3>
-        <label class="setting">
+        <h3 id="setSoundTitle" class="settings-group-title">Sonido</h3>
+        <label class="setting switch">
           <span class="setting-text">
-            <span class="setting-name">Velocidad</span>
-            <span class="setting-hint">Sin cambiar el tono. Teclado: Mayús + , y Mayús + .</span>
+            <span class="setting-name">Volumen igualado</span>
+            <span class="setting-hint">Todas suenan igual de fuerte.</span>
           </span>
+          <input id="normalizeToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="setting switch">
+          <span class="setting-text"><span class="setting-name">Fundido al pausar</span></span>
+          <input id="softPauseToggle" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="setting">
+          <span class="setting-text"><span class="setting-name">Velocidad</span></span>
           <select id="speedSelect" class="setting-select">
             <option value="0.75">0,75×</option>
             <option value="1">Normal</option>
@@ -990,44 +1020,24 @@
             <option value="1.5">1,5×</option>
           </select>
         </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Fundido al pausar</span>
-            <span class="setting-hint">El sonido baja y sube suave en vez de cortarse (no en iPhone).</span>
-          </span>
-          <input id="softPauseToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Volumen igualado</span>
-            <span class="setting-hint">Todas las canciones suenan a la misma intensidad, aunque vengan de discos distintos (no en iPhone).</span>
-          </span>
-          <input id="normalizeToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label id="djVozRow" class="setting switch" hidden>
-          <span class="setting-text">
-            <span class="setting-name">DJ con voz</span>
-            <span class="setting-hint">Cada pocas canciones, una voz presenta la que empieza (tus favoritas, lo nuevo, las sorpresas) y baja la música mientras habla.</span>
-          </span>
-          <input id="djVozToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting">
-          <span class="setting-text"><span class="setting-name">Perfil</span></span>
-          <select id="eqPreset" class="setting-select"></select>
-        </label>
-        <div id="eqBands" class="eq-bands"></div>
-        <p id="eqNote" class="sheet-note"></p>
+        <details class="settings-fold">
+          <summary>Ecualizador</summary>
+          <label class="setting">
+            <span class="setting-text"><span class="setting-name">Perfil</span></span>
+            <select id="eqPreset" class="setting-select"></select>
+          </label>
+          <div id="eqBands" class="eq-bands"></div>
+          <p id="eqNote" class="sheet-note"></p>
+        </details>
+        <button id="diagBtn" class="btn btn-small" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
       </section>
 
       <section class="settings-group" aria-labelledby="setUltraTitle">
-        <h3 id="setUltraTitle" class="settings-group-title">Rendimiento</h3>
+        <h3 id="setUltraTitle" class="settings-group-title">Modo MP3</h3>
         <label class="setting switch">
           <span class="setting-text">
-            <span class="setting-name">Modo MP3 (ultraligero)</span>
-            <span class="setting-hint">Liquid se vuelve un reproductor MP3 de toda la vida: pantallita de texto en vez de portada, listas solo con texto y nada que se mueva. Sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas, letra animada ni búsquedas en Liquid ATK; la barra de tiempo se actualiza una vez por segundo. Lo que menos gasta en teléfonos lentos, con poca batería o mientras el motor copia. Tus ajustes de apariencia vuelven al desactivarlo.</span>
+            <span class="setting-name">Modo MP3</span>
+            <span class="setting-hint">Liquid como un reproductor de bolsillo: pantalla de texto, nada que se mueva, lo mínimo de batería.</span>
           </span>
           <input id="ultraToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
@@ -1035,30 +1045,28 @@
       </section>
 
       <section class="settings-group settings-atk" aria-labelledby="setAtkTitle">
-        <h3 id="setAtkTitle" class="settings-group-title">Liquid ATK</h3>
-        <div class="setting">
-          <span class="setting-text">
-            <span class="setting-name">Liquid ATK · siempre activo</span>
-            <span class="setting-hint">Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.</span>
-          </span>
-        </div>
+        <h3 id="setAtkTitle" class="settings-group-title">Búsqueda</h3>
+        <p class="sheet-note settings-fuera">Si algo no está en Liquid, se busca fuera y llega marcado <span class="atk-mark">Fuera de Liquid</span>.</p>
         <label class="setting switch">
           <span class="setting-text">
-            <span class="setting-name">Ocultar lo que ya está en Liquid</span>
-            <span class="setting-hint">Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».</span>
-          </span>
-          <input id="atkOwnedToggle" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-        </label>
-        <label class="setting switch">
-          <span class="setting-text">
-            <span class="setting-name">Solo fuentes sin anuncios</span>
-            <span class="setting-hint">Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.</span>
+            <span class="setting-name">Solo sin anuncios</span>
+            <span class="setting-hint">No usar YouTube al pegar un enlace.</span>
           </span>
           <input id="noAdsToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
-        <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">Acerca de ATK y créditos</button>
+        <details class="settings-fold">
+          <summary>Más de búsqueda</summary>
+          <label class="setting switch">
+            <span class="setting-text">
+              <span class="setting-name">Ocultar repetidas de fuera</span>
+              <span class="setting-hint">Lo que ya tienes en Liquid no sale otra vez desde fuera.</span>
+            </span>
+            <input id="atkOwnedToggle" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <button id="atkAbout" class="btn btn-ghost btn-small atk-about-btn" type="button">De dónde sale la música de fuera</button>
+        </details>
       </section>
 
       <section class="settings-group" aria-labelledby="setDownTitle">
@@ -1075,6 +1083,8 @@
         <button id="clearDownloads" class="btn" type="button" hidden>Borrar todas las descargas</button>
       </section>
 
+      <details class="settings-more">
+        <summary>Más: app, historial, ayuda y privacidad</summary>
       <section class="settings-group" aria-labelledby="setAppTitle">
         <h3 id="setAppTitle" class="settings-group-title">App en tu teléfono</h3>
         <p id="installNote" class="sheet-note">Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.</p>
@@ -1098,7 +1108,6 @@
       <section class="settings-group" aria-labelledby="setHelpTitle">
         <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
         <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
-        <button id="diagBtn" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg> ¿Por qué no suena?</button>
         <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
         <details id="whatsNew" class="privacy-note">
           <summary>Novedades de esta versión</summary>
@@ -1120,6 +1129,7 @@
           <p class="sheet-note"><strong>Si inicias sesión</strong> (opcional), tus favoritas, playlists, escucha y ajustes se guardan en el almacenamiento privado de Liquid en Cloudflare, comprimidos y separados por cuenta, para tenerlos en todos tus dispositivos. Tu contraseña se cifra en tu dispositivo y nunca se guarda ni se envía en claro. Los códigos llegan desde liquidbulletofficial@gmail.com (pueden caer en Spam). Puedes cerrar sesión y borrar lo de este dispositivo cuando quieras.</p>
         </details>
       </section>
+      </details>
     </form>
   </dialog>
 
@@ -1168,6 +1178,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=113" defer></script>
+  <script src="app.min.js?v=115" defer></script>
 </body>
 </html>

@@ -119,6 +119,8 @@ test('ocultar una playlist y volver a mostrarla desde Ajustes', async ({ page })
   // Se recupera desde Ajustes → Contenido oculto (y sigue así al recargar)
   await page.reload();
   await page.locator('#settingsBtn').click();
+  // v115: Contenido oculto va plegado en «Más»
+  await page.locator('.settings-more > summary').click();
   await expect(page.locator('#hiddenList')).toContainText('Swing de Salón');
   await page.locator('#hiddenList [data-action="unhide-playlist"]').click();
   await expect(page.locator('#hiddenEmpty')).toBeVisible();
@@ -1142,9 +1144,10 @@ test.describe('v68: Liquid ATK', () => {
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await expect(page.locator('html')).toHaveClass(/\batk\b/);
-    await expect(page.locator('.brand-name')).toHaveText('LiquidATK');
+    // v115: ATK no se nombra: la marca es «Liquid» y lo de fuera llega marcado «Fuera de Liquid»
+    await expect(page.locator('.brand-name')).toHaveText('Liquid');
     await page.locator('#settingsBtn, [aria-label*="Ajustes"]').first().click();
-    await expect(page.locator('.settings-atk')).toContainText('siempre activo');
+    await expect(page.locator('.settings-atk')).toContainText('se busca fuera');
     await expect(page.locator('#atkToggle')).toHaveCount(0);
   });
 
@@ -1173,7 +1176,7 @@ test.describe('v68: Liquid ATK', () => {
     const top = (await page.locator('.search-top-title').textContent()).trim();
     await page.locator('.search-top-play').click();
     await expect(page.locator('#miniTitle')).toHaveText(top);
-    await expect(page.locator('#npContext')).toHaveText('Liquid ATK');
+    await expect(page.locator('#npContext')).toHaveText('Fuera de Liquid');
     // Créditos en su menú + (y sin compartir, artista ni radio)
     await page.locator('.atk-list .track [data-action="add"]').first().click();
     await expect(page.locator('.add-credit')).toContainText('vía');
@@ -1439,7 +1442,7 @@ test.describe('v73: Liquid ATK afinado y pulido general', () => {
     // Una palabra más: el filtro sigue puesto mientras ATK busca y cuando termina
     await page.locator('#searchInput').pressSequentially(' t', { delay: 60 });
     await expect(chip).toHaveClass(/is-active/);
-    await expect(page.locator('#listInfo')).toContainText('Liquid ATK');
+    await expect(page.locator('#listInfo')).toContainText('fuera de Liquid');
     await expect(page.locator('.atk-status')).toHaveText('2 canciones');
     await expect(chip).toHaveClass(/is-active/);
     // La etiqueta ATK va en la línea del artista (en el título se cortaba)
@@ -1525,8 +1528,11 @@ test.describe('v73: Liquid ATK afinado y pulido general', () => {
     await expect(page.locator('.heat-peak')).toContainText('a las 21:00');
 
     await page.locator('#settingsBtn').click();
-    const ayuda = page.locator('.settings-index .chip', { hasText: 'Ayuda' });
-    await ayuda.click();
+    // v115: Ayuda va dentro de «Más» (plegado): su acceso lo abre
+    const mas = page.locator('.settings-index .chip', { hasText: /^Más$/ });
+    await mas.click();
+    await expect(page.locator('.settings-more')).toHaveAttribute('open', '');
+    await page.locator('#shortcutsBtn').scrollIntoViewIfNeeded();
     await expect(page.locator('#shortcutsBtn')).toBeInViewport();
   });
 });
@@ -1729,6 +1735,8 @@ test.describe('v75: Liquid ATK filtra lo que ya está en Liquid', () => {
     await page.locator('#settingsBtn').click();
     const toggle = page.locator('#atkOwnedToggle');
     await expect(toggle).toBeChecked();
+    // v115: va plegado en Búsqueda → «Más de búsqueda»
+    await page.locator('.settings-atk .settings-fold > summary').click();
     await page.locator('label:has(#atkOwnedToggle)').click();
     await expect(toggle).not.toBeChecked();
     await page.keyboard.press('Escape');
@@ -2305,5 +2313,6 @@ test('v97: el DJ con voz presenta la primera canción y baja la música mientras
   await page.locator('.track').first().locator('.track-main').click();
   await expect(page.locator('body')).toHaveClass(/is-playing/);
   await expect.poll(() => page.evaluate(() => window.__dichas.length), { timeout: 5000 }).toBeGreaterThan(1);
-  expect(await page.evaluate(() => window.__dichas[1])).toMatch(/^(Buenos días|Buenas tardes|Buenas noches).*Esto es Liquid\. Empezamos con «/);
+  // v115: la gota saluda según la hora y nombra la canción
+  expect(await page.evaluate(() => window.__dichas[1])).toMatch(/^(Buenos días|Buenas tardes|Buenas noches|Buenas madrugadas)\. .*«/);
 });

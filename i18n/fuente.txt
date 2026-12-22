@@ -160,56 +160,58 @@
 = (para responderte)
 = Enviar petición
 = Tu cuenta
+= Asistente
+= La gota
+= Tu DJ: baila con la música, presenta canciones y te escucha si la tocas.
+= Que hable
+= Presenta canciones de vez en cuando y baja la música mientras habla.
+= Subtítulos
+= Muestra lo que dice la gota.
 = Apariencia
 = Tema
-= Fuente
-= Las canciones y las letras siempre usan una letra clásica.
-= Moderna
-= Callejera
-= Grafiti
-= Idioma
-= Language · Idioma
 = Tamaño del texto
-= «Del sistema» sigue el tamaño de letra de tu móvil.
 = Del sistema
 = Pequeño
 = Normal
 = Grande
 = Muy grande
+= Idioma
+= Más de apariencia
+= Fuente
+= Moderna
+= Callejera
+= Grafiti
 = Cuadrícula
 = Lista
 = Animaciones
-= Rebotes al tocar y transiciones entre vistas.
 = Fondo líquido
-= El fondo se mueve con los colores de la portada mientras suena. Sin animaciones se queda quieto; con el tema Surrealista no se ve.
+= Se tiñe con la portada que suena.
 = Vibración
-= Al dar «Me gusta», reproducir o mover la barra.
-= Sonido · Ecualizador
-= Velocidad
-= Sin cambiar el tono. Teclado: Mayús + , y Mayús + .
-= Fundido al pausar
-= El sonido baja y sube suave en vez de cortarse (no en iPhone).
+= Sonido
 = Volumen igualado
-= Todas las canciones suenan a la misma intensidad, aunque vengan de discos distintos (no en iPhone).
-= DJ con voz
-= Cada pocas canciones, una voz presenta la que empieza (tus favoritas, lo nuevo, las sorpresas) y baja la música mientras habla.
+= Todas suenan igual de fuerte.
+= Fundido al pausar
+= Velocidad
+= Ecualizador
 = Perfil
-= Rendimiento
-= Modo MP3 (ultraligero)
-= Liquid se vuelve un reproductor MP3 de toda la vida: pantallita de texto en vez de portada, listas solo con texto y nada que se mueva. Sin vidrio, sombras, animaciones, fondo, visualizador, miniaturas, letra animada ni búsquedas en Liquid ATK; la barra de tiempo se actualiza una vez por segundo. Lo que menos gasta en teléfonos lentos, con poca batería o mientras el motor copia. Tus ajustes de apariencia vuelven al desactivarlo.
-= Liquid ATK
-= Liquid ATK · siempre activo
-= Si algo no está en Liquid, el buscador lo encuentra en millones de canciones abiertas (artistas independientes, directos, sellos libres), elige la mejor versión y la reproduce aquí. Es parte de Liquid: siempre está encendido.
-= Ocultar lo que ya está en Liquid
-= Las canciones que ya tienes en Liquid no se repiten desde fuera, aunque vengan escritas de otra forma («Artista - Título», «(Official Video)», «Remastered»…). Los remixes, directos y covers sí salen. Apágalo para verlas marcadas «En Liquid».
-= Solo fuentes sin anuncios
-= Pega en Buscar un enlace de YouTube o YouTube Music y suena aquí, con su reproductor oficial a la vista (YouTube puede mostrar sus anuncios). Actívalo para quedarte solo con fuentes sin anuncios.
-= Acerca de ATK y créditos
+= ¿Por qué no suena?
+= Modo MP3
+= Liquid como un reproductor de bolsillo: pantalla de texto, nada que se mueva, lo mínimo de batería.
+= Búsqueda
+= Si algo no está en Liquid, se busca fuera y llega marcado
+= Fuera de Liquid
+= Solo sin anuncios
+= No usar YouTube al pegar un enlace.
+= Más de búsqueda
+= Ocultar repetidas de fuera
+= Lo que ya tienes en Liquid no sale otra vez desde fuera.
+= De dónde sale la música de fuera
 = Descargas y espacio
 = Calculando…
 = Descargar favoritas
 = Cada canción que marques con el corazón se guarda para escucharla sin conexión (no con ahorro de datos).
 = Borrar todas las descargas
+= Más: app, historial, ayuda y privacidad
 = App en tu teléfono
 = Instala Liquid como una app: icono propio, pantalla completa, abre al instante y sigue sonando con la pantalla apagada.
 = Instalar Liquid
@@ -220,7 +222,6 @@
 = Mostrar todas
 = Ayuda
 = Ver el tutorial otra vez
-= ¿Por qué no suena?
 = Atajos de teclado (?)
 = Novedades de esta versión
 = Ideas, mensajes o errores que encuentres: escribe a ese correo.
@@ -303,7 +304,7 @@
 = No se pudieron cargar las canciones. Revisa tu conexión y vuelve a abrir la app.
 = Esta canción suena con el reproductor de YouTube y tienes activado «Solo fuentes sin anuncios».
 = Esta canción ya no responde en su fuente (puede que la hayan quitado). Prueba otra versión.
-= Esta canción es de Liquid ATK: actívalo en Ajustes para escucharla.
+= Esta canción viene de fuera de Liquid y ahora no se puede escuchar.
 = Sin conexión: esta canción no está descargada.
 = · Disponible sin conexión
 = El servidor del audio no permite guardarlo (CORS)
@@ -416,7 +417,7 @@
 = ¿Cómo saco mi playlist de otra app?
 = No encontré canciones en eso. Usa una canción por línea («Artista - Título») o un CSV con columnas de título y artista.
 = ¿Es esta?
-= · Liquid ATK
+= · fuera de Liquid
 = No está en Liquid
 = Crear la playlist
 = Crear playlist
@@ -426,15 +427,37 @@
 = mi playlist
 = Sin vídeo
 = YouTube no deja reproducir este vídeo aquí
-= Buenas noches, o buenas madrugadas
+= de madrugada
+= esta mañana
+= esta tarde
+= esta noche
+= Buenas madrugadas
 = Buenos días
 = Buenas tardes
 = Buenas noches
 = es-ES
 = en-US
-= Hola. Soy el DJ de Liquid: te iré contando qué suena.
+= Hola. Soy la gota de Liquid: te iré contando qué suena. Tócame para pedirme algo.
+= Asistente de Liquid: toca para pedir algo con la voz
+= Enter
+= Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.
+= Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.
+= No te oí. Tócame y dime qué quieres escuchar.
+= Ahora no suena nada. Tócame y dime qué quieres escuchar.
+= Es de tus favoritas.
+= No te entendí. Prueba otra vez.
+= Me callo. Tócame cuando quieras.
+= Aquí estoy otra vez.
+= Dime qué pongo.
+= Más alto.
+= Más bajo.
+= Primero pon algo.
+= Guardada en tus favoritas.
+= Aleatorio activado.
+= Para eso estoy.
+= ¿Qué pongo?
+= No te entendí. Dime, por ejemplo: «pon» y un artista, «siguiente» o «¿qué suena?».
 = Transiciones DJ desactivadas
-= de madrugada
 = por la mañana
 = por la tarde
 = por la noche
@@ -564,7 +587,7 @@
 = · nuevo para ti
 = No encontramos artistas parecidos todavía.
 = Radio de este artista
-= Liquid ATK está encendido: cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas», así que «Descubrimiento» decide cuántas.
+= Cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas»: «Descubrimiento» decide cuántas.
 = No hay canciones para esa combinación (¿sin conexión o todo escuchado?).
 = Mezcla
 = Playlist de Liquid
@@ -626,9 +649,9 @@
 = (prefers-reduced-motion: reduce)
 = Enlace copiado: pégalo donde quieras.
 = Copia este enlace para compartir:
-= Las canciones de Liquid ATK no se comparten con enlace: búscala en Liquid ATK.
+= Las canciones de fuera de Liquid no se comparten con enlace: búscala en Buscar.
 = Las emisoras no se comparten con enlace: búscala en Radio.
-= Las canciones de Liquid ATK no tienen enlace para compartir.
+= Las canciones de fuera de Liquid no tienen enlace para compartir.
 = Esta canción no tiene letra para compartir.
 = Verso
 = Playlist
@@ -695,7 +718,6 @@
 = Liquid no tiene permiso para usar el micrófono: actívalo en los permisos del sitio.
 = No se oyó nada. Toca el micrófono y di una canción o un artista.
 = No se pudo usar la voz ahora. Prueba a escribir.
-= Enter
 = Guardar imagen
 = Compartir verso
 = Imagen guardada: súbela a tus Historias o Estados.
@@ -719,8 +741,8 @@
 = Explorar la Biblioteca
 = Playlist vacía. Pulsa el ＋ de cualquier canción en la Biblioteca (o mantenla pulsada) para añadirla aquí.
 = Todavía no hay canciones aquí.
-= canción en Liquid ATK
-= canciones en Liquid ATK
+= canción fuera de Liquid
+= canciones fuera de Liquid
 = ¿No es lo que buscabas? Pídela
 = input, select, .lyrics-body
 = No hay canciones para reproducir.
@@ -821,7 +843,7 @@
 = Este navegador no permite ecualizar el audio.
 = Apagado: con «Plano» la música suena tal cual.
 = Listo: se aplica en cuanto suene una canción.
-= La radio y Liquid ATK suenan sin ecualizar; tu música de Liquid, sí.
+= La radio y lo de fuera de Liquid suenan sin ecualizar; tu música de Liquid, sí.
 = El servidor de esta canción no deja ecualizarla: suena sin ecualizador.
 = Comprobando el servidor de esta canción…
 = Listo: se aplica al darle a reproducir.
@@ -838,12 +860,14 @@
 = 'Times New Roman', Tinos, Times, Georgia, serif
 = 'Rubik Wet Paint', 'Syne', sans-serif
 = Noche
+= Gota
 = radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
 = Surrealista
 = Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.
+= Liquid estrena el tema Gota. Puedes volver a Noche en Ajustes → Apariencia.
 = Fijo
-= Tienes 4 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
+= Tienes 5 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
 = Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
 = LIQ1-
 = · retocamos un poco tus colores para que se lean
@@ -911,6 +935,7 @@
 = Este dispositivo ya tiene una passkey de tu cuenta.
 = Ya tienes el máximo de passkeys (10): borra alguna que no uses.
 = Las passkeys solo funcionan desde la web de Liquid.
+= Ese QR caducó o ya se usó. Genera otro en el dispositivo donde quieres entrar.
 = Correo o contraseña incorrectos.
 = Demasiados intentos. Prueba en unos minutos o recupera tu contraseña.
 = Ya pediste varios códigos. Espera un rato y vuelve a intentarlo.
@@ -952,6 +977,9 @@
 = Crear y enviar código
 = Revisa tu correo
 = Entrar
+= Entrar con el teléfono
+= ¿Entrar en otro dispositivo?
+= otro dispositivo
 = Recuperar contraseña
 = Enviar código
 = Nueva contraseña
@@ -967,6 +995,8 @@
 = Backspace
 = Reenviar código
 = este dispositivo
+= El QR caducó. Genera otro.
+= ¡Aprobado! Entrando…
 = Contraseña cambiada. Cerramos tus otras sesiones.
 = Acepta la privacidad para crear la cuenta.
 = Enviando código…
@@ -982,6 +1012,8 @@
 = Todo guardado
 = No se pudo sincronizar ahora; se reintentará solo.
 = Sesión cerrada en ese dispositivo.
+= Aprobado: el otro dispositivo ya está entrando con tu cuenta.
+= Listo: ese dispositivo no entrará con tu cuenta.
 = Passkey creada: la próxima vez entra con «Entrar con passkey».
 = ¿Borrar esta passkey? Ese dispositivo ya no podrá entrar sin contraseña.
 = Passkey borrada.
@@ -992,6 +1024,7 @@
 = Este navegador es antiguo para sincronizar. Actualízalo para usar tu cuenta.
 = Sincronizado
 = sin conexión
+= Entra con tu cuenta en este teléfono para aprobar el otro dispositivo.
 = Sin conexión: inténtalo cuando vuelva.
 = No se pudo ahora. Inténtalo de nuevo.
 = Enlace copiado: mándaselo a quien quieras.
@@ -1525,13 +1558,12 @@
 = Lo más fuerte
 = Sesiones y directos largos
 = Sin «No verificado»
-= Filtrar los resultados de Liquid ATK
+= Filtrar los resultados de fuera de Liquid
 = ATK hoy
 = Lo que más suena esta semana
 = Trayendo lo más fresco de tus estilos…
-= Liquid ATK · más allá de tu biblioteca
 = Lo que está sonando esta semana en tus estilos, fuera de Liquid. Se renueva cada día.
-= en Liquid ATK
+= fuera de Liquid
 = Lo que suena esta semana
 = Más allá de Liquid
 = Buscando en más sitios…
@@ -1544,16 +1576,15 @@
 = Mostrarlas
 = Ocultarlas
 = Buscando más…
-= Ver más en Liquid ATK
-= Liquid ATK necesita conexión para buscar fuera de tu biblioteca.
-= Las fuentes de Liquid ATK no respondieron. Puede ser la conexión o que estén saturadas.
-= Artista en Liquid ATK
+= Ver más fuera de Liquid
+= Para buscar fuera de Liquid hace falta conexión.
+= Las fuentes de fuera de Liquid no respondieron. Puede ser la conexión o que estén saturadas.
+= Artista de fuera de Liquid
 = Perfil completo
 = Liquid ATK activado: si algo no está en Liquid, el buscador va a buscarlo.
 = Liquid ATK desactivado: vuelves a Liquid.
 = Más allá de tu biblioteca
 = Tu biblioteca, como siempre
-= Acerca de Liquid ATK
 = música subida por sus propios artistas
 = sellos libres, directos grabados con permiso de las bandas y discos de 78 rpm
 = música con licencia Creative Commons
@@ -1611,6 +1642,7 @@
 = Ninguna emisora coincide. Prueba con otro nombre, un género o un país.
 = Liquid empezó a sonar en otra pestaña: aquí se pausó.
 = Ir a una sección de Ajustes
+= Más
 = Tu semana, hora a hora
 = Qué días y a qué horas suena más (últimas 8 semanas).
 = La radio va en directo: no hay bucle.
@@ -1799,6 +1831,7 @@
 = Lo mismo en tu teléfono y en tu compu.
 = Tus mixes siguen aprendiendo de ti.
 = Ya tengo cuenta
+= Entrar con el teléfono (QR)
 = Seguir sin cuenta
 = ¿Primera vez? Conoce Liquid
 = Opcional y sin anuncios. Sin cuenta, todo se guarda solo en este navegador. Tus datos no se venden ni se comparten.
@@ -1824,6 +1857,17 @@
 = ¿Creaste la cuenta y nunca te llegó el código, o vas a recuperar la contraseña? Los correos salen de
 = pueden llegar a Spam o Promociones
 = ¿Olvidaste tu contraseña?
+= Preparando el QR…
+= En tu teléfono, abre la cámara (Liquid tiene que tener tu cuenta abierta allí).
+= Apunta a este código y toca el enlace que aparece.
+= Comprueba que el teléfono muestra el número
+= y toca «Sí, entrar».
+= Generar otro QR
+= Se abrirá tu cuenta en
+= Número de comprobación
+= Aprueba solo si tienes ese dispositivo delante y muestra este mismo número. Si alguien te mandó el QR, toca «No soy yo».
+= Sí, entrar
+= No soy yo
 = Escribe tu correo y te enviamos un código para elegir una contraseña nueva.
 = Contraseña nueva
 = En este dispositivo tienes:
@@ -1902,6 +1946,7 @@
 = domingo
 ~ {1} {2} desde
 ~ {1}Qué es Liquid
+~ {1} {2} {3} {4} Entrar con el teléfono (QR)
 ~ Hola{1}
 ~ ¿Quisiste decir {1}
 ~ Tu {1} {2}
@@ -1966,9 +2011,9 @@
 ~ Liquid no entra en tu cuenta de {1}. {2}
 ~ Buscando 0 de {1}…
 ~ Buscando {1} de {2}…
-~ Buscando en Liquid ATK 0 de {1}…
-~ Buscando en Liquid ATK {1} de {2}…
-~ ({1} en Liquid ATK)
+~ Buscando fuera de Liquid 0 de {1}…
+~ Buscando fuera de Liquid {1} de {2}…
+~ ({1} de fuera de Liquid)
 ~ {1} encontradas{2} · {3} por revisar · {4} no están en Liquid
 ~ Pedir «{1}»
 ~ Incluir «{1}»
@@ -1978,12 +2023,34 @@
 ~ «{1}» creada con {2}{3}.
 ~ {1} canciones de «{2}»
 ~ Velocidad: {1}×
-~ {1}. Esto es Liquid. Empezamos con «{2}»{3}.
-~ Una sorpresa: «{1}»{2}. Si te gusta, guárdala.
+~ {1}. Soy la gota de Liquid. Arrancamos con «{2}»{3}.
+~ {1}. Liquid está en marcha: «{2}»{3}.
+~ {1}. Te acompaño {2}. Empezamos con «{3}»{4}.
+~ Llevas una hora de música. Seguimos con «{1}»{2}.
+~ Esto viene de fuera de Liquid: «{1}»{2}.
+~ Fuera de tu biblioteca encontré «{1}»{2}.
+~ Seguimos con {1}: «{2}».
+~ {1} otra vez. Esta es «{2}».
+~ Una sorpresa: «{1}»{2}. Si te gusta, dime «me gusta».
+~ Algo que no esperabas: «{1}»{2}.
 ~ Una de tus favoritas: «{1}»{2}.
+~ Esta la tienes con corazón: «{1}»{2}.
+~ Vuelve una que te encanta: «{1}»{2}.
 ~ Algo nuevo para ti: «{1}»{2}.
+~ Primera vez que suena aquí: «{1}»{2}.
+~ Estreno {1}: «{2}»{3}.
 ~ Esta ya la has puesto {1} veces: «{2}»{3}.
-~ Sigue sonando Liquid: «{1}»{2}.
+~ Un clásico tuyo: «{1}»{2}.
+~ Ahora, «{1}»{2}.
+~ Sigue sonando «{1}»{2}.
+~ Te dejo con «{1}»{2}.
+~ La has escuchado {1} veces.
+~ Suena «{1}»{2}.{3}
+~ Me apago en {1} minutos.
+~ {1}. Dime un artista, una canción o un estilo y lo pongo.
+~ Pongo {1}.
+~ Pongo «{1}»{2}.
+~ No tengo «{1}» en Liquid. Lo busco fuera.
 ~ Transiciones DJ activadas (mezcla de {1} s)
 ~ {1} h {2} min
 ~ {1} % de tu música suena de noche
@@ -2071,14 +2138,14 @@
 ~ «{1}» aún no está en Liquid
 ~ Hay {1} playlists ocultas
 ~ {1}: vuelve a verlas en Ajustes → Contenido oculto.
-~ Buscando «{1}» en Liquid ATK…
+~ Buscando «{1}» fuera de Liquid…
 ~ {1} {2} para «{3}»
-~ Liquid no tiene «{1}» todavía: esto lo encontró Liquid ATK
+~ Liquid no tiene «{1}» todavía: esto llega de fuera
 ~ Liquid no tiene «{1}»: buscando más allá…
 ~ Nada en Liquid para «{1}» todavía
 ~ {1} resultado{2} parecido{3} a «{4}» (sin coincidencias exactas)
 ~ {1} resultado{2} para «{3}»
-~ Solo en Liquid ATK · {1}
+~ Fuera de Liquid · {1}
 ~ No disponible ahora · {1}
 ~ Ya está en Liquid: {1} · {2}
 ~ Escuchada {1} {2}
@@ -2146,6 +2213,7 @@
 ~ Al día · hace {1}
 ~ hace {1}
 ~ {1} días
+~ Esperando al teléfono… caduca en {1}
 ~ Tu cuenta ({1})
 ~ «{1}» ya no es colaborativa{2}: te queda como playlist tuya.
 ~ Añade canciones a «{1}» conmigo en Liquid
@@ -2225,7 +2293,7 @@
 ~ El volumen de Liquid está muy bajo ({1} %).
 ~ Al {1} %. Si no oyes nada, sube también el volumen del teléfono o del ordenador y mira a qué altavoz o Bluetooth va el sonido.
 ~ {1} no carga: {2}.
-~ Liquid ATK ({1})
+~ fuera de Liquid ({1})
 ~ {1} está sonando, desde {2}.
 ~ {1} todavía está cargando, desde {2}.
 ~ {1} está lista, desde {2}.
@@ -2310,9 +2378,8 @@
 ~ {1} AND status:official
 ~ creator:("{1}")
 ~ Licencia {1}
-~ Liquid ATK · {1}
 ~ Lo nuevo de {1}
-~ Más de {1} en Liquid ATK
+~ Más de {1} fuera de Liquid
 ~ Ocultamos {1} que ya tienes
 ~ {1} en Liquid.
 ~ Se ven {1} que ya tienes
@@ -2355,8 +2422,8 @@
 ~ {1} h de música de 20:00 a 23:59
 ~ {1} horas de música en un solo día
 ~ {1} horas en sábados y domingos
-~ {1} minuto{2} en Liquid ATK
-~ {1} horas en Liquid ATK
+~ {1} minuto{2} fuera de Liquid
+~ {1} horas fuera de Liquid
 ~ {1} emisora{2} escuchada{3}
 ~ {1} días desde tu primera canción
 ~ {1} meses con al menos una hora de música
