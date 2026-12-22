@@ -650,8 +650,15 @@
       softPause: saved.softPause !== false,
       // v97: volumen igualado entre canciones, encendido de serie
       normalize: saved.normalize !== false,
-      // v97: DJ con voz (apagado de serie: hablarle a alguien sin pedirlo sorprende)
-      djVoz: saved.djVoz === true,
+      // v115: la gota (asistente) habla de serie; se calla en Ajustes → Asistente o diciéndole «cállate»
+      djVoz: saved.djVoz !== false,
+      // v115: la gota flotante (asistente de voz) y sus subtítulos (apagados: habla, no escribe)
+      gota: saved.gota !== false,
+      gotaSubs: saved.gotaSubs === true,
+      gotaPasea: saved.gotaPasea !== false,
+      // Dónde la dejaste fijada (fracción de la pantalla, sirve en cualquier tamaño); null = pasea sola
+      gotaPos: saved.gotaPos && typeof saved.gotaPos === 'object' && Number.isFinite(saved.gotaPos.fx)
+        ? { fx: clamp(Number(saved.gotaPos.fx), 0, 1), fy: clamp(Number(saved.gotaPos.fy) || 0, 0, 1) } : null,
       // El tiempo total del reproductor muestra lo que queda («−1:12»): se cambia tocándolo
       remaining: saved.remaining === true,
       // Tamaño de las letras de las canciones (A− / A+ debajo de la letra)
@@ -793,10 +800,229 @@
     return response.json();
   }
 
+  /* ---------- v116: tu laptop, tu servidor de música personal ----------
+     Pegas un enlace (playlist o canción), escribes tu contraseña y la laptop la descarga; sus canciones
+     entran en tu Biblioteca y suenan (o se descargan) desde la laptop. Escuchar usa un pase que se guarda
+     en este dispositivo al conectar; agregar música pide la contraseña siempre. Ver servidor/README.md. */
+  const LAPTOP_FUENTE = { name: 'laptop', list: '', base: '' };
+  const laptop = {
+    KEY: 'liquidbrush:laptop',
+    FILAS: 'liquidbrush:laptop-filas',
+    datos: undefined,
+    sondeo: 0,
+    vistos: new Set(),
+    leer() {
+      if (this.datos === undefined) this.datos = storage.get(this.KEY, null);
+      return this.datos && this.datos.url && this.datos.pase ? this.datos : null;
+    },
+    guardar(d) {
+      this.datos = d;
+      if (d) storage.set(this.KEY, d);
+      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); } catch { /* sin localStorage */ } }
+    },
+    limpiarUrl(url) {
+      let u = String(url || '').trim().replace(/\/+$/, '');
+      if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+      return u;
+    },
+    async pedir(ruta, opciones = {}) {
+      const d = this.leer();
+      const url = opciones.url || d?.url;
+      const headers = { 'Content-Type': 'application/json' };
+      if (d?.pase && !opciones.sinPase) headers.Authorization = `Bearer ${d.pase}`;
+      const r = await fetch(`${url}${ruta}`, { method: opciones.cuerpo ? 'POST' : 'GET', headers, cache: 'no-store', body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined });
+      let json = null;
+      try { json = await r.json(); } catch { /* sin cuerpo */ }
+      if (!r.ok) {
+        const error = new Error(json?.detail || `La laptop respondió ${r.status}`);
+        error.status = r.status;
+        throw error;
+      }
+      return json;
+    },
+    // Filas para la Biblioteca: el audio va con el pase (un <audio> no puede mandar cabeceras)
+    async filas() {
+      const d = this.leer();
+      if (!d) return [];
+      try {
+        const rows = await this.pedir('/api/biblioteca');
+        const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
+          ...row,
+          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${encodeURIComponent(d.pase)}`,
+          source: LAPTOP_FUENTE
+        }));
+        try { localStorage.setItem(this.FILAS, JSON.stringify(filas.map(({ source, ...f }) => f))); } catch { /* sin espacio */ }
+        return filas;
+      } catch (error) {
+        console.warn('[Liquid] Tu laptop no responde; se usan sus canciones de la última vez.', error);
+        if (error.status === 401) this.estado('El pase caducó: vuelve a conectar con tu contraseña.');
+        // Apagada o sin conexión: sus canciones siguen en la Biblioteca (sonarán al volver)
+        try { return (JSON.parse(localStorage.getItem(this.FILAS) || '[]')).map((f) => ({ ...f, source: LAPTOP_FUENTE })); } catch { return []; }
+      }
+    },
+    // Pide la contraseña en una hoja propia (no se guarda en ningún sitio de este dispositivo)
+    // La hoja va fuera de Ajustes (un formulario dentro de otro no funciona)
+    hojaClave() {
+      let dlg = document.getElementById('laptopClave');
+      if (dlg) return dlg;
+      dlg = makeEl('dialog', 'laptop-clave');
+      dlg.id = 'laptopClave';
+      dlg.setAttribute('aria-labelledby', 'laptopClaveTitulo');
+      const form = makeEl('form', 'laptop-clave-form');
+      form.method = 'dialog';
+      const titulo = makeEl('h3', 'laptop-clave-titulo', 'Contraseña de tu laptop');
+      titulo.id = 'laptopClaveTitulo';
+      const input = makeEl('input', 'laptop-input');
+      input.type = 'password';
+      input.autocomplete = 'current-password';
+      input.required = true;
+      input.setAttribute('aria-labelledby', 'laptopClaveTitulo');
+      const botones = makeEl('div', 'laptop-clave-botones');
+      const cancelar = makeEl('button', 'btn btn-ghost btn-small', 'Cancelar');
+      cancelar.type = 'button';
+      const ok = makeEl('button', 'btn btn-small btn-primary', 'Seguir');
+      ok.type = 'submit';
+      botones.append(cancelar, ok);
+      form.append(titulo, input, botones);
+      dlg.append(form);
+      document.body.append(dlg);
+      // Sin depender del evento «close» (la app escucha los diálogos a su manera): enviar, Cancelar o Esc
+      form.addEventListener('submit', (e) => { e.preventDefault(); this.terminarClave(input.value); });
+      cancelar.addEventListener('click', () => this.terminarClave(null));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); this.terminarClave(null); });
+      return dlg;
+    },
+    esperaClave: null,
+    terminarClave(valor) {
+      const dlg = document.getElementById('laptopClave');
+      const input = dlg?.querySelector('input');
+      if (input) input.value = '';
+      if (dlg?.open) dlg.close();
+      const resolver = this.esperaClave;
+      this.esperaClave = null;
+      resolver?.(valor || null);
+    },
+    clave(titulo) {
+      const dlg = this.hojaClave();
+      const input = dlg.querySelector('input[type="password"]');
+      dlg.querySelector('.laptop-clave-titulo').textContent = titulo;
+      input.value = '';
+      this.terminarClave(null);
+      return new Promise((resolve) => {
+        this.esperaClave = resolve;
+        dlg.showModal();
+        setTimeout(() => input.focus(), 60);
+      });
+    },
+    estado(texto) {
+      const p = document.getElementById('laptopEstado');
+      if (p) p.textContent = texto;
+    },
+    pintar() {
+      const d = this.leer();
+      const $ = (id) => document.getElementById(id);
+      if (!$('laptopEstado')) return;
+      $('laptopConexion').hidden = Boolean(d);
+      $('laptopAgregarFila').hidden = !d;
+      $('laptopSalir').hidden = !d;
+      if (d) {
+        const n = state.tracks.filter((t) => t.id.startsWith('laptop:')).length;
+        let host = d.url;
+        try { host = new URL(d.url).host; } catch { /* se deja tal cual */ }
+        this.estado(`Conectada a ${host}${n ? ` · ${n} ${n === 1 ? 'canción' : 'canciones'}` : ''}. Solo tú puedes escucharla y agregar música.`);
+      } else {
+        this.estado('Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.');
+        if (!$('laptopUrl').value) $('laptopUrl').value = this.datos?.url || '';
+      }
+    },
+    async conectar() {
+      const url = this.limpiarUrl(document.getElementById('laptopUrl').value);
+      if (!url) { showToast('Escribe la dirección de tu laptop (la muestra el instalador).'); return; }
+      try { await this.pedir('/api/hola', { url, sinPase: true }); } catch {
+        showToast('No encuentro tu laptop en esa dirección. ¿Está encendida?');
+        return;
+      }
+      const clave = await this.clave('Contraseña de tu laptop');
+      if (!clave) return;
+      try {
+        const r = await this.pedir('/api/entrar', { url, sinPase: true, cuerpo: { clave } });
+        this.guardar({ url, pase: r.pase });
+        showToast('Conectada. Cargando tu música…');
+        setTimeout(() => location.reload(), 900);
+      } catch (error) {
+        showToast(error.message || 'No se pudo conectar.');
+      }
+    },
+    async agregar() {
+      const input = document.getElementById('laptopEnlace');
+      const enlace = input.value.trim();
+      if (!/^https?:\/\/\S+$/i.test(enlace)) { showToast('Pega un enlace que empiece por https://'); return; }
+      const clave = await this.clave('Contraseña para agregar música');
+      if (!clave) return;
+      try {
+        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave } });
+        if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
+        input.value = '';
+        showToast('Descargando en tu laptop. Te aviso al terminar.');
+        this.vigilar();
+      } catch (error) {
+        showToast(error.message || 'La laptop no respondió.');
+      }
+    },
+    vigilar() {
+      clearTimeout(this.sondeo);
+      const vuelta = async () => {
+        let lista;
+        try { lista = (await this.pedir('/api/trabajos')).trabajos || []; } catch { this.sondeo = setTimeout(vuelta, 15000); return; }
+        this.pintarTrabajos(lista);
+        lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600)
+          .forEach((t) => {
+            this.vistos.add(t.id);
+            if (t.estado === 'error') showToast(`No se pudo descargar: ${t.error || 'error desconocido'}`);
+            else showToast(t.nuevas ? `Listo: ${t.nuevas} ${t.nuevas === 1 ? 'canción nueva' : 'canciones nuevas'} en tu Liquid.` : 'Listo: ya tenías todo eso.',
+              t.nuevas ? { label: 'Ver', run: () => location.reload() } : null);
+          });
+        if (lista.some((t) => t.estado === 'en cola' || t.estado === 'descargando')) this.sondeo = setTimeout(vuelta, 4000);
+      };
+      vuelta();
+    },
+    pintarTrabajos(lista) {
+      const ul = document.getElementById('laptopTrabajos');
+      if (!ul) return;
+      const recientes = lista.filter((t) => t.estado !== 'listo' || Date.now() / 1000 - (t.fin || 0) < 1800).slice(0, 5);
+      ul.hidden = !recientes.length;
+      ul.replaceChildren(...recientes.map((t) => {
+        let sitio = t.url;
+        try { sitio = new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
+        const cuenta = t.total ? `${t.hechas}/${t.total}` : t.hechas ? `${t.hechas}` : '';
+        const texto = { 'en cola': 'En cola', descargando: `Descargando${cuenta ? ` ${cuenta}` : '…'}`, listo: `Listo${t.nuevas ? ` · ${t.nuevas} nuevas` : ''}`, error: 'Error' }[t.estado] || t.estado;
+        const li = makeEl('li', `laptop-trabajo is-${t.estado.replace(' ', '-')}`);
+        li.append(makeEl('span', 'laptop-trabajo-sitio', sitio), makeEl('span', 'laptop-trabajo-estado', texto));
+        return li;
+      }));
+    },
+    init() {
+      const $ = (id) => document.getElementById(id);
+      if (!$('laptopEstado')) return;
+      $('laptopConectar').addEventListener('click', () => this.conectar());
+      $('laptopUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.conectar(); } });
+      $('laptopAgregar').addEventListener('click', () => this.agregar());
+      $('laptopEnlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.agregar(); } });
+      $('laptopSalir').addEventListener('click', () => {
+        this.guardar(null);
+        showToast('Desconectada. Sus canciones salen de la Biblioteca.');
+        setTimeout(() => location.reload(), 900);
+      });
+      $('settingsBtn')?.addEventListener('click', () => this.pintar());
+      this.pintar();
+      if (this.leer()) this.vigilar();
+    }
+  };
+
   // Lee todas las listas en paralelo; una caída no impide mostrar las demás
   async function fetchTrackData() {
-    const results = await Promise.allSettled(CONFIG.sources.map(fetchFromList));
-    const rows = [];
+    const [results, deLaptop] = await Promise.all([Promise.allSettled(CONFIG.sources.map(fetchFromList)), laptop.filas()]);
+    const rows = [...deLaptop];
     let anyOk = false;
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') {
@@ -816,7 +1042,7 @@
   function buildTrack(t, i) {
     const title = t.title || 'Sin título';
     const album = t.album || '';
-    const source = t.source || CONFIG.sources.find((s) => s.name === t.sourceName) || CONFIG.sources[0];
+    const source = t.source || CONFIG.sources.find((s) => s.name === t.sourceName) || (t.sourceName === 'laptop' ? LAPTOP_FUENTE : CONFIG.sources[0]);
     const rawId = String(t.id ?? i + 1);
     const coverUrl = resolveMediaUrl(t.cover, source);
     const seed = `${album}|${title}`;
@@ -1210,7 +1436,7 @@
     : track?.atk && settings.atk && atkDead(track)
     ? 'Esta canción ya no responde en su fuente (puede que la hayan quitado). Prueba otra versión.'
     : track?.atk && !settings.atk
-    ? 'Esta canción es de Liquid ATK: actívalo en Ajustes para escucharla.'
+    ? 'Esta canción viene de fuera de Liquid y ahora no se puede escuchar.'
     : 'Sin conexión: esta canción no está descargada.');
   // Lo que se puede descargar de una vez (v77): una playlist, un artista o tus Favoritas
   function dlTarget(key) {
@@ -3006,14 +3232,14 @@
       const faltan = filas.filter((f) => f.estado === 'falta').slice(0, MAX_ATK);
       if (faltan.length && navigator.onLine && atk.on()) {
         let hechas = 0;
-        progreso.textContent = `Buscando en Liquid ATK 0 de ${faltan.length}…`;
+        progreso.textContent = `Buscando fuera de Liquid 0 de ${faltan.length}…`;
         const cola = [...faltan];
         const obrero = async () => {
           while (cola.length && mio === trabajo) {
             const f = cola.shift();
             Object.assign(f, await desdeAtk(f.entrada));
             hechas++;
-            progreso.textContent = `Buscando en Liquid ATK ${hechas} de ${faltan.length}…`;
+            progreso.textContent = `Buscando fuera de Liquid ${hechas} de ${faltan.length}…`;
           }
         };
         await Promise.all([obrero(), obrero(), obrero(), obrero()]);
@@ -3049,7 +3275,7 @@
       campo.addEventListener('input', () => { ui.resultado.nombre = campo.value; });
       nodos.push(campo);
       const deAtk = filas.filter((f) => f.atk && f.estado !== 'falta').length;
-      nodos.push(makeEl('p', 'import-summary', `${n('si')} encontradas${deAtk ? ` (${deAtk} en Liquid ATK)` : ''} · ${n('duda')} por revisar · ${n('falta')} no están en Liquid`));
+      nodos.push(makeEl('p', 'import-summary', `${n('si')} encontradas${deAtk ? ` (${deAtk} de fuera de Liquid)` : ''} · ${n('duda')} por revisar · ${n('falta')} no están en Liquid`));
       const lista = makeEl('ol', 'import-list');
       const orden = { duda: 0, falta: 1, si: 2 };
       filas.map((f, i) => ({ f, i })).sort((a, b) => orden[a.f.estado] - orden[b.f.estado] || a.i - b.i).forEach(({ f, i }) => {
@@ -3067,7 +3293,7 @@
         });
         const texto = makeEl('span', 'import-text');
         texto.append(makeEl('span', 'import-original', original));
-        if (f.track) texto.append(makeEl('span', 'import-match', `${f.estado === 'duda' ? '¿Es esta? ' : '→ '}${f.track.title} · ${f.track.knownArtist || f.track.artist}${f.atk ? ' · Liquid ATK' : ''}`));
+        if (f.track) texto.append(makeEl('span', 'import-match', `${f.estado === 'duda' ? '¿Es esta? ' : '→ '}${f.track.title} · ${f.track.knownArtist || f.track.artist}${f.atk ? ' · fuera de Liquid' : ''}`));
         else texto.append(makeEl('span', 'import-match', 'No está en Liquid'));
         li.append(caja, texto);
         lista.append(li);
@@ -3628,26 +3854,58 @@
         || voces.find((v) => base.test(v.lang)) || null;
       return this.voz;
     },
+    /* v115: frases con contexto (hora, racha del artista, cuántas veces, de dónde viene, cuánto llevas
+       escuchando) y sin repetir la misma fórmula dos veces seguidas */
+    usadas: [],
+    artistaAnterior: '',
+    racha: 0,
+    inicioSesion: Date.now(),
+    hitoMinutos: 0,
+    elegir(lista) {
+      const libres = lista.filter((f) => !this.usadas.includes(f));
+      const f = (libres.length ? libres : lista)[Math.floor(Math.random() * (libres.length || lista.length))];
+      this.usadas = [f, ...this.usadas].slice(0, 6);
+      return f;
+    },
     frase(track) {
       const titulo = splitTitle(track.title).main;
       const quien = track.knownArtist || track.artist || '';
-      const de = quien ? `, de ${quien}` : '';
+      const de = quien ? ` de ${quien}` : '';
       const h = new Date().getHours();
+      const momento = h < 6 ? 'de madrugada' : h < 12 ? 'esta mañana' : h < 20 ? 'esta tarde' : 'esta noche';
+      const mismo = quien && normalize(quien) === this.artistaAnterior;
+      this.racha = mismo ? this.racha + 1 : 0;
+      this.artistaAnterior = normalize(quien);
       if (!this.saludo) {
         this.saludo = true;
-        const hola = h < 6 ? 'Buenas noches, o buenas madrugadas' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
-        return `${hola}. Esto es Liquid. Empezamos con «${titulo}»${de}.`;
+        const hola = h < 6 ? 'Buenas madrugadas' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+        return this.elegir([
+          `${hola}. Soy la gota de Liquid. Arrancamos con «${titulo}»${de}.`,
+          `${hola}. Liquid está en marcha: «${titulo}»${de}.`,
+          `${hola}. Te acompaño ${momento}. Empezamos con «${titulo}»${de}.`
+        ]);
       }
-      if (state.surpriseIds?.has(track.id)) return `Una sorpresa: «${titulo}»${de}. Si te gusta, guárdala.`;
-      if (state.favorites.has(track.id)) return `Una de tus favoritas: «${titulo}»${de}.`;
-      if (!library.plays[track.id]) return `Algo nuevo para ti: «${titulo}»${de}.`;
+      const min = Math.floor((Date.now() - this.inicioSesion) / 60000);
+      if (min >= 60 && this.hitoMinutos < 60) {
+        this.hitoMinutos = 60;
+        return `Llevas una hora de música. Seguimos con «${titulo}»${de}.`;
+      }
+      if (track.atk) return this.elegir([`Esto viene de fuera de Liquid: «${titulo}»${de}.`, `Fuera de tu biblioteca encontré «${titulo}»${de}.`]);
+      if (this.racha >= 2 && quien) return this.elegir([`Seguimos con ${quien}: «${titulo}».`, `${quien} otra vez. Esta es «${titulo}».`]);
+      if (state.surpriseIds?.has(track.id)) return this.elegir([`Una sorpresa: «${titulo}»${de}. Si te gusta, dime «me gusta».`, `Algo que no esperabas: «${titulo}»${de}.`]);
+      if (state.favorites.has(track.id)) return this.elegir([`Una de tus favoritas: «${titulo}»${de}.`, `Esta la tienes con corazón: «${titulo}»${de}.`, `Vuelve una que te encanta: «${titulo}»${de}.`]);
       const veces = library.plays[track.id] || 0;
-      if (veces >= 10) return `Esta ya la has puesto ${veces} veces: «${titulo}»${de}.`;
-      return `Sigue sonando Liquid: «${titulo}»${de}.`;
+      if (!veces) return this.elegir([`Algo nuevo para ti: «${titulo}»${de}.`, `Primera vez que suena aquí: «${titulo}»${de}.`, `Estreno ${momento}: «${titulo}»${de}.`]);
+      if (veces >= 10) return this.elegir([`Esta ya la has puesto ${veces} veces: «${titulo}»${de}.`, `Un clásico tuyo: «${titulo}»${de}.`]);
+      return this.elegir([`Ahora, «${titulo}»${de}.`, `Sigue sonando «${titulo}»${de}.`, `Te dejo con «${titulo}»${de}.`]);
     },
+    ultimaVez: 0,
     alEmpezar(track, autoplay) {
       if (!settings.djVoz || !autoplay || !track || track.radio || !this.puede() || document.hidden) return;
-      if (this.cuenta++ % 4 !== 0) return;
+      // La primera, y luego cada 3 canciones si han pasado al menos 5 minutos desde la última vez
+      const toca = this.cuenta++ === 0 || (this.cuenta % 3 === 1 && Date.now() - this.ultimaVez > 5 * 60000);
+      if (!toca) return;
+      this.ultimaVez = Date.now();
       const texto = this.frase(track);
       // Habla cuando la canción ya suena (con poca cobertura tarda en arrancar); si no arranca en 8 s, nada
       setTimeout(() => {
@@ -3659,21 +3917,33 @@
         setTimeout(() => audio.removeEventListener('playing', alSonar), 8000);
       }, 900);
     },
-    decir(texto) {
+    // v115: habla por la gota (se mueve con la voz; texto solo con «Subtítulos»). forzar: aunque «Que hable» esté apagado (respuestas)
+    decir(texto, { forzar = false } = {}) {
+      const dicho = i18n.t(texto);
+      if (!this.puede() || (!settings.djVoz && !forzar)) {
+        // Sin voz en este navegador: la gota responde por escrito
+        gota.subtitulo(dicho, true);
+        gota.pulso(0.8);
+        return;
+      }
       try {
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(i18n.t(texto));
+        const u = new SpeechSynthesisUtterance(dicho);
         u.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
         if (this.voz || this.elegirVoz()) u.voice = this.voz;
-        u.rate = 1.02;
-        const volver = () => { this.duck = 1; decks.forEach(applyVolume); };
-        u.onstart = () => { this.duck = 0.3; decks.forEach(applyVolume); };
+        u.rate = 1.04;
+        u.pitch = 1.02;
+        let fin = 0;
+        const volver = () => { clearTimeout(fin); this.duck = 1; decks.forEach(applyVolume); gota.hablando(false); };
+        u.onstart = () => { this.duck = 0.3; decks.forEach(applyVolume); gota.hablando(true); gota.subtitulo(dicho); };
+        // Cada palabra empuja la gota (como una voz que hace vibrar el ferrofluido)
+        u.onboundary = () => gota.pulso(0.9);
         u.onend = volver;
         u.onerror = volver;
         speechSynthesis.speak(u);
         // Por si el navegador no avisa del final
-        setTimeout(volver, 12000);
-      } catch { this.duck = 1; }
+        fin = setTimeout(volver, 4000 + dicho.length * 90);
+      } catch { this.duck = 1; gota.hablando(false); }
     },
     init() {
       const fila = document.getElementById('djVozRow');
@@ -3694,9 +3964,597 @@
         saveSettings();
         this.cuenta = 0;
         this.saludo = false;
-        if (settings.djVoz) this.decir('Hola. Soy el DJ de Liquid: te iré contando qué suena.');
+        if (settings.djVoz) this.decir('Hola. Soy la gota de Liquid: te iré contando qué suena. Tócame para pedirme algo.');
         else speechSynthesis.cancel();
       });
+    }
+  };
+
+  /* ---------- v115: la gota — el asistente de Liquid ----------
+     Una gota de ferrofluido en una copa de cristal, flotando sobre la app (como los auriculares con
+     ferrofluido que bailan con el sonido). Con la música forma picos al ritmo (frecuencias reales si el
+     ecualizador está montado; si no, un pulso que sigue la canción) y con su propia voz vibra palabra a
+     palabra. Tocarla = hablarle («pon Tame Impala», «siguiente», «¿qué suena?», «sube el volumen»…).
+     Mantenerla pulsada = te dice qué suena. Se arrastra a cualquier borde. No escribe nada en pantalla
+     salvo con Ajustes → Asistente → Subtítulos. En modo MP3 no aparece (ahí no se mueve nada). */
+  const gota = {
+    el: null, canvas: null, ctx: null, sub: null,
+    raf: 0, w: 0, h: 0, dpr: 1, t0: 0, ultimo: 0,
+    nivel: 0, voz: 0, habla: false, escucha: false, rec: null, picos: [],
+    subTimer: 0,
+    // Física: posición (esquina de su caja), velocidad, adónde pasea, el dedo que la arrastra y el bamboleo
+    x: 0, y: 0, vx: 0, vy: 0, meta: null, metaHasta: 0, arrastre: null, soltada: false, temblor: 0,
+    gotitas: [], puesta: false, L: null, Lt: 0, acento: '#b9a2ff', acentoT: 0,
+    activa: () => settings.gota !== false && !settings.ultra && !LAB_MODE,
+    // Quieta: la fijaste (arrastrándola), apagaste «Que pasee» o el sistema pide menos movimiento
+    fija: () => Boolean(settings.gotaPos) || settings.gotaPasea === false || reducedMotion(),
+    init() {
+      if (LAB_MODE) return;
+      const el = makeEl('div', 'gota');
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.setAttribute('aria-label', 'Asistente de Liquid: toca para pedir algo con la voz; arrástrala para dejarla fija');
+      const canvas = document.createElement('canvas');
+      canvas.className = 'gota-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      // Solo el cuerpo de la gota recibe toques: lo transparente de alrededor deja pasar los dedos
+      const toque = makeEl('span', 'gota-toque');
+      const sub = makeEl('p', 'gota-sub');
+      sub.setAttribute('aria-live', 'polite');
+      sub.hidden = true;
+      el.append(canvas, toque, sub);
+      document.body.append(el);
+      Object.assign(this, { el, canvas, ctx: canvas.getContext('2d'), sub });
+      this.picos = Array.from({ length: 9 }, (_, i) => ({ fase: (i / 9) * Math.PI * 2, v: 0 }));
+      this.medir();
+      this.colocar();
+      this.gestos();
+      this.ajustes();
+      window.addEventListener('resize', () => { this.medir(); this.L = null; this.colocar(); });
+      // Al desplazar se aparta (casi transparente y sin tapar toques), para no esconder los botones de la lista
+      let quieta = 0;
+      const apartar = () => {
+        el.classList.add('is-apartada');
+        clearTimeout(quieta);
+        quieta = setTimeout(() => el.classList.remove('is-apartada'), 700);
+      };
+      window.addEventListener('scroll', apartar, { passive: true });
+      document.addEventListener('scroll', apartar, { passive: true, capture: true });
+      document.addEventListener('visibilitychange', () => this.despertar());
+      decks.forEach((d) => ['play', 'pause', 'ended'].forEach((ev) => d.addEventListener(ev, () => this.despertar())));
+      // La gota se apoya encima del reproductor (su alto cambia con la pantalla)
+      const player = document.querySelector('.player');
+      if (player && 'ResizeObserver' in window) new ResizeObserver(() => this.colocar()).observe(player);
+      this.aplicar();
+    },
+    ajustes() {
+      const t = document.getElementById('gotaToggle');
+      const s = document.getElementById('gotaSubsToggle');
+      if (t) {
+        t.checked = settings.gota !== false;
+        t.addEventListener('change', () => { settings.gota = t.checked; saveSettings(); this.aplicar(); });
+      }
+      if (s) {
+        s.checked = settings.gotaSubs === true;
+        s.addEventListener('change', () => { settings.gotaSubs = s.checked; saveSettings(); if (!s.checked) this.sub.hidden = true; });
+      }
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) {
+        p.checked = settings.gotaPasea !== false && !settings.gotaPos;
+        p.addEventListener('change', () => {
+          if (p.checked) this.soltarla(false);
+          else { settings.gotaPasea = false; this.fijarAqui(); }
+        });
+      }
+    },
+    // La deja fija donde está ahora (en fracción de pantalla: aguanta giros y cambios de tamaño)
+    fijarAqui() {
+      const L = this.limites();
+      settings.gotaPos = {
+        fx: clamp((this.x - L.x0) / Math.max(1, L.x1 - L.x0), 0, 1),
+        fy: clamp((this.y - L.y0) / Math.max(1, L.y1 - L.y0), 0, 1),
+      };
+      saveSettings();
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) p.checked = false;
+    },
+    // Vuelve a pasear sola por la app
+    soltarla(avisar = true) {
+      settings.gotaPos = null;
+      settings.gotaPasea = true;
+      saveSettings();
+      const p = document.getElementById('gotaPaseaToggle');
+      if (p) p.checked = true;
+      this.meta = null;
+      this.temblor = 1;
+      if (avisar) haptic(12);
+      this.despertar();
+    },
+    aplicar() {
+      if (!this.el) return;
+      this.el.hidden = !this.activa();
+      this.despertar();
+    },
+    medir() {
+      const r = this.el.getBoundingClientRect();
+      this.tam = Math.max(40, r.width || 84);
+      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.w = this.tam;
+      this.h = this.tam;
+      this.canvas.width = Math.round(this.w * this.dpr);
+      this.canvas.height = Math.round(this.h * this.dpr);
+    },
+    // Por dónde puede andar: entre la barra de arriba y el reproductor (o la barra de abajo)
+    limites(t = performance.now()) {
+      if (this.L && t - this.Lt < 700) return this.L;
+      const s = this.tam || 84;
+      const top = document.querySelector('.topbar');
+      const arriba = Math.max(6, top && top.offsetParent !== null ? top.getBoundingClientRect().bottom + 2 : 6);
+      let abajo = window.innerHeight - 6;
+      document.querySelectorAll('.player, .bottom-nav').forEach((n) => {
+        const r = n.getBoundingClientRect();
+        if (r.height && r.top > window.innerHeight / 2) abajo = Math.min(abajo, r.top - 2);
+      });
+      // Lo transparente del lienzo puede salirse un poco del borde: la gota en sí no
+      const margen = s * 0.14;
+      this.L = { x0: -margen, x1: window.innerWidth - s + margen, y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen) };
+      this.Lt = t;
+      return this.L;
+    },
+    // Donde descansa si no pasea: donde la fijaste o, de serie, abajo a la derecha encima del reproductor
+    puntoFijo(L) {
+      const p = settings.gotaPos;
+      if (p) return { x: L.x0 + p.fx * (L.x1 - L.x0), y: L.y0 + p.fy * (L.y1 - L.y0) };
+      return { x: L.x1 - 4, y: L.y1 - 4 };
+    },
+    colocar() {
+      if (!this.el) return;
+      this.L = null;
+      const L = this.limites();
+      if (!this.puesta || this.fija()) {
+        const p = this.puntoFijo(L);
+        this.x = p.x;
+        this.y = p.y;
+        this.puesta = true;
+      }
+      this.x = clamp(this.x, L.x0, L.x1);
+      this.y = clamp(this.y, L.y0, L.y1);
+      this.pintarPos();
+    },
+    pintarPos() {
+      this.el.style.transform = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0)`;
+      // El globo de subtítulos sale hacia el lado con más sitio
+      this.el.classList.toggle('is-izq', this.x + this.tam / 2 < window.innerWidth / 2);
+    },
+    gestos() {
+      const el = this.el;
+      let inicio = null;
+      let largo = 0;
+      let movido = false;
+      let ultimoToque = 0;
+      let tocarTimer = 0;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button > 0) return;
+        inicio = { x: e.clientX, y: e.clientY, dx: e.clientX - this.x, dy: e.clientY - this.y };
+        movido = false;
+        e.target.setPointerCapture?.(e.pointerId);
+        clearTimeout(largo);
+        largo = setTimeout(() => { if (!movido && inicio) { inicio = null; clearTimeout(tocarTimer); haptic(14); this.queSuena(); } }, 550);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!inicio) return;
+        if (!movido && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 8) return;
+        if (!movido) {
+          movido = true;
+          clearTimeout(largo);
+          el.classList.add('is-arrastrando');
+          haptic(8);
+        }
+        // La gota sigue al dedo con un muelle: se estira, se retrasa un poco y rebota
+        this.arrastre = { x: e.clientX - inicio.dx, y: e.clientY - inicio.dy };
+        this.despertar();
+      });
+      const soltar = () => {
+        clearTimeout(largo);
+        if (!inicio) return;
+        const tocada = !movido;
+        inicio = null;
+        el.classList.remove('is-arrastrando');
+        if (tocada) {
+          // Dos toques: vuelve a pasear sola; un toque: te escucha
+          const ahora = performance.now();
+          clearTimeout(tocarTimer);
+          if (ahora - ultimoToque < 320) { ultimoToque = 0; this.soltarla(); return; }
+          ultimoToque = ahora;
+          tocarTimer = setTimeout(() => this.tocar(), 280);
+          return;
+        }
+        // Sale con la inercia del dedo, se frena como un líquido y se queda fija donde para
+        this.arrastre = null;
+        this.soltada = true;
+        this.temblor = Math.max(this.temblor, 0.6);
+        this.despertar();
+      };
+      el.addEventListener('pointerup', soltar);
+      el.addEventListener('pointercancel', () => {
+        clearTimeout(largo);
+        inicio = null;
+        if (this.arrastre) { this.arrastre = null; this.soltada = true; }
+        el.classList.remove('is-arrastrando');
+      });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.tocar(); } });
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    },
+    tocar() {
+      haptic(10);
+      // Si está hablando, se calla; si está escuchando, deja de escuchar
+      if (this.habla && djVoz.puede()) { speechSynthesis.cancel(); this.hablando(false); djVoz.duck = 1; decks.forEach(applyVolume); return; }
+      if (this.escucha) { this.rec?.abort(); return; }
+      this.escuchar();
+    },
+    escuchar() {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        djVoz.decir('Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.', { forzar: true });
+        return;
+      }
+      const rec = new Recognition();
+      rec.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
+      rec.interimResults = false;
+      rec.maxAlternatives = 3;
+      this.rec = rec;
+      this.escucha = true;
+      this.el.classList.add('is-escuchando');
+      // La música baja mientras te escucha
+      djVoz.duck = 0.25;
+      decks.forEach(applyVolume);
+      this.despertar();
+      let oido = false;
+      rec.onresult = (event) => {
+        oido = true;
+        const alts = [...event.results[0]].map((a) => a.transcript);
+        this.comando(alts);
+      };
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') djVoz.decir('Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.', { forzar: true });
+        else if (event.error === 'no-speech') djVoz.decir('No te oí. Tócame y dime qué quieres escuchar.', { forzar: true });
+      };
+      rec.onend = () => {
+        this.escucha = false;
+        this.rec = null;
+        this.el.classList.remove('is-escuchando');
+        if (!oido || !this.habla) { djVoz.duck = 1; decks.forEach(applyVolume); }
+      };
+      try { rec.start(); } catch { rec.onend(); }
+    },
+    queSuena() {
+      const t = state.currentTrack;
+      if (!t) { djVoz.decir('Ahora no suena nada. Tócame y dime qué quieres escuchar.', { forzar: true }); return; }
+      const quien = t.knownArtist || t.artist || '';
+      const veces = library.plays?.[t.id] || 0;
+      const extra = state.favorites.has(t.id) ? ' Es de tus favoritas.' : veces > 1 ? ` La has escuchado ${veces} veces.` : '';
+      djVoz.decir(`Suena «${splitTitle(t.title).main}»${quien ? `, de ${quien}` : ''}.${extra}`, { forzar: true });
+    },
+    // Lo que le dices, en palabras de todos los días (español; algo de inglés y portugués)
+    comando(alts) {
+      const texto = normalize(alts[0] || '').replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+      const di = (t) => djVoz.decir(t, { forzar: true });
+      const hay = (re) => re.test(texto);
+      const numero = (texto.match(/(\d+)/) || [])[1];
+      if (!texto) { di('No te entendí. Prueba otra vez.'); return; }
+      if (hay(/\b(callate|silencio|no hables|shut up|cala a boca)\b/)) {
+        settings.djVoz = false; saveSettings();
+        const t = document.getElementById('djVozToggle');
+        if (t) t.checked = false;
+        this.subtitulo('Me callo. Tócame cuando quieras.', true);
+        return;
+      }
+      if (hay(/\b(habla|vuelve a hablar|talk)\b/) && !settings.djVoz) {
+        settings.djVoz = true; saveSettings();
+        const t = document.getElementById('djVozToggle');
+        if (t) t.checked = true;
+        di('Aquí estoy otra vez.');
+        return;
+      }
+      if (hay(/\b(siguiente|salta|otra|pasa|next|skip|proxima)\b/)) { next(true); return; }
+      if (hay(/\b(anterior|atras|la de antes|previous|back)\b/)) { prev(); return; }
+      if (hay(/\b(pausa|para|detente|stop|pause|pare)\b/) && !hay(/\bpara (bailar|dormir|estudiar|correr|entrenar|concentrarme|relajarme)/)) { pauseByUser(); return; }
+      if (hay(/^(sigue|continua|reanuda|dale|play|resume|continuar)\b/)) { if (state.currentTrack) play(); else di('Dime qué pongo.'); return; }
+      if (hay(/\b(sube|mas alto|subele|louder|volume up|aumenta)\b/)) { setVolume((state.volume || 0.6) + 0.15); di('Más alto.'); return; }
+      if (hay(/\b(baja|mas bajo|bajale|quieter|volume down|diminui)\b/)) { setVolume((state.volume || 0.6) - 0.15); di('Más bajo.'); return; }
+      if (hay(/\b(que suena|que cancion|quien canta|como se llama|what.?s playing|who sings|que toca)\b/)) { this.queSuena(); return; }
+      if (hay(/\b(me gusta|guardala|favorit|like it|i like|curti)\b/)) {
+        const t = state.currentTrack;
+        if (!t) { di('Primero pon algo.'); return; }
+        if (!state.favorites.has(t.id)) toggleFavorite(t.id);
+        di('Guardada en tus favoritas.');
+        return;
+      }
+      if (hay(/\b(aleatorio|mezcla|shuffle|al azar)\b/)) { setShuffle('on'); di('Aleatorio activado.'); return; }
+      if (hay(/\b(apagate|duermete|temporizador|sleep|dormir en|apaga en)\b/)) {
+        const min = Number(numero) || 30;
+        setSleep(min);
+        di(`Me apago en ${min} minutos.`);
+        return;
+      }
+      if (hay(/\b(letra|lyrics)\b/)) { document.getElementById('lyricsBtn')?.click(); return; }
+      if (hay(/^(hola|hey|buenas|hello|oi)\b/)) { di(this.saludo()); return; }
+      if (hay(/\b(gracias|thanks|obrigad)\b/)) { di('Para eso estoy.'); return; }
+      // «pon …», «reproduce …», «quiero escuchar …», «algo de …», «play …»
+      const m = texto.match(/^(?:pon(?:me)?|reproduce|toca|quiero (?:escuchar|oir)|escuchar|play|tocar|coloca)\s+(?:algo (?:de|para|tipo)\s+|musica (?:de|para)\s+|la cancion\s+|canciones de\s+)?(.+)$/)
+        || texto.match(/^algo (?:de|para|tipo)\s+(.+)$/);
+      const q = (m ? m[1] : texto).replace(/\b(por favor|please|porfa)\b/g, '').trim();
+      this.poner(q, Boolean(m));
+    },
+    saludo() {
+      const h = new Date().getHours();
+      const hola = h < 6 ? 'Buenas madrugadas' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+      return `${hola}. Dime un artista, una canción o un estilo y lo pongo.`;
+    },
+    poner(q, pedido) {
+      const di = (t) => djVoz.decir(t, { forzar: true });
+      if (!q) { di('¿Qué pongo?'); return; }
+      const encontradas = searchTracks(state.tracks.filter(isPlayable), q);
+      if (encontradas.length) {
+        const nq = normalize(q);
+        // Si nombraste un artista, todas las suyas en aleatorio; si no, la mejor coincidencia primero
+        const deArtista = encontradas.filter((t) => normalize(t.knownArtist || t.artist || '').includes(nq));
+        // playCollection: la cola es lo que pediste (playTracks la arma con lo que hay en pantalla)
+        if (deArtista.length >= 3) {
+          if (!state.shuffle) setShuffle('on', { quiet: true });
+          const inicio = deArtista[Math.floor(Math.random() * deArtista.length)];
+          playCollection(deArtista, inicio.id, deArtista[0].knownArtist || deArtista[0].artist, `voz:${nq}`);
+          di(`Pongo ${deArtista[0].knownArtist || deArtista[0].artist}.`);
+        } else {
+          const lista = encontradas.slice(0, 60);
+          playCollection(lista, lista[0].id, `«${q}»`, `voz:${nq}`);
+          const t = encontradas[0];
+          di(`Pongo «${splitTitle(t.title).main}»${t.knownArtist || t.artist ? `, de ${t.knownArtist || t.artist}` : ''}.`);
+        }
+        return;
+      }
+      if (!pedido) { di('No te entendí. Dime, por ejemplo: «pon» y un artista, «siguiente» o «¿qué suena?».'); return; }
+      // No está en Liquid: se busca fuera (Buscar enseña lo que encuentre)
+      di(`No tengo «${q}» en Liquid. Lo busco fuera.`);
+      els.searchInput.value = q;
+      enterSearch();
+      els.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    subtitulo(texto, siempre = false) {
+      if (!this.sub || (!settings.gotaSubs && !siempre)) return;
+      clearTimeout(this.subTimer);
+      this.sub.textContent = texto;
+      this.sub.hidden = false;
+      this.subTimer = setTimeout(() => { this.sub.hidden = true; }, 2500 + texto.length * 60);
+    },
+    hablando(on) {
+      this.habla = on;
+      this.el?.classList.toggle('is-hablando', on);
+      if (on) this.pulso(1);
+      this.despertar();
+    },
+    pulso(fuerza = 1) {
+      this.voz = Math.max(this.voz, fuerza);
+      this.picos.forEach((p) => { p.v = Math.max(p.v, fuerza * (0.4 + Math.random() * 0.6)); });
+      this.despertar();
+    },
+    despertar() {
+      if (!this.el || this.raf || !this.activa() || document.hidden) return;
+      this.raf = requestAnimationFrame((t) => this.frame(t));
+    },
+    // Energía de la música (0–1): graves y medios del analizador si está montado; si no, un pulso a ~120 bpm
+    energia(t) {
+      const sonando = !els.audio.paused && !els.audio.ended;
+      if (!sonando) return 0;
+      if (eq.analyser && eqDecks.includes(els.audio)) {
+        eq.analyser.getByteFrequencyData(eq.freqData);
+        const d = eq.freqData;
+        let graves = 0;
+        let medios = 0;
+        for (let i = 1; i < 6; i++) graves += d[i];
+        for (let i = 6; i < 24; i++) medios += d[i];
+        return clamp((graves / 5 / 255) * 0.75 + (medios / 18 / 255) * 0.45, 0, 1);
+      }
+      const beat = Math.pow(Math.max(0, Math.sin(t * 0.0066)), 6);
+      return 0.28 + beat * 0.5 + Math.sin(t * 0.0021) * 0.06;
+    },
+    // Movimiento: arrastrada (muelle al dedo), soltada (inercia y frenado), paseando o quieta en su sitio
+    mover(t, dt) {
+      const L = this.limites(t);
+      let ax;
+      let ay;
+      if (this.arrastre) {
+        ax = (this.arrastre.x - this.x) * 260 - this.vx * 21;
+        ay = (this.arrastre.y - this.y) * 260 - this.vy * 21;
+      } else if (this.soltada) {
+        ax = -this.vx * 4.5;
+        ay = -this.vy * 4.5;
+        if (Math.hypot(this.vx, this.vy) < 14) {
+          this.soltada = false;
+          this.fijarAqui();
+          this.temblor = Math.max(this.temblor, 0.7);
+          haptic(6);
+        }
+      } else if (!this.fija()) {
+        // Pasea: elige un sitio, va sin prisa (ondulando), descansa y elige otro
+        if (!this.meta || t > this.metaHasta) {
+          this.meta = { x: L.x0 + Math.random() * (L.x1 - L.x0), y: L.y0 + Math.random() * (L.y1 - L.y0) };
+          this.metaHasta = t + 8000 + Math.random() * 7000;
+        }
+        const dx = this.meta.x - this.x;
+        const dy = this.meta.y - this.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const vel = d > 6 ? Math.min(30, d * 0.5) : 0;
+        ax = ((dx / d) * vel - this.vx) * 1.5 + Math.sin(t * 0.0011) * 6;
+        ay = ((dy / d) * vel - this.vy) * 1.5 + Math.cos(t * 0.0008) * 6;
+      } else {
+        const p = this.puntoFijo(L);
+        ax = (p.x - this.x) * 30 - this.vx * 10;
+        ay = (p.y - this.y) * 30 - this.vy * 10;
+      }
+      this.vx += ax * dt;
+      this.vy += ay * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      // Choca con los bordes como un líquido: rebota poco y se bambolea
+      const choca = (v) => { this.temblor = Math.max(this.temblor, Math.min(1, Math.abs(v) / 700)); return -v * 0.4; };
+      if (this.x < L.x0) { this.x = L.x0; if (this.vx < 0) this.vx = choca(this.vx); }
+      if (this.x > L.x1) { this.x = L.x1; if (this.vx > 0) this.vx = choca(this.vx); }
+      if (this.y < L.y0) { this.y = L.y0; if (this.vy < 0) this.vy = choca(this.vy); }
+      if (this.y > L.y1) { this.y = L.y1; if (this.vy > 0) this.vy = choca(this.vy); }
+      this.pintarPos();
+      // Al ir rápido suelta gotitas por detrás, que vuelven a juntarse con ella
+      const rapidez = Math.hypot(this.vx, this.vy);
+      if (rapidez > 320 && this.gotitas.length < 5 && Math.random() < 0.35) {
+        const ang = Math.atan2(this.vy, this.vx) + Math.PI + (Math.random() - 0.5) * 0.9;
+        const lejos = this.tam * (0.3 + Math.random() * 0.12);
+        this.gotitas.push({ x: Math.cos(ang) * lejos, y: Math.sin(ang) * lejos, r: 1.6 + Math.random() * 2.4 });
+      }
+      this.gotitas = this.gotitas.filter((g) => {
+        const k = Math.pow(0.06, dt);
+        g.x *= k;
+        g.y *= k;
+        return Math.hypot(g.x, g.y) > this.tam * 0.16;
+      });
+    },
+    frame(t) {
+      this.raf = 0;
+      if (!this.activa() || document.hidden) return;
+      // Arrastrándola, a todo ritmo; paseando, con música o voz, ~33 fps; quieta y en silencio, ~11 fps
+      const vivo = this.habla || this.escucha || (!els.audio.paused && !els.audio.ended) || this.voz > 0.02 || this.temblor > 0.03;
+      const quieta = this.fija() && !this.arrastre && !this.soltada && Math.hypot(this.vx, this.vy) < 1 && !this.gotitas.length;
+      const paso = this.arrastre ? 0 : (vivo || !quieta) ? 30 : 90;
+      if (t - this.ultimo < paso) { this.raf = requestAnimationFrame((n) => this.frame(n)); return; }
+      const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
+      this.ultimo = t;
+      this.mover(t, dt);
+      this.temblor *= Math.pow(0.035, dt);
+      const calma = reducedMotion() ? 0.35 : 1;
+      const objetivo = this.energia(t);
+      this.nivel += (objetivo - this.nivel) * (objetivo > this.nivel ? 0.45 : 0.12);
+      if (this.habla && Math.random() < 0.18) this.pulso(0.5 + Math.random() * 0.5);
+      this.voz *= Math.pow(0.04, dt);
+      this.picos.forEach((p) => {
+        const empuje = this.nivel * (0.5 + 0.5 * Math.sin(t * 0.004 + p.fase * 3)) * 0.9;
+        p.v = Math.max(p.v * Math.pow(0.08, dt), empuje);
+      });
+      this.dibujar(t, calma);
+      this.raf = requestAnimationFrame((n) => this.frame(n));
+    },
+    dibujar(t, calma) {
+      const { ctx, dpr, w, h } = this;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const cx0 = w / 2;
+      const cy0 = h / 2;
+      const base = Math.min(w, h) * 0.2 * (1 + this.voz * 0.12 * calma);
+      // Color del acento (se relee de vez en cuando: cambia con el tema)
+      if (t - this.acentoT > 2000) {
+        this.acentoT = t;
+        this.acento = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b9a2ff';
+      }
+      // Sombra suave en el suelo: flota
+      ctx.save();
+      ctx.translate(cx0, cy0 + base * 1.45);
+      ctx.scale(1, 0.32);
+      const sombra = ctx.createRadialGradient(0, 0, 1, 0, 0, base * 1.1);
+      sombra.addColorStop(0, 'rgba(0,0,0,.32)');
+      sombra.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sombra;
+      ctx.beginPath();
+      ctx.arc(0, 0, base * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Halo del color de la app cuando habla o te escucha
+      const halo = Math.max(this.escucha ? 0.55 + 0.25 * Math.sin(t * 0.006) : 0, this.voz * 0.6);
+      if (halo > 0.02) {
+        const g0 = ctx.createRadialGradient(cx0, cy0, base * 0.6, cx0, cy0, base * 2.3);
+        ctx.globalAlpha = halo;
+        g0.addColorStop(0, this.acento);
+        g0.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g0;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+      // Gotitas sueltas que vuelven a ella
+      this.gotitas.forEach((g) => {
+        ctx.beginPath();
+        ctx.arc(cx0 + g.x, cy0 + g.y, g.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#07060b';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx0 + g.x - g.r * 0.3, cy0 + g.y - g.r * 0.35, g.r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fill();
+      });
+      // Se estira en la dirección en que se mueve y se aplasta de lado (como una gota de verdad)
+      const rapidez = Math.hypot(this.vx, this.vy);
+      const estira = Math.min(0.34, rapidez / 1300) * calma;
+      const rumbo = Math.atan2(this.vy, this.vx);
+      ctx.translate(cx0, cy0);
+      ctx.rotate(rumbo);
+      ctx.scale(1 + estira, 1 - estira * 0.55);
+      ctx.rotate(-rumbo);
+      const cx = Math.sin(t * 0.0009) * 1.5 * calma;
+      const cy = Math.sin(t * 0.0013) * 1.5 * calma;
+      const N = 72;
+      const pts = [];
+      const puas = 0.8 * (1 - estira * 1.8);
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        // Gota blanda que respira, más el bamboleo al chocar o al soltarla
+        let r = base * (1 + 0.16 * Math.cos(a * 2 + t * 0.0012) * calma + 0.07 * Math.sin(a * 3 - t * 0.0017) * calma);
+        r *= 1 + 0.12 * Math.cos(a) ** 2;
+        r *= 1 + this.temblor * 0.16 * Math.sin(a * 3 + t * 0.022) * calma;
+        // Picos de ferrofluido: estrechos y afilados, crecen con la música y la voz
+        this.picos.forEach((p) => {
+          const cerca = Math.cos(a - p.fase - t * 0.0004);
+          if (cerca > 0) r += base * puas * p.v * calma * Math.pow(cerca, 26);
+        });
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9]);
+      }
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => {
+        const [nx, ny] = pts[(i + 1) % N];
+        const mx = (x + nx) / 2;
+        const my = (y + ny) / 2;
+        if (i === 0) ctx.moveTo(mx, my);
+        else ctx.quadraticCurveTo(x, y, mx, my);
+      });
+      const [x0, y0] = pts[0];
+      const [x1, y1] = pts[1];
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      ctx.closePath();
+      // Negro brillante con un borde iridiscente (verde, violeta y oro como el del vídeo)
+      const g = ctx.createRadialGradient(cx - base * 0.35, cy - base * 0.45, base * 0.1, cx, cy, base * 1.8);
+      g.addColorStop(0, '#3a3546');
+      g.addColorStop(0.35, '#0b0a10');
+      g.addColorStop(1, '#000');
+      ctx.fillStyle = g;
+      ctx.fill();
+      if (typeof ctx.createConicGradient === 'function') {
+        const c = ctx.createConicGradient(t * 0.0006, cx, cy);
+        c.addColorStop(0, 'rgba(160,120,255,.85)');
+        c.addColorStop(0.3, 'rgba(90,240,190,.7)');
+        c.addColorStop(0.55, 'rgba(255,210,110,.6)');
+        c.addColorStop(0.8, 'rgba(200,90,255,.8)');
+        c.addColorStop(1, 'rgba(160,120,255,.85)');
+        ctx.strokeStyle = c;
+      } else ctx.strokeStyle = 'rgba(170,130,255,.7)';
+      ctx.lineWidth = 1.2 + this.nivel * 1.2;
+      ctx.stroke();
+      // Reflejo de luz
+      ctx.beginPath();
+      ctx.ellipse(cx - base * 0.38, cy - base * 0.42, base * 0.32, base * 0.13, -0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      ctx.fill();
+      // Gotitas sueltas que saltan con los golpes fuertes
+      if (this.nivel > 0.55 || this.voz > 0.7) {
+        ctx.beginPath();
+        ctx.arc(cx + base * 1.25, cy - base * 0.9 - this.nivel * 4, 1.6 + this.nivel, 0, Math.PI * 2);
+        ctx.fillStyle = '#05040a';
+        ctx.fill();
+      }
     }
   };
 
@@ -4923,7 +5781,7 @@
     btn.dataset.value = track.id;
     const text = makeEl('span', 'lab-track-text');
     const labTitle = makeEl('span', 'lab-track-title', track.title);
-    if (track.atk) labTitle.append(' ', makeEl('span', 'atk-mark', 'ATK'));
+    if (track.atk) labTitle.append(' ', makeEl('span', 'atk-mark', 'Fuera de Liquid'));
     text.append(labTitle, makeEl('span', 'lab-track-artist', `${track.artist}${track.genre ? ` · ${track.genre}` : ''}`));
     btn.append(photoImg(track.thumb, 40), text, makeEl('span', 'lab-track-time', track.duration || ''));
     li.append(btn);
@@ -5142,7 +6000,7 @@
     if (atk.on()) {
       atk.labPrefetch();
       const note = makeEl('p', 'atk-lab-note');
-      note.append(makeEl('span', 'atk-mark', 'ATK'), ' Liquid ATK está encendido: cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas», así que «Descubrimiento» decide cuántas.');
+      note.append(makeEl('span', 'atk-mark', 'Fuera de Liquid'), ' Cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas»: «Descubrimiento» decide cuántas.');
       blocks.unshift(note);
     }
     panel.replaceChildren(...blocks);
@@ -5912,7 +6770,7 @@
     const track = getTrack(id);
     if (!track) return;
     if (track.atk) {
-      showToast('Las canciones de Liquid ATK no se comparten con enlace: búscala en Liquid ATK.');
+      showToast('Las canciones de fuera de Liquid no se comparten con enlace: búscala en Buscar.');
       return;
     }
     if (track.radio) {
@@ -5938,7 +6796,7 @@
   function shareVerse() {
     const track = state.currentTrack;
     if (!track || track.radio || !state.lyrics) return;
-    if (track.atk) { showToast('Las canciones de Liquid ATK no tienen enlace para compartir.'); return; }
+    if (track.atk) { showToast('Las canciones de fuera de Liquid no tienen enlace para compartir.'); return; }
     const lines =(state.lyrics.synced ? state.lyrics.lines.map((l) => l.text) : state.lyrics.text.split('\n'))
       .map((text) => String(text || '').trim());
     let i = state.lyrics.synced ? state.activeLyric : -1;
@@ -6329,7 +7187,10 @@
     play.replaceChildren(svgIcon('play'));
     art.append(play);
     const names = [...new Set(tracks.map((t) => mainArtist(t)).filter(Boolean))].slice(0, 3).join(', ');
-    card.append(art, makeEl('span', 'home-card-title', sub), makeEl('span', 'home-card-sub', names || songsLabel(tracks.length)));
+    const subEl = makeEl('span', 'home-card-sub', names || songsLabel(tracks.length));
+    // Nombres de artistas: son de la música, no se traducen
+    if (names) subEl.setAttribute('translate', 'no');
+    card.append(art, makeEl('span', 'home-card-title', sub), subEl);
     return card;
   }
 
@@ -6931,7 +7792,7 @@
      En el teléfono, Buscar es un modo propio: el buscador arriba con «Cancelar», sin barra ni
      pestañas, y los resultados empiezan justo debajo. Sin texto: recientes, tus artistas y estilos.
      Con texto: «Mejor resultado», filtros por tipo (con cuántos hay) y la lista. */
-  const SEARCH_SCOPES = [['all', 'Todo'], ['songs', 'Canciones'], ['artists', 'Artistas'], ['playlists', 'Playlists'], ['lyrics', 'En la letra'], ['atk', 'Liquid ATK']];
+  const SEARCH_SCOPES = [['all', 'Todo'], ['songs', 'Canciones'], ['artists', 'Artistas'], ['playlists', 'Playlists'], ['lyrics', 'En la letra'], ['atk', 'Fuera de Liquid']];
   const searchMeta = { lyricIds: new Set(), fuzzy: false, counts: {} };
   const phoneSearch = () => window.matchMedia('(max-width: 860px)').matches;
   const isGlobalSearch = () => !LAB_MODE && state.view === 'library' && Boolean(normalize(state.query));
@@ -6987,7 +7848,7 @@
       meta = `Canción · ${track.knownArtist || track.artist}`;
     }
     const eyebrow = makeEl('span', 'search-top-eyebrow', 'Mejor resultado');
-    if (top.track?.atk) eyebrow.append(' ', makeEl('span', 'atk-mark', 'ATK'));
+    if (top.track?.atk) eyebrow.append(' ', makeEl('span', 'atk-mark', 'Fuera de Liquid'));
     if (top.track?.unverified) eyebrow.append(' ', makeEl('span', 'atk-unverified', 'No verificado'));
     text.append(eyebrow, makeEl('span', 'search-top-title', title), makeEl('span', 'search-top-meta', meta));
     open.append(img, text);
@@ -7755,13 +8616,13 @@
     const scopeKey = searchScopeNow();
     const scopeOnly = isGlobalSearch() && ['artists', 'playlists', 'atk'].includes(scopeKey);
     const others = searchMeta.counts[scopeKey] || 0;
-    const scopeNoun = { artists: ['artista', 'artistas'], playlists: ['playlist', 'playlists'], atk: ['canción en Liquid ATK', 'canciones en Liquid ATK'] }[scopeKey] || [];
+    const scopeNoun = { artists: ['artista', 'artistas'], playlists: ['playlist', 'playlists'], atk: ['canción fuera de Liquid', 'canciones fuera de Liquid'] }[scopeKey] || [];
     const atkBusy = atk.searching(state.query);
     const atkFound = atk.countFor(state.query);
     els.listInfo.textContent = scopeOnly
-      ? (scopeKey === 'atk' && atkBusy && !others ? `Buscando «${typed}» en Liquid ATK…` : `${others} ${scopeNoun[others === 1 ? 0 : 1]} para «${typed}»`)
+      ? (scopeKey === 'atk' && atkBusy && !others ? `Buscando «${typed}» fuera de Liquid…` : `${others} ${scopeNoun[others === 1 ? 0 : 1]} para «${typed}»`)
       : searching && !total && isGlobalSearch() && atk.on()
-        ? (atkFound ? `Liquid no tiene «${typed}» todavía: esto lo encontró Liquid ATK`
+        ? (atkFound ? `Liquid no tiene «${typed}» todavía: esto llega de fuera`
           : atkBusy ? `Liquid no tiene «${typed}»: buscando más allá…` : `Nada en Liquid para «${typed}» todavía`)
       : searching && searchMeta.fuzzy && total
         ? `${total} resultado${total === 1 ? '' : 's'} parecido${total === 1 ? '' : 's'} a «${typed}» (sin coincidencias exactas)`
@@ -8317,14 +9178,14 @@
     if (track.atk) {
       if (!settings.atk) {
         li.classList.add('is-atk-off');
-        artist.textContent = `Solo en Liquid ATK · ${track.knownArtist || track.artist}`;
+        artist.textContent = `Fuera de Liquid · ${track.knownArtist || track.artist}`;
       } else if (atkDead(track)) {
         li.classList.add('is-atk-off', 'is-atk-dead');
         artist.textContent = `No disponible ahora · ${track.knownArtist || track.artist}`;
       }
       const twin = atk.liquidTwin(track);
       if (twin) li.title = `Ya está en Liquid: ${twin.title} · ${twin.knownArtist || twin.artist}`;
-      atkTags = [makeEl('span', 'atk-mark', 'ATK'), ...(twin ? [makeEl('span', 'atk-owned', 'En Liquid')] : []),
+      atkTags = [makeEl('span', 'atk-mark', 'Fuera de Liquid'), ...(twin ? [makeEl('span', 'atk-owned', 'En Liquid')] : []),
         ...(track.unverified ? [makeEl('span', 'atk-unverified', 'No verificado')] : [])];
     }
     // Buscando: la canción salió por su letra
@@ -10511,7 +11372,7 @@ void main() {
     if (!eqActive()) return { tone: 'off', text: 'Apagado: con «Plano» la música suena tal cual.' };
     const track = state.currentTrack;
     if (!track) return { tone: 'ready', text: 'Listo: se aplica en cuanto suene una canción.' };
-    if (track.radio || track.atk) return { tone: 'warn', text: 'La radio y Liquid ATK suenan sin ecualizar; tu música de Liquid, sí.' };
+    if (track.radio || track.atk) return { tone: 'warn', text: 'La radio y lo de fuera de Liquid suenan sin ecualizar; tu música de Liquid, sí.' };
     if (!eqCanPlay(track)) {
       return eq.cors.get(originOf(track.src)) === false
         ? { tone: 'warn', text: 'El servidor de esta canción no deja ecualizarla: suena sin ecualizador.' }
@@ -10815,7 +11676,8 @@ void main() {
      escribir un solo <style> (nada se anima ni se recalcula mientras suena la música): no pesa nada.
      El CSS calculado se guarda para que index.html lo ponga antes de pintar (sin parpadeo). */
   const TEMA_SURREAL = 'chrome';
-  const TEMAS_MAX = 4;
+  // v115: 5 (con Gota de serie siguen quedando sitio para uno propio)
+  const TEMAS_MAX = 5;
   const TEMA_FUENTES = {
     geist: { label: 'Geist', title: "'Geist', 'Inter', system-ui, sans-serif", brand: "'Geist', 'Inter', system-ui, sans-serif" },
     inter: { label: 'Inter', title: "'Inter', system-ui, sans-serif", brand: "'Inter', system-ui, sans-serif" },
@@ -10827,7 +11689,10 @@ void main() {
   const TEMA_AMBIENTES = ['liso', 'aura', 'degradado'];
   // v112: «Noche», el aspecto de serie: casi negro, neutro, un acento lima y nada que distraiga
   const TEMA_NOCHE = { id: 'noche', name: 'Noche', bg: '#0a0a0b', accent: '#d4ff7a', glow: '#c8c8d0', font: 'geist', shape: 'suave', aura: 'liso', glass: 12, tint: 7 };
+  // v115: «Gota», el aspecto de serie nuevo: negro cálido y violeta suave, a juego con el logo
+  const TEMA_GOTA = { id: 'gota', name: 'Gota', bg: '#08070b', accent: '#b9a2ff', glow: '#d3c4ff', font: 'geist', shape: 'suave', aura: 'liso', glass: 6, tint: 6 };
   const TEMAS_DE_BASE = [
+    TEMA_GOTA,
     TEMA_NOCHE,
     { id: 'claro', name: 'Claro', bg: '#f4f3f0', accent: '#151515', glow: '#e0245e', font: 'inter', shape: 'suave', aura: 'liso', glass: 45, tint: 20 },
     { id: 'oscuro', name: 'Oscuro', bg: '#111114', accent: '#f1f1f4', glow: '#8ab4ff', font: 'inter', shape: 'suave', aura: 'liso', glass: 55, tint: 30 }
@@ -10951,7 +11816,7 @@ void main() {
   // Los temas viejos se traducen al de base más parecido
   const TEMAS_VIEJOS = { minimal: 'claro', yem: 'oscuro', ebano: 'oscuro' };
   function temaActivo() {
-    const id = storage.get(KEYS.theme, temas.de('noche') ? 'noche' : TEMA_SURREAL);
+    const id = storage.get(KEYS.theme, temas.de('gota') ? 'gota' : temas.de('noche') ? 'noche' : TEMA_SURREAL);
     return TEMAS_VIEJOS[id] || id;
   }
 
@@ -10993,6 +11858,21 @@ void main() {
     if (letra) { settings.font = 'moderna'; saveSettings(); applyLook(); }
     if (antes && (cambia || letra)) {
       setTimeout(() => showToast('Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.'), 2500);
+    }
+  }
+
+  // v115: una sola vez, el tema Gota (quien usaba Noche o nada pasa a Gota; Noche sigue en la lista)
+  function disenoGota() {
+    const MARCA = 'liquidbrush:diseno-v115';
+    if (storage.get(MARCA, false)) return;
+    storage.set(MARCA, true);
+    if (!temas.de('gota')) { temas.lista.unshift(limpiarTema(TEMA_GOTA)); temas.lista = temas.lista.slice(0, TEMAS_MAX - 1); temas.guardar(); }
+    // La gota estrena voz: quien tenía «DJ con voz» apagado de serie la oye una vez (se calla con «cállate»)
+    if (!settings.djVoz) { settings.djVoz = true; saveSettings(); }
+    const antes = storage.get(KEYS.theme, null);
+    // Solo quien seguía con el de serie (Noche) o sin elegir: un tema elegido a propósito (Surrealista, Claro, propio) se respeta
+    if (!antes || antes === 'noche') {
+      storage.set(KEYS.theme, 'gota');
     }
   }
 
@@ -11066,7 +11946,7 @@ void main() {
     els.temaStrip.replaceChildren(...cards);
     if (els.temaHint) {
       els.temaHint.textContent = temas.lista.length >= TEMAS_MAX - 1
-        ? 'Tienes 4 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.'
+        ? 'Tienes 5 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.'
         : 'Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.';
     }
   }
@@ -12324,6 +13204,7 @@ void main() {
         els.cover.src = settings.ultra ? state.currentTrack.thumb || state.currentTrack.cover : state.currentTrack.cover;
       }
       mp3Lcd.aplicar();
+      gota.aplicar();
       renderList();
       showToast(settings.ultra
         ? 'Modo MP3 activado: pantallita de texto, listas sin imágenes y nada que se mueva.'
@@ -16785,6 +17666,7 @@ void main() {
 
     temas.cargar();
     disenoNuevo();
+    disenoGota();
     applyTheme(temaActivo());
   }
 
@@ -17397,7 +18279,7 @@ void main() {
           const porque = { 1: 'se canceló la carga', 2: 'falló la red a mitad', 3: 'el archivo está dañado o no se puede leer', 4: 'el servidor no la da o el formato no vale' }[e.code] || 'error desconocido';
           return { estado: 'fallo', texto: `${nombre} no carga: ${porque}.`, arreglo: e.code === 2 ? 'Vuelve a intentarlo cuando la conexión vaya mejor.' : 'Prueba otra versión de la canción (búscala por su nombre).' };
         }
-        const de = t.radio ? 'una radio en directo' : t.atk ? `Liquid ATK (${t.atkSource || 'fuente externa'})` : t.file ? 'tus archivos, en este dispositivo' : isDownloaded(t) ? 'tu descarga, en este dispositivo' : 'la biblioteca de Liquid';
+        const de = t.radio ? 'una radio en directo' : t.atk ? `fuera de Liquid (${t.atkSource || 'fuente externa'})` : t.file ? 'tus archivos, en este dispositivo' : isDownloaded(t) ? 'tu descarga, en este dispositivo' : 'la biblioteca de Liquid';
         if (els.audio && !els.audio.paused && els.audio.readyState >= 3) return { estado: 'ok', texto: `${nombre} está sonando, desde ${de}.` };
         if (els.audio && els.audio.readyState < 3 && state.wantsPlay) return { estado: 'aviso', texto: `${nombre} todavía está cargando, desde ${de}.` };
         return { estado: 'ok', texto: `${nombre} está lista, desde ${de}.` };
@@ -17418,7 +18300,7 @@ void main() {
       // Liquid ATK: una búsqueda corta en cada fuente
       const atkFuentes = [['Audius', 'audius'], ['Jamendo', 'jamendo'], ['hearthis.at', 'hearthis'], ['Internet Archive', 'archive'], ['Openverse', 'openverse']];
       atkFuentes.forEach(([nombre, metodo]) => {
-        add('Liquid ATK', nombre, async () => {
+        add('Fuera de Liquid', nombre, async () => {
           if (!enLinea) return { estado: 'info', texto: 'Sin conexión: no se puede comprobar.' };
           if (typeof atk[metodo] !== 'function') return { estado: 'info', texto: 'No disponible.' };
           const control = new AbortController();
@@ -21271,7 +22153,7 @@ void main() {
       const entry = this.entry(state.query);
       const tracks = entry ? entry.tracks.filter((t) => t.profileOf === entry.qn) : [];
       const start = tracks.find(isPlayable);
-      if (start) playCollection(tracks, start.id, `Liquid ATK · ${entry.artist?.name || ''}`, `atk-artist:${entry.qn}`);
+      if (start) playCollection(tracks, start.id, `Fuera de Liquid · ${entry.artist?.name || ''}`, `atk-artist:${entry.qn}`);
     },
 
     /* --- ATK en todo Liquid: Inicio, Lab, radios, artistas, Stats y Buscar ---
@@ -21377,7 +22259,7 @@ void main() {
       if (tracks.length < 6 || options.length < 2) return null;
       const bar = makeEl('div', 'chips atk-filters');
       bar.setAttribute('role', 'toolbar');
-      bar.setAttribute('aria-label', 'Filtrar los resultados de Liquid ATK');
+      bar.setAttribute('aria-label', 'Filtrar los resultados de fuera de Liquid');
       options.forEach(([key, label]) => {
         const chip = makeChip('atk-filter', key, label, view === key);
         if (key !== 'all') chip.append(makeEl('span', 'chip-count', String(this.filterOf(tracks, key).length)));
@@ -21396,7 +22278,7 @@ void main() {
       list ||= [getTrack(id)].filter(Boolean);
       if (!list.length) return false;
       if (state.currentTrack?.id === id) togglePlay();
-      else playCollection(list, id, 'Liquid ATK', `atk:${id}`);
+      else playCollection(list, id, 'Fuera de Liquid', `atk:${id}`);
       return true;
     },
 
@@ -21418,11 +22300,11 @@ void main() {
       }).filter(Boolean);
       if (!cards.length) {
         if (!pending.length) return null;
-        const wait = homeSection('Liquid ATK', 'Trayendo lo más fresco de tus estilos…');
+        const wait = homeSection('Fuera de Liquid','Trayendo lo más fresco de tus estilos…');
         wait.classList.add('atk-home', 'is-loading');
         return wait;
       }
-      const section = cardRow('Liquid ATK · más allá de tu biblioteca', 'Lo que está sonando esta semana en tus estilos, fuera de Liquid. Se renueva cada día.', cards);
+      const section = cardRow('Fuera de Liquid', 'Lo que está sonando esta semana en tus estilos, fuera de Liquid. Se renueva cada día.', cards);
       section?.classList.add('atk-home');
       return section;
     },
@@ -21504,7 +22386,7 @@ void main() {
     statTile(current) {
       let secs = 0;
       current.tracks.forEach((s, id) => { if (id.startsWith('atk:')) secs += s; });
-      return secs >= 60 ? statTile(minutesLabel(secs), 'en Liquid ATK') : null;
+      return secs >= 60 ? statTile(minutesLabel(secs), 'fuera de Liquid') : null;
     },
 
     // Buscar (antes de escribir): lo que más suena en ATK
@@ -21527,7 +22409,7 @@ void main() {
         list.append(b);
       });
       const title = makeEl('h3', 'search-panel-title');
-      title.append(makeEl('span', 'atk-mark', 'ATK'), ' Lo que suena esta semana');
+      title.append(makeEl('span', 'atk-mark', 'Fuera de Liquid'), ' Lo que suena esta semana');
       return [title, list];
     },
     // Lab → Liquid: las ATK de la mezcla viajan con sus datos
@@ -21570,10 +22452,10 @@ void main() {
       if (box.hidden) { box.replaceChildren(); return; }
       box.setAttribute('aria-busy', String(!offline && !e?.done));
       const head = makeEl('div', 'atk-head');
-      const mark = makeEl('span', 'atk-mark', 'ATK');
+      const mark = makeEl('span', 'atk-mark', 'Fuera de Liquid');
       mark.setAttribute('aria-hidden', 'true');
       const title = makeEl('h3', 'atk-title');
-      title.append(mark, artistPage ? `Más de ${e?.name || ''} en Liquid ATK` : 'Más allá de Liquid');
+      title.append(mark, artistPage ? `Más de ${e?.name || ''} fuera de Liquid` : 'Más allá de Liquid');
       const status = makeEl('span', 'atk-status');
       const found = e?.tracks || [];
       const view = artistPage ? 'all' : this.viewFor(found);
@@ -21608,7 +22490,7 @@ void main() {
         shown.forEach((t, i) => ul.append(createTrackItem(t, i)));
         parts.push(ul);
         if (!artistPage && this.canMore(e, tracks.length)) {
-          const more = makeEl('button', 'btn atk-more', e.loadingMore ? 'Buscando más…' : 'Ver más en Liquid ATK');
+          const more = makeEl('button', 'btn atk-more', e.loadingMore ? 'Buscando más…' : 'Ver más fuera de Liquid');
           more.type = 'button';
           more.disabled = Boolean(e.loadingMore);
           more.addEventListener('click', () => this.more());
@@ -21626,8 +22508,8 @@ void main() {
       } else if (offline || e?.failed) {
         // Sin red o con las fuentes caídas: se dice, y se puede volver a intentar (antes salía «Nada por aquí»)
         const note = makeEl('p', 'atk-fail', offline
-          ? 'Liquid ATK necesita conexión para buscar fuera de tu biblioteca.'
-          : 'Las fuentes de Liquid ATK no respondieron. Puede ser la conexión o que estén saturadas.');
+          ? 'Para buscar fuera de Liquid hace falta conexión.'
+          : 'Las fuentes de fuera de Liquid no respondieron. Puede ser la conexión o que estén saturadas.');
         const again = makeEl('button', 'btn btn-small atk-retry', 'Reintentar');
         again.type = 'button';
         again.addEventListener('click', () => this.retry());
@@ -21652,7 +22534,7 @@ void main() {
       const name = makeEl('span', 'atk-artist-name', a.name);
       if (a.unverified) name.append(' ', makeEl('span', 'atk-unverified', 'No verificado'));
       const total = Math.max(a.total, own.length);
-      text.append(makeEl('span', 'atk-artist-eyebrow', 'Artista en Liquid ATK'), name,
+      text.append(makeEl('span', 'atk-artist-eyebrow', 'Artista de fuera de Liquid'), name,
         makeEl('span', 'atk-artist-meta', total ? `Perfil completo · ${songsLabel(total)}` : 'Perfil completo'));
       const play = makeButton('icon-btn play-btn atk-artist-play', 'atk-artist-play', `Reproducir todo de ${a.name}`, 'play');
       play.addEventListener('click', (event) => { event.stopPropagation(); this.playArtist(); });
@@ -21666,7 +22548,7 @@ void main() {
       const on = this.on();
       document.documentElement.classList.toggle('atk', on);
       const brand = document.querySelector('.brand-name span');
-      if (brand && !LAB_MODE) brand.textContent = on ? 'ATK' : '';
+      if (brand && !LAB_MODE) brand.textContent = '';
       if (this.ui.toggle) this.ui.toggle.checked = on;
     },
     set(on) {
@@ -21719,7 +22601,7 @@ void main() {
         const body = makeEl('div', 'sheet-body');
         const title = makeEl('h2', 'sheet-title');
         title.id = 'atkAboutTitle';
-        title.append(makeEl('span', 'atk-mark', 'ATK'), 'Acerca de Liquid ATK');
+        title.append(makeEl('span', 'atk-mark', 'Fuera de Liquid'), 'De dónde sale la música de fuera');
         const sources = makeEl('ul', 'atk-sources');
         [['Audius', 'https://audius.co', 'música subida por sus propios artistas'],
           ['Internet Archive', 'https://archive.org/details/audio', 'sellos libres, directos grabados con permiso de las bandas y discos de 78 rpm'],
@@ -21774,7 +22656,7 @@ void main() {
         link.rel = 'noopener noreferrer';
       }
       const license = /^https?:/.test(c.license || '') ? 'licencia Creative Commons' : c.license || 'licencia de su autor';
-      credit.replaceChildren(makeEl('span', 'atk-mark', 'ATK'), ` Créditos: ${c.author || 'su autor'} · ${license} · vía ${c.service}${c.link ? ' · ' : ''}`, ...(c.link ? [link] : []));
+      credit.replaceChildren(makeEl('span', 'atk-mark', 'Fuera de Liquid'), ` Créditos: ${c.author || 'su autor'} · ${license} · vía ${c.service}${c.link ? ' · ' : ''}`, ...(c.link ? [link] : []));
       if (track.unverified) {
         credit.append(makeEl('span', 'atk-credit-warning', track.atkSource === 'ia'
           ? ' No verificado: la subió alguien de la comunidad del Internet Archive; su origen y sus derechos no están confirmados.'
@@ -22213,7 +23095,9 @@ void main() {
       if (!head) return;
       const nav = makeEl('nav', 'chips settings-index');
       nav.setAttribute('aria-label', 'Ir a una sección de Ajustes');
-      this.settingsLinks = [...dialog.querySelectorAll('.settings-group')].map((group) => {
+      // v115: lo plegado en «Más» no lleva acceso propio: uno solo, «Más», que lo abre
+      const more = dialog.querySelector('.settings-more');
+      this.settingsLinks = [...dialog.querySelectorAll('.settings-group')].filter((g) => !g.closest('.settings-more')).map((group) => {
         const title = group.querySelector('.settings-group-title');
         if (!title) return null;
         const chip = makeEl('button', 'chip', title.textContent.trim().split(' · ')[0]);
@@ -22226,6 +23110,15 @@ void main() {
         nav.append(chip);
         return { group, chip };
       }).filter(Boolean);
+      if (more) {
+        const chip = makeEl('button', 'chip', 'Más');
+        chip.type = 'button';
+        chip.addEventListener('click', () => {
+          more.open = true;
+          more.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+        nav.append(chip);
+      }
       head.after(nav);
     },
     syncSettingsIndex() {
@@ -22833,7 +23726,7 @@ void main() {
       ['weekend', 'Fines de semana', 'gift', 'weekend', (g) => `${g} horas en sábados y domingos`, [[10, 'Fin de semana sonoro'], [50, 'Domingos líquidos']]],
       ['downloads', 'Descargas', 'download-done', 'downloads', (g) => `${g} canci${g === 1 ? 'ón descargada' : 'ones descargadas'}`, [
         [1, 'Para el camino'], [25, 'Mochila'], [100, 'Sin cobertura']]],
-      ['atk', 'Liquid ATK', 'flask', 'atk', (g) => (g < 60 ? `${g} minuto${g === 1 ? '' : 's'} en Liquid ATK` : `${g / 60} horas en Liquid ATK`), [
+      ['atk', 'Fuera de Liquid', 'flask', 'atk', (g) => (g < 60 ? `${g} minuto${g === 1 ? '' : 's'} fuera de Liquid` : `${g / 60} horas fuera de Liquid`), [
         [1, 'Primer viaje ATK'], [60, 'Más allá'], [600, 'Explorador ATK']]],
       ['radio', 'Radio', 'radio', 'radioHeard', (g) => `${g} emisora${g === 1 ? '' : 's'} escuchada${g === 1 ? '' : 's'}`, [[1, 'Al dial']]],
       ['age', 'Antigüedad', 'feather', 'age', (g) => (g === 365 ? 'Un año desde tu primera canción' : `${g} días desde tu primera canción`), [
@@ -23100,6 +23993,10 @@ void main() {
     restorePreferences();
     atk.init();
     djVoz.init();
+    gota.init();
+    laptop.init();
+    // Solo al probar en local: la gota a mano desde la consola
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, { liquidGota: gota, liquidLaptop: laptop });
     // v97: SKd ya no existe; fuera la dirección, la clave y los pedidos que guardaba en este navegador
     // v97: tampoco hay fondo de pantalla: fuera el último fondo recordado
     try { ['liquidbrush:skd', 'liquidbrush:skd-pedidos', 'liquidbrush:wall-last'].forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ }

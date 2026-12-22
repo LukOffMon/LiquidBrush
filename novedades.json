@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "v115",
+      "date": "diciembre 2026",
+      "title": "La gota libre, tu laptop, logo nuevo y modo MP3",
+      "items": [
+        "La gota: tu asistente. Una gota de ferrofluido sin carcasa que pasea sola por Liquid, baila con la música, presenta canciones con su voz y te escucha si la tocas («pon Tame Impala», «siguiente», «¿qué suena?», «sube el volumen», «me gusta»). Arrástrala adonde quieras y se queda fija ahí; tócala dos veces para que vuelva a pasear. Mantenla pulsada y te dice qué suena. Solo escribe en pantalla si activas Subtítulos.",
+        "Tu laptop como servidor de música personal: pega una playlist o canción, escribe tu contraseña y la laptop la descarga y la suma a tu Liquid (Ajustes → Tu laptop). Solo tú puedes escucharla y agregar música.",
+        "Logo nuevo de Liquid, también en el icono de la app instalada en tu teléfono.",
+        "Tema Gota de serie: negro cálido y violeta suave. Noche sigue en Ajustes → Apariencia.",
+        "Ajustes más corto y claro: Asistente, Apariencia, Sonido, Modo MP3, Búsqueda y Descargas; lo demás, plegado en «Más».",
+        "Lo que no está en Liquid se busca fuera solo y llega marcado «Fuera de Liquid».",
+        "Modo MP3 como un reproductor de bolsillo: pantalla ámbar, letra mono y listas que se leen enteras antes de elegir (los títulos ya no se cortan).",
+        "Más fluido en el teléfono: sin efectos de vidrio al desplazar."
+      ]
+    },
+    {
       "version": "v113",
       "date": "diciembre 2026",
       "title": "Avisa si tu motor está viejo",

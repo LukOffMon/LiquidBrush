@@ -160,56 +160,68 @@ Your email
 (so we can reply)
 Send request
 Your account
+Assistant
+The drop
+Your DJ: it dances to the music, introduces songs and listens when you tap it.
+Let it talk
+Introduces songs now and then and lowers the music while it talks.
+Subtitles
+Shows what the drop says.
+Let it roam
+It moves around the screen by itself. Drag it to pin it wherever you like; tap it twice to let it roam again.
 Appearance
 Theme
-Font
-Songs and lyrics always use a classic font.
-Modern
-Street
-Graffiti
-Language
-
 Text size
-«System» follows your phone's font size.
 System
 Small
 Normal
 Large
 Extra large
+Language
+More appearance
+Font
+Modern
+Street
+Graffiti
 Grid
 List
 Animations
-Bounces on tap and transitions between views.
 Liquid background
-The background moves with the cover's colors while it plays. Without animations it stays still; with the Surreal theme it isn't shown.
+Tinted by the cover that is playing.
 Vibration
-When you like a song, play, or move the bar.
-Sound · Equalizer
-Speed
-Without changing the pitch. Keyboard: Shift + , and Shift + .
-Fade on pause
-Sound fades down and up smoothly instead of cutting (not on iPhone).
+Sound
 Volume leveling
-Every song plays at the same loudness, even from different records (not on iPhone).
-DJ with voice
-Every few songs, a voice introduces the one starting (your favorites, new stuff, surprises) and lowers the music while it talks.
+Every song plays equally loud.
+Fade on pause
+Speed
+Equalizer
 Profile
-Performance
-MP3 mode (ultra-light)
-Liquid turns into a classic MP3 player: a little text screen instead of the cover, text-only lists and nothing moving. No glass, shadows, animations, background, visualizer, thumbnails, animated lyrics or Liquid ATK searches; the time bar updates once per second. The lightest option for slow phones, low battery or while the engine copies. Your look settings come back when you turn it off.
-
-Liquid ATK · always on
-If something isn't on Liquid, search finds it among millions of open songs (independent artists, live shows, free labels), picks the best version and plays it here. It's part of Liquid: it's always on.
-Hide what's already on Liquid
-Songs you already have on Liquid aren't repeated from outside, even if they're written differently («Artist - Title», «(Official Video)», «Remastered»…). Remixes, live versions and covers do show up. Turn it off to see them marked «On Liquid».
-Only ad-free sources
-Paste a YouTube or YouTube Music link into Search and it plays here, with its official player in view (YouTube may show its ads). Turn this on to keep only ad-free sources.
-About ATK and credits
+Why isn't it playing?
+MP3 mode
+Liquid as a pocket player: text screen, nothing moving, minimal battery.
+Search
+If something isn’t in Liquid, it’s searched elsewhere and arrives tagged
+Outside Liquid
+Ad-free only
+Don’t use YouTube when pasting a link.
+More search
+Hide outside duplicates
+What you already have in Liquid doesn’t show up again from outside.
+Where outside music comes from
+Your laptop
+Your own music server.
+Your laptop's address
+Connect
+Paste a playlist or song
+Link to download on your laptop
+Add
+Disconnect
 Downloads and storage
 Calculating…
 Download favorites
 Every song you mark with the heart is saved to play offline (not in data saver).
 Delete all downloads
+More: app, history, help and privacy
 App on your phone
 Install Liquid as an app: its own icon, full screen, opens instantly and keeps playing with the screen off.
 Install Liquid
@@ -220,7 +232,6 @@ You have no hidden playlists.
 Show all
 Help
 Watch the tutorial again
-Why isn't it playing?
 Keyboard shortcuts (?)
 What's new in this version
 Ideas, messages or bugs you find: write to that email.
@@ -287,6 +298,28 @@ The eye between hands
 Chess of drops
 
 
+
+Your pass expired: connect again with your password.
+Your laptop's password
+Follow
+Your own music server: paste a playlist or song and your laptop saves it to your Liquid. Only you have access, with your password.
+Type your laptop's address (the installer shows it).
+I can't find your laptop at that address. Is it on?
+Connected. Loading your music…
+Couldn't connect.
+Password to add music
+Downloading on your laptop. I'll let you know when it's done.
+The laptop didn't answer.
+unknown error
+new song
+new songs
+Done: you already had all of that.
+
+
+Queued
+Error
+
+Disconnected. Its songs leave your Library.
 Untitled
 Unknown artist
 Empty library
@@ -303,12 +336,11 @@ Loading error
 The songs couldn't be loaded. Check your connection and reopen the app.
 This song plays with the YouTube player and you have «Only ad-free sources» on.
 This song no longer responds at its source (it may have been removed). Try another version.
-This song is from Liquid ATK: turn it on in Settings to listen.
+This song comes from outside Liquid and can’t be played right now.
 Offline: this song isn't downloaded.
 · Available offline
 The audio server doesn't allow saving it (CORS)
 File too small
-
 
 Download
 This song can't be downloaded on iPhone/iPad yet: its server doesn't allow it (CORS isn't enabled).
@@ -416,7 +448,7 @@ Find these songs
 How do I get my playlist out of another app?
 I didn't find songs in that. Use one song per line («Artist - Title») or a CSV with title and artist columns.
 Is this it?
-
+· outside Liquid
 Not on Liquid
 Create the playlist
 Create playlist
@@ -426,15 +458,36 @@ Back
 my playlist
 No video
 YouTube doesn't allow this video to play here
-Good night, or good early hours
+in the early hours
+this morning
+this afternoon
+tonight
+Good early morning
 Good morning
 Good afternoon
 Good evening
 
 
-Hi. I'm Liquid's DJ: I'll tell you what's playing.
+Hi. I’m Liquid’s drop: I’ll tell you what’s playing. Tap me to ask for something.
+Liquid assistant: tap to ask for something by voice; drag it to pin it
+This browser won’t let me hear you. Try Chrome, Edge or Safari.
+I need permission to use the microphone. Turn it on in the site permissions.
+I didn’t hear you. Tap me and tell me what you want to hear.
+Nothing is playing. Tap me and tell me what you want to hear.
+It’s one of your favorites.
+I didn’t get that. Try again.
+I’ll be quiet. Tap me whenever you want.
+I’m back.
+Tell me what to play.
+Louder.
+Quieter.
+Play something first.
+Saved to your favorites.
+Shuffle on.
+That’s what I’m here for.
+What should I play?
+I didn’t get that. Say, for example, “play” and an artist, “next” or “what’s playing?”.
 DJ transitions off
-in the early hours
 in the morning
 in the afternoon
 at night
@@ -564,7 +617,7 @@ An artist you like
 · new to you
 We haven't found similar artists yet.
 This artist's radio
-Liquid ATK is on: every style you pick adds songs from outside Liquid. They count as «new», so «Discovery» decides how many.
+Each style you pick adds songs from outside Liquid. They count as “new”: “Discovery” decides how many.
 No songs for that combination (offline or everything already heard?).
 Mix
 Liquid playlist
@@ -626,9 +679,9 @@ Show
 
 Link copied: paste it anywhere.
 Copy this link to share:
-Liquid ATK songs can't be shared by link: search for it in Liquid ATK.
+Songs from outside Liquid can’t be shared by link: look it up in Search.
 Stations can't be shared by link: search for it in Radio.
-Liquid ATK songs don't have a share link.
+Songs from outside Liquid have no link to share.
 This song has no lyrics to share.
 Verse
 
@@ -679,7 +732,6 @@ Back to Artists
 This artist is no longer on Liquid.
 Artist · Following
 Unfollow
-Follow
 Appears on
 If you like it, try
 About the artist
@@ -695,7 +747,6 @@ Stop listening
 Liquid doesn't have permission to use the microphone: allow it in the site permissions.
 Nothing was heard. Tap the microphone and say a song or an artist.
 Voice couldn't be used right now. Try typing.
-
 Save image
 Share verse
 Image saved: post it to your Stories or Status.
@@ -719,8 +770,8 @@ Go to Library
 Explore the Library
 Empty playlist. Tap the ＋ on any song in the Library (or long-press it) to add it here.
 No songs here yet.
-song on Liquid ATK
-songs on Liquid ATK
+song outside Liquid
+songs outside Liquid
 Not what you were looking for? Request it
 
 No songs to play.
@@ -821,7 +872,7 @@ This song can't be equalized (its server doesn't allow it): it plays without the
 This browser doesn't allow equalizing audio.
 Off: with «Flat» the music plays as is.
 Done: it applies as soon as a song plays.
-Radio and Liquid ATK play without the equalizer; your Liquid music uses it.
+Radio and music from outside Liquid play without EQ; your Liquid music is equalized.
 This song's server doesn't allow equalizing it: it plays without the equalizer.
 Checking this song's server…
 Done: it applies when you press play.
@@ -838,12 +889,13 @@ On iPhone/iPad, with the equalizer on, music may stop when you lock the screen o
 
 
 Night
+Drop
 
 
 Surreal
 Liquid has a new look: cleaner and lighter. You can switch back in Settings → Appearance.
 Fixed
-You have 4 themes, the maximum. Delete one (pencil › Delete) to create another.
+You have 5 themes, the maximum. Delete one (pencil › Delete) to create another.
 Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
 
 · we tweaked your colors a bit so they're readable
@@ -911,6 +963,7 @@ The passkey was cancelled. You can try again or sign in with your email and pass
 This device already has a passkey for your account.
 You already have the maximum number of passkeys (10): delete one you don't use.
 Passkeys only work from Liquid's website.
+That QR expired or was already used. Generate another on the device you want to sign in on.
 Wrong email or password.
 Too many attempts. Try again in a few minutes or reset your password.
 You've already requested several codes. Wait a while and try again.
@@ -952,6 +1005,9 @@ Your initial
 Create and send code
 Check your email
 Sign in
+Sign in with your phone
+Sign in on another device?
+another device
 Reset password
 Send code
 New password
@@ -967,6 +1023,8 @@ Checking…
 
 Resend code
 this device
+The QR expired. Generate another.
+Approved! Signing in…
 Password changed. We signed out your other sessions.
 Accept the privacy policy to create the account.
 Sending code…
@@ -982,6 +1040,8 @@ Bringing your account's data…
 All saved
 Couldn't sync right now; it'll retry by itself.
 Signed out on that device.
+Approved: the other device is signing in with your account.
+Done: that device won’t sign in with your account.
 Passkey created: next time sign in with «Sign in with passkey».
 Delete this passkey? That device won't be able to sign in without a password anymore.
 Passkey deleted.
@@ -992,6 +1052,7 @@ You signed out. Your data is still on this device.
 This browser is too old to sync. Update it to use your account.
 Synced
 offline
+Sign in on this phone to approve the other device.
 Offline: try again when you're back.
 Couldn't do it right now. Try again.
 Link copied: send it to anyone.
@@ -1113,11 +1174,9 @@ Profile link copied.
 Unknown
 The token is no longer valid: enter a new one.
 Stop logging to ListenBrainz
-Disconnect
 Log everything you listen to on ListenBrainz (open and free) to keep your history outside Liquid. Copy your token from listenbrainz.org/settings.
 ListenBrainz token
 Connect ListenBrainz
-Connect
 That token doesn't look valid.
 ListenBrainz doesn't recognize that token.
 your user
@@ -1144,7 +1203,6 @@ Favorites and Stats
 Tap the song at the bottom (or swipe up) to open Now Playing: there the heart saves it to Favorites and you see the lyrics. In Stats you see your minutes, styles and artists of the month.
 Tap the heart to save a song to Favorites. In Stats you see your minutes, hours, styles and artists of the month.
 Make it yours
-Error
 in the background
 in view
 while the song was loading
@@ -1197,7 +1255,6 @@ loading was cancelled
 the network failed midway
 the file is damaged or can't be read
 the server doesn't provide it or the format isn't supported
-unknown error
 Try again when the connection is better.
 Try another version of the song (search for it by name).
 a live radio station
@@ -1525,13 +1582,12 @@ Latin
 The biggest
 Sets and long live shows
 Without «Unverified»
-Filter Liquid ATK results
+Filter results from outside Liquid
 ATK today
 What's playing most this week
 Bringing the freshest from your styles…
-Liquid ATK · beyond your library
 What's playing this week in your styles, outside Liquid. Refreshed every day.
-on Liquid ATK
+outside Liquid
 What's playing this week
 Beyond Liquid
 Searching more places…
@@ -1544,16 +1600,15 @@ Showing 1 you already have
 Show them
 Hide them
 Searching more…
-See more on Liquid ATK
-Liquid ATK needs a connection to search outside your library.
-Liquid ATK's sources didn't respond. It could be the connection or they may be overloaded.
-Artist on Liquid ATK
+See more outside Liquid
+Searching outside Liquid needs a connection.
+Sources outside Liquid didn’t respond. It may be the connection or they’re overloaded.
+Artist from outside Liquid
 Full profile
 Liquid ATK on: if something isn't on Liquid, search goes and finds it.
 Liquid ATK off: back to Liquid.
 Beyond your library
 Your library, as always
-About Liquid ATK
 music uploaded by the artists themselves
 free labels, live shows recorded with the bands' permission and 78 rpm records
 Creative Commons licensed music
@@ -1611,6 +1666,7 @@ Couldn't connect to the stations. Check your connection and try again.
 No station matches. Try another name, a genre or a country.
 Liquid started playing in another tab: it paused here.
 Go to a Settings section
+More
 Your week, hour by hour
 Which days and hours you listen most (last 8 weeks).
 The radio is live: no loop.
@@ -1799,6 +1855,7 @@ You never lose favorites or playlists.
 The same on your phone and your computer.
 Your mixes keep learning from you.
 I already have an account
+Sign in with your phone (QR)
 Continue without an account
 First time? Meet Liquid
 Optional and ad-free. Without an account, everything is saved only in this browser. Your data is never sold or shared.
@@ -1824,6 +1881,17 @@ Email
 Created the account and never got the code, or resetting your password? Emails come from
 may land in Spam or Promotions
 Forgot your password?
+Preparing the QR…
+On your phone, open the camera (Liquid must be signed in there).
+Point it at this code and tap the link that appears.
+Check that the phone shows the number
+and tap “Yes, sign in”.
+Generate another QR
+Your account will open on
+Check number
+Approve only if that device is in front of you and shows this same number. If someone sent you the QR, tap “It’s not me”.
+Yes, sign in
+It’s not me
 Enter your email and we'll send you a code to choose a new password.
 New password
 On this device you have:
@@ -1902,6 +1970,7 @@ Saturday
 Sunday
 {1} {2} since
 {1}What is Liquid
+{1} {2} {3} {4} Sign in with your phone (QR)
 Hi{1}
 Did you mean {1}
 Your {1} {2}
@@ -1909,6 +1978,14 @@ With {1} and {2}
 Genres: {1}
 in {1}
 
+
+~ The laptop answered {1}
+~ Connected to {1}{2}. Only you can listen and add music.
+~ Couldn't download: {1}
+~ Done: {1} {2} in your Liquid.
+~ Downloading{1}
+~ · {1} new
+~ Done{1}
 
 Saved to your playlists: «{1}».
 {1} from Lab at the end of the queue.
@@ -1966,9 +2043,9 @@ Imported {1} playlist{2}.
 Liquid doesn't sign in to your {1} account. {2}
 Searching 0 of {1}…
 Searching {1} of {2}…
-Searching Liquid ATK 0 of {1}…
-Searching Liquid ATK {1} of {2}…
-({1} on Liquid ATK)
+Searching outside Liquid 0 of {1}…
+Searching outside Liquid {1} of {2}…
+({1} from outside Liquid)
 {1} found{2} · {3} to review · {4} not on Liquid
 Request «{1}»
 Include «{1}»
@@ -1978,12 +2055,35 @@ Request the missing ones ({1})
 «{1}» created with {2}{3}.
 {1} songs from «{2}»
 Speed: {1}×
-{1}. This is Liquid. We start with «{2}»{3}.
-A surprise: «{1}»{2}. If you like it, save it.
+{1}. I’m Liquid’s drop. We start with “{2}”{3}.
+{1}. Liquid is on: “{2}”{3}.
+{1}. I’m with you {2}. We start with “{3}”{4}.
+That’s an hour of music. Next up, “{1}”{2}.
+This comes from outside Liquid: “{1}”{2}.
+Outside your library I found “{1}”{2}.
+More {1}: “{2}”.
+{1} again. This is “{2}”.
+A surprise: “{1}”{2}. If you like it, say “I like it”.
+Something you didn’t expect: “{1}”{2}.
 One of your favorites: «{1}»{2}.
+This one has your heart: “{1}”{2}.
+One you love is back: “{1}”{2}.
 Something new for you: «{1}»{2}.
+First time it plays here: “{1}”{2}.
+Premiere {1}: “{2}”{3}.
 You've already played this one {1} times: «{2}»{3}.
-Liquid keeps playing: «{1}»{2}.
+One of your classics: “{1}”{2}.
+Now, “{1}”{2}.
+Still playing: “{1}”{2}.
+I’ll leave you with “{1}”{2}.
+
+You’ve played it {1} times.
+Playing “{1}”{2}.{3}
+I’ll turn off in {1} minutes.
+{1}. Tell me an artist, a song or a style and I’ll play it.
+Playing {1}.
+Playing “{1}”{2}.
+I don’t have “{1}” in Liquid. I’ll look outside.
 DJ transitions on ({1} s mix)
 {1} h {2} min
 {1} % of your music plays at night
@@ -2071,14 +2171,14 @@ Genre: {1}
 «{1}» isn't on Liquid yet
 There are {1} hidden playlists
 {1}: show them again in Settings → Hidden content.
-Searching Liquid ATK for «{1}»…
+Searching “{1}” outside Liquid…
 {1} {2} for «{3}»
-Liquid doesn't have «{1}» yet: Liquid ATK found this
+Liquid doesn’t have “{1}” yet: this comes from outside
 Liquid doesn't have «{1}»: searching further…
 Nothing on Liquid for «{1}» yet
 {1} result{2} similar to «{4}» (no exact matches)
 {1} result{2} for «{3}»
-Only on Liquid ATK · {1}
+Outside Liquid · {1}
 Not available right now · {1}
 Already on Liquid: {1} · {2}
 Played {1} {2}
@@ -2137,7 +2237,6 @@ The {1} hidden playlists show again.
 Downloading {1} of your favorites…
 You're inside {1}: you can't install from here.
 Open the browser menu ({1}).
-
 used {1} ago
 created {1} ago
 You have {1} attempt{2} left.
@@ -2146,6 +2245,7 @@ Couldn't sync{1}. It'll retry by itself.
 Up to date · {1} ago
 {1} ago
 {1} days
+Waiting for the phone… expires in {1}
 Your account ({1})
 «{1}» is no longer collaborative{2}: you keep it as your own playlist.
 Add songs to «{1}» with me on Liquid
@@ -2225,7 +2325,7 @@ Offline. Only downloaded songs play{1}.
 Liquid's volume is very low ({1} %).
 At {1} %. If you hear nothing, also turn up your phone's or computer's volume and check which speaker or Bluetooth the sound goes to.
 {1} won't load: {2}.
-
+outside Liquid ({1})
 {1} is playing, from {2}.
 {1} is still loading, from {2}.
 {1} is ready, from {2}.
@@ -2310,9 +2410,8 @@ Part {1} of {2}.
 
 
 License {1}
-
 New from {1}
-More from {1} on Liquid ATK
+More {1} outside Liquid
 We hid {1} you already have
 {1} on Liquid.
 Showing {1} you already have
@@ -2355,8 +2454,8 @@ The same song {1} times
 {1} h of music from 20:00 to 23:59
 {1} hours of music in a single day
 {1} hours on Saturdays and Sundays
-{1} minute{2} on Liquid ATK
-{1} hours on Liquid ATK
+{1} minute{2} outside Liquid
+{1} hours outside Liquid
 {1} station{2} listened to
 {1} days since your first song
 {1} months with at least an hour of music

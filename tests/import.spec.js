@@ -69,10 +69,10 @@ test('un CSV de Exportify: encuentra las de la biblioteca (con «Remaster» y «
   const chooser = page.waitForEvent('filechooser');
   await page.locator('[data-action="import-archivo"]').click();
   await (await chooser).setFiles(archivo('Mis Favoritas_2024.csv', csv));
-  await expect(page.locator('.import-summary')).toContainText('4 encontradas (1 en Liquid ATK)', { timeout: 15000 });
+  await expect(page.locator('.import-summary')).toContainText('4 encontradas (1 de fuera de Liquid)', { timeout: 15000 });
   await expect(page.locator('.import-summary')).toContainText('1 no están en Liquid');
   await expect(page.locator('.import-name')).toHaveValue('Mis Favoritas 2024');
-  await expect(page.locator('.import-row.is-si', { hasText: 'Nébula Prueba' })).toContainText('Liquid ATK');
+  await expect(page.locator('.import-row.is-si', { hasText: 'Nébula Prueba' })).toContainText('fuera de Liquid');
   await expect(page.locator('.import-row.is-falta')).toContainText('No está en Liquid');
   // Las que faltan se piden de una vez
   await expect(page.locator('[data-action="import-pedir"]')).toContainText('Pedir las que faltan (1)');

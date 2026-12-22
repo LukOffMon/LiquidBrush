@@ -160,56 +160,68 @@ Seu e-mail
 (para te responder)
 Enviar pedido
 Sua conta
+Assistente
+A gota
+Seu DJ: dança com a música, apresenta faixas e te escuta quando você toca nela.
+Deixar falar
+Apresenta faixas de vez em quando e abaixa a música enquanto fala.
+Legendas
+Mostra o que a gota diz.
+Deixar passear
+Ela se move sozinha pela tela. Arraste para fixá-la onde quiser; toque duas vezes para soltá-la.
 Aparência
 Tema
-Fonte
-Músicas e letras sempre usam uma fonte clássica.
-Moderna
-De rua
-Grafite
-Idioma
-
 Tamanho do texto
-«Do sistema» segue o tamanho de letra do seu celular.
 Do sistema
 Pequeno
 Normal
 Grande
 Muito grande
+Idioma
+Mais aparência
+Fonte
+Moderna
+De rua
+Grafite
 Grade
 Lista
 Animações
-Saltinhos ao tocar e transições entre telas.
 Fundo líquido
-O fundo se move com as cores da capa enquanto toca. Sem animações fica parado; com o tema Surrealista não aparece.
+Tinge-se com a capa que está tocando.
 Vibração
-Ao curtir, tocar ou mover a barra.
-Som · Equalizador
-Velocidade
-Sem mudar o tom. Teclado: Shift + , e Shift + .
-Fade ao pausar
-O som baixa e sobe suave em vez de cortar (não no iPhone).
+Som
 Volume equalizado
-Todas as músicas tocam na mesma intensidade, mesmo vindo de discos diferentes (não no iPhone).
-DJ com voz
-A cada poucas músicas, uma voz apresenta a que começa (suas favoritas, novidades, surpresas) e abaixa a música enquanto fala.
+Todas tocam no mesmo volume.
+Fade ao pausar
+Velocidade
+Equalizador
 Perfil
-Desempenho
-Modo MP3 (ultraleve)
-O Liquid vira um tocador de MP3 clássico: telinha de texto no lugar da capa, listas só com texto e nada se mexendo. Sem vidro, sombras, animações, fundo, visualizador, miniaturas, letra animada nem buscas no Liquid ATK; a barra de tempo atualiza uma vez por segundo. O que menos gasta em celulares lentos, com pouca bateria ou enquanto o motor copia. Seus ajustes de aparência voltam ao desativar.
-
-Liquid ATK · sempre ativo
-Se algo não está no Liquid, a busca encontra entre milhões de músicas abertas (artistas independentes, ao vivo, selos livres), escolhe a melhor versão e toca aqui. Faz parte do Liquid: está sempre ligado.
-Ocultar o que já está no Liquid
-As músicas que você já tem no Liquid não se repetem de fora, mesmo escritas de outro jeito («Artista - Título», «(Official Video)», «Remastered»…). Remixes, ao vivo e covers aparecem. Desative para vê-las marcadas «No Liquid».
-Só fontes sem anúncios
-Cole em Buscar um link do YouTube ou YouTube Music e ele toca aqui, com o player oficial à vista (o YouTube pode mostrar anúncios). Ative para ficar só com fontes sem anúncios.
-Sobre o ATK e créditos
+Por que não toca?
+Modo MP3
+Liquid como um player de bolso: tela de texto, nada se mexe, o mínimo de bateria.
+Busca
+Se algo não está no Liquid, é buscado fora e chega marcado
+Fora do Liquid
+Só sem anúncios
+Não usar o YouTube ao colar um link.
+Mais busca
+Ocultar repetidas de fora
+O que você já tem no Liquid não aparece de novo de fora.
+De onde vem a música de fora
+Seu laptop
+Seu próprio servidor de música.
+Endereço do seu laptop
+Conectar
+Cole uma playlist ou música
+Link para baixar no seu laptop
+Adicionar
+Desconectar
 Downloads e espaço
 Calculando…
 Baixar favoritas
 Cada música que você marcar com o coração fica salva para ouvir sem conexão (não com economia de dados).
 Apagar todos os downloads
+Mais: app, histórico, ajuda e privacidade
 App no seu celular
 Instale o Liquid como app: ícone próprio, tela cheia, abre na hora e continua tocando com a tela desligada.
 Instalar o Liquid
@@ -220,7 +232,6 @@ Você não tem playlists ocultas.
 Mostrar todas
 Ajuda
 Ver o tutorial de novo
-Por que não toca?
 Atalhos de teclado (?)
 Novidades desta versão
 Ideias, mensagens ou erros que encontrar: escreva para esse e-mail.
@@ -287,6 +298,28 @@ O olho entre mãos
 Xadrez de gotas
 
 
+
+Seu passe expirou: conecte de novo com sua senha.
+Senha do seu laptop
+Seguir
+Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
+Digite o endereço do seu laptop (o instalador mostra).
+Não encontro seu laptop nesse endereço. Ele está ligado?
+Conectado. Carregando sua música…
+Não foi possível conectar.
+Senha para adicionar música
+Baixando no seu laptop. Aviso quando terminar.
+O laptop não respondeu.
+erro desconhecido
+música nova
+músicas novas
+Pronto: você já tinha tudo isso.
+
+
+Na fila
+Erro
+
+Desconectado. As músicas dele saem da Biblioteca.
 Sem título
 Artista desconhecido
 Biblioteca vazia
@@ -303,12 +336,11 @@ Erro de carregamento
 Não foi possível carregar as músicas. Verifique sua conexão e abra o app de novo.
 Esta música toca com o player do YouTube e você ativou «Só fontes sem anúncios».
 Esta música não responde mais na fonte (pode ter sido removida). Tente outra versão.
-Esta música é do Liquid ATK: ative-o nos Ajustes para ouvir.
+Esta faixa vem de fora do Liquid e não pode tocar agora.
 Sem conexão: esta música não está baixada.
 · Disponível sem conexão
 O servidor do áudio não permite salvá-lo (CORS)
 Arquivo pequeno demais
-
 
 Baixar
 No iPhone/iPad esta música ainda não pode ser baixada: o servidor dela ainda não permite (falta ativar CORS).
@@ -416,7 +448,7 @@ Buscar estas músicas
 Como tiro minha playlist de outro app?
 Não encontrei músicas nisso. Use uma música por linha («Artista - Título») ou um CSV com colunas de título e artista.
 É esta?
-
+· fora do Liquid
 Não está no Liquid
 Criar a playlist
 Criar playlist
@@ -426,15 +458,36 @@ Voltar
 minha playlist
 Sem vídeo
 O YouTube não deixa tocar este vídeo aqui
-Boa noite, ou boa madrugada
+de madrugada
+nesta manhã
+nesta tarde
+nesta noite
+Boa madrugada
 Bom dia
 Boa tarde
 Boa noite
 
 
-Oi. Sou o DJ do Liquid: vou te contando o que toca.
+Oi. Sou a gota do Liquid: vou te contando o que toca. Toque em mim para pedir algo.
+Assistente do Liquid: toque para pedir algo por voz; arraste para fixá-lo
+Este navegador não me deixa te ouvir. Tente no Chrome, Edge ou Safari.
+Preciso de permissão para usar o microfone. Ative nas permissões do site.
+Não te ouvi. Toque em mim e diga o que quer ouvir.
+Nada está tocando. Toque em mim e diga o que quer ouvir.
+É uma das suas favoritas.
+Não entendi. Tente de novo.
+Vou ficar quieta. Toque em mim quando quiser.
+Voltei.
+Me diga o que tocar.
+Mais alto.
+Mais baixo.
+Toque algo primeiro.
+Salva nas suas favoritas.
+Aleatório ativado.
+É pra isso que estou aqui.
+O que eu toco?
+Não entendi. Diga, por exemplo: “toca” e um artista, “próxima” ou “o que está tocando?”.
 Transições DJ desativadas
-de madrugada
 de manhã
 à tarde
 à noite
@@ -564,7 +617,7 @@ Artista de que você gosta
 · novo para você
 Ainda não encontramos artistas parecidos.
 Rádio deste artista
-O Liquid ATK está ligado: cada estilo que você escolher soma músicas de fora do Liquid. Entram como «novas», então «Descoberta» decide quantas.
+Cada estilo que você escolher soma faixas de fora do Liquid. Entram como “novas”: “Descoberta” decide quantas.
 Não há músicas para essa combinação (sem conexão ou tudo já ouvido?).
 Mix
 Playlist do Liquid
@@ -626,9 +679,9 @@ Mostrar
 
 Link copiado: cole onde quiser.
 Copie este link para compartilhar:
-As músicas do Liquid ATK não são compartilhadas por link: busque no Liquid ATK.
+Faixas de fora do Liquid não são compartilhadas por link: procure em Buscar.
 As rádios não são compartilhadas por link: busque em Rádio.
-As músicas do Liquid ATK não têm link para compartilhar.
+Faixas de fora do Liquid não têm link para compartilhar.
 Esta música não tem letra para compartilhar.
 Verso
 
@@ -679,7 +732,6 @@ Voltar para Artistas
 Este artista não está mais no Liquid.
 Artista · Seguindo
 Deixar de seguir
-Seguir
 Aparece em
 Se gostar, experimente
 Sobre o artista
@@ -695,7 +747,6 @@ Parar de ouvir
 O Liquid não tem permissão para usar o microfone: ative nas permissões do site.
 Nada foi ouvido. Toque no microfone e diga uma música ou um artista.
 Não foi possível usar a voz agora. Tente digitar.
-
 Salvar imagem
 Compartilhar verso
 Imagem salva: poste nos seus Stories ou Status.
@@ -719,8 +770,8 @@ Ir para a Biblioteca
 Explorar a Biblioteca
 Playlist vazia. Toque no ＋ de qualquer música na Biblioteca (ou segure) para adicioná-la aqui.
 Ainda não há músicas aqui.
-música no Liquid ATK
-músicas no Liquid ATK
+faixa fora do Liquid
+faixas fora do Liquid
 Não é o que procurava? Peça
 
 Não há músicas para tocar.
@@ -821,7 +872,7 @@ Esta música não pode ser equalizada (o servidor não permite): toca sem equali
 Este navegador não permite equalizar o áudio.
 Desligado: com «Plano» a música toca como é.
 Pronto: aplica assim que uma música tocar.
-A rádio e o Liquid ATK tocam sem equalizar; sua música do Liquid, sim.
+O rádio e o que vem de fora do Liquid tocam sem equalizar; sua música do Liquid, sim.
 O servidor desta música não deixa equalizá-la: toca sem equalizador.
 Verificando o servidor desta música…
 Pronto: aplica ao dar play.
@@ -838,12 +889,13 @@ No iPhone/iPad, com o equalizador ligado a música pode parar ao bloquear a tela
 
 
 Noite
+Gota
 
 
 Surrealista
 O Liquid estreia visual novo: mais limpo e leve. Você pode voltar ao anterior em Ajustes → Aparência.
 Fixo
-Você tem 4 temas, o máximo. Apague um (lápis › Apagar) para criar outro.
+Você tem 5 temas, o máximo. Apague um (lápis › Apagar) para criar outro.
 Toque em um para usar. Crie o seu com «Criar tema» ou retoque Claro e Escuro com o lápis.
 
 · ajustamos um pouco suas cores para que fiquem legíveis
@@ -911,6 +963,7 @@ A passkey foi cancelada. Você pode tentar de novo ou entrar com seu e-mail e se
 Este dispositivo já tem uma passkey da sua conta.
 Você já tem o máximo de passkeys (10): apague alguma que não usa.
 As passkeys só funcionam no site do Liquid.
+Esse QR expirou ou já foi usado. Gere outro no dispositivo onde quer entrar.
 E-mail ou senha incorretos.
 Tentativas demais. Tente em alguns minutos ou recupere sua senha.
 Você já pediu vários códigos. Espere um pouco e tente de novo.
@@ -952,6 +1005,9 @@ Sua inicial
 Criar e enviar código
 Confira seu e-mail
 Entrar
+Entrar com o celular
+Entrar em outro dispositivo?
+outro dispositivo
 Recuperar senha
 Enviar código
 Nova senha
@@ -967,6 +1023,8 @@ Verificando…
 
 Reenviar código
 este dispositivo
+O QR expirou. Gere outro.
+Aprovado! Entrando…
 Senha alterada. Encerramos suas outras sessões.
 Aceite a privacidade para criar a conta.
 Enviando código…
@@ -982,6 +1040,8 @@ Trazendo os dados da sua conta…
 Tudo salvo
 Não foi possível sincronizar agora; vai tentar de novo sozinho.
 Sessão encerrada nesse dispositivo.
+Aprovado: o outro dispositivo já está entrando com sua conta.
+Pronto: esse dispositivo não vai entrar com sua conta.
 Passkey criada: da próxima vez entre com «Entrar com passkey».
 Apagar esta passkey? Esse dispositivo não poderá mais entrar sem senha.
 Passkey apagada.
@@ -992,6 +1052,7 @@ Você saiu. Seus dados continuam neste dispositivo.
 Este navegador é antigo demais para sincronizar. Atualize-o para usar sua conta.
 Sincronizado
 sem conexão
+Entre com sua conta neste celular para aprovar o outro dispositivo.
 Sem conexão: tente quando voltar.
 Não deu agora. Tente de novo.
 Link copiado: mande para quem quiser.
@@ -1113,11 +1174,9 @@ Link do seu perfil copiado.
 Desconhecido
 O token não vale mais: coloque um novo.
 Parar de registrar no ListenBrainz
-Desconectar
 Registre tudo o que você ouve no ListenBrainz (aberto e gratuito) para ter seu histórico fora do Liquid. Copie seu token em listenbrainz.org/settings.
 Token do ListenBrainz
 Conectar ListenBrainz
-Conectar
 Esse token não parece válido.
 O ListenBrainz não reconhece esse token.
 seu usuário
@@ -1144,7 +1203,6 @@ Favoritas e Stats
 Toque na música embaixo (ou deslize para cima) para abrir Tocando agora: ali o coração a salva em Favoritas e você vê a letra. Em Stats você vê seus minutos, estilos e artistas do mês.
 Toque no coração para salvar uma música em Favoritas. Em Stats você vê seus minutos, horas, estilos e artistas do mês.
 Deixe com a sua cara
-Erro
 em segundo plano
 à vista
 enquanto a música carregava
@@ -1197,7 +1255,6 @@ o carregamento foi cancelado
 a rede falhou no meio
 o arquivo está danificado ou não pode ser lido
 o servidor não a entrega ou o formato não serve
-erro desconhecido
 Tente de novo quando a conexão melhorar.
 Tente outra versão da música (busque pelo nome).
 uma rádio ao vivo
@@ -1525,13 +1582,12 @@ Latino
 O mais forte
 Sets e ao vivo longos
 Sem «Não verificado»
-Filtrar os resultados do Liquid ATK
+Filtrar os resultados de fora do Liquid
 ATK hoje
 O que mais toca nesta semana
 Trazendo o mais fresco dos seus estilos…
-Liquid ATK · além da sua biblioteca
 O que está tocando nesta semana nos seus estilos, fora do Liquid. Renova todo dia.
-no Liquid ATK
+fora do Liquid
 O que toca nesta semana
 Além do Liquid
 Buscando em mais lugares…
@@ -1544,16 +1600,15 @@ Aparece 1 que você já tem
 Mostrar
 Ocultar
 Buscando mais…
-Ver mais no Liquid ATK
-O Liquid ATK precisa de conexão para buscar fora da sua biblioteca.
-As fontes do Liquid ATK não responderam. Pode ser a conexão ou que estejam saturadas.
-Artista no Liquid ATK
+Ver mais fora do Liquid
+Para buscar fora do Liquid é preciso conexão.
+As fontes de fora do Liquid não responderam. Pode ser a conexão ou estarem sobrecarregadas.
+Artista de fora do Liquid
 Perfil completo
 Liquid ATK ativado: se algo não está no Liquid, a busca vai atrás.
 Liquid ATK desativado: você volta ao Liquid.
 Além da sua biblioteca
 Sua biblioteca, como sempre
-Sobre o Liquid ATK
 música enviada pelos próprios artistas
 selos livres, shows gravados com permissão das bandas e discos de 78 rpm
 música com licença Creative Commons
@@ -1611,6 +1666,7 @@ Não foi possível conectar às rádios. Verifique sua conexão e tente de novo.
 Nenhuma rádio corresponde. Tente outro nome, um gênero ou um país.
 O Liquid começou a tocar em outra aba: aqui pausou.
 Ir para uma seção dos Ajustes
+Mais
 Sua semana, hora a hora
 Em que dias e horas mais toca (últimas 8 semanas).
 A rádio é ao vivo: não há loop.
@@ -1799,6 +1855,7 @@ Você nunca perde favoritas nem playlists.
 O mesmo no seu celular e no seu computador.
 Seus mixes continuam aprendendo com você.
 Já tenho conta
+Entrar com o celular (QR)
 Continuar sem conta
 Primeira vez? Conheça o Liquid
 Opcional e sem anúncios. Sem conta, tudo fica salvo só neste navegador. Seus dados não são vendidos nem compartilhados.
@@ -1824,6 +1881,17 @@ E-mail
 Criou a conta e o código nunca chegou, ou vai recuperar a senha? Os e-mails saem de
 podem cair em Spam ou Promoções
 Esqueceu sua senha?
+Preparando o QR…
+No seu celular, abra a câmera (o Liquid precisa estar com sua conta aberta lá).
+Aponte para este código e toque no link que aparece.
+Confira se o celular mostra o número
+e toque em “Sim, entrar”.
+Gerar outro QR
+Sua conta será aberta em
+Número de verificação
+Aprove só se esse dispositivo estiver na sua frente e mostrar este mesmo número. Se alguém te mandou o QR, toque em “Não sou eu”.
+Sim, entrar
+Não sou eu
 Escreva seu e-mail e enviamos um código para escolher uma senha nova.
 Senha nova
 Neste dispositivo você tem:
@@ -1902,6 +1970,7 @@ sábado
 domingo
 {1} {2} desde
 {1}O que é o Liquid
+{1} {2} {3} {4} Entrar com o celular (QR)
 Oi{1}
 Você quis dizer {1}
 Sua {1} {2}
@@ -1909,6 +1978,14 @@ Com {1} e {2}
 Gêneros: {1}
 em {1}
 
+
+~ O laptop respondeu {1}
+~ Conectado a {1}{2}. Só você pode ouvir e adicionar música.
+~ Não foi possível baixar: {1}
+~ Pronto: {1} {2} no seu Liquid.
+~ Baixando{1}
+~ · {1} novas
+~ Pronto{1}
 
 Salva nas suas playlists: «{1}».
 {1} do Lab no fim da fila.
@@ -1966,9 +2043,9 @@ Você removeu «{1}» de {2}.
 O Liquid não entra na sua conta do {1}. {2}
 Buscando 0 de {1}…
 Buscando {1} de {2}…
-Buscando no Liquid ATK 0 de {1}…
-Buscando no Liquid ATK {1} de {2}…
-({1} no Liquid ATK)
+Buscando fora do Liquid 0 de {1}…
+Buscando fora do Liquid {1} de {2}…
+({1} de fora do Liquid)
 {1} encontradas{2} · {3} para revisar · {4} não estão no Liquid
 Pedir «{1}»
 Incluir «{1}»
@@ -1978,12 +2055,35 @@ Pedir as que faltam ({1})
 «{1}» criada com {2}{3}.
 {1} músicas de «{2}»
 Velocidade: {1}×
-{1}. Isto é o Liquid. Começamos com «{2}»{3}.
-Uma surpresa: «{1}»{2}. Se gostar, salve.
+{1}. Sou a gota do Liquid. Começamos com “{2}”{3}.
+{1}. O Liquid está tocando: “{2}”{3}.
+{1}. Te acompanho {2}. Começamos com “{3}”{4}.
+Já é uma hora de música. Seguimos com “{1}”{2}.
+Isto vem de fora do Liquid: “{1}”{2}.
+Fora da sua biblioteca encontrei “{1}”{2}.
+Seguimos com {1}: “{2}”.
+{1} de novo. Esta é “{2}”.
+Uma surpresa: “{1}”{2}. Se curtir, diga “curti”.
+Algo que você não esperava: “{1}”{2}.
 Uma das suas favoritas: «{1}»{2}.
+Esta tem o seu coração: “{1}”{2}.
+Volta uma que você ama: “{1}”{2}.
 Algo novo para você: «{1}»{2}.
+Primeira vez que toca aqui: “{1}”{2}.
+Estreia {1}: “{2}”{3}.
 Esta você já pôs {1} vezes: «{2}»{3}.
-O Liquid continua tocando: «{1}»{2}.
+Um clássico seu: “{1}”{2}.
+Agora, “{1}”{2}.
+Segue tocando “{1}”{2}.
+Te deixo com “{1}”{2}.
+
+Você já ouviu {1} vezes.
+Tocando “{1}”{2}.{3}
+Desligo em {1} minutos.
+{1}. Me diga um artista, uma faixa ou um estilo e eu toco.
+Tocando {1}.
+Tocando “{1}”{2}.
+Não tenho “{1}” no Liquid. Vou buscar fora.
 Transições DJ ativadas (mixagem de {1} s)
 {1} h {2} min
 {1} % da sua música toca à noite
@@ -2071,14 +2171,14 @@ Gênero: {1}
 «{1}» ainda não está no Liquid
 Há {1} playlists ocultas
 {1}: volte a vê-las em Ajustes → Conteúdo oculto.
-Buscando «{1}» no Liquid ATK…
+Buscando “{1}” fora do Liquid…
 {1} {2} para «{3}»
-O Liquid ainda não tem «{1}»: isto o Liquid ATK encontrou
+O Liquid ainda não tem “{1}”: isto vem de fora
 O Liquid não tem «{1}»: buscando mais além…
 Nada no Liquid para «{1}» ainda
 {1} resultado{2} parecido{3} com «{4}» (sem correspondências exatas)
 {1} resultado{2} para «{3}»
-Só no Liquid ATK · {1}
+Fora do Liquid · {1}
 Não disponível agora · {1}
 Já está no Liquid: {1} · {2}
 Ouvida {1} {2}
@@ -2137,7 +2237,6 @@ As {1} playlists ocultas voltam a aparecer.
 Baixando {1} das suas favoritas…
 Você está dentro do {1}: daqui não dá para instalar.
 Abra o menu do navegador ({1}).
-
 usada há {1}
 criada há {1}
 Restam {1} tentativa{2}.
@@ -2146,6 +2245,7 @@ Não foi possível sincronizar{1}. Vai tentar de novo sozinho.
 Em dia · há {1}
 há {1}
 {1} dias
+Esperando o celular… expira em {1}
 Sua conta ({1})
 «{1}» não é mais colaborativa{2}: fica como playlist sua.
 Adicione músicas a «{1}» comigo no Liquid
@@ -2225,7 +2325,7 @@ Sem conexão. Só tocam as músicas baixadas{1}.
 O volume do Liquid está muito baixo ({1} %).
 Em {1} %. Se não ouvir nada, aumente também o volume do celular ou do computador e veja para qual alto-falante ou Bluetooth vai o som.
 {1} não carrega: {2}.
-
+fora do Liquid ({1})
 {1} está tocando, de {2}.
 {1} ainda está carregando, de {2}.
 {1} está pronta, de {2}.
@@ -2310,9 +2410,8 @@ Parte {1} de {2}.
 
 
 Licença {1}
-
 O novo de {1}
-Mais de {1} no Liquid ATK
+Mais {1} fora do Liquid
 Ocultamos {1} que você já tem
 {1} no Liquid.
 Aparecem {1} que você já tem
@@ -2355,8 +2454,8 @@ Uma mesma música {1} vezes
 {1} h de música das 20:00 às 23:59
 {1} horas de música num só dia
 {1} horas aos sábados e domingos
-{1} minuto{2} no Liquid ATK
-{1} horas no Liquid ATK
+{1} minuto{2} fora do Liquid
+{1} horas fora do Liquid
 {1} rádio{2} ouvida{3}
 {1} dias desde sua primeira música
 {1} meses com pelo menos uma hora de música

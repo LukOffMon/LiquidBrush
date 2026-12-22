@@ -1,0 +1,67 @@
+# Tu laptop: servidor de música personal de Liquid
+
+La laptop, encendida 24/7, guarda tu música y la sirve a Liquid. Pegas un enlace (una playlist o una canción de YouTube, YouTube Music, SoundCloud, Spotify…), escribes tu contraseña y la laptop la descarga en `.m4a`. Las canciones aparecen en tu Biblioteca y suenan, o se descargan, desde la laptop.
+
+**Es solo para ti.** Todo pide contraseña:
+
+- Para **agregar música**, Liquid te la pide cada vez.
+- Para **escuchar**, Liquid guarda un pase en tu dispositivo la primera vez que te conectas (dura 1 año). Si cambias la contraseña, todos los pases dejan de valer.
+
+Nadie más puede escuchar ni descargar.
+
+## Qué hay aquí
+
+| Archivo | Para qué |
+| --- | --- |
+| `servidor.py` | El servidor (FastAPI) y las descargas (yt-dlp; spotDL para Spotify). |
+| `instalar.ps1` | Lo deja todo listo en Windows: Python, ffmpeg, dependencias, contraseña, arranque al encender, que no se duerma y Tailscale Funnel. |
+| `arrancar.ps1` | Lo lanza la tarea `LiquidServidor` al encender. Pone al día yt-dlp y, si el servidor se cae, lo vuelve a arrancar. |
+| `requirements.txt` | Las dependencias de Python. |
+
+**Tus datos no están en el repositorio.** Viven en la laptop, en `%USERPROFILE%\LiquidMusica`:
+
+- `musica/`: tus canciones, una carpeta por playlist. Puedes copiar tus propios archivos ahí.
+- `biblioteca.json`: la lista que lee Liquid. Se rehace sola.
+- `config.json`: la huella de tu contraseña (scrypt, nunca el texto) y el secreto de los pases.
+- `servidor.log`: lo que va pasando.
+
+## Instalar (una vez)
+
+Abre PowerShell **como administrador** en la carpeta del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File servidor\instalar.ps1
+```
+
+1. Te pide la contraseña, sin mostrarla. Solo se guarda su huella.
+2. Abre Tailscale para que inicies sesión (cuenta gratuita). La primera vez puede darte un enlace para activar **Funnel**; ábrelo y actívalo.
+3. Al final te muestra la dirección, algo como `https://tu-laptop.tail1234.ts.net`.
+
+En Liquid, ve a **Ajustes → Tu laptop**, pega esa dirección, toca **Conectar** y escribe la contraseña.
+
+## Usarlo
+
+- **Agregar música:** en Ajustes → Tu laptop, pega el enlace, toca **Agregar** y escribe la contraseña. Liquid te avisa al terminar («Listo: 12 canciones nuevas»).
+- **Canciones repetidas:** lo ya descargado no se vuelve a bajar.
+- **Spotify:** no deja descargar su audio. spotDL busca cada canción en YouTube Music y la baja de ahí.
+- **Laptop apagada:** sus canciones siguen en tu Biblioteca y sonarán cuando vuelva.
+
+## Mantenimiento
+
+```powershell
+# Cambiar la contraseña (Liquid te la volverá a pedir en cada dispositivo)
+servidor\.venv\Scripts\python servidor\servidor.py --clave
+
+# Ver si está en marcha
+Invoke-RestMethod http://127.0.0.1:8787/api/hola
+
+# Reiniciarlo
+Stop-ScheduledTask LiquidServidor; Start-ScheduledTask LiquidServidor
+```
+
+## Seguridad
+
+- Escucha solo en `127.0.0.1:8787`. Desde fuera se entra únicamente por Tailscale Funnel (https), sin abrir puertos del router y sin mostrar tu IP.
+- Tras 5 contraseñas mal en 10 minutos, se bloquea 10 minutos.
+- Solo sirve archivos de audio de `musica/`; no se puede leer nada fuera de esa carpeta.
+- CORS solo para el sitio de Liquid (`LIQUID_ORIGENES` para añadir otros).
