@@ -3918,7 +3918,8 @@
       }, 900);
     },
     // v115: habla por la gota (se mueve con la voz; texto solo con «Subtítulos»). forzar: aunque «Que hable» esté apagado (respuestas)
-    decir(texto, { forzar = false } = {}) {
+    // luego: lo que hace al terminar de hablar (p. ej. escucharte otra vez tras «¿Qué pongo?»)
+    decir(texto, { forzar = false, luego = null } = {}) {
       const dicho = i18n.t(texto);
       if (!this.puede() || (!settings.djVoz && !forzar)) {
         // Sin voz en este navegador: la gota responde por escrito
@@ -3928,13 +3929,24 @@
       }
       try {
         speechSynthesis.cancel();
+        this.cortada = false;
         const u = new SpeechSynthesisUtterance(dicho);
         u.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
         if (this.voz || this.elegirVoz()) u.voice = this.voz;
         u.rate = 1.04;
         u.pitch = 1.02;
         let fin = 0;
-        const volver = () => { clearTimeout(fin); this.duck = 1; decks.forEach(applyVolume); gota.hablando(false); };
+        let hecho = false;
+        const volver = (event) => {
+          clearTimeout(fin);
+          if (hecho) return;
+          hecho = true;
+          this.duck = 1;
+          decks.forEach(applyVolume);
+          gota.hablando(false);
+          // Solo si terminó de hablar de verdad (no si la cortaste tocándola)
+          if (luego && event?.type === 'end' && !this.cortada) setTimeout(luego, 250);
+        };
         u.onstart = () => { this.duck = 0.3; decks.forEach(applyVolume); gota.hablando(true); gota.subtitulo(dicho); };
         // Cada palabra empuja la gota (como una voz que hace vibrar el ferrofluido)
         u.onboundary = () => gota.pulso(0.9);
@@ -4086,7 +4098,8 @@
     },
     // Por dónde puede andar: entre la barra de arriba y el reproductor (o la barra de abajo)
     limites(t = performance.now()) {
-      if (this.L && t - this.Lt < 700) return this.L;
+      // Medir la página obliga al navegador a recalcularla: se hace cada 3 s (y al girar o cambiar de tamaño)
+      if (this.L && t - this.Lt < 3000) return this.L;
       const s = this.tam || 84;
       const top = document.querySelector('.topbar');
       const arriba = Math.max(6, top && top.offsetParent !== null ? top.getBoundingClientRect().bottom + 2 : 6);
@@ -4122,9 +4135,12 @@
       this.pintarPos();
     },
     pintarPos() {
-      this.el.style.transform = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0)`;
+      // Solo se toca el estilo si se movió de verdad (cada cambio de estilo le cuesta algo al navegador)
+      const pos = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0)`;
+      if (pos !== this.posPintada) { this.el.style.transform = pos; this.posPintada = pos; }
       // El globo de subtítulos sale hacia el lado con más sitio
-      this.el.classList.toggle('is-izq', this.x + this.tam / 2 < window.innerWidth / 2);
+      const izq = this.x + this.tam / 2 < window.innerWidth / 2;
+      if (izq !== this.izq) { this.izq = izq; this.el.classList.toggle('is-izq', izq); }
     },
     gestos() {
       const el = this.el;
@@ -4188,38 +4204,95 @@
     tocar() {
       haptic(10);
       // Si está hablando, se calla; si está escuchando, deja de escuchar
-      if (this.habla && djVoz.puede()) { speechSynthesis.cancel(); this.hablando(false); djVoz.duck = 1; decks.forEach(applyVolume); return; }
+      if (this.habla && djVoz.puede()) { djVoz.cortada = true; speechSynthesis.cancel(); this.hablando(false); djVoz.duck = 1; decks.forEach(applyVolume); return; }
       if (this.escucha) { this.rec?.abort(); return; }
       this.escuchar();
     },
-    escuchar() {
+    // El idioma del reconocimiento: el de tu navegador si es la misma lengua (es-MX, es-AR… entienden mejor tu acento)
+    idiomaVoz() {
+      const nav = (navigator.languages || [navigator.language || '']).find((l) => l && l.toLowerCase().startsWith(IDIOMA));
+      return nav && nav.includes('-') ? nav : { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
+    },
+    // Sonidos cortos (no escribe nada: así sabes que te oyó): «te escucho», «hecho», «no entendí»
+    actx: null,
+    tono(tipo) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        this.actx ||= new Ctx();
+        const ctx = this.actx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const notas = { escucha: [660, 990], ok: [880, 1320], duda: [520, 390] }[tipo] || [700];
+        const t0 = ctx.currentTime + 0.01;
+        notas.forEach((f, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = f;
+          const t = t0 + i * 0.085;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.1, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+          o.connect(g).connect(ctx.destination);
+          o.start(t);
+          o.stop(t + 0.17);
+        });
+      } catch { /* sin Web Audio: solo vibra */ }
+    },
+    // seguimiento: te escucha otra vez tras una pregunta suya («¿Qué pongo?»), sin que la toques
+    escuchar(seguimiento = false) {
+      if (this.escucha) return;
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Recognition) {
         djVoz.decir('Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.', { forzar: true });
         return;
       }
+      // Que no se escuche a sí misma
+      if (djVoz.puede()) speechSynthesis.cancel();
       const rec = new Recognition();
-      rec.lang = { es: 'es-ES', en: 'en-US', pt: 'pt-BR' }[IDIOMA];
-      rec.interimResults = false;
-      rec.maxAlternatives = 3;
+      rec.lang = this.idiomaVoz();
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 5;
       this.rec = rec;
       this.escucha = true;
+      this.seguimiento = seguimiento;
       this.el.classList.add('is-escuchando');
       // La música baja mientras te escucha
       djVoz.duck = 0.25;
       decks.forEach(applyVolume);
       this.despertar();
+      this.tono('escucha');
+      haptic(8);
       let oido = false;
+      // Si no dices nada en 7 s deja de escuchar; si dejas de hablar 1,8 s, entiende lo que dijiste
+      let silencio = setTimeout(() => { try { rec.abort(); } catch { /* ya terminó */ } }, 7000);
       rec.onresult = (event) => {
+        clearTimeout(silencio);
+        const res = event.results[event.results.length - 1];
+        const alts = [...res].map((a) => a.transcript).filter(Boolean);
+        if (!res.isFinal) {
+          this.subtitulo(alts[0] || '');
+          this.pulso(0.35);
+          silencio = setTimeout(() => { try { rec.stop(); } catch { /* ya terminó */ } }, 1800);
+          return;
+        }
+        if (oido) return;
         oido = true;
-        const alts = [...event.results[0]].map((a) => a.transcript);
         this.comando(alts);
       };
       rec.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') djVoz.decir('Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.', { forzar: true });
-        else if (event.error === 'no-speech') djVoz.decir('No te oí. Tócame y dime qué quieres escuchar.', { forzar: true });
+        clearTimeout(silencio);
+        const e = event.error;
+        if (e === 'aborted') return;
+        this.tono('duda');
+        if (e === 'not-allowed' || e === 'service-not-allowed') djVoz.decir('Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.', { forzar: true });
+        else if (e === 'audio-capture') djVoz.decir('No encuentro el micrófono.', { forzar: true });
+        else if (e === 'network') djVoz.decir('Sin conexión no puedo entenderte. Prueba en un momento.', { forzar: true });
+        else if (e === 'no-speech' && !this.seguimiento) djVoz.decir('No te oí. Tócame y dime qué quieres escuchar.', { forzar: true });
       };
       rec.onend = () => {
+        clearTimeout(silencio);
         this.escucha = false;
         this.rec = null;
         this.el.classList.remove('is-escuchando');
@@ -4235,88 +4308,458 @@
       const extra = state.favorites.has(t.id) ? ' Es de tus favoritas.' : veces > 1 ? ` La has escuchado ${veces} veces.` : '';
       djVoz.decir(`Suena «${splitTitle(t.title).main}»${quien ? `, de ${quien}` : ''}.${extra}`, { forzar: true });
     },
-    // Lo que le dices, en palabras de todos los días (español; algo de inglés y portugués)
+    /* v116: entender y hacer van por separado. comando() recibe las alternativas que oyó el navegador
+       (hasta 5), elige la primera que es una orden clara y, si todas parecen «pon …», la que mejor encaja
+       con tu música. entender() no toca nada (se puede probar); hacer() ejecuta y responde. */
     comando(alts) {
-      const texto = normalize(alts[0] || '').replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
-      const di = (t) => djVoz.decir(t, { forzar: true });
-      const hay = (re) => re.test(texto);
-      const numero = (texto.match(/(\d+)/) || [])[1];
-      if (!texto) { di('No te entendí. Prueba otra vez.'); return; }
-      if (hay(/\b(callate|silencio|no hables|shut up|cala a boca)\b/)) {
-        settings.djVoz = false; saveSettings();
-        const t = document.getElementById('djVozToggle');
-        if (t) t.checked = false;
-        this.subtitulo('Me callo. Tócame cuando quieras.', true);
-        return;
+      const limpias = [...new Set((alts || []).map((a) => this.limpiar(a)).filter(Boolean))];
+      if (!limpias.length) { this.noEntendi(); return; }
+      const intenciones = limpias.map((t) => this.entender(t));
+      const [primera] = intenciones;
+      let elegida = primera;
+      if (primera.tipo === 'poner') {
+        // Lo más probable manda; si era confuso (sin «pon»), una alternativa con una orden clara gana
+        const clara = !primera.pedido && intenciones.find((i) => i.tipo !== 'poner');
+        if (clara) elegida = clara;
+        else {
+          // Varias formas de «pon …»: gana la que más se parece a algo de tu biblioteca
+          elegida = intenciones.filter((i) => i.tipo === 'poner' && i.pedido === primera.pedido)
+            .map((i) => ({ ...i, resuelto: this.resolver(i.q) }))
+            .sort((a, b) => (b.resuelto?.puntos || 0) - (a.resuelto?.puntos || 0))[0];
+        }
       }
-      if (hay(/\b(habla|vuelve a hablar|talk)\b/) && !settings.djVoz) {
-        settings.djVoz = true; saveSettings();
-        const t = document.getElementById('djVozToggle');
-        if (t) t.checked = true;
-        di('Aquí estoy otra vez.');
-        return;
+      this.hacer(elegida);
+    },
+    // Quita lo que no cambia la orden: «oye gota», «por favor», «¿puedes…?»; pasa números dichos a cifras
+    limpiar(texto) {
+      let t = ` ${normalize(texto || '').replace(/[¿?¡!.,;:"«»()]/g, ' ').replace(/\s+/g, ' ')} `;
+      t = t.replace(/ (?:oye|hey|ey|ok|okay)?\s?(?:gota|liquid|liquido) /g, ' ')
+        .replace(/ (?:por favor|porfa|porfis|please|plis|pls|por favor gota) /g, ' ')
+        .replace(/ (?:me puedes|me podrias|puedes|podrias|podes|quiero que|necesito que|can you|could you|will you|voce pode|pode) /g, ' ');
+      return t.replace(/\s+/g, ' ').trim();
+    },
+    // «treinta», «veinticinco», «cuarenta y cinco», «media» → número (NaN si no hay)
+    num(txt) {
+      const t = String(txt ?? '').trim();
+      if (/^\d+(?:[.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'));
+      const U = {
+        un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+        once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19,
+        veinte: 20, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26,
+        veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+        setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, media: 0.5, medio: 0.5,
+        one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15,
+        twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, hundred: 100, half: 0.5,
+        um: 1, uma: 1, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, vinte: 20, dez: 10, quinze: 15
+      };
+      let total = 0;
+      let alguno = false;
+      for (const p of t.split(/\s+|-/)) {
+        if (p === 'y' || p === 'and' || p === 'e' || !p) continue;
+        if (U[p] !== undefined) { total += U[p]; alguno = true; } else if (/^\d+$/.test(p)) { total += Number(p); alguno = true; } else return NaN;
       }
-      if (hay(/\b(siguiente|salta|otra|pasa|next|skip|proxima)\b/)) { next(true); return; }
-      if (hay(/\b(anterior|atras|la de antes|previous|back)\b/)) { prev(); return; }
-      if (hay(/\b(pausa|para|detente|stop|pause|pare)\b/) && !hay(/\bpara (bailar|dormir|estudiar|correr|entrenar|concentrarme|relajarme)/)) { pauseByUser(); return; }
-      if (hay(/^(sigue|continua|reanuda|dale|play|resume|continuar)\b/)) { if (state.currentTrack) play(); else di('Dime qué pongo.'); return; }
-      if (hay(/\b(sube|mas alto|subele|louder|volume up|aumenta)\b/)) { setVolume((state.volume || 0.6) + 0.15); di('Más alto.'); return; }
-      if (hay(/\b(baja|mas bajo|bajale|quieter|volume down|diminui)\b/)) { setVolume((state.volume || 0.6) - 0.15); di('Más bajo.'); return; }
-      if (hay(/\b(que suena|que cancion|quien canta|como se llama|what.?s playing|who sings|que toca)\b/)) { this.queSuena(); return; }
-      if (hay(/\b(me gusta|guardala|favorit|like it|i like|curti)\b/)) {
-        const t = state.currentTrack;
-        if (!t) { di('Primero pon algo.'); return; }
-        if (!state.favorites.has(t.id)) toggleFavorite(t.id);
-        di('Guardada en tus favoritas.');
-        return;
+      return alguno ? total : NaN;
+    },
+    entender(t) {
+      const hay = (re) => re.test(t);
+      const I = (tipo, extra = {}) => ({ tipo, texto: t, ...extra });
+      let m;
+      if (!t) return I('nada');
+      // Su voz
+      if (hay(/\b(callate|no hables( mas)?|deja de hablar|shut up|be quiet|stop talking|cala a boca|fica quieta)\b/) || hay(/^silencio$/)) return I('callar');
+      if (hay(/^(habla(me)?|vuelve a hablar|habla otra vez|puedes hablar|talk( again)?|fala)$/)) return I('hablar');
+      if (hay(/^que (sabes )?hacer$/) || hay(/\b(que (puedes|sabes) hacer|ayuda|ayudame|como funcionas|que te (puedo|digo) (decir|pedir)|what can you do|help|o que voce faz)\b/)) return I('ayuda');
+      if (hay(/\b(que hora es|what time is it|que horas sao)\b/)) return I('hora');
+      if (hay(/^(hola|holi|buenas|buenos dias|buenas (tardes|noches)|hello|hi|oi|ola|que tal)\b/) && t.split(' ').length <= 4) return I('hola');
+      if (hay(/^(gracias|muchas gracias|mil gracias|thanks|thank you|obrigad[oa])\b/)) return I('gracias');
+      // Qué suena
+      if (hay(/\b(que (suena|cancion es|tema es|esta sonando|es esto|es esta|cancion suena)|quien (canta|es)( esto| esta)?$|de quien es|como se llama (esta|esto|la cancion|el tema)|what.?s (playing|this)|who (sings|is this)|que musica e essa|quem canta)\b/)) return I('quesuena');
+      if (hay(/\b(letra|lyrics|letras)\b/)) return I('letra');
+      // Saltos dentro de la canción: «adelanta 30 segundos», «atrasa diez segundos», «ve al minuto dos»
+      m = t.match(/\b(adelanta(?:le)?|avanza|salta|forward|skip ahead|atrasa(?:le)?|retrocede|regresa|rewind|go back|volta)\s+(?:unos?\s+)?(.+?)\s*(segundos?|seg|s|seconds?|minutos?|min|minutes?)$/);
+      if (m) {
+        const n = this.num(m[2]);
+        if (n > 0) {
+          const s = /min/.test(m[3]) ? n * 60 : n;
+          return I('saltar', { segundos: /atras|retroced|regres|rewind|back|volta/.test(m[1]) ? -s : s });
+        }
       }
-      if (hay(/\b(aleatorio|mezcla|shuffle|al azar)\b/)) { setShuffle('on'); di('Aleatorio activado.'); return; }
-      if (hay(/\b(apagate|duermete|temporizador|sleep|dormir en|apaga en)\b/)) {
-        const min = Number(numero) || 30;
-        setSleep(min);
-        di(`Me apago en ${min} minutos.`);
-        return;
+      m = t.match(/\b(?:ve|ir|vete|pon(?:la)?|go|salta)\s+(?:al?|to|ao)\s+(?:minuto|minute)\s+(.+?)(?:\s+(?:y|and|e)\s+(.+?)\s*(?:segundos?|seconds?))?$/);
+      if (m && Number.isFinite(this.num(m[1]))) return I('irA', { segundos: this.num(m[1]) * 60 + (this.num(m[2]) || 0) });
+      if (hay(/\b(desde el (principio|inicio|comienzo)|vuelve a empezar|empieza(la)? de nuevo|reiniciala|reinicia (la|esta) cancion|from the (start|beginning)|restart|do comeco)\b/) || hay(/^(otra vez|de nuevo|again|otra vez esta)$/)) return I('principio');
+      // Repetir
+      if (hay(/\b(no repitas|quita (el )?(bucle|repetir)|sin repetir|deja de repetir|desactiva (el )?repetir|repeat off|stop repeating)\b/)) return I('repetir', { modo: 'off' });
+      if (hay(/\b(repite (todo|la lista|la playlist|las canciones)|repetir (todo|la lista)|repeat (all|everything))\b/)) return I('repetir', { modo: 'all' });
+      if (hay(/\b(repite(la)?( esta| la cancion| esta cancion)?$|en bucle|pon(la)? en bucle|bucle|repeat( this| one)?$|repetir (esta|una))\b/)) return I('repetir', { modo: 'one' });
+      // Aleatorio
+      if (hay(/\b(quita (el )?aleatorio|sin aleatorio|desactiva (el )?aleatorio|apaga (el )?aleatorio|en orden|shuffle off|no mezcles)\b/)) return I('aleatorio', { on: false });
+      if (hay(/^(aleatorio|modo aleatorio|activa (el )?aleatorio|pon (el )?aleatorio|mezcla(la|lo|las)?|shuffle|al azar|revuelve(las)?|aleatorio por favor)$/)) return I('aleatorio', { on: true });
+      // Temporizador
+      if (hay(/\b(cancela|quita|apaga|desactiva) (el )?temporizador\b|\bcancel (the )?(sleep|timer)\b/)) return I('dormir', { minutos: 0 });
+      if (hay(/\b(apagate|duermete|temporizador|sleep timer|apaga(te)? (la musica )?en|para (la musica )?en|pausa en|dormir en|desligue)\b/) || hay(/\b(cuando|al) (termine|acabe|terminar|acabar) (esta|la cancion|esta cancion)/)) {
+        if (hay(/\b(cuando|al) (termine|acabe|terminar|acabar)|end of (this |the )?(song|track)/)) return I('dormir', { minutos: -1 });
+        let min = NaN;
+        if (hay(/\bhora y media\b/)) min = 90;
+        else if (hay(/\bmedia hora\b|\bhalf an hour\b/)) min = 30;
+        else {
+          // «una hora y quince minutos», «cuarenta y cinco minutos», «2 horas»
+          const cuanto = (unidad) => {
+            const largo = t.match(new RegExp(`(\\S+ y \\S+)\\s+${unidad}`));
+            if (largo && Number.isFinite(this.num(largo[1]))) return this.num(largo[1]);
+            const corto = t.match(new RegExp(`(\\S+)\\s+${unidad}`));
+            return corto ? this.num(corto[1]) : NaN;
+          };
+          const hh = cuanto('horas?\\b');
+          const mm = cuanto('(?:minutos?|min|minutes?)\\b');
+          if (Number.isFinite(hh)) min = hh * 60;
+          if (Number.isFinite(mm)) min = (Number.isFinite(min) ? min : 0) + mm;
+        }
+        return I('dormir', { minutos: Number.isFinite(min) && min > 0 ? Math.round(min) : 30 });
       }
-      if (hay(/\b(letra|lyrics)\b/)) { document.getElementById('lyricsBtn')?.click(); return; }
-      if (hay(/^(hola|hey|buenas|hello|oi)\b/)) { di(this.saludo()); return; }
-      if (hay(/\b(gracias|thanks|obrigad)\b/)) { di('Para eso estoy.'); return; }
-      // «pon …», «reproduce …», «quiero escuchar …», «algo de …», «play …»
-      const m = texto.match(/^(?:pon(?:me)?|reproduce|toca|quiero (?:escuchar|oir)|escuchar|play|tocar|coloca)\s+(?:algo (?:de|para|tipo)\s+|musica (?:de|para)\s+|la cancion\s+|canciones de\s+)?(.+)$/)
-        || texto.match(/^algo (?:de|para|tipo)\s+(.+)$/);
-      const q = (m ? m[1] : texto).replace(/\b(por favor|please|porfa)\b/g, '').trim();
-      this.poner(q, Boolean(m));
+      // Volumen
+      m = t.match(/\b(?:volumen|volume)\s+(?:al?|en|a|to|para|no)?\s*(.+?)(?:\s*(?:por ciento|%|percent|por cento))?$/);
+      if (m && Number.isFinite(this.num(m[1]))) return I('volumen', { valor: clamp(this.num(m[1]) / 100, 0, 1) });
+      if (hay(/\b(volumen al? (maximo|tope)|a todo volumen|full volume|max(imum)? volume|volume maximo)\b/)) return I('volumen', { valor: 1 });
+      if (hay(/^(silencia(la)?|mutea(la)?|mute|sin sonido|quita el sonido)$/)) return I('volumen', { valor: 0 });
+      if (hay(/\b(sube(le)?( el volumen| la musica)?|mas alto|mas fuerte|aumenta( el volumen)?|louder|turn it up|volume up|aumenta o volume)\b/)) return I('volumen', { paso: hay(/\b(mucho|bastante|a lot|un monton)\b/) ? 0.3 : 0.15 });
+      if (hay(/^(baja(le)?|baja el volumen|baja la musica|mas bajo|mas suave|mas bajito|quieter|turn it down|volume down|abaixa)\b/) || hay(/\b(baja(le)? (el volumen|un poco)|mas bajito)\b/)) return I('volumen', { paso: hay(/\b(mucho|bastante|a lot|un monton)\b/) ? -0.3 : -0.15 });
+      // Favoritas
+      if (hay(/\b(no me gusta|no me gusto|odio esta|que fea|quitala de (mis )?favoritas|quita(le)? el corazon|i (don.?t|do not) like|dislike|nao gosto)\b/)) return I('noMeGusta');
+      if (hay(/^(me gusta|me encanta|esta me gusta|guardala|guarda esta|a favoritas|anadela a favoritas|favorita|dale (like|corazon)|like( this| it)?|i (like|love) (this|it)|curti|adoro)\b/)) return I('meGusta');
+      // Siguiente / anterior
+      if (hay(/^(siguiente|la siguiente|next|skip|proxima|salta(la)?|pasa(la)?|cambia(la)?|otra( cancion)?|la que sigue|adelante|next song|skip it)$/)
+        || hay(/\b(siguiente cancion|pon la siguiente|salta(te)? esta|pasa esta|cambia (de |esta )?cancion|skip this|proxima musica)\b/)) return I('siguiente');
+      if (hay(/^(anterior|la anterior|atras|previous|back|volta|regresa)$/) || hay(/\b(la (cancion )?anterior|la de antes|pon la anterior|regresa a la (anterior|de antes)|previous song|go back|musica anterior)\b/)) return I('anterior');
+      // Pausa / seguir
+      if (hay(/^(pausa|pausala|pausar|para|parala|para la musica|para esto|detente|detenla|stop|pause|pare|pausa la musica|para ya|pon pausa|espera)$/)) return I('pausa');
+      if (hay(/^(sigue|siguele|continua|continuar|reanuda|reanudala|dale|play|resume|quita la pausa|play music|continue|retoma|sigue la musica|sigue sonando)$/)) return I('seguir');
+      // Radio y «más como esta»
+      if (hay(/\b(mas (como|parecido a|parecidas a) esta|algo parecido|algo similar|mas de esto|more like this|parecidas)\b/)) return I('radio', { q: '', parecida: true });
+      m = t.match(/^(?:pon(?:me)?|inicia|empieza|arranca|reproduce|play|start)?\s*(?:una |la |el )?radio(?:\s+(?:de|con|of|do|da))?\s*(.*)$/);
+      if (m) return I('radio', { q: m[1].trim() });
+      // Cola: «después pon …», «añade … a la cola», «pon … después»
+      m = t.match(/^(?:despues|luego|a continuacion|next up|depois)\s+(?:pon(?:me)?|reproduce|toca|play)?\s*(.+)$/)
+        || t.match(/^(?:anade|agrega|mete|pon|add|adiciona|encola)\s+(.+?)\s+(?:a|en|to)\s+(?:la )?(?:cola|queue|fila)$/)
+        || t.match(/^(?:pon|ponme)\s+(.+?)\s+(?:despues|luego|a continuacion|next)$/);
+      if (m) return I('cola', { q: m[1].trim() });
+      // Buscar (también fuera de Liquid)
+      m = t.match(/^(?:busca(?:me)?|buscar|search(?: for)?|procura|encuentra(?:me)?)\s+(.+)$/);
+      if (m) return I('buscar', { q: m[1].trim() });
+      // Poner algo: artista, canción, playlist, estilo o momento
+      m = t.match(/^(?:pon(?:me|nos|le)?|reproduce|reproducir|toca(?:me)?|quiero (?:escuchar|oir)|quisiera (?:escuchar|oir)|escuchar|play|tocar|coloca|mete|bota|tira|reproduza|toque|quero ouvir|i want to (?:hear|listen to)|let.?s (?:hear|listen to))\s+(.+)$/)
+        || t.match(/^((?:algo|musica|canciones|something|un poco)\s+.+)$/);
+      if (m) return I('poner', { q: m[1].trim(), pedido: true });
+      return I('poner', { q: t, pedido: false });
+    },
+    // ---- Encontrar en tu biblioteca lo que nombras, aunque el reconocimiento lo oiga raro ----
+    // Clave fonética (oído en español): «teim impala» ≈ «tame impala», «bad buni» ≈ «bad bunny»
+    fonetica(s) {
+      return normalize(s).replace(/^(the|los|las|el|la) /, '').replace(/[^a-z0-9ñ ]/g, '')
+        .replace(/ph/g, 'f').replace(/qu/g, 'k').replace(/c(?=[ei])/g, 's').replace(/[cq]/g, 'k')
+        .replace(/z/g, 's').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/h/g, '').replace(/w/g, 'u')
+        .replace(/y(?=\s|$)/g, 'i').replace(/(.)\1+/g, '$1').replace(/\s+/g, ' ').trim();
+    },
+    parecido(a, b) {
+      const x = this.fonetica(a);
+      const y = this.fonetica(b);
+      if (!x || !y) return 0;
+      if (x === y) return 1;
+      // Uno dentro del otro («impala» en «tame impala»): cuenta, pero menos cuanto más corto
+      if (x.length >= 4 && y.includes(x)) return 0.6 + 0.35 * (x.length / y.length);
+      if (y.length >= 4 && x.includes(y)) return 0.6 + 0.35 * (y.length / x.length);
+      const n = x.length;
+      const k = y.length;
+      if (Math.abs(n - k) > Math.max(n, k) * 0.5) return 0;
+      let prev = Array.from({ length: k + 1 }, (_, j) => j);
+      for (let i = 1; i <= n; i++) {
+        const cur = [i];
+        for (let j = 1; j <= k; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+      return 1 - prev[k] / Math.max(n, k);
+    },
+    mejorArtista(q) {
+      let mejor = null;
+      for (const entry of labArtists().values()) {
+        const p = this.parecido(q, entry.name);
+        if (!mejor || p > mejor.puntos || (p === mejor.puntos && entry.tracks.length > mejor.entry.tracks.length)) mejor = { entry, puntos: p };
+      }
+      return mejor && mejor.puntos >= 0.7 ? mejor : null;
+    },
+    // Estilos y momentos → géneros del catálogo
+    ANIMOS: [
+      [/dormir|relaj|tranquil|calma|suave|chill|descansar|sleep|relax|calm|leer|lluvia|dormir/, ['Ambient', 'Lo-fi y jazzhop', 'Jazz', 'Bossa nova', 'Dream pop y shoegaze', 'Folk']],
+      [/estudiar|concentr|trabajar|focus|study|work|programar/, ['Lo-fi y jazzhop', 'Ambient', 'Jazz', 'Electrónica']],
+      [/fiesta|bailar|perreo|party|dance|antro|discoteca|prender|movid|alegr|feliz|happy|animad|festa/, ['Reggaetón', 'Dance y EDM', 'House', 'Disco', 'Pop latino', 'Funk', 'Club y jersey']],
+      [/entrenar|gym|gimnasio|correr|ejercicio|workout|run|energia|motiva|pesas/, ['Hip hop y rap', 'Trap', 'Dance y EDM', 'Rock', 'Metal', 'Hardtekk y jumpstyle']],
+      [/triste|llorar|melancol|despecho|sad|nostalg|bajon|deprim/, ['Balada y bolero', 'Indie', 'Emo', 'Dream pop y shoegaze', 'Folk', 'R&B']],
+      [/romant|amor|enamorad|love|cena|date|cita/, ['Balada y bolero', 'R&B', 'Soul', 'Bossa nova', 'Pop latino']],
+      [/manejar|carretera|viaje|road|drive|coche|carro|conducir/, ['Rock', 'Synth pop', 'Pop', 'Indie', 'Funk']],
+      [/cocinar|domingo|desayun|cafe|morning|sobremesa/, ['Jazz', 'Bossa nova', 'Soul', 'Indie', 'Folk', 'Oldies']]
+    ],
+    GENERO_ALIAS: {
+      rap: 'Hip hop y rap', 'hip hop': 'Hip hop y rap', hiphop: 'Hip hop y rap', lofi: 'Lo-fi y jazzhop', 'lo fi': 'Lo-fi y jazzhop',
+      kpop: 'K-pop', 'k pop': 'K-pop', jpop: 'J-pop y city pop', 'j pop': 'J-pop y city pop', 'city pop': 'J-pop y city pop',
+      edm: 'Dance y EDM', electronica: 'Electrónica', electro: 'Electrónica', techno: 'Electrónica', shoegaze: 'Dream pop y shoegaze',
+      'dream pop': 'Dream pop y shoegaze', punk: 'Punk y post-punk', 'post punk': 'Punk y post-punk', cumbia: 'Cumbia y tropical',
+      tropical: 'Cumbia y tropical', baladas: 'Balada y bolero', balada: 'Balada y bolero', bolero: 'Balada y bolero', boleros: 'Balada y bolero',
+      oldies: 'Oldies', clasicos: 'Oldies', 'musica vieja': 'Oldies', bossa: 'Bossa nova', corridos: 'Regional mexicano',
+      'regional mexicano': 'Regional mexicano', reggaeton: 'Reggaetón', regueton: 'Reggaetón', perreo: 'Reggaetón',
+      'funk brasileno': 'Funk brasileño', 'baile funk': 'Funk brasileño', synthwave: 'Synth pop', 'new wave': 'Synth pop',
+      psicodelia: 'Psicodelia', psicodelico: 'Psicodelia', 'r and b': 'R&B', rnb: 'R&B', 'r&b': 'R&B'
+    },
+    generosDe(q) {
+      const lista = library.catalog?.generos?.lista || [];
+      const nq = normalize(q);
+      const elegidos = new Set();
+      this.ANIMOS.forEach(([re, gs]) => { if (re.test(nq)) gs.forEach((g) => elegidos.add(g)); });
+      Object.entries(this.GENERO_ALIAS).forEach(([alias, g]) => { if (new RegExp(`(^|\\s)${alias.replace(/[&]/g, '\\$&')}(\\s|$)`).test(nq)) elegidos.add(g); });
+      lista.forEach((g) => { const ng = normalize(g); if (ng.length >= 3 && (nq === ng || new RegExp(`(^|\\s)${ng.replace(/[.*+?^${}()|[\]\\&-]/g, '\\$&')}(\\s|$)`).test(nq))) elegidos.add(g); });
+      return [...elegidos].filter((g) => !lista.length || lista.includes(g));
+    },
+    mezclar(lista, max = 80) {
+      const copia = lista.slice();
+      for (let i = copia.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copia[i], copia[j]] = [copia[j], copia[i]]; }
+      return copia.slice(0, max);
+    },
+    // Lo que pides → qué poner. Devuelve { tipo, tracks, nombre, puntos, … } o null
+    resolver(qOriginal) {
+      const q = normalize(qOriginal || '')
+        .replace(/^(?:algo|un poco|musica|canciones|temas|something|some)\s+(?:de|del|para|tipo|como|of|for)?\s*/, '')
+        .replace(/^(?:la |el |una |un )?(?:cancion|tema|song)\s+(?:de\s+)?/, '')
+        .replace(/\s+(?:por favor|please)$/, '').trim();
+      const tocables = state.libraryTracks.filter(isPlayable);
+      // Lo dicho completo (para «algo nuevo», «lo que más escucho»…, que pierden sentido sin el «algo»)
+      const dicho = normalize(qOriginal || '');
+      if (!q || /^(algo|lo que sea|cualquier cosa|lo que quieras|musica|anything|whatever|algo bueno|sorprendeme|surprise me)$/.test(q)) {
+        const nuevas = tocables.filter((t) => !library.plays[t.id]);
+        const base = nuevas.length >= 20 && /sorprend|surprise/.test(q) ? nuevas : tocables;
+        return { tipo: 'lista', tracks: this.mezclar(base), nombre: /sorprend|surprise/.test(q) ? 'Sorpresa' : 'Tu música', puntos: 0.5, frase: 'Te pongo algo de tu música.' };
+      }
+      // Tus colecciones
+      if (/^(mis |las |my )?(favoritas|favoritos|me gusta|favorites|liked songs)$|^lo que me gusta$/.test(q)) {
+        const tracks = [...state.favorites].map(getTrack).filter((t) => t && isPlayable(t));
+        return tracks.length ? { tipo: 'lista', tracks: this.mezclar(tracks, 200), nombre: 'Tus favoritas', puntos: 1, frase: 'Tus favoritas, en aleatorio.' } : { tipo: 'vacio', puntos: 1, frase: 'Aún no tienes favoritas. Dime «me gusta» cuando suene una que te encante.' };
+      }
+      if (/(mas escuchadas|lo que mas escucho|mis clasicos|my top|top songs|mais ouvidas)/.test(dicho)) {
+        const pl = getPlaylist('auto:top');
+        const tracks = pl ? playlistTracksOf(pl).filter(isPlayable) : [];
+        return tracks.length ? { tipo: 'lista', tracks, nombre: 'Tus más escuchadas', puntos: 1, frase: 'Tus más escuchadas.' } : { tipo: 'vacio', puntos: 1, frase: 'Aún no sé cuáles son tus más escuchadas. Escucha un poco y te las pongo.' };
+      }
+      if (/(escuchadas hace poco|lo ultimo que escuche|recientes|recently played)/.test(dicho)) {
+        const pl = getPlaylist('auto:recent');
+        const tracks = pl ? playlistTracksOf(pl).filter(isPlayable) : [];
+        return tracks.length ? { tipo: 'lista', tracks, nombre: 'Escuchadas hace poco', puntos: 1, frase: 'Lo que escuchaste hace poco.' } : { tipo: 'vacio', puntos: 1, frase: 'Aún no has escuchado nada aquí.' };
+      }
+      if (/(algo nuevo|que no (he|haya) escuchado|descubr|nunca he escuchado|something new|new music|musica nova)/.test(dicho)) {
+        const nuevas = tocables.filter((t) => !library.plays[t.id]);
+        if (nuevas.length) return { tipo: 'lista', tracks: this.mezclar(spreadArtists(this.mezclar(nuevas, 400)), 80), nombre: 'Para descubrir', puntos: 1, frase: 'Cosas que nunca has escuchado aquí.' };
+      }
+      // Playlists (las tuyas y las de Liquid)
+      const explicitaPl = /^(?:la |mi |una )?(?:playlist|lista)\s+(?:de\s+)?(.+)$/.exec(q);
+      const nombrePl = explicitaPl ? explicitaPl[1] : q;
+      let mejorPl = null;
+      [...localPlaylists(), ...systemPlaylists()].filter((pl) => !isHiddenPl(pl.key)).forEach((pl) => {
+        const p = this.parecido(nombrePl, pl.name);
+        if (!mejorPl || p > mejorPl.puntos) mejorPl = { pl, puntos: p };
+      });
+      if (mejorPl && mejorPl.puntos >= (explicitaPl ? 0.6 : 0.86)) {
+        const tracks = playlistTracksOf(mejorPl.pl).filter(isPlayable);
+        if (tracks.length) return { tipo: 'lista', tracks, nombre: mejorPl.pl.name, puntos: mejorPl.puntos + 0.05, frase: `Pongo la playlist ${mejorPl.pl.name}.`, key: mejorPl.pl.key };
+      }
+      // «… de [artista]»: canción concreta de un artista
+      const de = q.match(/^(.+?)\s+(?:de|del|by|do|da)\s+(.+)$/);
+      if (de) {
+        const art = this.mejorArtista(de[2]);
+        if (art) {
+          const propias = art.entry.tracks.filter(isPlayable);
+          let mejor = null;
+          propias.forEach((t) => { const p = this.parecido(de[1], splitTitle(t.title).main); if (!mejor || p > mejor.p) mejor = { t, p }; });
+          if (mejor && mejor.p >= 0.62) {
+            const resto = this.mezclar(propias.filter((t) => t !== mejor.t), 40);
+            return { tipo: 'cancion', tracks: [mejor.t, ...resto], nombre: art.entry.name, puntos: (mejor.p + art.puntos) / 2 + 0.1, track: mejor.t };
+          }
+        }
+      }
+      // Estilos y momentos («algo para dormir», «rock», «reggaetón»)
+      const generos = this.generosDe(q);
+      const artista = this.mejorArtista(q);
+      if (generos.length && (!artista || artista.puntos < 0.95)) {
+        const set = new Set(generos);
+        const tracks = tocables.filter((t) => (t.generos || []).some((g) => set.has(g)));
+        if (tracks.length >= 5) {
+          const para = /\bpara\b/.test(dicho);
+          const nombre = para ? `Para ${q.replace(/^para\s+/, '')}` : q.charAt(0).toUpperCase() + q.slice(1);
+          return { tipo: 'lista', tracks: this.mezclar(spreadArtists(this.mezclar(tracks, 400)), 80), nombre, puntos: 0.9, frase: para ? `Va algo para ${q.replace(/^para\s+/, '')}.` : `Va algo de ${q}.` };
+        }
+      }
+      // Artista (aunque se oiga raro) o canción por su título
+      const encontradas = searchTracks(tocables, q);
+      let porTitulo = null;
+      encontradas.slice(0, 8).forEach((t) => {
+        const p = Math.max(this.parecido(q, splitTitle(t.title).main), this.parecido(q, `${splitTitle(t.title).main} ${t.knownArtist || ''}`));
+        if (!porTitulo || p > porTitulo.p) porTitulo = { t, p };
+      });
+      if (artista && artista.entry.tracks.filter(isPlayable).length && (!porTitulo || artista.puntos >= porTitulo.p - 0.02)) {
+        return { tipo: 'artista', entry: artista.entry, tracks: artista.entry.tracks.filter(isPlayable), nombre: artista.entry.name, puntos: artista.puntos };
+      }
+      if (porTitulo && porTitulo.p >= 0.55) {
+        const resto = encontradas.filter((t) => t !== porTitulo.t).slice(0, 40);
+        return { tipo: 'cancion', tracks: [porTitulo.t, ...resto], nombre: `«${qOriginal}»`, puntos: porTitulo.p, track: porTitulo.t };
+      }
+      if (encontradas.length) return { tipo: 'cancion', tracks: encontradas.slice(0, 60), nombre: `«${qOriginal}»`, puntos: 0.45, track: encontradas[0] };
+      return null;
+    },
+    titulo(t) {
+      const quien = t.knownArtist || t.artist || '';
+      return `«${splitTitle(t.title).main}»${quien ? `, de ${quien}` : ''}`;
+    },
+    noEntendi() {
+      this.tono('duda');
+      if (!this.seguimiento) djVoz.decir('No te entendí. ¿Qué pongo?', { forzar: true, luego: () => this.escuchar(true) });
+      else djVoz.decir('Sigo sin entenderte. Tócame cuando quieras y dime, por ejemplo, «pon» y un artista.', { forzar: true });
+    },
+    hacer(i) {
+      const di = (texto, extra = {}) => djVoz.decir(texto, { forzar: true, ...extra });
+      const hecho = () => { this.tono('ok'); haptic(10); };
+      const t = state.currentTrack;
+      switch (i?.tipo) {
+        case 'nada': this.noEntendi(); return;
+        case 'callar': {
+          settings.djVoz = false; saveSettings();
+          const tg = document.getElementById('djVozToggle');
+          if (tg) tg.checked = false;
+          if (djVoz.puede()) speechSynthesis.cancel();
+          this.subtitulo('Me callo. Tócame cuando quieras.', true);
+          hecho();
+          return;
+        }
+        case 'hablar': {
+          settings.djVoz = true; saveSettings();
+          const tg = document.getElementById('djVozToggle');
+          if (tg) tg.checked = true;
+          di('Aquí estoy otra vez.');
+          return;
+        }
+        case 'ayuda': di('Pídeme un artista, una canción, una playlist o un estilo, por ejemplo «pon algo para dormir». También: siguiente, pausa, sube el volumen, radio de un artista, después pon…, adelanta treinta segundos, apágate en media hora, ¿qué suena? y me gusta.'); return;
+        case 'hora': { const d = new Date(); di(`Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}.`); return; }
+        case 'hola': di(this.saludo(), { luego: () => this.escuchar(true) }); return;
+        case 'gracias': di(djVoz.elegir(['Para eso estoy.', 'Cuando quieras.', 'Un placer.'])); return;
+        case 'quesuena': this.queSuena(); return;
+        case 'letra': document.getElementById('lyricsBtn')?.click(); hecho(); return;
+        case 'saltar':
+        case 'irA':
+        case 'principio': {
+          if (!t) { di('Ahora no suena nada.'); return; }
+          const actual = els.audio.currentTime || 0;
+          const dur = Number.isFinite(els.audio.duration) ? els.audio.duration : Infinity;
+          const destino = i.tipo === 'principio' ? 0 : i.tipo === 'irA' ? i.segundos : actual + i.segundos;
+          seekTo(clamp(destino, 0, Math.max(0, dur - 1)));
+          if (els.audio.paused && i.tipo === 'principio') play();
+          hecho();
+          return;
+        }
+        case 'repetir': {
+          state.repeat = i.modo;
+          storage.set(KEYS.repeat, state.repeat);
+          updateModeButtons();
+          di({ off: 'Sin repetir.', one: 'Repito esta canción.', all: 'Repito la lista.' }[i.modo]);
+          return;
+        }
+        case 'aleatorio': setShuffle(i.on ? 'on' : 'off', { quiet: true }); di(i.on ? 'Aleatorio activado.' : 'Aleatorio desactivado.'); return;
+        case 'dormir':
+          setSleep(i.minutos);
+          di(i.minutos === 0 ? 'Temporizador quitado.' : i.minutos === -1 ? 'Me apago cuando termine esta canción.' : `Me apago en ${i.minutos} minutos.`);
+          return;
+        case 'volumen': {
+          const v = i.valor !== undefined ? i.valor : clamp((state.volume ?? 0.6) + i.paso, 0, 1);
+          setVolume(v);
+          // Sin hablar (bajaría la música justo cuando la estás ajustando): un sonido corto
+          hecho();
+          this.subtitulo(`Volumen ${Math.round(v * 100)} %`);
+          return;
+        }
+        case 'meGusta':
+          if (!t) { di('Primero pon algo.'); return; }
+          if (!state.favorites.has(t.id)) toggleFavorite(t.id);
+          di(djVoz.elegir(['Guardada en tus favoritas.', 'Hecho, a tus favoritas.', 'Me la apunto: favorita.']));
+          return;
+        case 'noMeGusta':
+          if (!t) { di('Ahora no suena nada.'); return; }
+          if (state.favorites.has(t.id)) toggleFavorite(t.id);
+          next(true);
+          di('Entendido. La quito y paso a otra.');
+          return;
+        case 'siguiente': next(true); hecho(); return;
+        case 'anterior': prev(); hecho(); return;
+        case 'pausa': pauseByUser(); hecho(); return;
+        case 'seguir': if (t) { play(); hecho(); } else di('¿Qué pongo?', { luego: () => this.escuchar(true) }); return;
+        case 'radio': {
+          let key = '';
+          let semilla = null;
+          if (i.q) key = this.mejorArtista(i.q)?.entry.key || '';
+          else if (t) {
+            key = normalize(creditedArtists(t)[0] || t.knownArtist || '');
+            if (i.parecida) semilla = t;
+          }
+          // «pon Radio Ga Ga»: no era una radio, era una canción
+          if ((!key || !getArtist(key)) && i.q) { this.poner({ q: `radio ${i.q}`, pedido: true }); return; }
+          if (!key || !getArtist(key)) { di('Dime de qué artista quieres la radio.'); return; }
+          startRadio(key, semilla);
+          di(i.parecida ? 'Más como esta, sin parar.' : `Radio de ${getArtist(key).name}.`);
+          return;
+        }
+        case 'cola': {
+          const r = this.resolver(i.q);
+          const pista = r?.track || r?.tracks?.[0];
+          if (!pista) { di(`No encuentro «${i.q}» en tu música.`); return; }
+          queueTrack(pista.id, false, true);
+          di(`Después suena ${this.titulo(pista)}.`);
+          return;
+        }
+        case 'buscar':
+          di(`Busco «${i.q}».`);
+          els.searchInput.value = i.q;
+          enterSearch();
+          els.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        case 'poner': this.poner(i); return;
+        default: this.noEntendi();
+      }
     },
     saludo() {
       const h = new Date().getHours();
       const hola = h < 6 ? 'Buenas madrugadas' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
-      return `${hola}. Dime un artista, una canción o un estilo y lo pongo.`;
+      return `${hola}. ¿Qué te pongo?`;
     },
-    poner(q, pedido) {
-      const di = (t) => djVoz.decir(t, { forzar: true });
-      if (!q) { di('¿Qué pongo?'); return; }
-      const encontradas = searchTracks(state.tracks.filter(isPlayable), q);
-      if (encontradas.length) {
-        const nq = normalize(q);
-        // Si nombraste un artista, todas las suyas en aleatorio; si no, la mejor coincidencia primero
-        const deArtista = encontradas.filter((t) => normalize(t.knownArtist || t.artist || '').includes(nq));
-        // playCollection: la cola es lo que pediste (playTracks la arma con lo que hay en pantalla)
-        if (deArtista.length >= 3) {
+    poner(i) {
+      const di = (texto, extra = {}) => djVoz.decir(texto, { forzar: true, ...extra });
+      if (!i.q) { di('¿Qué pongo?', { luego: () => this.escuchar(true) }); return; }
+      const r = i.resuelto !== undefined ? i.resuelto : this.resolver(i.q);
+      // Sin «pon» delante y sin nada parecido en tu música: mejor preguntar que poner cualquier cosa
+      if (r && (i.pedido || r.puntos >= 0.7)) {
+        if (r.tipo === 'vacio') { di(r.frase); return; }
+        if (r.tipo === 'artista') {
+          // Todas las suyas en aleatorio
           if (!state.shuffle) setShuffle('on', { quiet: true });
-          const inicio = deArtista[Math.floor(Math.random() * deArtista.length)];
-          playCollection(deArtista, inicio.id, deArtista[0].knownArtist || deArtista[0].artist, `voz:${nq}`);
-          di(`Pongo ${deArtista[0].knownArtist || deArtista[0].artist}.`);
-        } else {
-          const lista = encontradas.slice(0, 60);
-          playCollection(lista, lista[0].id, `«${q}»`, `voz:${nq}`);
-          const t = encontradas[0];
-          di(`Pongo «${splitTitle(t.title).main}»${t.knownArtist || t.artist ? `, de ${t.knownArtist || t.artist}` : ''}.`);
+          const inicio = r.tracks[Math.floor(Math.random() * r.tracks.length)];
+          playCollection(r.tracks, inicio.id, r.nombre, `voz:${r.entry.key}`);
+          di(djVoz.elegir([`Pongo ${r.nombre}.`, `Ahí va ${r.nombre}.`, `${r.nombre}, en aleatorio.`]));
+          return;
         }
+        if (r.tipo === 'cancion') {
+          playCollection(r.tracks, r.track.id, r.nombre, `voz:${normalize(i.q)}`);
+          di(`Pongo ${this.titulo(r.track)}.`);
+          return;
+        }
+        playCollection(r.tracks, r.tracks[0].id, r.nombre, r.key ? `pl:${r.key}` : `voz:${normalize(i.q)}`);
+        di(r.frase || `Pongo ${r.nombre}.`);
         return;
       }
-      if (!pedido) { di('No te entendí. Dime, por ejemplo: «pon» y un artista, «siguiente» o «¿qué suena?».'); return; }
+      if (!i.pedido) { this.noEntendi(); return; }
       // No está en Liquid: se busca fuera (Buscar enseña lo que encuentre)
-      di(`No tengo «${q}» en Liquid. Lo busco fuera.`);
-      els.searchInput.value = q;
+      di(`No tengo «${i.q}» en Liquid. Lo busco fuera.`);
+      els.searchInput.value = i.q;
       enterSearch();
       els.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     },
@@ -4339,7 +4782,7 @@
       this.despertar();
     },
     despertar() {
-      if (!this.el || this.raf || !this.activa() || document.hidden) return;
+      if (!this.el || this.raf || this.fallos >= 3 || !this.activa() || document.hidden) return;
       this.raf = requestAnimationFrame((t) => this.frame(t));
     },
     // Energía de la música (0–1): graves y medios del analizador si está montado; si no, un pulso a ~120 bpm
@@ -4417,14 +4860,29 @@
         return Math.hypot(g.x, g.y) > this.tam * 0.16;
       });
     },
+    fallos: 0,
     frame(t) {
       this.raf = 0;
       if (!this.activa() || document.hidden) return;
-      // Arrastrándola, a todo ritmo; paseando, con música o voz, ~33 fps; quieta y en silencio, ~11 fps
+      try {
+        this.paso(t);
+      } catch (error) {
+        // Un fallo de dibujo no debe tumbar la app ni repetirse en bucle: tras 3, la gota se queda quieta
+        this.fallos += 1;
+        console.warn('[Liquid] La gota tuvo un problema al dibujarse.', error);
+        if (this.fallos >= 3) return;
+      }
+      // Un solo bucle: si algo ya pidió el siguiente fotograma durante este (pulso, despertar…), no se pide otro
+      if (!this.raf) this.raf = requestAnimationFrame((n) => this.frame(n));
+    },
+    paso(t) {
+      // Arrastrándola, a todo ritmo; con música o voz ~33 fps; paseando en silencio ~20 fps; quieta ~11 fps;
+      // mientras desplazas la lista, ~8 fps (la lista va primero)
       const vivo = this.habla || this.escucha || (!els.audio.paused && !els.audio.ended) || this.voz > 0.02 || this.temblor > 0.03;
       const quieta = this.fija() && !this.arrastre && !this.soltada && Math.hypot(this.vx, this.vy) < 1 && !this.gotitas.length;
-      const paso = this.arrastre ? 0 : (vivo || !quieta) ? 30 : 90;
-      if (t - this.ultimo < paso) { this.raf = requestAnimationFrame((n) => this.frame(n)); return; }
+      const apartada = this.el.classList.contains('is-apartada');
+      const ritmo = this.arrastre ? 0 : apartada ? 120 : vivo ? 30 : !quieta ? 50 : 90;
+      if (t - this.ultimo < ritmo) return;
       const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
       this.ultimo = t;
       this.mover(t, dt);
@@ -4439,7 +4897,6 @@
         p.v = Math.max(p.v * Math.pow(0.08, dt), empuje);
       });
       this.dibujar(t, calma);
-      this.raf = requestAnimationFrame((n) => this.frame(n));
     },
     dibujar(t, calma) {
       const { ctx, dpr, w, h } = this;
@@ -4447,34 +4904,25 @@
       ctx.clearRect(0, 0, w, h);
       const cx0 = w / 2;
       const cy0 = h / 2;
-      const base = Math.min(w, h) * 0.2 * (1 + this.voz * 0.12 * calma);
+      const base = Math.min(w, h) * 0.2;
       // Color del acento (se relee de vez en cuando: cambia con el tema)
-      if (t - this.acentoT > 2000) {
+      if (t - this.acentoT > 5000) {
         this.acentoT = t;
-        this.acento = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b9a2ff';
+        const acento = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b9a2ff';
+        if (acento !== this.acento) { this.acento = acento; this.pinturas = null; }
       }
-      // Sombra suave en el suelo: flota
-      ctx.save();
-      ctx.translate(cx0, cy0 + base * 1.45);
-      ctx.scale(1, 0.32);
-      const sombra = ctx.createRadialGradient(0, 0, 1, 0, 0, base * 1.1);
-      sombra.addColorStop(0, 'rgba(0,0,0,.32)');
-      sombra.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = sombra;
-      ctx.beginPath();
-      ctx.arc(0, 0, base * 1.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // Degradados hechos una vez por tamaño y color (crearlos en cada fotograma pesa en teléfonos lentos)
+      if (!this.pinturas || this.pinturas.base !== base) this.pinturas = this.crearPinturas(ctx, base);
+      const P = this.pinturas;
       // Halo del color de la app cuando habla o te escucha
       const halo = Math.max(this.escucha ? 0.55 + 0.25 * Math.sin(t * 0.006) : 0, this.voz * 0.6);
       if (halo > 0.02) {
-        const g0 = ctx.createRadialGradient(cx0, cy0, base * 0.6, cx0, cy0, base * 2.3);
-        ctx.globalAlpha = halo;
-        g0.addColorStop(0, this.acento);
-        g0.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g0;
-        ctx.fillRect(0, 0, w, h);
+        ctx.translate(cx0, cy0);
+        ctx.globalAlpha = Math.min(1, halo);
+        ctx.fillStyle = P.halo;
+        ctx.fillRect(-cx0, -cy0, w, h);
         ctx.globalAlpha = 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       // Gotitas sueltas que vuelven a ella
       this.gotitas.forEach((g) => {
@@ -4492,57 +4940,60 @@
       const estira = Math.min(0.34, rapidez / 1300) * calma;
       const rumbo = Math.atan2(this.vy, this.vx);
       ctx.translate(cx0, cy0);
-      ctx.rotate(rumbo);
-      ctx.scale(1 + estira, 1 - estira * 0.55);
-      ctx.rotate(-rumbo);
+      if (estira > 0.005) {
+        ctx.rotate(rumbo);
+        ctx.scale(1 + estira, 1 - estira * 0.55);
+        ctx.rotate(-rumbo);
+      }
+      // Con la voz se hincha un poco (escalar es más barato que recalcular la forma)
+      const hincha = 1 + this.voz * 0.12 * calma;
+      ctx.scale(hincha, hincha);
       const cx = Math.sin(t * 0.0009) * 1.5 * calma;
       const cy = Math.sin(t * 0.0013) * 1.5 * calma;
-      const N = 72;
-      const pts = [];
-      const puas = 0.8 * (1 - estira * 1.8);
+      const { N, cos, sin, cos2 } = P;
+      const xs = P.xs;
+      const ys = P.ys;
+      const puas = 0.8 * (1 - estira * 1.8) * calma * base;
+      const k1 = t * 0.0012;
+      const k2 = t * 0.0017;
+      const k3 = t * 0.022;
+      const giro = t * 0.0004;
+      const tiembla = this.temblor * 0.16 * calma;
+      const picos = this.picos.filter((p) => p.v > 0.01);
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2;
         // Gota blanda que respira, más el bamboleo al chocar o al soltarla
-        let r = base * (1 + 0.16 * Math.cos(a * 2 + t * 0.0012) * calma + 0.07 * Math.sin(a * 3 - t * 0.0017) * calma);
-        r *= 1 + 0.12 * Math.cos(a) ** 2;
-        r *= 1 + this.temblor * 0.16 * Math.sin(a * 3 + t * 0.022) * calma;
-        // Picos de ferrofluido: estrechos y afilados, crecen con la música y la voz
-        this.picos.forEach((p) => {
-          const cerca = Math.cos(a - p.fase - t * 0.0004);
-          if (cerca > 0) r += base * puas * p.v * calma * Math.pow(cerca, 26);
-        });
-        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9]);
+        let r = base * (1 + 0.16 * Math.cos(a * 2 + k1) * calma + 0.07 * Math.sin(a * 3 - k2) * calma) * cos2[i];
+        if (tiembla > 0.002) r *= 1 + tiembla * Math.sin(a * 3 + k3);
+        // Picos de ferrofluido: estrechos y afilados (cos^26 con multiplicaciones), crecen con la música y la voz
+        for (let j = 0; j < picos.length; j++) {
+          const c = Math.cos(a - picos[j].fase - giro);
+          if (c > 0.6) {
+            const c2 = c * c;
+            const c8 = (c2 * c2) * (c2 * c2);
+            r += puas * picos[j].v * c8 * c8 * c8 * c2;
+          }
+        }
+        xs[i] = cx + cos[i] * r;
+        ys[i] = cy + sin[i] * r * 0.9;
       }
       ctx.beginPath();
-      pts.forEach(([x, y], i) => {
-        const [nx, ny] = pts[(i + 1) % N];
-        const mx = (x + nx) / 2;
-        const my = (y + ny) / 2;
-        if (i === 0) ctx.moveTo(mx, my);
-        else ctx.quadraticCurveTo(x, y, mx, my);
-      });
-      const [x0, y0] = pts[0];
-      const [x1, y1] = pts[1];
-      ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      ctx.moveTo((xs[N - 1] + xs[0]) / 2, (ys[N - 1] + ys[0]) / 2);
+      for (let i = 0; i < N; i++) {
+        const n = i + 1 === N ? 0 : i + 1;
+        ctx.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[n]) / 2, (ys[i] + ys[n]) / 2);
+      }
       ctx.closePath();
       // Negro brillante con un borde iridiscente (verde, violeta y oro como el del vídeo)
-      const g = ctx.createRadialGradient(cx - base * 0.35, cy - base * 0.45, base * 0.1, cx, cy, base * 1.8);
-      g.addColorStop(0, '#3a3546');
-      g.addColorStop(0.35, '#0b0a10');
-      g.addColorStop(1, '#000');
-      ctx.fillStyle = g;
+      ctx.fillStyle = P.relleno;
       ctx.fill();
-      if (typeof ctx.createConicGradient === 'function') {
-        const c = ctx.createConicGradient(t * 0.0006, cx, cy);
-        c.addColorStop(0, 'rgba(160,120,255,.85)');
-        c.addColorStop(0.3, 'rgba(90,240,190,.7)');
-        c.addColorStop(0.55, 'rgba(255,210,110,.6)');
-        c.addColorStop(0.8, 'rgba(200,90,255,.8)');
-        c.addColorStop(1, 'rgba(160,120,255,.85)');
-        ctx.strokeStyle = c;
-      } else ctx.strokeStyle = 'rgba(170,130,255,.7)';
+      // El borde gira: se gira el lienzo después de trazar la forma (la forma no se mueve, el color sí)
+      ctx.save();
+      ctx.rotate(t * 0.0006);
+      ctx.strokeStyle = P.borde;
       ctx.lineWidth = 1.2 + this.nivel * 1.2;
       ctx.stroke();
+      ctx.restore();
       // Reflejo de luz
       ctx.beginPath();
       ctx.ellipse(cx - base * 0.38, cy - base * 0.42, base * 0.32, base * 0.13, -0.5, 0, Math.PI * 2);
@@ -4555,6 +5006,35 @@
         ctx.fillStyle = '#05040a';
         ctx.fill();
       }
+    },
+    crearPinturas(ctx, base) {
+      const N = 48;
+      const cos = new Float32Array(N);
+      const sin = new Float32Array(N);
+      const cos2 = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        cos[i] = Math.cos(a);
+        sin[i] = Math.sin(a);
+        cos2[i] = 1 + 0.12 * cos[i] * cos[i];
+      }
+      const relleno = ctx.createRadialGradient(-base * 0.35, -base * 0.45, base * 0.1, 0, 0, base * 1.8);
+      relleno.addColorStop(0, '#3a3546');
+      relleno.addColorStop(0.35, '#0b0a10');
+      relleno.addColorStop(1, '#000');
+      let borde = 'rgba(170,130,255,.75)';
+      if (typeof ctx.createConicGradient === 'function') {
+        borde = ctx.createConicGradient(0, 0, 0);
+        borde.addColorStop(0, 'rgba(160,120,255,.85)');
+        borde.addColorStop(0.3, 'rgba(90,240,190,.7)');
+        borde.addColorStop(0.55, 'rgba(255,210,110,.6)');
+        borde.addColorStop(0.8, 'rgba(200,90,255,.8)');
+        borde.addColorStop(1, 'rgba(160,120,255,.85)');
+      }
+      const halo = ctx.createRadialGradient(0, 0, base * 0.6, 0, 0, base * 2.3);
+      try { halo.addColorStop(0, this.acento); } catch { halo.addColorStop(0, '#b9a2ff'); }
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      return { base, N, cos, sin, cos2, xs: new Float32Array(N), ys: new Float32Array(N), relleno, borde, halo };
     }
   };
 

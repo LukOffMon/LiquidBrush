@@ -472,21 +472,93 @@
 = Asistente de Liquid: toca para pedir algo con la voz; arrástrala para dejarla fija
 = Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.
 = Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.
+= No encuentro el micrófono.
+= Sin conexión no puedo entenderte. Prueba en un momento.
 = No te oí. Tócame y dime qué quieres escuchar.
 = Ahora no suena nada. Tócame y dime qué quieres escuchar.
 = Es de tus favoritas.
-= No te entendí. Prueba otra vez.
+= Ambient
+= Lo-fi y jazzhop
+= Jazz
+= Bossa nova
+= Dream pop y shoegaze
+= Folk
+= Electrónica
+= Reggaetón
+= Dance y EDM
+= House
+= Disco
+= Pop latino
+= Funk
+= Club y jersey
+= Hip hop y rap
+= Trap
+= Rock
+= Metal
+= Hardtekk y jumpstyle
+= Balada y bolero
+= Indie
+= Emo
+= Soul
+= Synth pop
+= Pop
+= Oldies
+= hip hop
+= lo fi
+= K-pop
+= k pop
+= J-pop y city pop
+= j pop
+= city pop
+= dream pop
+= Punk y post-punk
+= post punk
+= Cumbia y tropical
+= musica vieja
+= Regional mexicano
+= regional mexicano
+= funk brasileno
+= Funk brasileño
+= baile funk
+= new wave
+= Psicodelia
+= r and b
+= Sorpresa
+= Tu música
+= Te pongo algo de tu música.
+= Tus favoritas
+= Tus favoritas, en aleatorio.
+= Aún no tienes favoritas. Dime «me gusta» cuando suene una que te encante.
+= Tus más escuchadas.
+= Aún no sé cuáles son tus más escuchadas. Escucha un poco y te las pongo.
+= Lo que escuchaste hace poco.
+= Aún no has escuchado nada aquí.
+= Para descubrir
+= Cosas que nunca has escuchado aquí.
+= No te entendí. ¿Qué pongo?
+= Sigo sin entenderte. Tócame cuando quieras y dime, por ejemplo, «pon» y un artista.
 = Me callo. Tócame cuando quieras.
 = Aquí estoy otra vez.
-= Dime qué pongo.
-= Más alto.
-= Más bajo.
+= Pídeme un artista, una canción, una playlist o un estilo, por ejemplo «pon algo para dormir». También: siguiente, pausa, sube el volumen, radio de un artista, después pon…, adelanta treinta segundos, apágate en media hora, ¿qué suena? y me gusta.
+= Para eso estoy.
+= Cuando quieras.
+= Un placer.
+= Ahora no suena nada.
+= Sin repetir.
+= Repito esta canción.
+= Repito la lista.
+= Aleatorio activado.
+= Aleatorio desactivado.
+= Temporizador quitado.
+= Me apago cuando termine esta canción.
 = Primero pon algo.
 = Guardada en tus favoritas.
-= Aleatorio activado.
-= Para eso estoy.
+= Hecho, a tus favoritas.
+= Me la apunto: favorita.
+= Entendido. La quito y paso a otra.
 = ¿Qué pongo?
-= No te entendí. Dime, por ejemplo: «pon» y un artista, «siguiente» o «¿qué suena?».
+= Dime de qué artista quieres la radio.
+= Más como esta, sin parar.
 = Transiciones DJ desactivadas
 = por la mañana
 = por la tarde
@@ -699,7 +771,6 @@
 = Selección rápida
 = Toca una y sigue con una radio a partir de ella.
 = Tu daylist · cambia con el día
-= Tus favoritas
 = Tus mixes del día
 = Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.
 = Escucha un poco y se adaptarán a ti. Cambian cada día.
@@ -784,7 +855,6 @@
 = Reproduciendo desde Favoritas
 = Reproduciendo desde tu Biblioteca
 = Esa canción ya está sonando.
-= Sorpresa
 = Listo
 = No hay nada más en la cola. Añade canciones con ＋ › «Reproducir a continuación».
 = Sonando ahora
@@ -859,8 +929,6 @@
 = Bajos profundos
 = Perreo / Trap
 = Hip-hop
-= Electrónica
-= Rock
 = Voces claras
 = Agudos brillantes
 = Acústico
@@ -1349,51 +1417,24 @@
 = Si una canción te atrapa, la pones hasta sabértela de memoria.
 = Viajero en el tiempo
 = Vinilos, swing y voces de otra época: el pasado suena mejor contigo.
-= Oldies
 = Swing
-= Jazz
-= Balada y bolero
-= Disco
-= Funk
-= Soul
-= Bossa nova
 = Blues
 = Fuego latino
 = Perreo, cumbia y calle: tu año tuvo ritmo de principio a fin.
-= Reggaetón
-= Pop latino
-= Cumbia y tropical
 = Salsa
 = Bachata
-= Funk brasileño
-= Regional mexicano
 = Soñador indie
 = Guitarras con reverb y canciones que suenan a recuerdo.
-= Indie
-= Dream pop y shoegaze
-= Psicodelia
 = Alternativo
-= Folk
 = Alto voltaje
 = Bajos, sintetizadores y pista de baile. Tu año fue eléctrico.
-= House
-= Dance y EDM
-= Club y jersey
-= Hardtekk y jumpstyle
 = Hyperpop
-= Synth pop
 = Rugido eléctrico
 = Distorsión, batería y gritos: el volumen siempre arriba.
-= Metal
-= Punk y post-punk
-= Emo
 = Verso de la calle
 = Rimas, bajos pesados y barras: tu año habló claro.
-= Hip hop y rap
-= Trap
 = Terciopelo
 = R&B, soul y voces suaves: tu año sonó a madrugada lenta.
-= Lo-fi y jazzhop
 = Ecléctico total
 = Ningún molde te queda: un poco de todo, siempre a tu manera.
 = al caer la tarde
@@ -1562,7 +1603,6 @@
 = Hearthis.at
 = Wikimedia Commons (vía Openverse)
 = Alternative
-= Pop
 = Electronic
 = Punk
 = Reggae
@@ -1571,10 +1611,7 @@
 = Latin
 = Jersey Club
 = Hardstyle
-= Ambient
 = Lo-Fi
-= K-pop
-= J-pop y city pop
 = Hip hop
 = Latino
 = Jersey club
@@ -1628,7 +1665,6 @@
 = Solo fuentes sin anuncios: YouTube queda fuera.
 = YouTube vuelve a sonar con su reproductor oficial.
 = Dance
-= hip hop
 = Latina
 = Chill
 = Años 80
@@ -2079,10 +2115,22 @@
 ~ translate3d({1}px, {2}px, 0)
 ~ La has escuchado {1} veces.
 ~ Suena «{1}»{2}.{3}
+~ Pongo la playlist {1}.
+~ Para {1}
+~ Va algo para {1}.
+~ Va algo de {1}.
+~ Son las {1}:{2}.
 ~ Me apago en {1} minutos.
-~ {1}. Dime un artista, una canción o un estilo y lo pongo.
+~ Volumen {1} %
+~ radio {1}
+~ Radio de {1}.
+~ No encuentro «{1}» en tu música.
+~ Después suena {1}.
+~ Busco «{1}».
+~ {1}. ¿Qué te pongo?
 ~ Pongo {1}.
-~ Pongo «{1}»{2}.
+~ Ahí va {1}.
+~ {1}, en aleatorio.
 ~ No tengo «{1}» en Liquid. Lo busco fuera.
 ~ Transiciones DJ activadas (mezcla de {1} s)
 ~ {1} h {2} min

@@ -472,21 +472,93 @@ Hi. I’m Liquid’s drop: I’ll tell you what’s playing. Tap me to ask for s
 Liquid assistant: tap to ask for something by voice; drag it to pin it
 This browser won’t let me hear you. Try Chrome, Edge or Safari.
 I need permission to use the microphone. Turn it on in the site permissions.
+I can't find the microphone.
+I can't understand you offline. Try again in a moment.
 I didn’t hear you. Tap me and tell me what you want to hear.
 Nothing is playing. Tap me and tell me what you want to hear.
 It’s one of your favorites.
-I didn’t get that. Try again.
+
+Lo-fi and jazzhop
+
+
+Dream pop and shoegaze
+
+Electronic
+Reggaeton
+Dance and EDM
+
+
+Latin pop
+
+Club and jersey
+Hip hop and rap
+
+
+
+Hardtekk and jumpstyle
+Ballad and bolero
+
+
+
+
+
+
+
+
+
+
+J-pop and city pop
+
+
+
+Punk and post-punk
+
+Cumbia and tropical
+
+Regional Mexican
+
+
+Brazilian funk
+
+
+Psychedelia
+
+Surprise
+Your music
+Here's something from your music.
+Your favorites
+Your favorites, shuffled.
+You don't have favorites yet. Say “I like it” when one you love is playing.
+Your most played.
+I don't know your most played yet. Listen a bit and I'll play them.
+What you played recently.
+You haven't played anything here yet.
+To discover
+Things you've never played here.
+I didn't catch that. What should I play?
+I still didn't get it. Tap me anytime and say, for example, “play” and an artist.
 I’ll be quiet. Tap me whenever you want.
 I’m back.
-Tell me what to play.
-Louder.
-Quieter.
+Ask me for an artist, a song, a playlist or a style, like “play something to sleep”. Also: next, pause, volume up, radio of an artist, play … next, skip ahead thirty seconds, sleep in half an hour, what's playing? and I like it.
+That’s what I’m here for.
+Anytime.
+My pleasure.
+Nothing is playing right now.
+Repeat off.
+I'll repeat this song.
+I'll repeat the list.
+Shuffle on.
+Shuffle off.
+Timer cleared.
+I'll stop when this song ends.
 Play something first.
 Saved to your favorites.
-Shuffle on.
-That’s what I’m here for.
+Done, added to your favorites.
+Noted: a favorite.
+Got it. I'll remove it and move on.
 What should I play?
-I didn’t get that. Say, for example, “play” and an artist, “next” or “what’s playing?”.
+Tell me which artist you want a radio for.
+More like this, nonstop.
 DJ transitions off
 in the morning
 in the afternoon
@@ -699,7 +771,6 @@ Happy early hours
 Quick picks
 Tap one and keep going with a radio from it.
 Your daylist · changes through the day
-Your favorites
 Your daily mixes
 One for each «family» of artists you listen to: half familiar, half similar ones to discover.
 Listen for a bit and they'll adapt to you. They change every day.
@@ -784,7 +855,6 @@ Remove from favorites
 Playing from Favorites
 Playing from your Library
 That song is already playing.
-Surprise
 Done
 There's nothing else in the queue. Add songs with ＋ › «Play next».
 Now playing
@@ -859,8 +929,6 @@ More bass
 Deep bass
 Reggaeton / Trap
 Hip-hop
-Electronic
-
 Clear vocals
 Bright treble
 Acoustic
@@ -1351,49 +1419,22 @@ Time traveler
 Vinyl, swing and voices from another era: the past sounds better with you.
 
 
-
-Ballad and bolero
-
-
-
-
-
 Latin fire
 Perreo, cumbia and street: your year had rhythm from start to finish.
-Reggaeton
-Latin pop
-Cumbia and tropical
 
 
-Brazilian funk
-Regional Mexican
 Indie dreamer
 Reverb-drenched guitars and songs that sound like memories.
-
-Dream pop and shoegaze
-Psychedelia
 Alternative
-
 High voltage
 Bass, synths and the dance floor. Your year was electric.
 
-Dance and EDM
-Club and jersey
-Hardtekk and jumpstyle
-
-
 Electric roar
 Distortion, drums and screams: the volume always up.
-
-Punk and post-punk
-
 Street verse
 Rhymes, heavy bass and bars: your year spoke clearly.
-Hip hop and rap
-
 Velvet
 R&B, soul and soft voices: your year sounded like a slow late night.
-Lo-fi and jazzhop
 Totally eclectic
 No mold fits you: a bit of everything, always your way.
 at dusk
@@ -1572,10 +1613,6 @@ Wikimedia Commons (via Openverse)
 
 
 
-
-
-J-pop and city pop
-
 Latin
 
 
@@ -1627,7 +1664,6 @@ Unverified: uploaded by an account that isn't the artist's official one; it may 
 (see license)
 Only ad-free sources: YouTube is left out.
 YouTube plays again with its official player.
-
 
 Latin
 
@@ -2079,10 +2115,22 @@ I’ll leave you with “{1}”{2}.
 
 You’ve played it {1} times.
 Playing “{1}”{2}.{3}
+Playing the playlist {1}.
+For {1}
+Here’s something for {1}.
+Here’s some {1}.
+It’s {1}:{2}.
 I’ll turn off in {1} minutes.
-{1}. Tell me an artist, a song or a style and I’ll play it.
+Volume {1}%
+
+{1} radio.
+I can't find “{1}” in your music.
+{1} plays next.
+Searching “{1}”.
+{1}. What should I play?
 Playing {1}.
-Playing “{1}”{2}.
+Here comes {1}.
+{1}, shuffled.
 I don’t have “{1}” in Liquid. I’ll look outside.
 DJ transitions on ({1} s mix)
 {1} h {2} min
