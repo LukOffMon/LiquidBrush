@@ -11098,6 +11098,8 @@
   const mp3Lcd = {
     ultimo: -1,
     el: (id) => document.getElementById(id),
+    // Lo que añadió la v119: una página guardada de antes no lo tiene
+    poner(id, texto) { const el = this.el(id); if (el) el.textContent = texto; },
     pista(track) {
       if (!settings.ultra || !track) return;
       this.el('mp3Lcd').hidden = false;
@@ -11106,9 +11108,9 @@
       this.el('mp3LcdTitle').textContent = track.title || '';
       this.el('mp3LcdArtist').textContent = track.knownArtist || track.artist || '';
       const sigue = getTrack(state.queue[state.queueIndex + 1]);
-      this.el('mp3LcdSigue').textContent = sigue ? `▸▸ ${splitTitle(sigue.title).main}` : '';
+      this.poner('mp3LcdSigue', sigue ? `▸▸ ${splitTitle(sigue.title).main}` : '');
       this.verso = '';
-      this.el('mp3LcdVerso').textContent = '';
+      this.poner('mp3LcdVerso', '');
       this.estado();
     },
     verso: '',
@@ -11119,12 +11121,12 @@
         const at = current + lyricsOffset();
         for (const l of state.lyrics.lines) { if (l.time <= at) linea = l.gap ? '' : l.text; else break; }
       }
-      if (linea !== this.verso) { this.verso = linea; this.el('mp3LcdVerso').textContent = linea; }
+      if (linea !== this.verso) { this.verso = linea; this.poner('mp3LcdVerso', linea); }
     },
     estado() {
       if (!settings.ultra) return;
-      this.el('mp3LcdModos').textContent = [state.shuffle ? '⤮' : '', state.repeat === 'one' ? '↻1' : state.repeat === 'all' ? '↻' : ''].filter(Boolean).join(' ');
-      this.el('mp3LcdHora').textContent = new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+      this.poner('mp3LcdModos', [state.shuffle ? '⤮' : '', state.repeat === 'one' ? '↻1' : state.repeat === 'all' ? '↻' : ''].filter(Boolean).join(' '));
+      this.poner('mp3LcdHora', new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }));
       this.el('mp3LcdEstado').textContent = els.audio.paused ? '❚❚ PAUSA' : '▶ PLAY';
     },
     tiempo(current, duration) {
@@ -14066,7 +14068,7 @@ void main() {
       saveSettings();
       applyLook();
     });
-    els.pantallaSelect.addEventListener('change', () => {
+    els.pantallaSelect?.addEventListener('change', () => {
       settings.pantalla = els.pantallaSelect.value;
       saveSettings();
       location.reload();
@@ -18490,7 +18492,7 @@ void main() {
     errorLog.renderButton();
     els.fontSelect.value = settings.font;
     els.textSizeSelect.value = settings.textSize;
-    els.pantallaSelect.value = settings.pantalla;
+    if (els.pantallaSelect) els.pantallaSelect.value = settings.pantalla;
     els.plViewSelect.value = settings.plView;
     els.motionToggle.checked = settings.motion;
     if (els.liquidoToggle) els.liquidoToggle.checked = settings.liquido !== false;
@@ -25179,5 +25181,28 @@ void main() {
     if (!LAB_MODE) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => upgradeOpaqueDownloads()), 8000);
   }
 
-  init();
+  /* v120: si la app no arranca, casi siempre es una página guardada de otra versión. Se aplica la versión nueva y se
+     recarga, una sola vez por ventana: sin esto, el aviso «Hay una versión nueva» ni llegaba a salir */
+  async function rescatar() {
+    try {
+      if (sessionStorage.getItem('liquidbrush:rescate')) return;
+      const registro = await navigator.serviceWorker?.getRegistration();
+      if (!registro) return;
+      await registro.update().catch(() => {});
+      const worker = registro.waiting || registro.installing;
+      if (!worker) return;
+      sessionStorage.setItem('liquidbrush:rescate', '1');
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+      const aplicar = () => { if (worker.state === 'installed') worker.postMessage({ type: 'SKIP_WAITING' }); };
+      worker.addEventListener('statechange', aplicar);
+      aplicar();
+    } catch { /* sin almacenamiento: queda recargar a mano */ }
+  }
+
+  try {
+    init();
+  } catch (error) {
+    rescatar();
+    throw error;
+  }
 })();

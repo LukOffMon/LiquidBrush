@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v120",
+      "date": "diciembre 2026",
+      "title": "Liquid vuelve a abrir a la primera",
+      "items": [
+        "Arreglado: después de la última actualización, Liquid podía quedarse sin cargar la música, en Firefox y en otros navegadores.",
+        "Si algo falla al abrir tras una actualización, la app aplica sola la versión nueva."
+      ]
+    },
+    {
       "version": "v119",
       "date": "diciembre 2026",
       "title": "Tu música en todos lados",

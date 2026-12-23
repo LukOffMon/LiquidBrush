@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v119';
+const VERSION = 'v120';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=116',
-  'app.min.js?v=119',
+  'styles.min.css?v=117',
+  'app.min.js?v=120',
   'favicon.png',
   'logo.png',
   'manifest.webmanifest',
@@ -185,7 +185,9 @@ function isShell(url, request) {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return false;
   const path = url.pathname.slice(SCOPE_PATH.length);
   if (request.mode === 'navigate') return path === '' || path === 'index.html' || path === 'lab.html';
-  return /^(app\.js|styles\.css)$/.test(path) && url.searchParams.has('v');
+  // v120: con los .min, que son los que carga la página desde la v98. Sin ellos, tras publicar se juntaban la
+  // página guardada (vieja) y el código de la red (nuevo), y la app no arrancaba
+  return /^(app|styles)(\.min)?\.(js|css)$/.test(path) && url.searchParams.has('v');
 }
 
 async function shellFirst(request) {
