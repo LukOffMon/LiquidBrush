@@ -214,6 +214,8 @@ Endereço do seu laptop
 Conectar
 Cole uma playlist ou música
 Link para baixar no seu laptop
+Nome (opcional)
+Nome da playlist (opcional)
 Adicionar
 Desconectar
 Downloads e espaço
@@ -300,6 +302,7 @@ Xadrez de gotas
 
 
 Seu passe expirou: conecte de novo com sua senha.
+Meu notebook
 Senha do seu laptop
 Seguir
 Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
@@ -307,6 +310,7 @@ Digite o endereço do seu laptop (o instalador mostra).
 Não encontro seu laptop nesse endereço. Ele está ligado?
 Conectado. Carregando sua música…
 Não foi possível conectar.
+Esse é o endereço do seu notebook. Cole aqui o link da playlist ou música.
 Senha para adicionar música
 Baixando no seu laptop. Aviso quando terminar.
 O laptop não respondeu.
@@ -1549,7 +1553,6 @@ Copiar uma playlist
 Do YouTube ou Spotify para este dispositivo, com seus dados. Toca sem conexão.
 Cole o link de uma playlist do YouTube ou do Spotify (um por linha), ou músicas “Artista – Título”
 Links ou músicas para copiar
-Nome da playlist (opcional)
 Formato: M4A, o áudio original. Rápido, leve e toca em todos os celulares.
 Salvar também os arquivos (ZIP de até 100 músicas) neste dispositivo
 Copiar a playlist para este dispositivo
@@ -1900,7 +1903,6 @@ Senha
 Letras
 Números
 Maiúsculas ou símbolos (extra)
-Nome (opcional)
 Escolha seu avatar
 
 Aceito que minhas favoritas, playlists, escutas e ajustes sejam guardados no armazenamento privado do Liquid. Posso baixá-los ou apagá-los quando quiser.

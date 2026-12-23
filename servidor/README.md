@@ -17,12 +17,15 @@ Nadie más puede escuchar ni descargar.
 | `instalar.ps1` | Lo deja todo listo en Windows: Python, ffmpeg, dependencias, contraseña, arranque al encender, que no se duerma y Tailscale Funnel. |
 | `arrancar.ps1` | Lo lanza la tarea `LiquidServidor` al encender. Pone al día yt-dlp y, si el servidor se cae, lo vuelve a arrancar. |
 | `requirements.txt` | Las dependencias de Python. |
+| `test_servidor.py` | Pruebas del servidor, sin red y sin tocar tus datos. |
 
 **Tus datos no están en el repositorio.** Viven en la laptop, en `%USERPROFILE%\LiquidMusica`:
 
 - `musica/`: tus canciones, una carpeta por playlist. Puedes copiar tus propios archivos ahí.
 - `biblioteca.json`: la lista que lee Liquid. Se rehace sola.
 - `config.json`: la huella de tu contraseña (scrypt, nunca el texto) y el secreto de los pases.
+- `listas.json`: el nombre que le pusiste a cada playlist.
+- `pendientes.json`: los enlaces sin terminar. Si la laptop se reinicia, siguen solos.
 - `servidor.log`: lo que va pasando.
 
 ## Instalar (una vez)
@@ -42,6 +45,9 @@ En Liquid, ve a **Ajustes → Tu laptop**, pega esa dirección, toca **Conectar*
 ## Usarlo
 
 - **Agregar música:** en Ajustes → Tu laptop, pega el enlace, toca **Agregar** y escribe la contraseña. Liquid te avisa al terminar («Listo: 12 canciones nuevas»).
+- **Playlists:** cada una aparece sola en Playlists, con su nombre original o el que escribas al agregarla. Lo que cambies en Liquid se respeta.
+- **Datos:** título, artistas, álbum, año y portada salen del propio archivo. Las canciones aparecen mientras se descargan.
+- **Sin conexión:** descárgalas en el teléfono como cualquier otra playlist de Liquid.
 - **Canciones repetidas:** lo ya descargado no se vuelve a bajar.
 - **Spotify:** no deja descargar su audio. spotDL busca cada canción en YouTube Music y la baja de ahí.
 - **Laptop apagada:** sus canciones siguen en tu Biblioteca y sonarán cuando vuelva.
@@ -54,6 +60,9 @@ servidor\.venv\Scripts\python servidor\servidor.py --clave
 
 # Ver si está en marcha
 Invoke-RestMethod http://127.0.0.1:8787/api/hola
+
+# Actualizarlo a la última versión de Liquid (espera a que acaben las descargas)
+git pull; Stop-ScheduledTask LiquidServidor; Start-ScheduledTask LiquidServidor
 
 # Reiniciarlo
 Stop-ScheduledTask LiquidServidor; Start-ScheduledTask LiquidServidor

@@ -214,6 +214,8 @@ Your laptop's address
 Connect
 Paste a playlist or song
 Link to download on your laptop
+Name (optional)
+Playlist name (optional)
 Add
 Disconnect
 Downloads and storage
@@ -300,6 +302,7 @@ Chess of drops
 
 
 Your pass expired: connect again with your password.
+My laptop
 Your laptop's password
 Follow
 Your own music server: paste a playlist or song and your laptop saves it to your Liquid. Only you have access, with your password.
@@ -307,6 +310,7 @@ Type your laptop's address (the installer shows it).
 I can't find your laptop at that address. Is it on?
 Connected. Loading your music…
 Couldn't connect.
+That's your laptop's address. Paste the link to the playlist or song here.
 Password to add music
 Downloading on your laptop. I'll let you know when it's done.
 The laptop didn't answer.
@@ -1549,7 +1553,6 @@ Copy a playlist
 From YouTube or Spotify to this device, with all its details. Plays offline.
 Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
 Links or songs to copy
-Playlist name (optional)
 Format: M4A, the original audio. Fast, light and plays on every phone.
 Also save the files (ZIPs of up to 100 songs) on this device
 Copy the playlist to this device
@@ -1900,7 +1903,6 @@ Password
 Letters
 Numbers
 Uppercase or symbols (extra)
-Name (optional)
 Choose your avatar
 
 I agree that my favorites, playlists, listening and settings are stored in Liquid's private storage. I can download or delete them whenever I want.

@@ -808,8 +808,11 @@
   const laptop = {
     KEY: 'liquidbrush:laptop',
     FILAS: 'liquidbrush:laptop-filas',
+    LISTAS: 'liquidbrush:laptop-listas',
     datos: undefined,
     sondeo: 0,
+    listas: [],
+    refrescadas: 0,
     vistos: new Set(),
     leer() {
       if (this.datos === undefined) this.datos = storage.get(this.KEY, null);
@@ -818,7 +821,7 @@
     guardar(d) {
       this.datos = d;
       if (d) storage.set(this.KEY, d);
-      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); } catch { /* sin localStorage */ } }
+      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); localStorage.removeItem(this.LISTAS); } catch { /* sin localStorage */ } }
     },
     limpiarUrl(url) {
       let u = String(url || '').trim().replace(/\/+$/, '');
@@ -845,10 +848,14 @@
       const d = this.leer();
       if (!d) return [];
       try {
-        const rows = await this.pedir('/api/biblioteca');
+        // Un servidor anterior no tiene /api/listas: su música entra igual, sin playlists
+        const [rows, listas] = await Promise.all([this.pedir('/api/biblioteca'), this.pedir('/api/listas').catch(() => null)]);
+        this.listas = Array.isArray(listas?.listas) ? listas.listas : [];
+        const k = encodeURIComponent(d.pase);
         const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
           ...row,
-          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${encodeURIComponent(d.pase)}`,
+          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${k}`,
+          cover: row.portada ? `${d.url}/portada/${encodeURIComponent(row.id)}?k=${k}` : '',
           source: LAPTOP_FUENTE
         }));
         try { localStorage.setItem(this.FILAS, JSON.stringify(filas.map(({ source, ...f }) => f))); } catch { /* sin espacio */ }
@@ -859,6 +866,56 @@
         // Apagada o sin conexión: sus canciones siguen en la Biblioteca (sonarán al volver)
         try { return (JSON.parse(localStorage.getItem(this.FILAS) || '[]')).map((f) => ({ ...f, source: LAPTOP_FUENTE })); } catch { return []; }
       }
+    },
+    // Cada playlist que bajó la laptop, también en Playlists. Lo que cambies tú se respeta: si le pones otro
+    // nombre se queda, si quitas una canción no vuelve, y si la borras no reaparece
+    armarListas() {
+      if (!this.listas.length) return;
+      const vistas = storage.get(this.LISTAS, {}) || {};
+      let cambio = false;
+      this.listas.forEach((l) => {
+        const ids = (l.canciones || []).map((id) => `laptop:${id}`).filter((id) => state.trackMap.has(id));
+        const nombre = String(l.nombre || 'Mi laptop').slice(0, 60);
+        const antes = vistas[l.id];
+        let pl = findLocal(`laptop-${l.id}`);
+        if (!ids.length || (!pl && antes)) return;
+        if (!pl) {
+          pl = { id: `laptop-${l.id}`, name: nombre, emoji: 'ic:disc', color: PLAYLIST_COLORS[hashString(l.id) % PLAYLIST_COLORS.length],
+            portada: '', trackIds: [], createdAt: Date.now() };
+          library.local.push(pl);
+          cambio = true;
+        } else if (antes && antes.nombre !== nombre && pl.name === antes.nombre) {
+          pl.name = nombre;
+          cambio = true;
+        }
+        const conocidas = new Set([...(antes?.ids || []), ...pl.trackIds]);
+        const nuevas = ids.filter((id) => !conocidas.has(id));
+        if (nuevas.length) { pl.trackIds = [...pl.trackIds, ...nuevas]; cambio = true; }
+        vistas[l.id] = { nombre, ids: [...new Set([...(antes?.ids || []), ...ids])] };
+      });
+      storage.set(this.LISTAS, vistas);
+      if (cambio) saveLocalPlaylists();
+    },
+    // Trae las canciones nuevas sin recargar la página (lo que suena sigue sonando)
+    async refrescar() {
+      if (this.refrescando) return;
+      this.refrescando = true;
+      try {
+        const data = await fetchTrackData();
+        const rows = data.map(({ source, ...rest }) => (source ? { ...rest, sourceName: source.name } : rest));
+        await applyTrackData(rows, true);
+        this.pintar();
+        const sig = await librarySignature(JSON.stringify({ rows, catalog: library.catalog }));
+        await bigStore.set(LIBRARY_IDB_KEY, { sig, rows, catalog: library.catalog });
+      } catch (error) {
+        console.warn('[Liquid] No se pudo poner al día la música de la laptop.', error);
+      } finally {
+        this.refrescando = false;
+      }
+    },
+    abrirLista(t) {
+      const key = `local:laptop-${t.listas?.[0] || ''}`;
+      if (getPlaylist(key)) { els.settingsDialog?.close?.(); openPlaylist(key); } else location.reload();
     },
     // Pide la contraseña en una hoja propia (no se guarda en ningún sitio de este dispositivo)
     // La hoja va fuera de Ajustes (un formulario dentro de otro no funciona)
@@ -957,12 +1014,16 @@
       const input = document.getElementById('laptopEnlace');
       const enlace = input.value.trim();
       if (!/^https?:\/\/\S+$/i.test(enlace)) { showToast('Pega un enlace que empiece por https://'); return; }
+      if (new URL(enlace).host === new URL(this.leer().url).host) { showToast('Esa es la dirección de tu laptop. Pega aquí el enlace de la playlist o canción.'); return; }
+      const nombre = document.getElementById('laptopNombre');
       const clave = await this.clave('Contraseña para agregar música');
       if (!clave) return;
       try {
-        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave } });
+        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave, nombre: nombre.value.trim() } });
         if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
         input.value = '';
+        nombre.value = '';
+        this.refrescadas = 0;
         showToast('Descargando en tu laptop. Te aviso al terminar.');
         this.vigilar();
       } catch (error) {
@@ -975,12 +1036,16 @@
         let lista;
         try { lista = (await this.pedir('/api/trabajos')).trabajos || []; } catch { this.sondeo = setTimeout(vuelta, 15000); return; }
         this.pintarTrabajos(lista);
-        lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600)
-          .forEach((t) => {
+        // Las canciones van apareciendo mientras baja la playlist: a la primera y luego de 10 en 10
+        const hechas = lista.reduce((n, t) => n + (t.estado === 'descargando' ? t.hechas : 0), 0);
+        if (hechas && (!this.refrescadas || hechas >= this.refrescadas + 10)) { this.refrescadas = hechas; await this.refrescar(); }
+        const terminadas = lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600);
+        if (terminadas.some((t) => t.nuevas)) { this.refrescadas = 0; await this.refrescar(); }
+        terminadas.forEach((t) => {
             this.vistos.add(t.id);
             if (t.estado === 'error') showToast(`No se pudo descargar: ${t.error || 'error desconocido'}`);
             else showToast(t.nuevas ? `Listo: ${t.nuevas} ${t.nuevas === 1 ? 'canción nueva' : 'canciones nuevas'} en tu Liquid.` : 'Listo: ya tenías todo eso.',
-              t.nuevas ? { label: 'Ver', run: () => location.reload() } : null);
+              t.nuevas ? { label: 'Ver', run: () => this.abrirLista(t) } : null);
           });
         if (lista.some((t) => t.estado === 'en cola' || t.estado === 'descargando')) this.sondeo = setTimeout(vuelta, 4000);
       };
@@ -993,7 +1058,7 @@
       ul.hidden = !recientes.length;
       ul.replaceChildren(...recientes.map((t) => {
         let sitio = t.url;
-        try { sitio = new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
+        try { sitio = t.nombre || new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
         const cuenta = t.total ? `${t.hechas}/${t.total}` : t.hechas ? `${t.hechas}` : '';
         const texto = { 'en cola': 'En cola', descargando: `Descargando${cuenta ? ` ${cuenta}` : '…'}`, listo: `Listo${t.nuevas ? ` · ${t.nuevas} nuevas` : ''}`, error: 'Error' }[t.estado] || t.estado;
         const li = makeEl('li', `laptop-trabajo is-${t.estado.replace(' ', '-')}`);
@@ -1065,7 +1130,10 @@
       lyrics: typeof t.lyrics === 'string' ? t.lyrics : '',
       // genre: estilo (la playlist de su artista, «Niebla Triste»…); generos: géneros de verdad, el principal primero
       genre: '',
-      generos: []
+      generos: [],
+      // Las de tu laptop traen su género y su año en el propio archivo
+      generoPropio: t.genero || '',
+      anio: t.anio || ''
     };
   }
 
@@ -1120,7 +1188,7 @@
     const generos = library.catalog?.generos;
     const nombresGenero = Array.isArray(generos?.lista) ? generos.lista : [];
     state.tracks.forEach((t) => {
-      t.genre = library.catalog?.genres?.[t.id] || '';
+      t.genre = library.catalog?.genres?.[t.id] || t.generoPropio;
       const indices = String(generos?.canciones?.[t.id] || '');
       t.generos = indices ? indices.split('.').map((i) => nombresGenero[Number(i)]).filter(Boolean) : [];
       t.songKey = songKey(t);
@@ -1140,6 +1208,7 @@
     });
     // v109: tus archivos vuelven a la lista nueva
     misArchivos.adjuntar(false);
+    laptop.armarListas();
     labIndex = null;
     // La Biblioteca muestra una sola copia de cada canción (algunas están en varias fuentes)
     const seenSongs = new Set();
@@ -1422,7 +1491,13 @@
     jobs: new Map()
   };
 
-  const cacheKey = (src) => new URL(src, location.href).href;
+  // Las de tu laptop llevan el pase en la dirección (?k=…) y el pase cambia: la copia guardada se busca sin él.
+  // sw.js hace lo mismo (claveAudio)
+  const cacheKey = (src) => {
+    const url = new URL(src, location.href);
+    if (url.pathname.startsWith('/musica/') && url.searchParams.has('k')) url.search = '';
+    return url.href;
+  };
   // v109: tus archivos están en el dispositivo desde que los añades: cuentan como descargadas
   const isDownloaded = (track) => Boolean(track?.file) || offline.downloaded.has(cacheKey(track.src));
   // Las de Liquid ATK suenan solo con ATK encendido y con conexión (no se descargan)
