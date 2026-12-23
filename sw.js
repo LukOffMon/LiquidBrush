@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v116';
+const VERSION = 'v118';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=112',
-  'app.min.js?v=116',
+  'styles.min.css?v=114',
+  'app.min.js?v=118',
   'favicon.png',
   'logo.png',
   'manifest.webmanifest',
@@ -37,6 +37,7 @@ const DATA_FILES = [
   'musica/db5.json',
   'musica/db6.json',
   'catalog.json',
+  'comunidad.json',
   // v107: idiomas
   'i18n/en.json',
   'i18n/pt.json'
@@ -294,6 +295,10 @@ async function serveAudio(request, cached) {
   });
 }
 
+// Las canciones de tu laptop llevan el pase (?k=…), que cambia: se guardan y se buscan sin él (cacheKey en app.js)
+const esLaptop = (url) => url.origin !== self.location.origin && url.pathname.startsWith('/musica/') && url.searchParams.has('k');
+const claveAudio = (url) => (esLaptop(url) ? url.origin + url.pathname : url.href);
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -311,12 +316,12 @@ self.addEventListener('fetch', (event) => {
   // Emisoras en directo y streams de Liquid ATK (audio de otros sitios que no es un MP3): no pasan por aquí.
   // Nunca se descargan, y un directo sin fin no debe depender de que el service worker siga despierto
   const isMp3 = /\.mp3$/i.test(url.pathname);
-  const ownAudio = url.origin === self.location.origin || /\.r2\.dev$/i.test(url.hostname);
+  const ownAudio = url.origin === self.location.origin || /\.r2\.dev$/i.test(url.hostname) || esLaptop(url);
   if (request.destination === 'audio' && !isMp3 && !ownAudio) return;
 
   if (request.destination === 'audio' || isMp3) {
     // No está descargada: directa a la red, sin rodeo
-    if (audioKeys && !audioKeys.has(request.url)) return;
+    if (audioKeys && !audioKeys.has(claveAudio(url))) return;
     // v82: iOS apaga el service worker a menudo y al despertar no recuerda qué está descargado. Antes, en
     // ese rato, TODO el audio pasaba por aquí a trozos (Safari se atascaba o se quedaba en silencio).
     // Con conexión va directo a la red; sin conexión se busca la copia guardada.
@@ -326,7 +331,7 @@ self.addEventListener('fetch', (event) => {
     }
     event.respondWith(
       caches.open(AUDIO_CACHE)
-        .then((cache) => cache.match(request.url))
+        .then((cache) => cache.match(claveAudio(url)))
         .then((cached) => (cached ? serveAudio(request, cached) : fetch(request)))
     );
     return;

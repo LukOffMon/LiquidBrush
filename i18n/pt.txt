@@ -208,14 +208,6 @@ Mais busca
 Ocultar repetidas de fora
 O que você já tem no Liquid não aparece de novo de fora.
 De onde vem a música de fora
-Seu laptop
-Seu próprio servidor de música.
-Endereço do seu laptop
-Conectar
-Cole uma playlist ou música
-Link para baixar no seu laptop
-Adicionar
-Desconectar
 Downloads e espaço
 Calculando…
 Baixar favoritas
@@ -230,6 +222,20 @@ Conteúdo oculto
 Para ocultar uma playlist, abra-a e toque no olho riscado. Ela continua existindo (as músicas estão na Biblioteca), só deixa de aparecer em Playlists, Início, Buscar e Lab.
 Você não tem playlists ocultas.
 Mostrar todas
+Remover uma playlist base ou da comunidade só muda o seu Liquid. Ela fica 30 dias na Lixeira; depois volta se você a restaurar aqui ou se alguém enviar o link.
+Remover todas as playlists base
+Restaurar playlists do Liquid
+Seu laptop
+Servidor de música (avançado)
+Seu próprio servidor de música.
+Endereço do seu laptop
+Conectar
+Cole uma playlist ou música
+Link para baixar no seu laptop
+Nome (opcional)
+Nome da playlist (opcional)
+Adicionar
+Desconectar
 Ajuda
 Ver o tutorial de novo
 Atalhos de teclado (?)
@@ -300,6 +306,7 @@ Xadrez de gotas
 
 
 Seu passe expirou: conecte de novo com sua senha.
+Meu notebook
 Senha do seu laptop
 Seguir
 Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
@@ -307,6 +314,7 @@ Digite o endereço do seu laptop (o instalador mostra).
 Não encontro seu laptop nesse endereço. Ele está ligado?
 Conectado. Carregando sua música…
 Não foi possível conectar.
+Esse é o endereço do seu notebook. Cole aqui o link da playlist ou música.
 Senha para adicionar música
 Baixando no seu laptop. Aviso quando terminar.
 O laptop não respondeu.
@@ -407,6 +415,8 @@ Editar playlist
 Sem capa
 Sem capa: mosaico com as capas das músicas
 Desfazer
+A playlist
+Playlists recuperadas.
 A lixeira está vazia.
 a música
 Adicionar todas a uma playlist
@@ -692,7 +702,8 @@ Rádio deste artista
 Cada estilo que você escolher soma faixas de fora do Liquid. Entram como “novas”: “Descoberta” decide quantas.
 Não há músicas para essa combinação (sem conexão ou tudo já ouvido?).
 Mix
-Playlist do Liquid
+Playlist base
+Playlist da comunidade
 Só neste dispositivo
 Automática
 Buscando artistas
@@ -743,10 +754,11 @@ Duplicar esta playlist
 Excluir playlist
 Remover deste dispositivo
 Copiar para minhas playlists
+Remover só para mim
 Apagar o histórico
 Sem conta, esta playlist vive só neste navegador: se apagar o cache ou os dados do site, ela se perde. Para não perder, basta entrar.
+1 música que você ainda não tem
 Fixada
-A playlist
 Mostrar
 
 Link copiado: cole onde quiser.
@@ -828,7 +840,9 @@ Não encontrou o que procurava?
 Peça ao Lukamon: chega na hora, ele mesmo lê e te responde por e-mail. Assim cresce a biblioteca de todos.
 Pedir esta música
 Fixadas
-Playlists do Liquid
+Playlists da comunidade
+Playlists adicionadas para todos.
+Playlists base
 Segure uma playlist (ou clique com o botão direito) para fixá-la no topo.
 Minhas playlists
 Sem conta, ficam salvas só neste navegador e se perdem se você apagar o cache ou os dados do site. Para não perder, basta entrar.
@@ -981,6 +995,7 @@ Apagar o histórico de músicas ouvidas neste dispositivo?
 Modo MP3 ativado: telinha de texto, listas sem imagens e nada se mexendo.
 Modo MP3 desativado: a capa e os efeitos voltam.
 A playlist oculta volta a aparecer.
+Pronto: você tem de novo todas as playlists base e da comunidade.
 
 Não há dispositivos para enviar o áudio nesta rede.
 Este navegador não pode enviar o áudio para outro dispositivo.
@@ -1549,7 +1564,6 @@ Copiar uma playlist
 Do YouTube ou Spotify para este dispositivo, com seus dados. Toca sem conexão.
 Cole o link de uma playlist do YouTube ou do Spotify (um por linha), ou músicas “Artista – Título”
 Links ou músicas para copiar
-Nome da playlist (opcional)
 Formato: M4A, o áudio original. Rápido, leve e toca em todos os celulares.
 Salvar também os arquivos (ZIP de até 100 músicas) neste dispositivo
 Copiar a playlist para este dispositivo
@@ -1900,7 +1914,6 @@ Senha
 Letras
 Números
 Maiúsculas ou símbolos (extra)
-Nome (opcional)
 Escolha seu avatar
 
 Aceito que minhas favoritas, playlists, escutas e ajustes sejam guardados no armazenamento privado do Liquid. Posso baixá-los ou apagá-los quando quiser.
@@ -2015,13 +2028,13 @@ Gêneros: {1}
 em {1}
 
 
-~ O laptop respondeu {1}
-~ Conectado a {1}{2}. Só você pode ouvir e adicionar música.
-~ Não foi possível baixar: {1}
-~ Pronto: {1} {2} no seu Liquid.
-~ Baixando{1}
-~ · {1} novas
-~ Pronto{1}
+O laptop respondeu {1}
+Conectado a {1}{2}. Só você pode ouvir e adicionar música.
+Não foi possível baixar: {1}
+Pronto: {1} {2} no seu Liquid.
+Baixando{1}
+· {1} novas
+Pronto{1}
 
 Salva nas suas playlists: «{1}».
 {1} do Lab no fim da fila.
@@ -2066,9 +2079,11 @@ Sair de «{1}»? Você deixará de vê-la e de poder adicionar músicas. Fica um
 Sair do Blend «{1}»?
 Excluir «{1}»? Você poderá recuperá-la na Lixeira por {2} dias.
 «{1}» excluída.
+«{1}» removida só para você.
+{1} playlists removidas só para você.
+«{1}» recuperada.
 Recuperar {1}
 {1} · apagada de vez em {2} dia{3}
-«{1}» recuperada.
 Copiada para suas playlists: «{1}».
 «{1}» já está em «{2}».
 Adicionada a «{1}»: {2}
@@ -2175,6 +2190,8 @@ Lixeira ({1})
 Tocar {1}
 Tocar só as {1} que você ainda não ouviu
 O que te falta · {1}
+{1} músicas que você ainda não tem
+Buscar {1}
 Fixada no topo: «{1}»
 «{1}» não está mais fixada.
 «{1}» está oculta. Volte a vê-la em Ajustes → Conteúdo oculto.
@@ -2282,6 +2299,7 @@ Mixagem de {1} segundos
 Playlist criada: «{1}».
 Removida da fila: «{1}».
 As {1} playlists ocultas voltam a aparecer.
+Remover as {1} playlists base? Só muda para você e as músicas continuam na Biblioteca. Ficam {2} dias na Lixeira; depois voltam com “Restaurar”.
 Baixando {1} das suas favoritas…
 Você está dentro do {1}: daqui não dá para instalar.
 Abra o menu do navegador ({1}).

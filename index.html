@@ -49,7 +49,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=112">
+  <link rel="stylesheet" href="styles.min.css?v=114">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -1077,21 +1077,6 @@
         </details>
       </section>
 
-      <section class="settings-group laptop-group" aria-labelledby="setLaptopTitle">
-        <h3 id="setLaptopTitle" class="settings-group-title">Tu laptop</h3>
-        <p id="laptopEstado" class="sheet-note">Tu propio servidor de música.</p>
-        <div id="laptopConexion" class="laptop-fila">
-          <input id="laptopUrl" class="laptop-input" type="url" inputmode="url" placeholder="https://tu-laptop.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección de tu laptop">
-          <button id="laptopConectar" class="btn btn-small" type="button">Conectar</button>
-        </div>
-        <div id="laptopAgregarFila" class="laptop-fila" hidden>
-          <input id="laptopEnlace" class="laptop-input" type="url" inputmode="url" placeholder="Pega una playlist o canción" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Enlace para descargar en tu laptop">
-          <button id="laptopAgregar" class="btn btn-small btn-primary" type="button">Agregar</button>
-        </div>
-        <ul id="laptopTrabajos" class="laptop-trabajos" hidden></ul>
-        <button id="laptopSalir" class="btn btn-ghost btn-small" type="button" hidden>Desconectar</button>
-      </section>
-
       <section class="settings-group" aria-labelledby="setDownTitle">
         <h3 id="setDownTitle" class="settings-group-title">Descargas y espacio</h3>
         <p id="storageInfo" class="sheet-note">Calculando…</p>
@@ -1126,6 +1111,28 @@
         <p id="hiddenEmpty" class="sheet-note">No tienes playlists ocultas.</p>
         <ul id="hiddenList" class="hidden-list"></ul>
         <button id="hiddenShowAll" class="btn" type="button" hidden>Mostrar todas</button>
+        <p class="sheet-note">Quitar una playlist base o de la comunidad solo cambia tu Liquid. Pasa 30 días en la Papelera; después vuelve si la restableces aquí o si alguien te manda su enlace.</p>
+        <button id="baseQuitar" class="btn" type="button">Quitar todas las playlists base</button>
+        <button id="baseRestablecer" class="btn" type="button" hidden>Restablecer playlists de Liquid</button>
+      </section>
+
+      <section class="settings-group laptop-group" aria-labelledby="setLaptopTitle">
+        <h3 id="setLaptopTitle" class="settings-group-title">Tu laptop</h3>
+        <details class="settings-fold">
+          <summary>Servidor de música (avanzado)</summary>
+        <p id="laptopEstado" class="sheet-note">Tu propio servidor de música.</p>
+        <div id="laptopConexion" class="laptop-fila">
+          <input id="laptopUrl" class="laptop-input" type="url" inputmode="url" placeholder="https://tu-laptop.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección de tu laptop">
+          <button id="laptopConectar" class="btn btn-small" type="button">Conectar</button>
+        </div>
+        <div id="laptopAgregarFila" class="laptop-fila" hidden>
+          <input id="laptopEnlace" class="laptop-input" type="url" inputmode="url" placeholder="Pega una playlist o canción" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Enlace para descargar en tu laptop">
+          <input id="laptopNombre" class="laptop-input" type="text" maxlength="60" placeholder="Nombre (opcional)" autocomplete="off" aria-label="Nombre de la playlist (opcional)">
+          <button id="laptopAgregar" class="btn btn-small btn-primary" type="button">Agregar</button>
+        </div>
+        <ul id="laptopTrabajos" class="laptop-trabajos" hidden></ul>
+        <button id="laptopSalir" class="btn btn-ghost btn-small" type="button" hidden>Desconectar</button>
+        </details>
       </section>
 
       <section class="settings-group" aria-labelledby="setHelpTitle">
@@ -1201,6 +1208,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=116" defer></script>
+  <script src="app.min.js?v=118" defer></script>
 </body>
 </html>

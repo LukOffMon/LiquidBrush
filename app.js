@@ -53,6 +53,7 @@
     // Playlists de base (por género y mezclas), su portada y el género de cada canción.
     // Lo genera tools/build_catalog.py.
     catalogUrl: 'catalog.json',
+    comunidadUrl: 'comunidad.json',
     // Liquid ATK: clave pública (client_id) de la API de Jamendo. Gratis en devportal.jamendo.com;
     // vacía, ATK busca solo en Audius y en el Internet Archive
     jamendoClientId: '85dd9033'
@@ -354,6 +355,8 @@
     hiddenList: $('hiddenList'),
     hiddenEmpty: $('hiddenEmpty'),
     hiddenShowAll: $('hiddenShowAll'),
+    baseQuitar: $('baseQuitar'),
+    baseRestablecer: $('baseRestablecer'),
     ultraToggle: $('ultraToggle'),
     atkAbout: $('atkAbout'),
     atkResults: $('atkResults'),
@@ -808,8 +811,11 @@
   const laptop = {
     KEY: 'liquidbrush:laptop',
     FILAS: 'liquidbrush:laptop-filas',
+    LISTAS: 'liquidbrush:laptop-listas',
     datos: undefined,
     sondeo: 0,
+    listas: [],
+    refrescadas: 0,
     vistos: new Set(),
     leer() {
       if (this.datos === undefined) this.datos = storage.get(this.KEY, null);
@@ -818,7 +824,7 @@
     guardar(d) {
       this.datos = d;
       if (d) storage.set(this.KEY, d);
-      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); } catch { /* sin localStorage */ } }
+      else { try { localStorage.removeItem(this.KEY); localStorage.removeItem(this.FILAS); localStorage.removeItem(this.LISTAS); } catch { /* sin localStorage */ } }
     },
     limpiarUrl(url) {
       let u = String(url || '').trim().replace(/\/+$/, '');
@@ -845,10 +851,14 @@
       const d = this.leer();
       if (!d) return [];
       try {
-        const rows = await this.pedir('/api/biblioteca');
+        // Un servidor anterior no tiene /api/listas: su música entra igual, sin playlists
+        const [rows, listas] = await Promise.all([this.pedir('/api/biblioteca'), this.pedir('/api/listas').catch(() => null)]);
+        this.listas = Array.isArray(listas?.listas) ? listas.listas : [];
+        const k = encodeURIComponent(d.pase);
         const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
           ...row,
-          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${encodeURIComponent(d.pase)}`,
+          src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${k}`,
+          cover: row.portada ? `${d.url}/portada/${encodeURIComponent(row.id)}?k=${k}` : '',
           source: LAPTOP_FUENTE
         }));
         try { localStorage.setItem(this.FILAS, JSON.stringify(filas.map(({ source, ...f }) => f))); } catch { /* sin espacio */ }
@@ -859,6 +869,56 @@
         // Apagada o sin conexión: sus canciones siguen en la Biblioteca (sonarán al volver)
         try { return (JSON.parse(localStorage.getItem(this.FILAS) || '[]')).map((f) => ({ ...f, source: LAPTOP_FUENTE })); } catch { return []; }
       }
+    },
+    // Cada playlist que bajó la laptop, también en Playlists. Lo que cambies tú se respeta: si le pones otro
+    // nombre se queda, si quitas una canción no vuelve, y si la borras no reaparece
+    armarListas() {
+      if (!this.listas.length) return;
+      const vistas = storage.get(this.LISTAS, {}) || {};
+      let cambio = false;
+      this.listas.forEach((l) => {
+        const ids = (l.canciones || []).map((id) => `laptop:${id}`).filter((id) => state.trackMap.has(id));
+        const nombre = String(l.nombre || 'Mi laptop').slice(0, 60);
+        const antes = vistas[l.id];
+        let pl = findLocal(`laptop-${l.id}`);
+        if (!ids.length || (!pl && antes)) return;
+        if (!pl) {
+          pl = { id: `laptop-${l.id}`, name: nombre, emoji: 'ic:disc', color: PLAYLIST_COLORS[hashString(l.id) % PLAYLIST_COLORS.length],
+            portada: '', trackIds: [], createdAt: Date.now() };
+          library.local.push(pl);
+          cambio = true;
+        } else if (antes && antes.nombre !== nombre && pl.name === antes.nombre) {
+          pl.name = nombre;
+          cambio = true;
+        }
+        const conocidas = new Set([...(antes?.ids || []), ...pl.trackIds]);
+        const nuevas = ids.filter((id) => !conocidas.has(id));
+        if (nuevas.length) { pl.trackIds = [...pl.trackIds, ...nuevas]; cambio = true; }
+        vistas[l.id] = { nombre, ids: [...new Set([...(antes?.ids || []), ...ids])] };
+      });
+      storage.set(this.LISTAS, vistas);
+      if (cambio) saveLocalPlaylists();
+    },
+    // Trae las canciones nuevas sin recargar la página (lo que suena sigue sonando)
+    async refrescar() {
+      if (this.refrescando) return;
+      this.refrescando = true;
+      try {
+        const data = await fetchTrackData();
+        const rows = data.map(({ source, ...rest }) => (source ? { ...rest, sourceName: source.name } : rest));
+        await applyTrackData(rows, true);
+        this.pintar();
+        const sig = await librarySignature(JSON.stringify({ rows, catalog: library.catalog }));
+        await bigStore.set(LIBRARY_IDB_KEY, { sig, rows, catalog: library.catalog });
+      } catch (error) {
+        console.warn('[Liquid] No se pudo poner al día la música de la laptop.', error);
+      } finally {
+        this.refrescando = false;
+      }
+    },
+    abrirLista(t) {
+      const key = `local:laptop-${t.listas?.[0] || ''}`;
+      if (getPlaylist(key)) { els.settingsDialog?.close?.(); openPlaylist(key); } else location.reload();
     },
     // Pide la contraseña en una hoja propia (no se guarda en ningún sitio de este dispositivo)
     // La hoja va fuera de Ajustes (un formulario dentro de otro no funciona)
@@ -957,12 +1017,16 @@
       const input = document.getElementById('laptopEnlace');
       const enlace = input.value.trim();
       if (!/^https?:\/\/\S+$/i.test(enlace)) { showToast('Pega un enlace que empiece por https://'); return; }
+      if (new URL(enlace).host === new URL(this.leer().url).host) { showToast('Esa es la dirección de tu laptop. Pega aquí el enlace de la playlist o canción.'); return; }
+      const nombre = document.getElementById('laptopNombre');
       const clave = await this.clave('Contraseña para agregar música');
       if (!clave) return;
       try {
-        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave } });
+        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave, nombre: nombre.value.trim() } });
         if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
         input.value = '';
+        nombre.value = '';
+        this.refrescadas = 0;
         showToast('Descargando en tu laptop. Te aviso al terminar.');
         this.vigilar();
       } catch (error) {
@@ -975,12 +1039,16 @@
         let lista;
         try { lista = (await this.pedir('/api/trabajos')).trabajos || []; } catch { this.sondeo = setTimeout(vuelta, 15000); return; }
         this.pintarTrabajos(lista);
-        lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600)
-          .forEach((t) => {
+        // Las canciones van apareciendo mientras baja la playlist: a la primera y luego de 10 en 10
+        const hechas = lista.reduce((n, t) => n + (t.estado === 'descargando' ? t.hechas : 0), 0);
+        if (hechas && (!this.refrescadas || hechas >= this.refrescadas + 10)) { this.refrescadas = hechas; await this.refrescar(); }
+        const terminadas = lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600);
+        if (terminadas.some((t) => t.nuevas)) { this.refrescadas = 0; await this.refrescar(); }
+        terminadas.forEach((t) => {
             this.vistos.add(t.id);
             if (t.estado === 'error') showToast(`No se pudo descargar: ${t.error || 'error desconocido'}`);
             else showToast(t.nuevas ? `Listo: ${t.nuevas} ${t.nuevas === 1 ? 'canción nueva' : 'canciones nuevas'} en tu Liquid.` : 'Listo: ya tenías todo eso.',
-              t.nuevas ? { label: 'Ver', run: () => location.reload() } : null);
+              t.nuevas ? { label: 'Ver', run: () => this.abrirLista(t) } : null);
           });
         if (lista.some((t) => t.estado === 'en cola' || t.estado === 'descargando')) this.sondeo = setTimeout(vuelta, 4000);
       };
@@ -993,7 +1061,7 @@
       ul.hidden = !recientes.length;
       ul.replaceChildren(...recientes.map((t) => {
         let sitio = t.url;
-        try { sitio = new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
+        try { sitio = t.nombre || new URL(t.url).host.replace(/^www\./, ''); } catch { /* tal cual */ }
         const cuenta = t.total ? `${t.hechas}/${t.total}` : t.hechas ? `${t.hechas}` : '';
         const texto = { 'en cola': 'En cola', descargando: `Descargando${cuenta ? ` ${cuenta}` : '…'}`, listo: `Listo${t.nuevas ? ` · ${t.nuevas} nuevas` : ''}`, error: 'Error' }[t.estado] || t.estado;
         const li = makeEl('li', `laptop-trabajo is-${t.estado.replace(' ', '-')}`);
@@ -1065,7 +1133,10 @@
       lyrics: typeof t.lyrics === 'string' ? t.lyrics : '',
       // genre: estilo (la playlist de su artista, «Niebla Triste»…); generos: géneros de verdad, el principal primero
       genre: '',
-      generos: []
+      generos: [],
+      // Las de tu laptop traen su género y su año en el propio archivo
+      generoPropio: t.genero || '',
+      anio: t.anio || ''
     };
   }
 
@@ -1120,7 +1191,7 @@
     const generos = library.catalog?.generos;
     const nombresGenero = Array.isArray(generos?.lista) ? generos.lista : [];
     state.tracks.forEach((t) => {
-      t.genre = library.catalog?.genres?.[t.id] || '';
+      t.genre = library.catalog?.genres?.[t.id] || t.generoPropio;
       const indices = String(generos?.canciones?.[t.id] || '');
       t.generos = indices ? indices.split('.').map((i) => nombresGenero[Number(i)]).filter(Boolean) : [];
       t.songKey = songKey(t);
@@ -1140,6 +1211,8 @@
     });
     // v109: tus archivos vuelven a la lista nueva
     misArchivos.adjuntar(false);
+    laptop.armarListas();
+    repartirMusica();
     labIndex = null;
     // La Biblioteca muestra una sola copia de cada canción (algunas están en varias fuentes)
     const seenSongs = new Set();
@@ -1422,7 +1495,13 @@
     jobs: new Map()
   };
 
-  const cacheKey = (src) => new URL(src, location.href).href;
+  // Las de tu laptop llevan el pase en la dirección (?k=…) y el pase cambia: la copia guardada se busca sin él.
+  // sw.js hace lo mismo (claveAudio)
+  const cacheKey = (src) => {
+    const url = new URL(src, location.href);
+    if (url.pathname.startsWith('/musica/') && url.searchParams.has('k')) url.search = '';
+    return url.href;
+  };
   // v109: tus archivos están en el dispositivo desde que los añades: cuentan como descargadas
   const isDownloaded = (track) => Boolean(track?.file) || offline.downloaded.has(cacheKey(track.src));
   // Las de Liquid ATK suenan solo con ATK encendido y con conexión (no se descargan)
@@ -2375,7 +2454,7 @@
     if (library.catalog?.playlists?.length) {
       return library.catalog.playlists.map((p) => ({
         key: `sys:${p.id}`, kind: 'system', id: p.id, name: p.name, description: p.description || '',
-        cover: p.cover || null, trackIds: Array.isArray(p.trackIds) ? p.trackIds : []
+        cover: p.cover || null, trackIds: (Array.isArray(p.trackIds) ? p.trackIds : []).concat(reparto.extras.get(p.id) || [])
       }));
     }
     // Sin catálogo: una playlist por cada "album" de la lista de canciones
@@ -2386,6 +2465,58 @@
       groups.get(t.album).push(t.id);
     });
     return [...groups].map(([name, trackIds]) => ({ key: `sys:${name}`, kind: 'system', name, trackIds }));
+  }
+
+  /* v118: playlists de la comunidad. Las publica Liquid para todos (comunidad.json): son listas de canciones, sin
+     audio. Cada quien las oye con lo que tiene: la biblioteca de Liquid, su laptop o sus archivos. */
+  const reparto = { extras: new Map(), comunidad: [] };
+  const communityPlaylists = () => reparto.comunidad;
+
+  // Se calcula una vez por carga: qué canciones de la comunidad tienes y a qué playlists base va la música de tu laptop
+  function repartirMusica() {
+    const porCancion = new Map();
+    state.tracks.forEach((t) => { if (!porCancion.has(t.songKey)) porCancion.set(t.songKey, t.id); });
+    reparto.comunidad = (library.catalog?.comunidad || []).filter((p) => p?.id && p.nombre && Array.isArray(p.canciones)).map((p) => {
+      const ids = [];
+      const faltan = [];
+      p.canciones.forEach(([title, artist]) => {
+        const id = porCancion.get(songKey({ id: '', title, knownArtist: artist || '' }));
+        if (id) ids.push(id);
+        else faltan.push({ title, artist: artist || '' });
+      });
+      return { key: `com:${p.id}`, kind: 'community', id: p.id, name: String(p.nombre).slice(0, 60), emoji: 'ic:disc',
+        color: PLAYLIST_COLORS[hashString(p.id) % PLAYLIST_COLORS.length], description: p.descripcion || '', trackIds: [...new Set(ids)], faltan };
+    });
+
+    // Cada canción de tu laptop entra también en la playlist base donde más suena su artista. Solo la ves tú:
+    // el catálogo de Liquid no cambia
+    reparto.extras = new Map();
+    const deLaptop = state.tracks.filter((t) => t.id.startsWith('laptop:'));
+    if (!deLaptop.length || !library.catalog?.playlists) return;
+    const casas = new Map();
+    const dentro = new Map();
+    library.catalog.playlists.forEach((p) => {
+      const claves = new Set();
+      dentro.set(p.id, claves);
+      (p.trackIds || []).forEach((id) => {
+        const t = getTrack(id);
+        if (!t) return;
+        claves.add(t.songKey);
+        const artista = normalize(dedupeArtist(t));
+        if (!artista) return;
+        if (!casas.has(artista)) casas.set(artista, new Map());
+        casas.get(artista).set(p.id, (casas.get(artista).get(p.id) || 0) + 1);
+      });
+    });
+    deLaptop.forEach((t) => {
+      const casa = creditedArtists(t).map((a) => casas.get(normalize(a))).find(Boolean);
+      if (!casa) return;
+      const [id] = [...casa].sort((a, b) => b[1] - a[1])[0];
+      if (dentro.get(id).has(t.songKey)) return;
+      dentro.get(id).add(t.songKey);
+      if (!reparto.extras.has(id)) reparto.extras.set(id, []);
+      reparto.extras.get(id).push(t.id);
+    });
   }
 
   function localPlaylists() {
@@ -2417,7 +2548,7 @@
   function getPlaylist(key) {
     if (!key) return null;
     const [kind] = key.split(':');
-    const list = { sys: systemPlaylists, local: localPlaylists, auto: autoPlaylists }[kind];
+    const list = { sys: systemPlaylists, com: communityPlaylists, local: localPlaylists, auto: autoPlaylists }[kind];
     return list ? list().find((p) => p.key === key) || null : null;
   }
 
@@ -2431,7 +2562,7 @@
     if (!hasPlaylists(track)) return [];
     const ids = new Set([track.id]);
     if (track.songKey) state.tracks.forEach((t) => { if (t.songKey === track.songKey) ids.add(t.id); });
-    return [...localPlaylists(), ...systemPlaylists()]
+    return [...localPlaylists(), ...communityPlaylists(), ...systemPlaylists()]
       .filter((pl) => !isHiddenPl(pl.key) && pl.trackIds.some((id) => ids.has(id)));
   }
 
@@ -2474,7 +2605,10 @@
     try {
       const response = await fetch(CONFIG.catalogUrl);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      library.catalog = await response.json();
+      const catalog = await response.json();
+      // Las playlists de la comunidad (tools/comunidad.py). Si faltan, las base salen igual
+      catalog.comunidad = await fetch(CONFIG.comunidadUrl).then((r) => (r.ok ? r.json() : null)).then((d) => d?.playlists || []).catch(() => library.catalog?.comunidad || []);
+      library.catalog = catalog;
     } catch (error) {
       console.warn('[Liquid] No se pudo cargar el catálogo de playlists.', error);
     }
@@ -2622,6 +2756,7 @@
 
   // Las playlists borradas pasan 30 días en la papelera (Playlists → Papelera)
   const TRASH_DAYS = 30;
+  const TRASH_MAX = 200;
   function trashList() {
     const limit = Date.now() - TRASH_DAYS * 86400000;
     const list = (storage.get(KEYS.trash, []) || []).filter((p) => p && p.deletedAt > limit);
@@ -2642,9 +2777,45 @@
     const copia = { ...playlist, deletedAt: Date.now() };
     delete copia.colab;
     delete copia.blend;
-    storage.set(KEYS.trash, [copia, ...trashList()].slice(0, 30));
+    storage.set(KEYS.trash, [copia, ...trashList()].slice(0, TRASH_MAX));
     setView('playlists');
     showToast(`«${playlist.name}» eliminada.`, { label: 'Deshacer', run: () => restoreFromTrash(playlist.id) });
+  }
+
+  /* v118: quitar una playlist base o de la comunidad. Solo cambia para ti: se apunta «x:clave» en las ocultas (que ya
+     viajan con tu cuenta) y pasa 30 días en la Papelera. Después solo vuelve al restablecer (Ajustes → Contenido
+     oculto) o si alguien te manda su enlace. */
+  function quitarBase(keys) {
+    const pls = keys.map(getPlaylist).filter((pl) => pl && ['system', 'community'].includes(pl.kind));
+    if (!pls.length) return;
+    const quitadas = new Set(pls.map((pl) => pl.key));
+    library.hidden = [...library.hidden.filter((k) => !quitadas.has(k) && !quitadas.has(k.replace(/^x:/, ''))), ...[...quitadas].map((k) => `x:${k}`)];
+    library.pins = library.pins.filter((k) => !quitadas.has(k));
+    storage.set(KEYS.hidden, library.hidden);
+    storage.set(KEYS.pins, library.pins);
+    storage.set(KEYS.trash, [
+      ...pls.map((pl) => ({ id: pl.key, base: true, name: pl.name, emoji: 'ic:disc', color: pl.color || '', trackIds: [], n: pl.trackIds.length, deletedAt: Date.now() })),
+      ...trashList().filter((p) => !quitadas.has(p.id))
+    ].slice(0, TRASH_MAX));
+    pintarOcultas();
+    if (quitadas.has(state.openPlaylist)) setView('playlists');
+    showToast(pls.length === 1 ? `«${pls[0].name}» quitada solo para ti.` : `${pls.length} playlists quitadas solo para ti.`,
+      { label: 'Deshacer', run: () => recuperarBase([...quitadas]) });
+  }
+
+  function recuperarBase(keys, { quiet = false } = {}) {
+    const vuelven = new Set(keys);
+    library.hidden = library.hidden.filter((k) => !vuelven.has(k.replace(/^x:/, '')));
+    storage.set(KEYS.hidden, library.hidden);
+    storage.set(KEYS.trash, trashList().filter((p) => !vuelven.has(p.id)));
+    pintarOcultas();
+    if (!quiet) showToast(keys.length === 1 ? `«${getPlaylist(keys[0])?.name || 'La playlist'}» recuperada.` : 'Playlists recuperadas.');
+  }
+
+  function pintarOcultas() {
+    updateCounts();
+    renderHiddenSettings();
+    renderList();
   }
 
   function openTrash() {
@@ -2657,7 +2828,7 @@
       setLocalGlyph(glifo, p);
       button.prepend(glifo);
       button.dataset.id = p.id;
-      li.append(button, makeEl('span', 'sheet-note', `${songsLabel(p.trackIds.length)} · se borra del todo en ${days} día${days === 1 ? '' : 's'}`));
+      li.append(button, makeEl('span', 'sheet-note', `${songsLabel(p.base ? p.n || 0 : p.trackIds.length)} · se borra del todo en ${days} día${days === 1 ? '' : 's'}`));
       return li;
     });
     if (!rows.length) rows.push(makeEl('li', 'sheet-note', 'La papelera está vacía.'));
@@ -2669,6 +2840,7 @@
     const list = trashList();
     const entry = list.find((p) => p.id === id);
     if (!entry) return;
+    if (entry.base) { recuperarBase([id]); return; }
     const playlist = { ...entry };
     delete playlist.deletedAt;
     if (findLocal(playlist.id)) playlist.id = newId();
@@ -4559,7 +4731,7 @@
       const explicitaPl = /^(?:la |mi |una )?(?:playlist|lista)\s+(?:de\s+)?(.+)$/.exec(q);
       const nombrePl = explicitaPl ? explicitaPl[1] : q;
       let mejorPl = null;
-      [...localPlaylists(), ...systemPlaylists()].filter((pl) => !isHiddenPl(pl.key)).forEach((pl) => {
+      [...localPlaylists(), ...communityPlaylists(), ...systemPlaylists()].filter((pl) => !isHiddenPl(pl.key)).forEach((pl) => {
         const p = this.parecido(nombrePl, pl.name);
         if (!mejorPl || p > mejorPl.puntos) mejorPl = { pl, puntos: p };
       });
@@ -6836,7 +7008,8 @@
   }
 
   const KIND_LABELS = {
-    system: 'Playlist de Liquid',
+    system: 'Playlist base',
+    community: 'Playlist de la comunidad',
     local: 'Solo en este dispositivo',
     auto: 'Automática'
   };
@@ -6985,14 +7158,33 @@
       );
     } else {
       actions.append(makeButton('btn', 'copy-playlist', 'Copiar a mis playlists', 'playlist-add', 'Copiar a mis playlists'));
+      if (pl.kind !== 'auto') actions.append(makeButton('icon-btn', 'delete-playlist', 'Quitar solo para mí', 'delete'));
       if (pl.key === 'auto:recent' && tracks.length) actions.append(makeButton('icon-btn', 'clear-recent', 'Borrar el historial', 'delete'));
     }
     wrap.append(back, header, actions);
 
+    if (pl.faltan?.length) wrap.append(faltanDe(pl));
     if (pl.kind === 'local' && !signedIn()) {
       wrap.append(makeEl('p', 'pl-note', 'Sin sesión, esta playlist vive solo en este navegador: si borras la caché o los datos del sitio, se pierde. Para no perderla, basta con iniciar sesión.'));
     }
     return wrap;
+  }
+
+  // Lo que esta playlist de la comunidad trae y tú aún no tienes: tocar una canción la busca (también fuera de Liquid)
+  function faltanDe(pl) {
+    const caja = makeEl('details', 'pl-faltan');
+    caja.append(makeEl('summary', '', pl.faltan.length === 1 ? '1 canción que aún no tienes' : `${pl.faltan.length} canciones que aún no tienes`));
+    const lista = makeEl('ul', 'pl-faltan-lista');
+    pl.faltan.forEach((f) => {
+      const li = document.createElement('li');
+      const quien = f.artist.split(',')[0];
+      const boton = makeButton('btn btn-ghost btn-small', 'buscar-falta', `Buscar ${f.title}`, 'search', f.artist ? `${f.title} · ${f.artist}` : f.title);
+      boton.dataset.value = `${quien} ${f.title}`.trim();
+      li.append(boton);
+      lista.append(li);
+    });
+    caja.append(lista);
+    return caja;
   }
 
   function createPlaylistCard(pl) {
@@ -7034,13 +7226,15 @@
   /* ---------- Playlists ocultas ---------- */
   // Ocultar no borra nada: la playlist y sus canciones siguen en la Biblioteca y en los enlaces
   // compartidos; solo deja de aparecer en las listas. Se vuelven a mostrar desde Ajustes.
-  const isHiddenPl = (key) => library.hidden.includes(key);
+  // «x:clave»: quitada (en la Papelera o ya vaciada); no sale en «Contenido oculto»
+  const isHiddenPl = (key) => library.hidden.includes(key) || library.hidden.includes(`x:${key}`);
+  const soloOcultas = () => library.hidden.filter((k) => !k.startsWith('x:'));
   const shownPls = (playlists) => playlists.filter((pl) => !isHiddenPl(pl.key));
 
   function setPlaylistHidden(key, hide, { quiet = false } = {}) {
     const pl = getPlaylist(key);
     if (hide === isHiddenPl(key)) return;
-    library.hidden = hide ? [...library.hidden, key] : library.hidden.filter((k) => k !== key);
+    library.hidden = hide ? [...library.hidden, key] : library.hidden.filter((k) => k !== key && k !== `x:${key}`);
     storage.set(KEYS.hidden, library.hidden);
     haptic(10);
     updateCounts();
@@ -7062,6 +7256,9 @@
     if (!els.hiddenList) return;
     const items = library.hidden.map((key) => [key, getPlaylist(key)]).filter(([, pl]) => pl);
     els.hiddenEmpty.hidden = items.length > 0;
+    const base = systemPlaylists();
+    els.baseQuitar.hidden = !shownPls(base).length;
+    els.baseRestablecer.hidden = ![...base, ...communityPlaylists()].some((pl) => isHiddenPl(pl.key));
     els.hiddenShowAll.hidden = items.length < 2;
     els.hiddenList.replaceChildren(...items.map(([key, pl]) => {
       const li = makeEl('li', 'hidden-item');
@@ -7298,6 +7495,13 @@
 
   function sharePlaylist(pl) {
     if (!pl) return;
+    if (pl.kind === 'community') {
+      openShareSheet({
+        kind: 'Playlist', title: pl.name, subtitle: songsLabel(pl.trackIds.length + pl.faltan.length), image: playlistTracksOf(pl)[0]?.cover,
+        linkTitle: pl.name, text: `Escucha la playlist «${pl.name}» en Liquid`, url: `${appBase()}?p=${encodeURIComponent(pl.id)}`
+      });
+      return;
+    }
     if (pl.kind === 'system' && pl.id) {
       openShareSheet({
         kind: 'Playlist', title: pl.name, subtitle: songsLabel(pl.trackIds.length), image: coverSrcOf(pl.cover, false),
@@ -7411,12 +7615,14 @@
       return;
     }
     if (link.playlist) {
-      const pl = getPlaylist(`sys:${link.playlist}`);
+      const pl = getPlaylist(`sys:${link.playlist}`) || getPlaylist(`com:${link.playlist}`);
       if (!pl) {
         if (final) { clearIncomingLink(); showToast('Esa playlist ya no está en Liquid.'); }
         return;
       }
       clearIncomingLink();
+      // Si la habías quitado u ocultado, el enlace te la devuelve
+      if (isHiddenPl(pl.key)) recuperarBase([pl.key], { quiet: true });
       openPlaylist(pl.key);
       showToast(`Te compartieron «${pl.name}».`);
       return;
@@ -8286,7 +8492,7 @@
   }
 
   function searchPlaylistsFor(q) {
-    return [...pinnedFirst(shownPls([...systemPlaylists(), ...localPlaylists()]))]
+    return [...pinnedFirst(shownPls([...systemPlaylists(), ...communityPlaylists(), ...localPlaylists()]))]
       .filter((pl) => normalize(`${pl.name} ${pl.description || ''}`).includes(q));
   }
 
@@ -8932,16 +9138,20 @@
 
     const unpinned = (playlists) => shownPls(playlists).filter((pl) => !isPinned(pl.key));
     const pinned = shownPls(library.pins.map(getPlaylist).filter(Boolean));
+    const comunidad = unpinned(communityPlaylists());
+    const base = unpinned(systemPlaylists());
     const parts = [];
     if (pinned.length) parts.push(section('Fijadas', '', pinned));
     parts.push(
-      section('Playlists de Liquid', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', unpinned(systemPlaylists())),
+      ...(comunidad.length ? [section('Playlists de la comunidad', 'Playlists añadidas para todos.', comunidad)] : []),
+      ...(base.length ? [section('Playlists base', pinned.length ? '' : 'Mantén pulsada una playlist (o clic derecho) para fijarla arriba.', base)] : []),
       section('Mis playlists', signedIn() ? '' : 'Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.', unpinned(localPlaylists()), newCard)
     );
     const autoLeft = unpinned(autos);
     if (autoLeft.length) parts.push(section('Para ti', '', autoLeft));
-    if (library.hidden.length) {
-      const note = makeEl('p', 'pl-note pl-hidden-note', `${library.hidden.length === 1 ? 'Hay 1 playlist oculta' : `Hay ${library.hidden.length} playlists ocultas`}: vuelve a verlas en Ajustes → Contenido oculto.`);
+    const ocultas = soloOcultas().length;
+    if (ocultas) {
+      const note = makeEl('p', 'pl-note pl-hidden-note', `${ocultas === 1 ? 'Hay 1 playlist oculta' : `Hay ${ocultas} playlists ocultas`}: vuelve a verlas en Ajustes → Contenido oculto.`);
       parts.push(note);
     }
     els.playlistGrid.classList.toggle('is-list', settings.plView === 'list');
@@ -8950,7 +9160,7 @@
 
   function updateCounts() {
     els.libCount.textContent = String(state.libraryTracks.length);
-    els.plCount.textContent = String(shownPls([...systemPlaylists(), ...localPlaylists()]).length);
+    els.plCount.textContent = String(shownPls([...systemPlaylists(), ...communityPlaylists(), ...localPlaylists()]).length);
     updateFavCount();
   }
 
@@ -13296,7 +13506,12 @@ void main() {
         case 'import-playlist': importador.abrir(); break;
         case 'mis-archivos': misArchivos.abrir(); break;
         case 'edit-playlist': if (pl) editLocalPlaylist(pl.id); break;
-        case 'delete-playlist': if (pl) deleteLocalPlaylist(pl.id); break;
+        case 'delete-playlist': if (pl) { if (pl.kind === 'local') deleteLocalPlaylist(pl.id); else quitarBase([pl.key]); } break;
+        case 'buscar-falta':
+          setView('library');
+          els.searchInput.value = target.dataset.value;
+          els.searchInput.dispatchEvent(new Event('input'));
+          break;
         case 'colab-invite': if (pl) social.invitar(pl.id); break;
         case 'blend-invite': if (pl) social.invitarBlend(pl.id); break;
         case 'blend-new': social.crearBlend(); break;
@@ -13695,13 +13910,22 @@ void main() {
       if (button) setPlaylistHidden(button.dataset.key, false);
     });
     els.hiddenShowAll.addEventListener('click', () => {
-      const count = library.hidden.length;
-      library.hidden = [];
+      const count = soloOcultas().length;
+      library.hidden = library.hidden.filter((k) => k.startsWith('x:'));
       storage.set(KEYS.hidden, library.hidden);
       updateCounts();
       renderHiddenSettings();
       renderList();
       showToast(count === 1 ? 'La playlist oculta vuelve a verse.' : `Las ${count} playlists ocultas vuelven a verse.`);
+    });
+    els.baseQuitar.addEventListener('click', () => {
+      const keys = shownPls(systemPlaylists()).map((pl) => pl.key);
+      if (confirm(`¿Quitar las ${keys.length} playlists base? Solo cambia para ti y sus canciones siguen en la Biblioteca. Estarán ${TRASH_DAYS} días en la Papelera; después vuelven con «Restablecer».`)) quitarBase(keys);
+    });
+    els.baseRestablecer.addEventListener('click', () => {
+      const keys = [...systemPlaylists(), ...communityPlaylists()].filter((pl) => isHiddenPl(pl.key)).map((pl) => pl.key);
+      recuperarBase(keys, { quiet: true });
+      showToast('Listo: vuelves a tener todas las playlists base y de la comunidad.');
     });
     els.motionToggle.addEventListener('change', () => {
       settings.motion = els.motionToggle.checked;

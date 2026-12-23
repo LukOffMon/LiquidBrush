@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "v118",
+      "date": "diciembre 2026",
+      "title": "Tus playlists, a tu manera",
+      "items": [
+        "Playlists separa las base de Liquid y las de la comunidad. Las de la comunidad enseñan las canciones que ya tienes y las que te faltan, para buscarlas con un toque.",
+        "Puedes quitar cualquier playlist base o de la comunidad solo para ti. Pasa 30 días en la Papelera; después vuelve desde Ajustes → Contenido oculto o con un enlace que te manden.",
+        "La música de tu laptop entra también en las playlists base donde suena cada artista. Solo la ves tú.",
+        "El servidor de la laptop está ahora en Ajustes → Más, porque solo le hace falta a quien tiene uno."
+      ]
+    },
+    {
+      "version": "v117",
+      "date": "diciembre 2026",
+      "title": "La música de tu laptop, ordenada sola",
+      "items": [
+        "Cada playlist que agregas a tu laptop aparece sola en Playlists con su nombre de Spotify o YouTube, o con el que tú le pongas al agregarla. Si la cambias o la borras, se respeta.",
+        "Las canciones van apareciendo mientras se descargan, sin recargar, y traen su portada, todos sus artistas, su álbum y su año.",
+        "La música de tu laptop se descarga en tu teléfono para oírla sin conexión, y ya no se pierde al agregar más música.",
+        "Si la laptop se reinicia a mitad de una descarga, sigue sola."
+      ]
+    },
+    {
       "version": "v116",
       "date": "diciembre 2026",
       "title": "La gota te entiende mucho mejor",

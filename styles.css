@@ -12322,6 +12322,13 @@ body.is-radio #lyricsBtn {
   font-size: 16px; /* 16 px: el iPhone no hace zoom al escribir */
 }
 .laptop-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+#laptopAgregarFila { flex-wrap: wrap; }
+.pl-faltan { margin-top: 12px; }
+.pl-faltan summary { cursor: pointer; padding: 10px 0; color: var(--muted, inherit); }
+.pl-faltan-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.pl-faltan-lista .btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; }
+#laptopEnlace { flex: 1 1 100%; }
+#laptopNombre { flex: 1 1 0; }
 .laptop-trabajos { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 6px; }
 .laptop-trabajo { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, rgba(255, 255, 255, .05)); font-size: .85rem; }
 .laptop-trabajo-sitio { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, inherit); }
