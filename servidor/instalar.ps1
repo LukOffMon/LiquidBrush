@@ -28,6 +28,7 @@ if (-not (Test-Path $venv)) { python -m venv $venv }
 $py = Join-Path $venv 'Scripts\python.exe'
 & $py -m pip install -q -U pip
 & $py -m pip install -q -U -r (Join-Path $aqui 'requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw 'No se instalaron las dependencias de Python.' }
 
 Paso 'Contraseña'
 $cfg = Join-Path $env:USERPROFILE 'LiquidMusica\config.json'
@@ -73,8 +74,21 @@ if ($estado -match 'Logged out|NeedsLogin|not running') {
   Write-Host 'Inicia sesión en Tailscale en la ventana del navegador que se abre (cuenta gratuita).' -ForegroundColor Yellow
   tailscale up
 }
+# Sin esto, en Windows Tailscale solo conecta cuando alguien inicia sesión
+tailscale set --unattended
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo activar el modo desatendido de Tailscale.' }
+# Si otra app (p. ej. el Motor de Liquid) ya publica en 443, no se la quita: usa otro puerto de Funnel
+$web = (tailscale serve status --json | Out-String | ConvertFrom-Json).Web
+$puerto = $null
+foreach ($p in 443, 8443, 10000) {
+  $sitio = $web.PSObject.Properties | Where-Object { $_.Name -like "*:$p" }
+  if (-not $sitio -or $sitio.Value.Handlers.'/'.Proxy -eq 'http://127.0.0.1:8787') { $puerto = $p; break }
+}
+if (-not $puerto) { throw 'Los puertos de Funnel (443, 8443 y 10000) ya están ocupados.' }
 # --bg: queda configurado y vuelve solo tras reiniciar. La primera vez puede pedir activar Funnel con un enlace.
-tailscale funnel --bg 8787
+tailscale funnel --bg --https=$puerto 8787
+if ($LASTEXITCODE -ne 0) { throw 'Tailscale Funnel no se activó.' }
 $dns = (tailscale status --json | ConvertFrom-Json).Self.DNSName.TrimEnd('.')
 Write-Host "`nLISTO. Dirección para Liquid (Ajustes → Tu laptop):" -ForegroundColor Green
-Write-Host "  https://$dns" -ForegroundColor Green
+$sufijo = if ($puerto -eq 443) { '' } else { ":$puerto" }
+Write-Host "  https://$dns$sufijo" -ForegroundColor Green
