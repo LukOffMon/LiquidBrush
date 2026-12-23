@@ -74,3 +74,17 @@ Stop-ScheduledTask LiquidServidor; Start-ScheduledTask LiquidServidor
 - Tras 5 contraseñas mal en 10 minutos, se bloquea 10 minutos.
 - Solo sirve archivos de audio de `musica/`; no se puede leer nada fuera de esa carpeta.
 - CORS solo para el sitio de Liquid (`LIQUID_ORIGENES` para añadir otros).
+
+## Publicar una playlist para todos
+
+`tools/comunidad.py` publica la **lista** de canciones de una playlist de la laptop en `comunidad.json`, y sale en Liquid
+como «Playlist de la comunidad». No publica el audio ni la dirección de la laptop: cada persona la oye con lo que ya
+tiene en Liquid y puede buscar lo que le falte.
+
+```
+python tools/comunidad.py                                  # qué playlists hay
+python tools/comunidad.py publicar "Nombre" --como "Otro"  # publicarla o ponerla al día
+python tools/comunidad.py quitar "Nombre"
+```
+
+Después, commit y push.

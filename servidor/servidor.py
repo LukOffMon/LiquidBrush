@@ -281,7 +281,7 @@ def ver_listas(filas: list[dict]) -> list[dict]:
         if carpeta and carpeta != 'Sueltas':
             grupos.setdefault(carpeta, []).append(f)
     return [{'id': id_lista(c), 'nombre': nombres.get(c) or c.rsplit('/', 1)[-1],
-             'canciones': [f['id'] for f in sorted(fs, key=lambda f: (f['_t'], f['src']))]}
+             'canciones': [f['id'] for f in sorted(fs, key=lambda f: (f.get('_t', 0), f['src']))]}
             for c, fs in grupos.items()]
 
 

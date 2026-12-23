@@ -208,16 +208,6 @@ More search
 Hide outside duplicates
 What you already have in Liquid doesn’t show up again from outside.
 Where outside music comes from
-Your laptop
-Your own music server.
-Your laptop's address
-Connect
-Paste a playlist or song
-Link to download on your laptop
-Name (optional)
-Playlist name (optional)
-Add
-Disconnect
 Downloads and storage
 Calculating…
 Download favorites
@@ -232,6 +222,20 @@ Hidden content
 To hide a playlist, open it and tap the crossed-out eye. It still exists (its songs are in the Library), it just stops showing in Playlists, Home, Search and Lab.
 You have no hidden playlists.
 Show all
+Removing a base or community playlist only changes your Liquid. It stays in the Trash for 30 days; after that it comes back if you restore it here or someone sends you its link.
+Remove all base playlists
+Restore Liquid playlists
+Your laptop
+Music server (advanced)
+Your own music server.
+Your laptop's address
+Connect
+Paste a playlist or song
+Link to download on your laptop
+Name (optional)
+Playlist name (optional)
+Add
+Disconnect
 Help
 Watch the tutorial again
 Keyboard shortcuts (?)
@@ -411,6 +415,8 @@ Edit playlist
 No cover
 No cover: a mosaic of its songs' covers
 Undo
+The playlist
+Playlists restored.
 The trash is empty.
 the song
 Add all to a playlist
@@ -696,7 +702,8 @@ This artist's radio
 Each style you pick adds songs from outside Liquid. They count as “new”: “Discovery” decides how many.
 No songs for that combination (offline or everything already heard?).
 Mix
-Liquid playlist
+Base playlist
+Community playlist
 Only on this device
 Automatic
 Searching artists
@@ -747,10 +754,11 @@ Duplicate this playlist
 Delete playlist
 Remove from this device
 Copy to my playlists
+Remove just for me
 Clear history
 Without an account, this playlist lives only in this browser: if you clear the cache or the site's data, it's lost. To keep it, just sign in.
+1 song you don't have yet
 Pinned
-The playlist
 Show
 
 Link copied: paste it anywhere.
@@ -832,7 +840,9 @@ Didn't find what you were looking for?
 Ask Lukamon for it: it reaches him instantly, he reads it himself and replies to your email. That's how everyone's library grows.
 Request this song
 Pinned
-Liquid playlists
+Community playlists
+Playlists added for everyone.
+Base playlists
 Long-press a playlist (or right-click) to pin it to the top.
 My playlists
 Without an account, they're saved only in this browser and are lost if you clear the cache or the site's data. To keep them, just sign in.
@@ -985,6 +995,7 @@ Clear the history of songs played on this device?
 MP3 mode on: a little text screen, image-free lists and nothing moving.
 MP3 mode off: the cover and effects are back.
 The hidden playlist shows again.
+Done: you have all the base and community playlists again.
 
 There are no devices to send the audio to on this network.
 This browser can't send audio to another device.
@@ -2017,13 +2028,13 @@ Genres: {1}
 in {1}
 
 
-~ The laptop answered {1}
-~ Connected to {1}{2}. Only you can listen and add music.
-~ Couldn't download: {1}
-~ Done: {1} {2} in your Liquid.
-~ Downloading{1}
-~ · {1} new
-~ Done{1}
+The laptop answered {1}
+Connected to {1}{2}. Only you can listen and add music.
+Couldn't download: {1}
+Done: {1} {2} in your Liquid.
+Downloading{1}
+· {1} new
+Done{1}
 
 Saved to your playlists: «{1}».
 {1} from Lab at the end of the queue.
@@ -2068,9 +2079,11 @@ Leave «{1}»? You'll stop seeing it and won't be able to add songs. You'll keep
 Leave the Blend «{1}»?
 Delete «{1}»? You can restore it from the Trash for {2} days.
 «{1}» deleted.
+«{1}» removed just for you.
+{1} playlists removed just for you.
+«{1}» restored.
 Restore {1}
 {1} · permanently deleted in {2} day{3}
-«{1}» restored.
 Copied to your playlists: «{1}».
 «{1}» is already in «{2}».
 Added to «{1}»: {2}
@@ -2177,6 +2190,8 @@ Trash ({1})
 Play {1}
 Play only the {1} you haven't heard yet
 What you're missing · {1}
+{1} songs you don't have yet
+Search for {1}
 Pinned to the top: «{1}»
 «{1}» is no longer pinned.
 «{1}» is hidden. Show it again in Settings → Hidden content.
@@ -2284,6 +2299,7 @@ Couldn't load the audio of «{1}».
 Playlist created: «{1}».
 Removed from the queue: «{1}».
 The {1} hidden playlists show again.
+Remove the {1} base playlists? This only changes yours, and their songs stay in the Library. They will be in the Trash for {2} days; after that they come back with “Restore”.
 Downloading {1} of your favorites…
 You're inside {1}: you can't install from here.
 Open the browser menu ({1}).

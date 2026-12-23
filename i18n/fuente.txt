@@ -208,16 +208,6 @@
 = Ocultar repetidas de fuera
 = Lo que ya tienes en Liquid no sale otra vez desde fuera.
 = De dónde sale la música de fuera
-= Tu laptop
-= Tu propio servidor de música.
-= Dirección de tu laptop
-= Conectar
-= Pega una playlist o canción
-= Enlace para descargar en tu laptop
-= Nombre (opcional)
-= Nombre de la playlist (opcional)
-= Agregar
-= Desconectar
 = Descargas y espacio
 = Calculando…
 = Descargar favoritas
@@ -232,6 +222,20 @@
 = Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.
 = No tienes playlists ocultas.
 = Mostrar todas
+= Quitar una playlist base o de la comunidad solo cambia tu Liquid. Pasa 30 días en la Papelera; después vuelve si la restableces aquí o si alguien te manda su enlace.
+= Quitar todas las playlists base
+= Restablecer playlists de Liquid
+= Tu laptop
+= Servidor de música (avanzado)
+= Tu propio servidor de música.
+= Dirección de tu laptop
+= Conectar
+= Pega una playlist o canción
+= Enlace para descargar en tu laptop
+= Nombre (opcional)
+= Nombre de la playlist (opcional)
+= Agregar
+= Desconectar
 = Ayuda
 = Ver el tutorial otra vez
 = Atajos de teclado (?)
@@ -411,6 +415,8 @@
 = Sin portada
 = Sin portada: mosaico con las portadas de sus canciones
 = Deshacer
+= La playlist
+= Playlists recuperadas.
 = La papelera está vacía.
 = la canción
 = Añadir todas a una playlist
@@ -696,7 +702,8 @@
 = Cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas»: «Descubrimiento» decide cuántas.
 = No hay canciones para esa combinación (¿sin conexión o todo escuchado?).
 = Mezcla
-= Playlist de Liquid
+= Playlist base
+= Playlist de la comunidad
 = Solo en este dispositivo
 = Automática
 = Buscando artistas
@@ -747,10 +754,11 @@
 = Eliminar playlist
 = Eliminar de este dispositivo
 = Copiar a mis playlists
+= Quitar solo para mí
 = Borrar el historial
 = Sin sesión, esta playlist vive solo en este navegador: si borras la caché o los datos del sitio, se pierde. Para no perderla, basta con iniciar sesión.
+= 1 canción que aún no tienes
 = Fijada
-= La playlist
 = Mostrar
 = (prefers-reduced-motion: reduce)
 = Enlace copiado: pégalo donde quieras.
@@ -832,7 +840,9 @@
 = Pídesela a Lukamon: le llega al momento, la lee él mismo y te responde a tu correo. Así crece la biblioteca de todos.
 = Pedir esta canción
 = Fijadas
-= Playlists de Liquid
+= Playlists de la comunidad
+= Playlists añadidas para todos.
+= Playlists base
 = Mantén pulsada una playlist (o clic derecho) para fijarla arriba.
 = Mis playlists
 = Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.
@@ -985,6 +995,7 @@
 = Modo MP3 activado: pantallita de texto, listas sin imágenes y nada que se mueva.
 = Modo MP3 desactivado: vuelven la portada y los efectos.
 = La playlist oculta vuelve a verse.
+= Listo: vuelves a tener todas las playlists base y de la comunidad.
 = input[data-band]
 = No hay dispositivos para enviar el audio en esta red.
 = Este navegador no puede enviar el audio a otro dispositivo.
@@ -2068,9 +2079,11 @@
 ~ ¿Salir del Blend «{1}»?
 ~ ¿Eliminar «{1}»? Podrás recuperarla durante {2} días desde la Papelera.
 ~ «{1}» eliminada.
+~ «{1}» quitada solo para ti.
+~ {1} playlists quitadas solo para ti.
+~ «{1}» recuperada.
 ~ Recuperar {1}
 ~ {1} · se borra del todo en {2} día{3}
-~ «{1}» recuperada.
 ~ Copiada a tus playlists: «{1}».
 ~ «{1}» ya está en «{2}».
 ~ Añadida a «{1}»: {2}
@@ -2177,6 +2190,8 @@
 ~ Reproducir {1}
 ~ Reproducir solo las {1} que aún no has escuchado
 ~ Lo que te falta · {1}
+~ {1} canciones que aún no tienes
+~ Buscar {1}
 ~ Fijada arriba: «{1}»
 ~ «{1}» ya no está fijada.
 ~ «{1}» está oculta. Vuelve a verla en Ajustes → Contenido oculto.
@@ -2284,6 +2299,7 @@
 ~ Playlist creada: «{1}».
 ~ Quitada de la cola: «{1}».
 ~ Las {1} playlists ocultas vuelven a verse.
+~ ¿Quitar las {1} playlists base? Solo cambia para ti y sus canciones siguen en la Biblioteca. Estarán {2} días en la Papelera; después vuelven con «Restablecer».
 ~ Descargando {1} de tus favoritas…
 ~ Estás dentro de {1}: desde aquí no se puede instalar.
 ~ Abre el menú del navegador ({1}).
