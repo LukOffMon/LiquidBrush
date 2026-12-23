@@ -171,6 +171,10 @@
 = Se mueve sola por la pantalla. Arrástrala para dejarla fija donde quieras; tócala dos veces para soltarla.
 = Apariencia
 = Tema
+= Diseño
+= Automático se adapta a tu pantalla. Elige uno si prefieres siempre el de teléfono o el de PC.
+= Automático
+= Teléfono
 = Tamaño del texto
 = Del sistema
 = Pequeño
@@ -303,6 +307,7 @@
 = El ojo entre manos
 = Ajedrez de gotas
 = pt-BR
+= (pointer: coarse)
 = dialog[open]
 = Content-Type
 = El pase caducó: vuelve a conectar con tu contraseña.
@@ -310,11 +315,17 @@
 = Contraseña de tu laptop
 = Seguir
 = Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.
+= Tu laptop está en tu cuenta. Escribe su contraseña una vez y tendrás su música aquí.
 = Escribe la dirección de tu laptop (la muestra el instalador).
 = No encuentro tu laptop en esa dirección. ¿Está encendida?
 = Conectada. Cargando tu música…
 = No se pudo conectar.
+= Leyendo la playlist…
+= Ya tienes parte en Liquid
+= Ya lo tienes todo en Liquid
+= Usar las de Liquid
 = Esa es la dirección de tu laptop. Pega aquí el enlace de la playlist o canción.
+= Esa canción ya está en tu Liquid.
 = Contraseña para agregar música
 = Descargando en tu laptop. Te aviso al terminar.
 = La laptop no respondió.
@@ -832,6 +843,7 @@
 = No se pudo usar la voz ahora. Prueba a escribir.
 = Guardar imagen
 = Compartir verso
+= Compartir perfil
 = Imagen guardada: súbela a tus Historias o Estados.
 = Descargadas
 = Sin escuchar
@@ -857,6 +869,7 @@
 = Todavía no hay canciones aquí.
 = canción fuera de Liquid
 = canciones fuera de Liquid
+= Seleccionar
 = ¿No es lo que buscabas? Pídela
 = input, select, .lyrics-body
 = No hay canciones para reproducir.
@@ -903,6 +916,10 @@
 = mp3LcdPos
 = mp3LcdTitle
 = mp3LcdArtist
+= mp3LcdSigue
+= mp3LcdVerso
+= mp3LcdModos
+= mp3LcdHora
 = mp3LcdEstado
 = ❚❚ PAUSA
 = ▶ PLAY
@@ -1253,7 +1270,6 @@
 = Solicitud enviada.
 = Tus amigos ya ven lo que escuchas. Lo cambias cuando quieras en Privacidad.
 = Añádeme en Liquid y escuchemos juntos:
-= Enlace de tu perfil copiado.
 = Desconocido
 = El token ya no vale: pon uno nuevo.
 = Dejar de apuntar en ListenBrainz
@@ -1393,8 +1409,10 @@
 = Ir a los resultados
 = Intro en el buscador
 = Reproducir el primer resultado
-= Mayús + clic en una canción
-= Ctrl / ⌘ + clic
+= Ctrl / ⌘ + clic en una canción
+= Seleccionarla
+= Mayús + clic
+= Seleccionar hasta ahí
 = Esta ayuda
 = Esc
 = Espacio
@@ -1405,6 +1423,18 @@
 = Fijos
 = Atajos de siempre restaurados.
 = No se pudo copiar en este navegador.
+= Toca las canciones
+= Una selección para ti
+= Tu selección
+= Ya estaban en favoritas.
+= Ya están descargadas.
+= Canciones seleccionadas
+= Seleccionar todas
+= Añadir a la cola
+= Añadir a favoritas
+= Quitar de esta playlist
+= Terminar la selección
+= Seleccionar varias
 = (hover: hover) and (pointer: fine)
 = Tocar: duración / tiempo restante
 = input, textarea, select
@@ -1553,7 +1583,6 @@
 = tu playlist
 = No se pudo copiar esa playlist.
 = Playlist copiada
-= (pointer: coarse)
 = Código copiado. En tu otro dispositivo: Copiar → Recibir con un código. Incluye la clave del motor: compártelo solo con gente de confianza.
 = Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):
 = Ese código no es de Liquid. Debe empezar por «LQ1.».
@@ -1584,7 +1613,6 @@
 = Clave del motor
 = Guardar y probar la conexión con el motor
 = Guardar y probar
-= Leyendo la playlist…
 = Canciones en este dispositivo
 = 1 no se pudo bajar
 = Abrir la playlist
@@ -1724,6 +1752,8 @@
 = El final del bucle va al menos 1 s después del principio.
 = Bucle quitado.
 = Pon una canción para ver su letra en grande.
+= Tu cola
+= Mostrar u ocultar las portadas
 = Todavía no hay letra para esta canción. Si aparece, saldrá aquí.
 = Pon una canción para ver su letra en una ventana flotante.
 = El navegador no ha dejado abrir la ventana flotante.
@@ -2030,6 +2060,9 @@
 ~ Bearer {1}
 ~ La laptop respondió {1}
 ~ Conectada a {1}{2}. Solo tú puedes escucharla y agregar música.
+~ Usar las de Liquid y bajar {1}
+~ Bajar todas ({1})
+~ {1} de {2} canciones ya están en Liquid. No hace falta bajarlas otra vez.
 ~ No se pudo descargar: {1}
 ~ Listo: {1} {2} en tu Liquid.
 ~ Descargando{1}
@@ -2405,6 +2438,11 @@
 ~ «{1}» no se puede usar: ya hace algo fijo. Prueba con una letra.
 ~ Intercambiadas: «{1}» pasa a {2}.
 ~ {1}: tecla {2}. Pulsa para cambiarla
+~ Añadidas a favoritas: {1}
+~ Quitaste {1} de {2}.
+~ Descargando {1}…
+~ Descargadas: {1}. Suenan sin conexión.
+~ Descargadas {1} de {2}.
 ~ Volumen: {1} %
 ~ {1} minutos de música se derritieron este año. Esto es lo que dicen de ti.
 ~ Eso son {1} días enteros de música sin parar.
@@ -2499,6 +2537,8 @@
 ~ Tu momento de más música: los {1} a las {2}:00.
 ~ Bucle: empieza en {1}. Pulsa otra vez donde termine.
 ~ Bucle {1} – {2} en marcha. Pulsa otra vez para quitarlo.
+~ url("{1}")
+~ Pausar o seguir: {1}
 ~ Desde {1}…
 ~ {1} días seguidos con música
 ~ Elige {1} y tus mixes empiezan a parecerse a ti desde hoy.

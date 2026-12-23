@@ -109,6 +109,52 @@ class Servidor(unittest.TestCase):
         t = s.trabajos[r['json']['trabajo']]
         self.assertEqual((t['url'], t['nombre'], t['estado']), ('https://open.spotify.com/playlist/1', 'Mía', 'en cola'))
 
+    def test_reutiliza_lo_que_ya_esta_en_liquid(self):
+        url = 'https://open.spotify.com/playlist/mezcla'
+        temas = (('De Liquid', 'Ella'), ('Segunda', 'Tres'), ('Primera', 'Uno'))
+        datos = [{'name': n, 'artists': [a], 'song_id': n[:3], 'list_name': 'Mi lista ñ'} for n, a in temas]
+        embed = {'props': {'pageProps': {'state': {'data': {'entity': {'name': 'Mi lista ñ', 'trackList': [
+            {'uri': f'spotify:track:{n[:3]}', 'title': n, 'subtitle': a, 'duration': 100000} for n, a in temas]}}}}}}
+        ordenes = []
+
+        def spotdl(cmd, **_):  # «save» escribe el archivo; «download» lee solo lo que falta
+            Path(cmd[cmd.index('--save-file') + 1]).write_text(json.dumps(datos), encoding='utf-8')
+            return mock.Mock()
+
+        def bajar(cmd, **_):
+            ordenes.append([c['name'] for c in json.loads(Path(cmd[4]).read_text(encoding='utf-8'))])
+            return mock.Mock(stdout=[], wait=lambda: 0)
+
+        self.assertEqual(self.pedir('POST', '/api/mirar', {'url': url})['estado'], 401)
+        with mock.patch.object(s, 'mirar_spotify', lambda _: s.leer_embed(embed, 'playlist')):
+            r = self.pedir('POST', '/api/mirar', {'url': url}, pase=self.pase)
+        self.assertEqual((r['estado'], r['json']['nombre'], [c['titulo'] for c in r['json']['canciones']]),
+                         (200, 'Mi lista ñ', ['De Liquid', 'Segunda', 'Primera']))
+        cuerpo = {'clave': 'clave-de-prueba', 'url': url, 'mirada': r['json']['id'],
+                  'reusar': {'0': 'pepper:una-cancion-abc123', '9': 'pepper:fuera', '1': 'no vale'}}
+        t = s.trabajos[self.pedir('POST', '/api/importar', cuerpo)['json']['trabajo']]
+        self.assertEqual(t['reusar'], {'0': 'pepper:una-cancion-abc123'})
+        with mock.patch.object(s.subprocess, 'run', spotdl), mock.patch.object(s.subprocess, 'Popen', bajar):
+            s.bajar_spotify(t)
+        self.assertEqual(ordenes, [['Segunda', 'Primera']])
+        self.assertEqual(next(p for p in s.leer_json(s.PENDIENTES, []) if p['id'] == t['id'])['reusar'], t['reusar'])
+        s.cerrar_lista(t, s.rehacer_biblioteca(), [])
+        lista = self.pedir('GET', '/api/listas', pase=self.pase)['json']['listas'][0]
+        ids = {f['title']: f"laptop:{f['id']}" for f in s.rehacer_biblioteca()}
+        self.assertEqual(lista['todas'], ['pepper:una-cancion-abc123', ids['Segunda'], ids['Primera']])
+        # Todo estaba en Liquid: no se baja nada y la playlist sale igual
+        t['reusar'] = {'0': 'pepper:a', '1': 'pepper:b', '2': 'pepper:c'}
+        with mock.patch.object(s.subprocess, 'Popen', side_effect=AssertionError('no debe bajar nada')):
+            s.bajar_spotify(t)
+        for f in (s.ORDENES, s.LISTAS):
+            f.unlink()
+
+    def test_una_mirada_de_otro_enlace_no_vale(self):
+        s.MIRADAS.mkdir(exist_ok=True)
+        s.guardar_json(s.MIRADAS / f"{'a' * 32}.json", {'url': 'https://a.test/1', 'nombre': 'x', 'canciones': []})
+        self.assertIsNone(s.leer_mirada('a' * 32, 'https://a.test/2'))
+        self.assertIsNone(s.leer_mirada('../config', 'https://a.test/1'))
+
     def test_el_contador_avanza_cancion_a_cancion(self):
         # Un spotDL falso que no vacía su salida: el contador tiene que moverse antes de que termine
         falso = Path(TMP) / 'falso' / 'spotdl'

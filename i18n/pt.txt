@@ -171,6 +171,10 @@ Deixar passear
 Ela se move sozinha pela tela. Arraste para fixá-la onde quiser; toque duas vezes para soltá-la.
 Aparência
 Tema
+Layout
+O automático se adapta à sua tela. Escolha um se preferir sempre o de celular ou o de PC.
+Automático
+Celular
 Tamanho do texto
 Do sistema
 Pequeno
@@ -305,16 +309,23 @@ Xadrez de gotas
 
 
 
+
 Seu passe expirou: conecte de novo com sua senha.
 Meu notebook
 Senha do seu laptop
 Seguir
 Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
+Seu laptop está na sua conta. Digite a senha dele uma vez e você terá a música dele aqui.
 Digite o endereço do seu laptop (o instalador mostra).
 Não encontro seu laptop nesse endereço. Ele está ligado?
 Conectado. Carregando sua música…
 Não foi possível conectar.
+Lendo a playlist…
+Você já tem uma parte no Liquid
+Você já tem tudo no Liquid
+Usar as do Liquid
 Esse é o endereço do seu notebook. Cole aqui o link da playlist ou música.
+Essa música já está no seu Liquid.
 Senha para adicionar música
 Baixando no seu laptop. Aviso quando terminar.
 O laptop não respondeu.
@@ -832,6 +843,7 @@ Nada foi ouvido. Toque no microfone e diga uma música ou um artista.
 Não foi possível usar a voz agora. Tente digitar.
 Salvar imagem
 Compartilhar verso
+Compartilhar perfil
 Imagem salva: poste nos seus Stories ou Status.
 Baixadas
 Não ouvidas
@@ -857,6 +869,7 @@ Playlist vazia. Toque no ＋ de qualquer música na Biblioteca (ou segure) para 
 Ainda não há músicas aqui.
 faixa fora do Liquid
 faixas fora do Liquid
+Selecionar
 Não é o que procurava? Peça
 
 Não há músicas para tocar.
@@ -899,6 +912,10 @@ Desativar aleatório (agora com surpresas)
 Aleatório com surpresas
 Aleatório com surpresas (S)
 Aleatório ativado · de novo: com surpresas (S)
+
+
+
+
 
 
 
@@ -1253,7 +1270,6 @@ Agora vocês são amigos!
 Pedido enviado.
 Seus amigos já veem o que você ouve. Mude quando quiser em Privacidade.
 Me adicione no Liquid e vamos ouvir juntos:
-Link do seu perfil copiado.
 Desconhecido
 O token não vale mais: coloque um novo.
 Parar de registrar no ListenBrainz
@@ -1393,8 +1409,10 @@ Shift + , .
 Ir para os resultados
 Enter na busca
 Tocar o primeiro resultado
-Shift + clique numa música
-Ctrl / ⌘ + clique
+Ctrl / ⌘ + clique em uma música
+Selecioná-la
+Shift + clique
+Selecionar até ali
 Esta ajuda
 
 Espaço
@@ -1405,6 +1423,18 @@ Funcionam em qualquer tela, exceto enquanto você digita. Toque numa tecla para 
 Fixos
 Atalhos padrão restaurados.
 Não foi possível copiar neste navegador.
+Toque nas músicas
+Uma seleção para você
+Sua seleção
+Já estavam nas favoritas.
+Já estão baixadas.
+Músicas selecionadas
+Selecionar todas
+Adicionar à fila
+Adicionar às favoritas
+Remover desta playlist
+Encerrar a seleção
+Selecionar várias
 
 Tocar: duração / tempo restante
 
@@ -1553,7 +1583,6 @@ Não há espaço neste dispositivo: a cópia está pausada. Libere espaço e toq
 sua playlist
 Não foi possível copiar essa playlist.
 Playlist copiada
-
 Código copiado. No outro dispositivo: Copiar → Receber com um código. Inclui a chave do motor: compartilhe só com pessoas de confiança.
 Copie este código e cole no outro dispositivo (Copiar → Receber com um código):
 Esse código não é do Liquid. Deve começar com “LQ1.”.
@@ -1584,7 +1613,6 @@ Endereço do motor
 Chave do motor
 Salvar e testar a conexão com o motor
 Salvar e testar
-Lendo a playlist…
 Músicas neste dispositivo
 1 não pôde ser baixada
 Abrir a playlist
@@ -1724,6 +1752,8 @@ Toque uma música para marcar o loop.
 O fim do loop deve ficar pelo menos 1 s depois do início.
 Loop removido.
 Toque uma música para ver a letra grande.
+Sua fila
+Mostrar ou ocultar as capas
 Ainda não há letra para esta música. Se aparecer, sairá aqui.
 Toque uma música para ver a letra numa janela flutuante.
 O navegador não deixou abrir a janela flutuante.
@@ -2030,6 +2060,9 @@ em {1}
 
 O laptop respondeu {1}
 Conectado a {1}{2}. Só você pode ouvir e adicionar música.
+Usar as do Liquid e baixar {1}
+Baixar todas ({1})
+{1} de {2} músicas já estão no Liquid. Não é preciso baixá-las de novo.
 Não foi possível baixar: {1}
 Pronto: {1} {2} no seu Liquid.
 Baixando{1}
@@ -2405,6 +2438,11 @@ Veredito: {1}
 «{1}» não pode ser usada: já faz algo fixo. Tente uma letra.
 Trocadas: «{1}» passa para {2}.
 {1}: tecla {2}. Pressione para trocá-la
+Adicionadas às favoritas: {1}
+Você removeu {1} de {2}.
+Baixando {1}…
+Baixadas: {1}. Tocam sem conexão.
+Baixadas {1} de {2}.
 Volume: {1} %
 {1} minutos de música derreteram este ano. Isto é o que dizem de você.
 Isso dá {1} dias inteiros de música sem parar.
@@ -2499,6 +2537,8 @@ Salvar {1} nas suas rádios
 Seu momento de mais música: {1} às {2}:00.
 Loop: começa em {1}. Pressione de novo onde terminar.
 Loop {1} – {2} ativo. Pressione de novo para removê-lo.
+
+Pausar ou continuar: {1}
 Desde {1}…
 {1} dias seguidos com música
 Escolha {1} e seus mixes começam a se parecer com você a partir de hoje.

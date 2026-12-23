@@ -652,6 +652,8 @@ def write_share_pages(tracks, playlists, song_cover_of=None):
                                  image, f"?t={urllib.parse.quote(t['id'])}")
     # Mezclas de "Mis playlists": la lista va en el enlace (#…), la miniatura es el logo
     pages['mix.html'] = share_page('Una playlist para ti', 'Ábrela en Liquid: música que se derrite.', FALLBACK_IMAGE, '?mix=1', 'music.playlist')
+    # Perfiles (v119): el alias va en el enlace (#perfil=…), la app lo lee al abrir
+    pages['perfil.html'] = share_page('Escuchemos juntos en Liquid', 'Añádeme en Liquid: música que se derrite.', FALLBACK_IMAGE, '', 'profile')
     for old in SHARE_DIR.glob('*.html'):
         if old.name not in pages:
             old.unlink()

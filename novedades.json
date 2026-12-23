@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v119",
+      "date": "diciembre 2026",
+      "title": "Tu música en todos lados",
+      "items": [
+        "La música de tu laptop, en todos tus dispositivos: la dirección viaja en tu cuenta y solo escribes la contraseña una vez en cada uno. Lo que agregas en uno aparece en los demás.",
+        "Si agregas una playlist con canciones que ya están en Liquid, te las ofrece y la laptop baja solo las que faltan.",
+        "La letra a pantalla completa es ahora un escenario: el color de la portada, las canciones de tu cola para pasar de una a otra y la letra palabra por palabra.",
+        "Selecciona varias canciones a la vez con Seleccionar, o con Ctrl + clic y Mayús + clic, para ponerlas, añadirlas, descargarlas o compartirlas juntas.",
+        "En Ajustes → Apariencia → Diseño eliges si quieres el de teléfono o el de PC.",
+        "Compartir tu perfil hace una tarjeta con tu foto, y el modo MP3 enseña la hora, la letra y la canción que sigue."
+      ]
+    },
+    {
       "version": "v118",
       "date": "diciembre 2026",
       "title": "Tus playlists, a tu manera",
