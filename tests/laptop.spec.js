@@ -109,3 +109,40 @@ test('un servidor anterior, sin playlists, sigue funcionando', async ({ page }) 
   await abrir(page, { listas: false });
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('liquidbrush:laptop-filas') || '[]')).length === 2);
 });
+
+test('ofrece lo que ya está en Liquid y baja solo lo que falta', async ({ page }) => {
+  const mundo = await abrir(page);
+  await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
+  const url = 'https://open.spotify.com/playlist/mezcla';
+  const base = await page.evaluate(() => {
+    const seg = (d) => String(d || '').split(':').reduce((n, x) => n * 60 + Number(x), 0);
+    const t = window.liquidEstado.tracks.find((x) => !x.id.startsWith('laptop:') && x.artist && /^[\w ]{6,}$/.test(x.title) && seg(x.duration) > 60);
+    return { id: t.id, titulo: t.title, artista: t.artist, segundos: seg(t.duration) };
+  });
+  await page.route(`${URL_LAPTOP}/api/mirar`, (route) => (route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 204, headers: CORS })
+    : route.fulfill({ headers: CORS, json: { id: 'a'.repeat(32), nombre: 'Mezcla', canciones: [
+      { n: 0, titulo: base.titulo, artista: base.artista, album: '', segundos: base.segundos },
+      { n: 1, titulo: 'Zxqv Inexistente', artista: 'Nadie Qwx', album: '', segundos: 200 }] } })));
+  await page.evaluate((u) => { document.getElementById('laptopEnlace').value = u; window.liquidLaptop.agregar(); }, url);
+  await page.locator('.laptop-oferta .btn-primary', { hasText: 'bajar 1' }).click();
+  await page.locator('#laptopClave input[type="password"]').fill('clave');
+  await page.locator('#laptopClave button[type="submit"]').click();
+  await expect.poll(() => mundo.posts).toEqual([{ url, clave: 'clave', nombre: '', mirada: 'a'.repeat(32), reusar: { 0: base.id } }]);
+});
+
+test('la dirección viaja en la cuenta, sin contraseña ni pase', async ({ page }) => {
+  await abrir(page);
+  const r = await page.evaluate(() => {
+    const sube = window.liquidLaptop.paraCuenta();
+    window.liquidLaptop.guardar(null);
+    localStorage.removeItem('liquidbrush:laptop-cuenta');
+    window.liquidLaptop.desdeCuenta(sube);
+    return { sube, puesta: document.getElementById('laptopUrl').value };
+  });
+  expect(r.sube).toHaveLength(2);
+  expect(r.sube[1]).toBe(URL_LAPTOP);
+  expect(JSON.stringify(r.sube)).not.toContain('pase');
+  expect(r.puesta).toBe(URL_LAPTOP);
+  await expect(page.locator('.toast', { hasText: 'Tu laptop está en tu cuenta' })).toBeVisible();
+});

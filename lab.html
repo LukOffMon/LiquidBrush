@@ -50,7 +50,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=114">
+  <link rel="stylesheet" href="styles.min.css?v=116">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -391,11 +391,13 @@
         <div class="cover-wrap">
           <img id="cover" class="cover" alt="Carátula" width="300" height="300">
           <div id="mp3Lcd" class="mp3-lcd" aria-hidden="true" hidden>
-            <div class="mp3-lcd-top"><span id="mp3LcdPos">--/--</span><span id="mp3LcdEstado">■ STOP</span></div>
+            <div class="mp3-lcd-top"><span id="mp3LcdPos">--/--</span><span id="mp3LcdModos"></span><span id="mp3LcdHora"></span><span id="mp3LcdEstado">■ STOP</span></div>
             <div id="mp3LcdTitle" class="mp3-lcd-title">Liquid</div>
             <div id="mp3LcdArtist" class="mp3-lcd-artist"></div>
+            <div id="mp3LcdVerso" class="mp3-lcd-verso"></div>
             <div class="mp3-lcd-bar"><i id="mp3LcdFill"></i></div>
             <div class="mp3-lcd-time"><span id="mp3LcdCur">0:00</span><span id="mp3LcdTot">0:00</span></div>
+            <div id="mp3LcdSigue" class="mp3-lcd-sigue"></div>
           </div>
         </div>
 
@@ -948,6 +950,17 @@
           <div id="temaStrip" class="tema-strip" role="radiogroup" aria-label="Tema"></div>
         </div>
         <label class="setting">
+          <span class="setting-text">
+            <span class="setting-name">Diseño</span>
+            <span class="setting-hint">Automático se adapta a tu pantalla. Elige uno si prefieres siempre el de teléfono o el de PC.</span>
+          </span>
+          <select id="pantallaSelect" class="setting-select">
+            <option value="auto">Automático</option>
+            <option value="movil">Teléfono</option>
+            <option value="pc">PC</option>
+          </select>
+        </label>
+        <label class="setting">
           <span class="setting-text"><span class="setting-name">Tamaño del texto</span></span>
           <select id="textSizeSelect" class="setting-select">
             <option value="system">Del sistema</option>
@@ -1208,6 +1221,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=118" defer></script>
+  <script src="app.min.js?v=119" defer></script>
 </body>
 </html>

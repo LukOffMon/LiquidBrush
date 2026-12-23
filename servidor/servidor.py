@@ -14,12 +14,15 @@ Los datos viven fuera del repositorio, en LIQUID_DATOS (por defecto ~/LiquidMusi
     descargadas.txt    lo ya bajado con yt-dlp (no se repite)
     listas.json        el nombre que le pusiste a cada playlist (si no, el de la carpeta)
     pendientes.json    los enlaces sin terminar (siguen solos si la laptop se reinicia)
+    ordenes.json       el orden de cada playlist y qué canciones pone Liquid (no se bajan otra vez)
+    miradas/           las listas leídas antes de descargar (se borran a los 2 días)
 
 Uso:
     python servidor.py --clave     # pone o cambia la contraseña (la pide sin mostrarla)
     python servidor.py             # arranca en 127.0.0.1:8787
 """
 import argparse
+import asyncio
 import base64
 import getpass
 import hashlib
@@ -44,6 +47,8 @@ BIBLIOTECA = DATOS / 'biblioteca.json'
 ARCHIVO_YTDLP = DATOS / 'descargadas.txt'
 LISTAS = DATOS / 'listas.json'
 PENDIENTES = DATOS / 'pendientes.json'
+ORDENES = DATOS / 'ordenes.json'
+MIRADAS = DATOS / 'miradas'
 PUERTO = int(os.environ.get('LIQUID_PUERTO', '8787'))
 # Desde dónde se abre Liquid (CORS). Se puede ampliar con LIQUID_ORIGENES="https://a,https://b"
 ORIGENES = [o.strip() for o in os.environ.get(
@@ -273,16 +278,61 @@ def id_lista(carpeta: str) -> str:
 
 
 def ver_listas(filas: list[dict]) -> list[dict]:
-    """Una playlist por carpeta, en el orden en que llegaron las canciones."""
+    """Una playlist por carpeta. «canciones» son las de la laptop, según llegaron; «todas» sigue el orden original
+    e incluye las que ya tenía Liquid (con su id de Liquid)."""
     nombres = leer_json(LISTAS, {})
+    ordenes = leer_json(ORDENES, {})
     grupos: dict[str, list[dict]] = {}
     for f in filas:
         carpeta = carpeta_de(f)
         if carpeta and carpeta != 'Sueltas':
             grupos.setdefault(carpeta, []).append(f)
-    return [{'id': id_lista(c), 'nombre': nombres.get(c) or c.rsplit('/', 1)[-1],
-             'canciones': [f['id'] for f in sorted(fs, key=lambda f: (f.get('_t', 0), f['src']))]}
-            for c, fs in grupos.items()]
+    for carpeta in ordenes:  # una playlist que ya estaba entera en Liquid no tiene carpeta
+        grupos.setdefault(carpeta, [])
+    listas = []
+    for c, fs in grupos.items():
+        fs = sorted(fs, key=lambda f: (f.get('_t', 0), f['src']))
+        listas.append({'id': id_lista(c), 'nombre': nombres.get(c) or c.rsplit('/', 1)[-1],
+                       'canciones': [f['id'] for f in fs], 'todas': ordenar(fs, ordenes.get(c) or [])})
+    return listas
+
+
+def clave_texto(texto) -> str:
+    return re.sub(r'[\W_]+', '', str(texto or '').casefold())
+
+
+def ordenar(filas: list[dict], orden: list[dict]) -> list[str]:
+    """Los ids de una playlist en su orden original; al final, lo que haya en la carpeta y no estuviera en ella."""
+    quedan = list(filas)
+    ids = []
+    for c in orden:
+        if c.get('liquid'):
+            ids.append(c['liquid'])
+            continue
+        video, titulo = c.get('video'), clave_texto(c.get('titulo'))
+        artista = clave_texto(str(c.get('artista') or '').split(',')[0])
+        fila = next((f for f in quedan if video and f"[{video}]" in f['src']), None) \
+            or next((f for f in quedan if titulo and clave_texto(f['title']) == titulo and artista in clave_texto(f['artist'])), None)
+        if fila:
+            quedan.remove(fila)
+            ids.append(f"laptop:{fila['id']}")
+    return list(dict.fromkeys(ids + [f"laptop:{f['id']}" for f in quedan]))
+
+
+def guardar_orden(carpeta: str, orden: list[dict]) -> None:
+    with candado:
+        ordenes = leer_json(ORDENES, {})
+        ordenes[carpeta] = orden
+        guardar_json(ORDENES, ordenes)
+
+
+def carpeta_para(nombre: str, filas: list[dict]) -> str:
+    """La carpeta que ya usa esa playlist (los descargadores cambian los signos que Windows no admite) o una nueva."""
+    clave = clave_texto(nombre)
+    for f in filas:
+        if clave and clave_texto(carpeta_de(f)) == clave:
+            return carpeta_de(f)
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', '', nombre).strip(' .') or 'Playlist'
 
 
 def nombrar_lista(carpeta: str, nombre: str) -> None:
@@ -301,15 +351,131 @@ def limpiar_nombre(texto) -> str:
 trabajos: dict[str, dict] = {}
 cola: queue.Queue[str] = queue.Queue()
 ENLACE = re.compile(r'^https?://[^\s]+$', re.I)
+ID_LIQUID = re.compile(r'^[a-z0-9]{2,12}:[^\s]{1,200}$')
+SIN_BUFER = {**os.environ, 'PYTHONUNBUFFERED': '1', 'PYTHONUTF8': '1'}
+
+
+# ---------- Mirar antes de bajar ----------
+
+def mirar_spotify(url: str) -> tuple[str, list[dict]]:
+    """La lista tal como la enseña el reproductor público de Spotify (hasta 100 canciones). Al momento y sin su API,
+    que a menudo hace esperar minutos."""
+    from urllib.request import Request as Peticion, urlopen
+    m = re.search(r'open\.spotify\.com/(?:intl-\w+/)?(?:embed/)?(playlist|album|track)/(\w+)', url)
+    if not m:
+        raise RuntimeError('No reconozco ese enlace de Spotify.')
+    with urlopen(Peticion(f'https://open.spotify.com/embed/{m[1]}/{m[2]}', headers={'User-Agent': 'Mozilla/5.0'}), timeout=20) as r:
+        pagina = r.read(3_000_000).decode('utf-8', 'replace')
+    datos = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', pagina, re.S)
+    return leer_embed(json.loads(datos[1]) if datos else {}, m[1])
+
+
+def leer_embed(datos: dict, tipo: str) -> tuple[str, list[dict]]:
+    ficha_ = datos
+    for k in ('props', 'pageProps', 'state', 'data', 'entity'):
+        ficha_ = (ficha_ or {}).get(k) or {}
+    nombre = str(ficha_.get('name') or ficha_.get('title') or '')
+    pistas = ficha_.get('trackList') or []
+    if tipo == 'track' and ficha_:
+        pistas = [{'uri': ficha_.get('uri'), 'title': nombre, 'duration': ficha_.get('duration'),
+                   'subtitle': ', '.join(a.get('name', '') for a in ficha_.get('artists') or [])}]
+    canciones = [{'titulo': p['title'], 'artista': re.sub(r'\s+', ' ', p.get('subtitle') or ''), 'album': '',
+                  'segundos': int(p.get('duration') or 0) // 1000, 'spotify': str(p.get('uri') or '').rsplit(':', 1)[-1]}
+                 for p in pistas if p.get('title')]
+    if not canciones:
+        raise RuntimeError('No encontré música en ese enlace.')
+    return ('' if tipo == 'track' else nombre), canciones
+
+
+def faltan_spotify(t: dict) -> Path | None:
+    """Pide a spotDL la lista completa con sus datos y deja en un archivo solo lo que Liquid no tiene."""
+    ruta = MIRADAS / f"{t['mirada']}.json"
+    mirada = leer_json(ruta, {})
+    reusadas = {c['spotify']: t['reusar'][str(n)] for n, c in enumerate(mirada['canciones']) if str(n) in t['reusar']}
+    if len(reusadas) == len(mirada['canciones']) < 100:
+        t['total'] = 0
+        return None
+    archivo = MIRADAS / f"{t['mirada']}.spotdl"
+    # «--lyrics» vacío: si no, spotDL busca aquí la letra de cada canción
+    subprocess.run([sys.executable, '-m', 'spotdl', 'save', t['url'], '--save-file', str(archivo), '--lyrics'],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=SIN_BUFER, timeout=1800)
+    datos = leer_json(archivo, [])
+    if not datos:
+        raise RuntimeError('Spotify no responde ahora. Prueba dentro de un rato.')
+    # La lista entera (la vista previa llega a 100): el orden y lo reutilizado se guardan con ella
+    mirada['canciones'] = [{'titulo': c.get('name') or '', 'artista': ', '.join(c.get('artists') or []),
+                            'spotify': c.get('song_id') or ''} for c in datos]
+    guardar_json(ruta, mirada)
+    t['reusar'] = {str(n): reusadas[c['spotify']] for n, c in enumerate(mirada['canciones']) if c['spotify'] in reusadas}
+    guardar_pendientes()  # sus números son los de la lista entera: si la laptop se reinicia, siguen cuadrando
+    faltan = [c for c in datos if c.get('song_id') not in reusadas]
+    t['total'] = len(faltan)
+    if not faltan:
+        return None
+    guardar_json(archivo, faltan)
+    return archivo
+
+
+def mirar_ytdlp(url: str) -> tuple[str, list[dict]]:
+    import yt_dlp
+    with yt_dlp.YoutubeDL({'extract_flat': 'in_playlist', 'quiet': True, 'no_warnings': True, 'socket_timeout': 20}) as ydl:
+        info = ydl.extract_info(url, download=False) or {}
+    es_lista = info.get('entries') is not None
+    canciones = []
+    for n, c in enumerate(info['entries'] if es_lista else [info], 1):
+        if not c or c.get('title') in ('[Private video]', '[Deleted video]'):
+            continue
+        titulo = c.get('track') or c.get('title') or ''
+        artista = c.get('artist') or limpiar_artista(c.get('channel') or c.get('uploader') or '')
+        if not c.get('track') and ' - ' in titulo:
+            artista, titulo = titulo.split(' - ', 1)
+        canciones.append({'titulo': titulo, 'artista': artista, 'album': c.get('album') or '',
+                          'segundos': int(c.get('duration') or 0), 'video': str(c.get('id') or ''), 'puesto': n})
+    if not canciones:
+        raise RuntimeError('No encontré música en ese enlace.')
+    return (str(info.get('title') or '') if es_lista else ''), canciones
+
+
+def mirar(url: str) -> dict:
+    MIRADAS.mkdir(parents=True, exist_ok=True)
+    for viejo in MIRADAS.iterdir():
+        if time.time() - viejo.stat().st_mtime > 2 * 86400:
+            viejo.unlink(missing_ok=True)
+    mid = uuid.uuid4().hex
+    nombre, canciones = mirar_spotify(url) if 'spotify.com' in url else mirar_ytdlp(url)
+    guardar_json(MIRADAS / f'{mid}.json', {'url': url, 'nombre': nombre, 'canciones': canciones})
+    return {'id': mid, 'nombre': nombre, 'canciones': [{'n': n, **{k: c[k] for k in ('titulo', 'artista', 'album', 'segundos')}}
+                                                    for n, c in enumerate(canciones)]}
+
+
+def leer_mirada(mid: str, url: str) -> dict | None:
+    if not re.fullmatch(r'[0-9a-f]{32}', mid or ''):
+        return None
+    datos = leer_json(MIRADAS / f'{mid}.json', {})
+    return datos if datos.get('url') == url else None
+
+
+def limpiar_reusar(datos, cuantas: int) -> dict[str, str]:
+    """{número de canción: id de Liquid}; solo lo que tiene forma de id y cabe en la lista."""
+    if not isinstance(datos, dict):
+        return {}
+    return {str(k): v for k, v in datos.items()
+            if str(k).isdigit() and int(k) < cuantas and isinstance(v, str) and ID_LIQUID.match(v)}
 
 
 def bajar_spotify(t: dict) -> None:
     """Spotify no deja bajar su audio: spotDL busca cada canción en YouTube Music y la baja de ahí."""
     salida = MUSICA / '{list-name}' / '{artists} - {title}.{output-ext}'
-    cmd = [sys.executable, '-m', 'spotdl', 'download', t['url'], '--format', 'm4a', '--bitrate', 'disable',
+    origen = t['url']
+    if t.get('reusar'):  # solo las que faltan: las demás las pone Liquid
+        archivo = faltan_spotify(t)
+        if not archivo:
+            return
+        origen = str(archivo)
+    cmd = [sys.executable, '-m', 'spotdl', 'download', origen, '--format', 'm4a', '--bitrate', 'disable',
            '--output', str(salida), '--overwrite', 'skip']
     # Sin búfer: si no, spotDL suelta sus mensajes de 8 en 8 KB y el contador parece congelado muchos minutos
-    entorno = {**os.environ, 'PYTHONUNBUFFERED': '1', 'PYTHONUTF8': '1'}
+    entorno = {**os.environ, **{k: SIN_BUFER[k] for k in ('PYTHONUNBUFFERED', 'PYTHONUTF8')}}
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                             errors='replace', env=entorno)
     for linea in proc.stdout:
@@ -331,7 +497,7 @@ def bajar_ytdlp(t: dict) -> None:
         if d.get('status') == 'finished':
             t['hechas'] += 1
         info = d.get('info_dict') or {}
-        if info.get('n_entries'):
+        if info.get('n_entries') and not t.get('reusar'):
             t['total'] = int(info['n_entries'])
 
     opciones = {
@@ -355,6 +521,13 @@ def bajar_ytdlp(t: dict) -> None:
         'progress_hooks': [progreso],
         'retries': 5,
     }
+    if t.get('reusar'):
+        canciones = (leer_mirada(t['mirada'], t['url']) or {}).get('canciones') or []
+        puestos = [c['puesto'] for n, c in enumerate(canciones) if str(n) not in t['reusar']]
+        t['total'] = len(puestos)
+        if not puestos:
+            return
+        opciones['playlist_items'] = ','.join(map(str, puestos))
     with yt_dlp.YoutubeDL(opciones) as ydl:
         fallo = ydl.download([t['url']])
     # Con «ignoreerrors» un enlace que no sirve acaba sin avisar: si no bajó nada, es un error
@@ -372,24 +545,42 @@ def es_mi_direccion(url: str, host_peticion: str) -> bool:
     return host in {'localhost', '127.0.0.1', (host_peticion or '').rsplit(':', 1)[0].lower()} or host.endswith('.ts.net')
 
 
-def encolar(url: str, nombre: str = '', tid: str = '') -> str:
+def encolar(url: str, nombre: str = '', tid: str = '', mirada: str = '', reusar: dict | None = None) -> str:
     tid = tid or uuid.uuid4().hex[:10]
     trabajos[tid] = {'id': tid, 'url': url, 'nombre': nombre, 'estado': 'en cola', 'hechas': 0, 'total': 0, 'nuevas': 0,
-                     'inicio': time.time(), 'error': '', 'listas': []}
+                     'inicio': time.time(), 'error': '', 'listas': [], 'mirada': mirada, 'reusar': reusar or {},
+                     'reusadas': len(reusar or {})}
     cola.put(tid)
     return tid
 
 
 def guardar_pendientes() -> None:
     with candado:
-        guardar_json(PENDIENTES, [{'id': t['id'], 'url': t['url'], 'nombre': t['nombre']}
+        guardar_json(PENDIENTES, [{k: t[k] for k in ('id', 'url', 'nombre', 'mirada', 'reusar')}
                                   for t in list(trabajos.values()) if t['estado'] in ('en cola', 'descargando')])
 
 
 def retomar_pendientes() -> None:
     for p in leer_json(PENDIENTES, []):
         if isinstance(p, dict) and ENLACE.match(str(p.get('url', ''))):
-            encolar(p['url'], limpiar_nombre(p.get('nombre')), str(p.get('id') or ''))
+            datos = leer_mirada(str(p.get('mirada') or ''), p['url'])
+            encolar(p['url'], limpiar_nombre(p.get('nombre')), str(p.get('id') or ''), p['mirada'] if datos else '',
+                    limpiar_reusar(p.get('reusar'), len(datos['canciones'])) if datos else {})
+
+
+def cerrar_lista(t: dict, filas: list[dict], carpetas: list[str]) -> list[str]:
+    """Guarda el orden de la playlist que se leyó y su nombre. Devuelve sus carpetas."""
+    datos = leer_mirada(t['mirada'], t['url'])
+    if datos and datos['nombre']:
+        carpeta = carpetas[0] if len(carpetas) == 1 else carpeta_para(datos['nombre'], filas)
+        guardar_orden(carpeta, [{'titulo': c['titulo'], 'artista': c['artista'], 'video': c.get('video', ''),
+                                 'liquid': t['reusar'].get(str(n), '')} for n, c in enumerate(datos['canciones'])])
+        carpetas = [carpeta]
+        if not t['nombre'] and carpeta not in leer_json(LISTAS, {}):
+            nombrar_lista(carpeta, limpiar_nombre(datos['nombre']))
+    if t['nombre'] and len(carpetas) == 1:
+        nombrar_lista(carpetas[0], t['nombre'])
+    return carpetas
 
 
 def trabajador() -> None:
@@ -408,11 +599,12 @@ def trabajador() -> None:
             t['estado'] = 'error'
             t['error'] = str(e)[:300]
         finally:
-            nuevas = [f for f in rehacer_biblioteca() if f['id'] not in antes]
+            filas = rehacer_biblioteca()
+            nuevas = [f for f in filas if f['id'] not in antes]
             t['nuevas'] = len(nuevas)
             carpetas = sorted({carpeta_de(f) for f in nuevas} - {'', 'Sueltas'})
-            if t['nombre'] and len(carpetas) == 1:
-                nombrar_lista(carpetas[0], t['nombre'])
+            if t['estado'] == 'listo' or carpetas:
+                carpetas = cerrar_lista(t, filas, carpetas)
             t['listas'] = [id_lista(c) for c in carpetas]
             t['fin'] = time.time()
             guardar_pendientes()
@@ -424,6 +616,7 @@ def trabajador() -> None:
 def crear_app():
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.concurrency import run_in_threadpool
     from fastapi.responses import FileResponse, JSONResponse, Response
 
     app = FastAPI(title='Liquid · tu laptop', docs_url=None, redoc_url=None, openapi_url=None)
@@ -434,6 +627,8 @@ def crear_app():
         allow_headers=['Authorization', 'Content-Type', 'Range'],
         expose_headers=['Content-Range', 'Accept-Ranges', 'Content-Length'],
     )
+
+    mirando = asyncio.Lock()
 
     def pase_de(req: Request) -> str | None:
         auth = req.headers.get('authorization', '')
@@ -454,13 +649,28 @@ def crear_app():
 
     @app.get('/api/hola')
     def hola():
-        return {'liquid': True, 'version': 2}
+        return {'liquid': True, 'version': 3}
 
     @app.post('/api/entrar')
     async def entrar(req: Request):
         cuerpo = await req.json()
         exigir_clave(str(cuerpo.get('clave', '')))
         return {'pase': nuevo_pase()}
+
+    @app.post('/api/mirar')
+    async def ver_antes(req: Request):
+        # Qué canciones trae un enlace, para que Liquid ofrezca las que ya tiene en vez de bajarlas otra vez
+        exigir_pase(req)
+        url = str((await req.json()).get('url', '')).strip()
+        if not ENLACE.match(url) or es_mi_direccion(url, req.headers.get('host', '')):
+            raise HTTPException(400, 'Pega el enlace de una playlist o canción.')
+        if mirando.locked():
+            raise HTTPException(429, 'La laptop ya está leyendo otra playlist. Espera un momento.')
+        async with mirando:
+            try:
+                return await run_in_threadpool(mirar, url)
+            except Exception as e:  # noqa: BLE001 - Liquid sigue sin este paso
+                raise HTTPException(502, str(e)[:300] or 'No pude leer ese enlace.') from e
 
     @app.post('/api/importar')
     async def importar(req: Request):
@@ -472,7 +682,10 @@ def crear_app():
             raise HTTPException(400, 'Pega un enlace que empiece por https://')
         if es_mi_direccion(url, req.headers.get('host', '')):
             raise HTTPException(400, 'Esa es la dirección de tu laptop. Pega aquí el enlace de la playlist o canción.')
-        tid = encolar(url, limpiar_nombre(cuerpo.get('nombre')))
+        mirada = str(cuerpo.get('mirada') or '')
+        datos = leer_mirada(mirada, url)
+        tid = encolar(url, limpiar_nombre(cuerpo.get('nombre')), '', mirada if datos else '',
+                      limpiar_reusar(cuerpo.get('reusar'), len(datos['canciones'])) if datos else {})
         guardar_pendientes()
         return {'trabajo': tid, 'pase': nuevo_pase()}
 
@@ -480,7 +693,7 @@ def crear_app():
     def ver_trabajos(req: Request):
         exigir_pase(req)
         recientes = sorted(trabajos.values(), key=lambda t: t['inicio'], reverse=True)[:20]
-        return {'trabajos': [{k: v for k, v in t.items() if k != 'ultimo'} for t in recientes]}
+        return {'trabajos': [{k: v for k, v in t.items() if k not in ('ultimo', 'reusar', 'mirada')} for t in recientes]}
 
     @app.get('/api/biblioteca')
     def biblioteca(req: Request):
@@ -501,7 +714,7 @@ def crear_app():
         nombre = limpiar_nombre((await req.json()).get('nombre'))
         if not nombre:
             raise HTTPException(400, 'Escribe un nombre.')
-        for carpeta in {carpeta_de(f) for f in leer_json(BIBLIOTECA, [])}:
+        for carpeta in {carpeta_de(f) for f in leer_json(BIBLIOTECA, [])} | set(leer_json(ORDENES, {})):
             if carpeta and id_lista(carpeta) == lista:
                 nombrar_lista(carpeta, nombre)
                 return {'ok': True}

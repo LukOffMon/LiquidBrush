@@ -171,6 +171,10 @@ Let it roam
 It moves around the screen by itself. Drag it to pin it wherever you like; tap it twice to let it roam again.
 Appearance
 Theme
+Layout
+Automatic adapts to your screen. Pick one if you always prefer the phone or the PC layout.
+Automatic
+Phone
 Text size
 System
 Small
@@ -305,16 +309,23 @@ Chess of drops
 
 
 
+
 Your pass expired: connect again with your password.
 My laptop
 Your laptop's password
 Follow
 Your own music server: paste a playlist or song and your laptop saves it to your Liquid. Only you have access, with your password.
+Your laptop is in your account. Type its password once and you'll have its music here.
 Type your laptop's address (the installer shows it).
 I can't find your laptop at that address. Is it on?
 Connected. Loading your music…
 Couldn't connect.
+Reading the playlist…
+You already have some of it in Liquid
+You already have it all in Liquid
+Use the ones in Liquid
 That's your laptop's address. Paste the link to the playlist or song here.
+That song is already in your Liquid.
 Password to add music
 Downloading on your laptop. I'll let you know when it's done.
 The laptop didn't answer.
@@ -832,6 +843,7 @@ Nothing was heard. Tap the microphone and say a song or an artist.
 Voice couldn't be used right now. Try typing.
 Save image
 Share verse
+Share profile
 Image saved: post it to your Stories or Status.
 Downloaded
 Unplayed
@@ -857,6 +869,7 @@ Empty playlist. Tap the ＋ on any song in the Library (or long-press it) to add
 No songs here yet.
 song outside Liquid
 songs outside Liquid
+Select
 Not what you were looking for? Request it
 
 No songs to play.
@@ -899,6 +912,10 @@ Turn off shuffle (now with surprises)
 Shuffle with surprises
 Shuffle with surprises (S)
 Shuffle on · again: with surprises (S)
+
+
+
+
 
 
 
@@ -1253,7 +1270,6 @@ You're friends now!
 Request sent.
 Your friends can now see what you listen to. Change it anytime in Privacy.
 Add me on Liquid and let's listen together:
-Profile link copied.
 Unknown
 The token is no longer valid: enter a new one.
 Stop logging to ListenBrainz
@@ -1393,8 +1409,10 @@ Shift + , .
 Go to the results
 Enter in the search box
 Play the first result
-Shift + click on a song
-Ctrl / ⌘ + click
+Ctrl / ⌘ + click on a song
+Select it
+Shift + click
+Select up to there
 This help
 
 Space
@@ -1405,6 +1423,18 @@ They work in any view, except while you're typing. Tap a key to change it to ano
 Fixed
 Default shortcuts restored.
 Couldn't copy in this browser.
+Tap the songs
+A selection for you
+Your selection
+They were already in favorites.
+They're already downloaded.
+Selected songs
+Select all
+Add to queue
+Add to favorites
+Remove from this playlist
+End selection
+Select several
 
 Tap: length / time remaining
 
@@ -1553,7 +1583,6 @@ This device is out of space: the copy is paused. Free up space and tap “Resume
 your playlist
 Couldn't copy that playlist.
 Copied playlist
-
 Code copied. On your other device: Copy → Receive with a code. It includes the engine key: share it only with people you trust.
 Copy this code and paste it on your other device (Copy → Receive with a code):
 That code isn't from Liquid. It must start with “LQ1.”.
@@ -1584,7 +1613,6 @@ Engine address
 Engine key
 Save and test the connection to the engine
 Save and test
-Reading the playlist…
 Songs on this device
 1 couldn't be downloaded
 Open the playlist
@@ -1724,6 +1752,8 @@ Play a song to set the loop.
 The loop end must be at least 1 s after the start.
 Loop cleared.
 Play a song to see its lyrics big.
+Your queue
+Show or hide the covers
 There are no lyrics for this song yet. If they show up, they'll appear here.
 Play a song to see its lyrics in a floating window.
 The browser didn't allow opening the floating window.
@@ -2030,6 +2060,9 @@ in {1}
 
 The laptop answered {1}
 Connected to {1}{2}. Only you can listen and add music.
+Use the ones in Liquid and download {1}
+Download all ({1})
+{1} of {2} songs are already in Liquid. No need to download them again.
 Couldn't download: {1}
 Done: {1} {2} in your Liquid.
 Downloading{1}
@@ -2405,6 +2438,11 @@ Verdict: {1}
 «{1}» can't be used: it already does something fixed. Try a letter.
 Swapped: «{1}» moves to {2}.
 {1}: key {2}. Press to change it
+Added to favorites: {1}
+You removed {1} from {2}.
+Downloading {1}…
+Downloaded: {1}. They play offline.
+Downloaded {1} of {2}.
 Volume: {1} %
 {1} minutes of music melted this year. This is what they say about you.
 That's {1} whole days of nonstop music.
@@ -2499,6 +2537,8 @@ Save {1} to your stations
 Your peak music time: {1} at {2}:00.
 Loop: starts at {1}. Press again where it should end.
 Loop {1} – {2} running. Press again to clear it.
+
+Pause or resume: {1}
 Since {1}…
 {1} days in a row with music
 Pick {1} and your mixes start to feel like you from today.

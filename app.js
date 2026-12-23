@@ -255,6 +255,7 @@
     settingsDialog: $('settingsDialog'),
     fontSelect: $('fontSelect'),
     textSizeSelect: $('textSizeSelect'),
+    pantallaSelect: $('pantallaSelect'),
     plViewSelect: $('plViewSelect'),
     motionToggle: $('motionToggle'),
     liquidoToggle: $('liquidoToggle'),
@@ -670,6 +671,10 @@
       autoFav: saved.autoFav === true,
       // Modo ultraligero: sin vidrio, sombras, animaciones, fondo, visualizador ni letras descargadas
       ultra: saved.ultra === true,
+      // v119: diseño de teléfono o de PC, elegido a mano ('auto' = según la pantalla)
+      pantalla: ['movil', 'pc'].includes(saved.pantalla) ? saved.pantalla : 'auto',
+      // v119: el escenario de la letra grande: 'carrusel' (portadas de la cola) o 'letra' (solo la letra)
+      escenario: saved.escenario === 'letra' ? 'letra' : 'carrusel',
       // Liquid ATK: el buscador llega más allá de la biblioteca (Audius, Internet Archive, Jamendo)
       // Encendido de serie (v76): solo se apaga si lo desactivas en Ajustes → Liquid ATK
       // v103: Liquid ATK está siempre activo (decisión de Liquid): un «atk: false» guardado ya no lo apaga
@@ -709,6 +714,31 @@
     window.lbLoadFonts?.(root.dataset.theme, settings.font);
     root.dataset.text = settings.textSize;
     root.classList.toggle('no-motion', !settings.motion || settings.ultra);
+  }
+
+  /* v119: «Diseño»: automático, teléfono o PC. En un teléfono, el de PC pide una página más ancha; en un PC, el de
+     teléfono evalúa las reglas de la hoja de estilos como si la pantalla midiera MOVIL_ANCHO. Se aplica al arrancar. */
+  const MOVIL_ANCHO = 480;
+  const MQ_MOVIL = window.matchMedia('(max-width: 860px)');
+  const pantallaMovil = () => settings.pantalla === 'movil' || MQ_MOVIL.matches;
+  function aplicarPantalla() {
+    const meta = document.querySelector('meta[name="viewport"]');
+    const tactil = window.matchMedia('(pointer: coarse)').matches;
+    if (settings.pantalla === 'pc' && tactil && meta) meta.content = 'width=1180, viewport-fit=cover';
+    const simular = settings.pantalla === 'movil' && !MQ_MOVIL.matches;
+    document.documentElement.classList.toggle('modo-movil', simular);
+    if (!simular) return;
+    const recorrer = (reglas) => [...reglas].forEach((regla) => {
+      if (regla.media) {
+        const texto = regla.media.mediaText;
+        const nuevo = texto
+          .replace(/\(max-width:\s*(\d+)px\)/g, (_, n) => (Number(n) >= MOVIL_ANCHO ? '(min-width: 0px)' : '(max-width: 0px)'))
+          .replace(/\(min-width:\s*([1-9]\d*)px\)/g, (_, n) => (Number(n) <= MOVIL_ANCHO ? '(min-width: 0px)' : '(max-width: 0px)'));
+        if (nuevo !== texto) regla.media.mediaText = nuevo;
+      }
+      if (regla.cssRules) recorrer(regla.cssRules);
+    });
+    [...document.styleSheets].forEach((hoja) => { try { recorrer(hoja.cssRules); } catch { /* hoja de otro sitio */ } });
   }
 
   // Vibración corta (Android); iOS no deja vibrar desde la web
@@ -877,11 +907,14 @@
       const vistas = storage.get(this.LISTAS, {}) || {};
       let cambio = false;
       this.listas.forEach((l) => {
-        const ids = (l.canciones || []).map((id) => `laptop:${id}`).filter((id) => state.trackMap.has(id));
+        // «todas» (servidor v3) trae el orden original y las canciones que pone la biblioteca de Liquid
+        const ids = [...new Set((Array.isArray(l.todas) ? l.todas.map(currentId) : (l.canciones || []).map((id) => `laptop:${id}`))
+          .filter((id) => state.trackMap.has(id)))];
         const nombre = String(l.nombre || 'Mi laptop').slice(0, 60);
         const antes = vistas[l.id];
         let pl = findLocal(`laptop-${l.id}`);
-        if (!ids.length || (!pl && antes)) return;
+        // Borrada aquí o en otro de tus dispositivos (la cuenta lo sabe): no reaparece
+        if (!ids.length || (!pl && (antes || storage.get('liquidbrush:sync-meta', null)?.pl?.[`laptop-${l.id}`]?.x))) return;
         if (!pl) {
           pl = { id: `laptop-${l.id}`, name: nombre, emoji: 'ic:disc', color: PLAYLIST_COLORS[hashString(l.id) % PLAYLIST_COLORS.length],
             portada: '', trackIds: [], createdAt: Date.now() };
@@ -893,7 +926,13 @@
         }
         const conocidas = new Set([...(antes?.ids || []), ...pl.trackIds]);
         const nuevas = ids.filter((id) => !conocidas.has(id));
-        if (nuevas.length) { pl.trackIds = [...pl.trackIds, ...nuevas]; cambio = true; }
+        if (nuevas.length) {
+          // Si solo añadió la laptop, se respeta el orden de la playlist original; si la ordenaste tú, van al final
+          const intacta = pl.trackIds.join() === ids.filter((id) => pl.trackIds.includes(id)).join();
+          const puestas = new Set([...pl.trackIds, ...nuevas]);
+          pl.trackIds = intacta ? ids.filter((id) => puestas.has(id)) : [...pl.trackIds, ...nuevas];
+          cambio = true;
+        }
         vistas[l.id] = { nombre, ids: [...new Set([...(antes?.ids || []), ...ids])] };
       });
       storage.set(this.LISTAS, vistas);
@@ -992,11 +1031,33 @@
         this.estado(`Conectada a ${host}${n ? ` · ${n} ${n === 1 ? 'canción' : 'canciones'}` : ''}. Solo tú puedes escucharla y agregar música.`);
       } else {
         this.estado('Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.');
-        if (!$('laptopUrl').value) $('laptopUrl').value = this.datos?.url || '';
+        if (!$('laptopUrl').value) $('laptopUrl').value = this.datos?.url || storage.get(this.CUENTA, null)?.[1] || '';
       }
     },
-    async conectar() {
-      const url = this.limpiarUrl(document.getElementById('laptopUrl').value);
+    /* v119: la dirección (nunca la contraseña ni el pase) viaja en tu cuenta: en tu otro dispositivo solo falta
+       escribir la contraseña una vez. Guarda [cuándo, dirección]; gana la más nueva. */
+    CUENTA: 'liquidbrush:laptop-cuenta',
+    paraCuenta() {
+      const guardada = storage.get(this.CUENTA, null);
+      if (Array.isArray(guardada) && guardada[1]) return guardada;
+      const d = this.leer();
+      if (!d) return null;
+      const nueva = [Date.now(), d.url];
+      storage.set(this.CUENTA, nueva);
+      return nueva;
+    },
+    desdeCuenta(dato) {
+      if (!Array.isArray(dato) || !/^https:\/\/[^\s/]+$/i.test(String(dato[1]))) return;
+      const mia = storage.get(this.CUENTA, null);
+      if (Array.isArray(mia) && mia[0] >= dato[0]) return;
+      storage.set(this.CUENTA, dato);
+      if (this.leer()) return;
+      const input = document.getElementById('laptopUrl');
+      if (input) input.value = dato[1];
+      showToast('Tu laptop está en tu cuenta. Escribe su contraseña una vez y tendrás su música aquí.', { label: 'Conectar', run: () => this.conectar(dato[1]) });
+    },
+    async conectar(direccion = '') {
+      const url = this.limpiarUrl(direccion || document.getElementById('laptopUrl').value);
       if (!url) { showToast('Escribe la dirección de tu laptop (la muestra el instalador).'); return; }
       try { await this.pedir('/api/hola', { url, sinPase: true }); } catch {
         showToast('No encuentro tu laptop en esa dirección. ¿Está encendida?');
@@ -1007,22 +1068,99 @@
       try {
         const r = await this.pedir('/api/entrar', { url, sinPase: true, cuerpo: { clave } });
         this.guardar({ url, pase: r.pase });
+        storage.set(this.CUENTA, [Date.now(), url]);
+        if (cuenta.haySesion()) cuenta.sincronizar({ silencioso: true }).catch(() => {});
         showToast('Conectada. Cargando tu música…');
         setTimeout(() => location.reload(), 900);
       } catch (error) {
         showToast(error.message || 'No se pudo conectar.');
       }
     },
+    /* v119: antes de bajar, la laptop lee la playlist y Liquid ofrece lo que ya tiene: suena igual en todos tus
+       dispositivos y no ocupa sitio dos veces. Con un servidor anterior (o si no se puede leer) baja como siempre. */
+    async mirar(url) {
+      showToast('Leyendo la playlist…');
+      try {
+        const r = await this.pedir('/api/mirar', { cuerpo: { url } });
+        return r?.id && Array.isArray(r.canciones) ? r : null;
+      } catch { return null; }
+    },
+    yaEnLiquid(canciones) {
+      const fuentes = new Set(['laptop', ...CONFIG.sources.map((s) => s.name)]);
+      const hay = {};
+      canciones.forEach((c) => {
+        const m = importador.emparejar(c);
+        if (m.estado === 'si' && fuentes.has(m.track.id.split(':')[0])) hay[c.n] = m.track.id;
+      });
+      return hay;
+    },
+    // Devuelve 'liquid' (usar las que hay), 'todas' o null (cancelar)
+    ofrecer(previa, hay) {
+      const tengo = previa.canciones.filter((c) => hay[c.n]);
+      const total = previa.canciones.length;
+      const faltan = total - tengo.length;
+      const dlg = makeEl('dialog', 'laptop-clave laptop-oferta');
+      const titulo = makeEl('h3', 'laptop-clave-titulo', faltan ? 'Ya tienes parte en Liquid' : 'Ya lo tienes todo en Liquid');
+      titulo.id = 'laptopOfertaTitulo';
+      dlg.setAttribute('aria-labelledby', titulo.id);
+      const lista = makeEl('ul', 'laptop-oferta-lista');
+      lista.append(...tengo.map((c) => {
+        const track = getTrack(hay[c.n]);
+        const li = makeEl('li', '');
+        li.append(makeEl('span', 'track-title', track.title), makeEl('span', 'track-artist', track.knownArtist || track.artist));
+        return li;
+      }));
+      const boton = (clase, texto, valor) => {
+        const b = makeEl('button', `btn ${clase}`, texto);
+        b.type = 'button';
+        b.dataset.valor = valor;
+        return b;
+      };
+      const botones = makeEl('div', 'laptop-oferta-botones');
+      botones.append(
+        boton('btn-primary', faltan ? `Usar las de Liquid y bajar ${faltan}` : 'Usar las de Liquid', 'liquid'),
+        boton('', `Bajar todas (${total})`, 'todas'),
+        boton('btn-ghost', 'Cancelar', ''));
+      dlg.append(titulo, makeEl('p', 'sheet-note', `${tengo.length} de ${total} canciones ya están en Liquid. No hace falta bajarlas otra vez.`), lista, botones);
+      document.body.append(dlg);
+      return new Promise((resolve) => {
+        const fin = (valor) => { dlg.close(); dlg.remove(); resolve(valor || null); };
+        botones.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fin(b.dataset.valor); });
+        dlg.addEventListener('cancel', (e) => { e.preventDefault(); fin(''); });
+        dlg.showModal();
+      });
+    },
     async agregar() {
+      if (this.agregando) return;
+      this.agregando = true;
+      try { await this.agregarEnlace(); } finally { this.agregando = false; }
+    },
+    async agregarEnlace() {
       const input = document.getElementById('laptopEnlace');
       const enlace = input.value.trim();
       if (!/^https?:\/\/\S+$/i.test(enlace)) { showToast('Pega un enlace que empiece por https://'); return; }
       if (new URL(enlace).host === new URL(this.leer().url).host) { showToast('Esa es la dirección de tu laptop. Pega aquí el enlace de la playlist o canción.'); return; }
       const nombre = document.getElementById('laptopNombre');
+      const previa = await this.mirar(enlace);
+      const extra = previa ? { mirada: previa.id } : {};
+      const hay = previa ? this.yaEnLiquid(previa.canciones) : {};
+      if (Object.keys(hay).length) {
+        const eleccion = await this.ofrecer(previa, hay);
+        if (!eleccion) return;
+        if (eleccion === 'liquid') {
+          extra.reusar = hay;
+          // Una canción suelta que ya está: no hay nada que bajar ni playlist que hacer
+          if (previa.canciones.length === 1 && !previa.nombre) {
+            input.value = '';
+            showToast('Esa canción ya está en tu Liquid.', { label: 'Reproducir', run: () => playFromList(Object.values(hay)[0]) });
+            return;
+          }
+        }
+      }
       const clave = await this.clave('Contraseña para agregar música');
       if (!clave) return;
       try {
-        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave, nombre: nombre.value.trim() } });
+        const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave, nombre: nombre.value.trim(), ...extra } });
         if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
         input.value = '';
         nombre.value = '';
@@ -1043,12 +1181,12 @@
         const hechas = lista.reduce((n, t) => n + (t.estado === 'descargando' ? t.hechas : 0), 0);
         if (hechas && (!this.refrescadas || hechas >= this.refrescadas + 10)) { this.refrescadas = hechas; await this.refrescar(); }
         const terminadas = lista.filter((t) => (t.estado === 'listo' || t.estado === 'error') && !this.vistos.has(t.id) && Date.now() / 1000 - (t.fin || 0) < 3600);
-        if (terminadas.some((t) => t.nuevas)) { this.refrescadas = 0; await this.refrescar(); }
+        if (terminadas.some((t) => t.nuevas || t.reusadas)) { this.refrescadas = 0; await this.refrescar(); }
         terminadas.forEach((t) => {
             this.vistos.add(t.id);
             if (t.estado === 'error') showToast(`No se pudo descargar: ${t.error || 'error desconocido'}`);
             else showToast(t.nuevas ? `Listo: ${t.nuevas} ${t.nuevas === 1 ? 'canción nueva' : 'canciones nuevas'} en tu Liquid.` : 'Listo: ya tenías todo eso.',
-              t.nuevas ? { label: 'Ver', run: () => this.abrirLista(t) } : null);
+              t.nuevas || (t.reusadas && t.listas?.length) ? { label: 'Ver', run: () => this.abrirLista(t) } : null);
           });
         if (lista.some((t) => t.estado === 'en cola' || t.estado === 'descargando')) this.sondeo = setTimeout(vuelta, 4000);
       };
@@ -1084,6 +1222,19 @@
       $('settingsBtn')?.addEventListener('click', () => this.pintar());
       this.pintar();
       if (this.leer()) this.vigilar();
+      // Lo que agregas en un dispositivo aparece en los demás al volver a Liquid, sin recargar
+      document.addEventListener('visibilitychange', () => this.alVolver());
+    },
+    vuelta: Date.now(),
+    async alVolver() {
+      if (document.hidden || !this.leer() || !navigator.onLine || Date.now() - this.vuelta < 60000) return;
+      this.vuelta = Date.now();
+      try {
+        const antes = state.tracks.filter((t) => t.id.startsWith('laptop:')).length;
+        const [filas, listas] = await Promise.all([this.pedir('/api/biblioteca'), this.pedir('/api/listas').catch(() => null)]);
+        if (filas.length !== antes || JSON.stringify(listas?.listas || []) !== JSON.stringify(this.listas)) await this.refrescar();
+        this.vigilar();
+      } catch { /* apagada o sin red: siguen las de la última vez */ }
     }
   };
 
@@ -7868,7 +8019,7 @@
     card.setAttribute('aria-label', `Reproducir ${title}`);
     const art = makeEl('span', 'home-card-art');
     // Se ven a ~175 px en el móvil y ~210 px en el escritorio (fitSrc elige la portada según eso)
-    art.append(photoImg(image, matchMedia('(max-width: 860px)').matches ? 176 : 216), makeEl('span', 'home-card-label', title));
+    art.append(photoImg(image, pantallaMovil() ? 176 : 216), makeEl('span', 'home-card-label', title));
     const play = makeEl('span', 'home-card-play');
     play.replaceChildren(svgIcon('play'));
     art.append(play);
@@ -8480,7 +8631,7 @@
      Con texto: «Mejor resultado», filtros por tipo (con cuántos hay) y la lista. */
   const SEARCH_SCOPES = [['all', 'Todo'], ['songs', 'Canciones'], ['artists', 'Artistas'], ['playlists', 'Playlists'], ['lyrics', 'En la letra'], ['atk', 'Fuera de Liquid']];
   const searchMeta = { lyricIds: new Set(), fuzzy: false, counts: {} };
-  const phoneSearch = () => window.matchMedia('(max-width: 860px)').matches;
+  const phoneSearch = pantallaMovil;
   const isGlobalSearch = () => !LAB_MODE && state.view === 'library' && Boolean(normalize(state.query));
   // El filtro que de verdad se está aplicando: sin la fila de filtros a la vista se enseña todo
   const searchScopeNow = () => (isGlobalSearch() ? searchMeta.scope || 'all' : 'all');
@@ -8986,7 +9137,7 @@
     const fileShare = Boolean(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }));
     els.shareImage.textContent = fileShare ? 'Compartir imagen' : 'Guardar imagen';
     els.shareLinkBtn.hidden = !navigator.share;
-    els.shareTitleText.textContent = data.quote ? 'Compartir verso' : data.kind === 'Playlist' ? 'Compartir playlist' : 'Compartir canción';
+    els.shareTitleText.textContent = data.quote ? 'Compartir verso' : data.kind === 'Perfil' ? 'Compartir perfil' : data.kind === 'Playlist' ? 'Compartir playlist' : 'Compartir canción';
     if (!els.shareDialog.open) els.shareDialog.showModal();
   }
 
@@ -9165,6 +9316,7 @@
   }
 
   function renderList() {
+    seleccion.revisar();
     // Liquid ATK se entera antes de pintar: así los filtros ya saben que está buscando
     // (si no, el filtro «Liquid ATK» se perdía con cada letra)
     if (atk.on() && isGlobalSearch()) atk.request(state.query);
@@ -9320,6 +9472,13 @@
       ? `${total} resultado${total === 1 ? '' : 's'} para «${typed}»`
       : state.view === 'playlist' || state.view === 'artist' ? '' : `${songsLabel(total)} · ${formatTotal(seconds)}`;
     // Con resultados también: quizá no era esa versión o ese artista
+    if (total && !LAB_MODE && !scopeOnly) {
+      const elegir = makeEl('button', 'list-info-pedir', 'Seleccionar');
+      elegir.type = 'button';
+      elegir.addEventListener('click', () => seleccion.empezar());
+      if (els.listInfo.textContent) els.listInfo.append(' · ');
+      els.listInfo.append(elegir);
+    }
     if (searching && total && !LAB_MODE) {
       const link = makeEl('button', 'list-info-pedir', '¿No es lo que buscabas? Pídela');
       link.type = 'button';
@@ -9629,13 +9788,13 @@
   })();
 
   function showNowPlaying() {
-    if (window.matchMedia('(max-width: 860px)').matches) npSheet.open();
+    if (pantallaMovil()) npSheet.open();
     else els.nowPlaying.scrollIntoView({ block: 'start', behavior: settings.motion ? 'smooth' : 'auto' });
   }
 
   /* ---------- Sonando a pantalla completa (móvil) ---------- */
   const npSheet = (() => {
-    const phone = window.matchMedia('(max-width: 860px)');
+    const phone = { get matches() { return pantallaMovil(); }, addEventListener: (...a) => MQ_MOVIL.addEventListener(...a) };
     const isOpen = () => document.body.classList.contains('np-open');
 
     function open() {
@@ -9911,6 +10070,7 @@
     duration.textContent = track.duration || '--:--';
 
     li.append(main, actions, duration);
+    if (seleccion.activa) seleccion.marcar(li);
     return li;
   }
 
@@ -10945,15 +11105,33 @@
       this.el('mp3LcdPos').textContent = pos;
       this.el('mp3LcdTitle').textContent = track.title || '';
       this.el('mp3LcdArtist').textContent = track.knownArtist || track.artist || '';
+      const sigue = getTrack(state.queue[state.queueIndex + 1]);
+      this.el('mp3LcdSigue').textContent = sigue ? `▸▸ ${splitTitle(sigue.title).main}` : '';
+      this.verso = '';
+      this.el('mp3LcdVerso').textContent = '';
       this.estado();
+    },
+    verso: '',
+    // La línea de la letra que suena, si la letra está sincronizada
+    letra(current) {
+      let linea = '';
+      if (state.lyrics?.synced) {
+        const at = current + lyricsOffset();
+        for (const l of state.lyrics.lines) { if (l.time <= at) linea = l.gap ? '' : l.text; else break; }
+      }
+      if (linea !== this.verso) { this.verso = linea; this.el('mp3LcdVerso').textContent = linea; }
     },
     estado() {
       if (!settings.ultra) return;
+      this.el('mp3LcdModos').textContent = [state.shuffle ? '⤮' : '', state.repeat === 'one' ? '↻1' : state.repeat === 'all' ? '↻' : ''].filter(Boolean).join(' ');
+      this.el('mp3LcdHora').textContent = new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
       this.el('mp3LcdEstado').textContent = els.audio.paused ? '❚❚ PAUSA' : '▶ PLAY';
     },
     tiempo(current, duration) {
       if (!settings.ultra) return;
       const ok = Number.isFinite(duration) && duration > 0;
+      this.letra(current);
+      this.estado();
       this.el('mp3LcdFill').style.width = `${ok ? clamp((current / duration) * 100, 0, 100) : 0}%`;
       this.el('mp3LcdCur').textContent = formatTime(current);
       this.el('mp3LcdTot').textContent = ok ? formatTime(duration) : (state.currentTrack?.radio ? 'VIVO' : '0:00');
@@ -13888,6 +14066,11 @@ void main() {
       saveSettings();
       applyLook();
     });
+    els.pantallaSelect.addEventListener('change', () => {
+      settings.pantalla = els.pantallaSelect.value;
+      saveSettings();
+      location.reload();
+    });
     els.plViewSelect.addEventListener('change', () => setPlaylistView(els.plViewSelect.value));
     els.ultraToggle.addEventListener('change', () => {
       settings.ultra = els.ultraToggle.checked;
@@ -15983,6 +16166,10 @@ void main() {
             const minTemas = msTemas ? Math.floor(msTemas / 60000) - BASE_MIN : -1;
             const temasRemotos = Array.isArray(aj.temas) && Array.isArray(aj.temas[1]) && aj.temas[0] > minTemas ? aj.temas : null;
             if (!temasRemotos && minTemas >= 0) aj.temas = [minTemas, temas.lista];
+            // La dirección de tu laptop (sin contraseña ni pase): gana la última
+            const miLaptop = laptop.paraCuenta();
+            const laptopRemota = Array.isArray(aj.lap) && (!miLaptop || aj.lap[0] > miLaptop[0]) ? aj.lap : null;
+            if (!laptopRemota && miLaptop) aj.lap = miLaptop;
             const doc = { v: 1, t: minAhora(), ...Object.fromEntries(Object.entries(sets).filter(([, v]) => Object.keys(v).length)), pl, pc, hd, sk, aj };
             Object.keys(doc).forEach((k) => { if (doc[k] && typeof doc[k] === 'object' && !Array.isArray(doc[k]) && !Object.keys(doc[k]).length) delete doc[k]; });
             if (!doc.pl.length) delete doc.pl;
@@ -16015,6 +16202,7 @@ void main() {
                 if (aj.tema && aj.tema[1] !== tema) applyTheme(aj.tema[1]);
                 else if (temasRemotos) applyTheme(tema);
                 meta.tema = aj.tema?.[1];
+                if (laptopRemota) laptop.desdeCuenta(laptopRemota);
                 // Favoritas o playlists con canciones de Liquid ATK que llegan de otro dispositivo: se piden sus datos
                 // ahora (antes no aparecían hasta volver a abrir la app)
                 setTimeout(() => atk.hydrate(), 0);
@@ -17119,12 +17307,12 @@ void main() {
     let escuchaTimer = 0;
     let escaparateT = 0;
     // ?perfil=alias se lee al arrancar: otros enlaces (?view=…) limpian la dirección antes de que esto se atienda
-    let perfilDelEnlace = (() => { try { return new URLSearchParams(location.search).get('perfil') || ''; } catch { return ''; } })();
+    let perfilDelEnlace = (() => { try { return new URLSearchParams(location.search).get('perfil') || new URLSearchParams(location.hash.slice(1)).get('perfil') || ''; } catch { return ''; } })();
 
     const versionOk = () => { const [a = 0, b = 0] = String(storage.get('liquidbrush:cuentas-version', null)?.v || '').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
     const disponible = () => signedIn() && versionOk() && !LAB_MODE;
     const llamar = (ruta, opciones = {}) => cuenta.llamar(ruta, opciones);
-    const enlacePerfil = (alias) => `${appBase()}?perfil=${encodeURIComponent(alias)}`;
+    const enlacePerfil = (alias) => `${appBase()}s/perfil.html#perfil=${encodeURIComponent(alias)}`;
     const errorTexto = (error) => ({
       alias_ocupado: 'Ese nombre ya lo tiene otra persona. Prueba con otro.',
       alias_invalido: 'De 3 a 24 letras sin acentos, números, «_» o «.» (sin empezar ni acabar en punto).',
@@ -17591,11 +17779,13 @@ void main() {
 
     async function compartir() {
       if (!datos.yo) return;
-      const url = enlacePerfil(datos.yo.alias);
-      if (navigator.share) {
-        try { await navigator.share({ title: `@${datos.yo.alias} en Liquid`, text: 'Añádeme en Liquid y escuchemos juntos:', url }); return; } catch (error) { if (error?.name === 'AbortError') return; }
-      }
-      copyText(url, 'Enlace de tu perfil copiado.');
+      // v119: con tarjeta (tu foto y tu nombre) y una página con miniatura para WhatsApp, Instagram…
+      const foto = /^foto:(0[1-8])$/.exec(String(datos.yo.avatar || ''));
+      openShareSheet({
+        kind: 'Perfil', title: datos.yo.nombre || `@${datos.yo.alias}`, subtitle: `@${datos.yo.alias}`,
+        image: foto ? `avatars/avatar-${foto[1]}.jpg` : 'icon-512.png', linkTitle: `@${datos.yo.alias} en Liquid`,
+        text: 'Añádeme en Liquid y escuchemos juntos:', url: enlacePerfil(datos.yo.alias)
+      });
     }
 
     async function guardarAlias(form) {
@@ -17653,7 +17843,8 @@ void main() {
       if (alias) {
         params.delete('perfil');
         const resto = params.toString();
-        try { history.replaceState(history.state, '', `${location.pathname}${resto ? `?${resto}` : ''}${location.hash}`); } catch { /* sin historial */ }
+        const ancla = location.hash.startsWith('#perfil=') ? '' : location.hash;
+        try { history.replaceState(history.state, '', `${location.pathname}${resto ? `?${resto}` : ''}${ancla}`); } catch { /* sin historial */ }
       } else if (signedIn()) {
         alias = storage.get(PERFIL_KEY, null);
         storage.set(PERFIL_KEY, null);
@@ -18020,7 +18211,7 @@ void main() {
 
   /* ---------- Tutorial de bienvenida (solo la primera vez) ---------- */
   const tour = (() => {
-    const isPhone = () => window.matchMedia('(max-width: 860px)').matches;
+    const isPhone = pantallaMovil;
     // Cada paso puede señalar una parte de la app (distinta en móvil y en ordenador)
     const STEPS = [
       { icon: 'note', title: 'Bienvenido a Liquid',
@@ -18299,6 +18490,7 @@ void main() {
     errorLog.renderButton();
     els.fontSelect.value = settings.font;
     els.textSizeSelect.value = settings.textSize;
+    els.pantallaSelect.value = settings.pantalla;
     els.plViewSelect.value = settings.plView;
     els.motionToggle.checked = settings.motion;
     if (els.liquidoToggle) els.liquidoToggle.checked = settings.liquido !== false;
@@ -19167,8 +19359,8 @@ void main() {
   const ATAJOS_FIJOS = [
     ['← →', 'Atrás / adelante 5 s'], ['Mayús + ← →', 'Canción anterior / siguiente'], ['Mayús + ↑ ↓', 'Volumen'],
     ['0 – 9', 'Saltar al 0 %, 10 %… de la canción'], ['Mayús + , .', 'Velocidad'], ['↓ en el buscador', 'Ir a los resultados'],
-    ['Intro en el buscador', 'Reproducir el primer resultado'], ['Mayús + clic en una canción', 'Al final de la cola'],
-    ['Ctrl / ⌘ + clic', 'Reproducir a continuación'], ['?', 'Esta ayuda'], ['Esc', 'Cerrar Sonando']
+    ['Intro en el buscador', 'Reproducir el primer resultado'], ['Ctrl / ⌘ + clic en una canción', 'Seleccionarla'],
+    ['Mayús + clic', 'Seleccionar hasta ahí'], ['?', 'Esta ayuda'], ['Esc', 'Cerrar Sonando']
   ];
   // Teclas que no se pueden usar: ya hacen algo fijo o el navegador las necesita
   const TECLA_RESERVADA = /^(Arrow|Digit|Numpad|Shift|Control|Alt|Meta|OS|Tab|Enter|Escape|Backspace|Delete|CapsLock|F\d|Comma$|Period$|ContextMenu|Home$|End$|PageUp|PageDown)/;
@@ -19306,6 +19498,157 @@ void main() {
     }
   }
 
+  /* ---------- v119: seleccionar varias canciones ----------
+     Con ratón: Ctrl/⌘ + clic suma o quita y Mayús + clic llega hasta ahí. Con el dedo: «Seleccionar» encima de la
+     lista o en el menú de una canción; después, cada toque marca. Esc o ✕ lo cierra. */
+  const seleccion = {
+    activa: false,
+    ids: new Set(),
+    ancla: null,
+    contexto: '',
+    barra: null,
+    lugar: () => `${state.view}|${state.openPlaylist || ''}|${state.openArtist || ''}`,
+    marcar(li) {
+      const si = this.ids.has(li.dataset.id);
+      li.classList.toggle('is-elegida', si);
+      li.querySelector('.track-main')?.setAttribute('aria-pressed', String(si));
+    },
+    pintar() {
+      document.body.classList.toggle('is-eligiendo', this.activa);
+      els.trackList.querySelectorAll('.track').forEach((li) => {
+        if (this.activa) this.marcar(li);
+        else { li.classList.remove('is-elegida'); li.querySelector('.track-main')?.removeAttribute('aria-pressed'); }
+      });
+      this.barra.hidden = !this.activa;
+      const n = this.ids.size;
+      this.barra.querySelector('.sel-cuenta').textContent = n ? songsLabel(n) : 'Toca las canciones';
+      this.barra.querySelectorAll('[data-sel]').forEach((b) => { b.disabled = !n && !['todas', 'cerrar'].includes(b.dataset.sel); });
+      this.barra.querySelector('[data-sel="quitar"]').hidden = !list.removable;
+    },
+    empezar(id = null) {
+      this.activa = true;
+      this.contexto = this.lugar();
+      if (id) { this.ids.add(id); this.ancla = id; }
+      this.pintar();
+    },
+    cerrar() {
+      if (!this.activa) return;
+      this.activa = false;
+      this.ids.clear();
+      this.ancla = null;
+      this.pintar();
+    },
+    // Al cambiar de sección o de playlist, la selección se acaba
+    revisar() { if (this.activa && this.lugar() !== this.contexto) this.cerrar(); },
+    alternar(id) {
+      if (!this.activa) this.empezar();
+      if (this.ids.has(id)) this.ids.delete(id); else this.ids.add(id);
+      this.ancla = id;
+      this.pintar();
+    },
+    hasta(id) {
+      const orden = list.items.map((t) => t.id);
+      const a = orden.indexOf(this.ancla ?? id);
+      const b = orden.indexOf(id);
+      if (!this.activa) this.empezar();
+      if (a < 0 || b < 0) this.ids.add(id);
+      else orden.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => this.ids.add(x));
+      this.ancla ??= id;
+      this.pintar();
+    },
+    // En el orden de la lista, no en el que se tocaron
+    elegidas() {
+      const orden = list.items.filter((t) => this.ids.has(t.id)).map((t) => t.id);
+      return [...new Set([...orden, ...this.ids])];
+    },
+    hacer(accion) {
+      if (accion === 'cerrar') { this.cerrar(); return; }
+      if (accion === 'todas') {
+        const todas = list.items.every((t) => this.ids.has(t.id));
+        this.ids = new Set(todas ? [] : list.items.map((t) => t.id));
+        this.pintar();
+        return;
+      }
+      const ids = this.elegidas();
+      const tracks = ids.map(getTrack).filter(Boolean);
+      if (!tracks.length) return;
+      if (accion === 'playlist') { openBulkAddDialog(ids); els.addTrackName.textContent = songsLabel(tracks.length); return; }
+      if (accion === 'compartir') { sharePlaylist({ kind: 'local', name: 'Una selección para ti', trackIds: ids }); return; }
+      if (accion === 'poner') {
+        const primera = tracks.find(isPlayable);
+        if (primera) playCollection(tracks, primera.id, 'Tu selección');
+        else showToast('Sin conexión: descarga la playlist para escucharla offline.');
+      } else if (accion === 'cola') {
+        ids.forEach((id) => queueTrack(id, true, true));
+        showToast(`Al final de la cola: ${songsLabel(ids.length)}`);
+      } else if (accion === 'favoritas') {
+        const nuevas = tracks.filter((t) => !t.radio && !state.favorites.has(t.id));
+        nuevas.forEach((t) => state.favorites.add(t.id));
+        storage.set(KEYS.favorites, [...state.favorites]);
+        showToast(nuevas.length ? `Añadidas a favoritas: ${songsLabel(nuevas.length)}` : 'Ya estaban en favoritas.');
+        if (nuevas.length && settings.autoFav) this.descargar(nuevas);
+      } else if (accion === 'quitar') {
+        const pl = findLocal(getPlaylist(state.openPlaylist)?.id);
+        if (!pl) return;
+        const antes = pl.trackIds.slice();
+        pl.trackIds = pl.trackIds.filter((id) => !this.ids.has(id));
+        saveLocalPlaylists();
+        showToast(`Quitaste ${songsLabel(ids.length)} de ${pl.name}.`, { label: 'Deshacer', run: () => { pl.trackIds = antes; saveLocalPlaylists(); renderList(); } });
+      } else if (accion === 'descargar') this.descargar(tracks);
+      this.cerrar();
+      renderList();
+    },
+    async descargar(tracks) {
+      const faltan = tracks.filter((t) => canDownload(t) && !isDownloaded(t));
+      if (!faltan.length) { showToast('Ya están descargadas.'); return; }
+      if (!navigator.onLine) { showToast('Sin conexión: conéctate para descargar.'); return; }
+      showToast(`Descargando ${songsLabel(faltan.length)}…`);
+      let bien = 0;
+      for (const t of faltan) if (await downloadTrack(t, { quiet: true })) bien++;
+      renderStorageInfo();
+      showToast(bien === faltan.length ? `Descargadas: ${songsLabel(bien)}. Suenan sin conexión.` : `Descargadas ${bien} de ${faltan.length}.`);
+    },
+    init() {
+      const barra = makeEl('div', 'sel-barra');
+      barra.hidden = true;
+      barra.setAttribute('role', 'toolbar');
+      barra.setAttribute('aria-label', 'Canciones seleccionadas');
+      barra.append(makeEl('span', 'sel-cuenta'));
+      [['todas', 'Seleccionar todas', 'check'], ['poner', 'Reproducir', 'play'], ['cola', 'Añadir a la cola', 'queue'], ['playlist', 'Añadir a una playlist', 'playlist-add'],
+        ['favoritas', 'Añadir a favoritas', 'heart'], ['descargar', 'Descargar', 'download'], ['compartir', 'Compartir', 'share'],
+        ['quitar', 'Quitar de esta playlist', 'delete'], ['cerrar', 'Terminar la selección', 'close']].forEach(([accion, texto, icono]) => {
+        const b = makeButton('icon-btn', 'sel', texto, icono);
+        b.dataset.sel = accion;
+        b.title = texto;
+        barra.append(b);
+      });
+      barra.addEventListener('click', (event) => {
+        const b = event.target.closest('[data-sel]');
+        if (b) this.hacer(b.dataset.sel);
+      });
+      document.body.append(barra);
+      this.barra = barra;
+      els.trackList.addEventListener('click', (event) => {
+        const main = event.target.closest('.track [data-action="play"]');
+        if (!main || !(this.activa || event.ctrlKey || event.metaKey || event.shiftKey)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const { id } = main.closest('.track').dataset;
+        if (event.shiftKey) this.hasta(id); else this.alternar(id);
+      }, true);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && this.activa && !document.querySelector('dialog[open]')) { event.stopPropagation(); this.cerrar(); }
+      }, true);
+      const enMenu = makeButton('btn', 'add-elegir', 'Seleccionar varias', 'check', 'Seleccionar varias');
+      els.addShare.before(enMenu);
+      enMenu.addEventListener('click', () => {
+        const id = addTarget;
+        els.addDialog.close();
+        this.empezar(id && list.items.some((t) => t.id === id) ? id : null);
+      });
+    }
+  };
+
   function setupExtras() {
     if (LAB_MODE) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -19408,15 +19751,8 @@ void main() {
     els.lyricsPanel.addEventListener('toggle', syncWakeLock);
     document.addEventListener('visibilitychange', syncWakeLock);
 
-    // 16. Mayús + clic: al final de la cola · Ctrl/⌘ + clic: a continuación
-    els.library.addEventListener('click', (event) => {
-      if (!event.shiftKey && !event.ctrlKey && !event.metaKey) return;
-      const main = event.target.closest('.track [data-action="play"]');
-      if (!main) return;
-      event.preventDefault();
-      event.stopPropagation();
-      queueTrack(main.closest('.track').dataset.id, event.shiftKey);
-    }, true);
+    // 16. Ctrl/⌘ + clic: seleccionar · Mayús + clic: seleccionar hasta ahí (v119)
+    seleccion.init();
 
     // 17-18. Botones flotantes: «Ir a la que suena» y «Volver arriba»
     const floats = makeEl('div', 'float-actions');
@@ -23965,7 +24301,38 @@ void main() {
       if (!state.currentTrack) { showToast('Pon una canción para ver su letra en grande.'); return; }
       if (!this.ui.karaoke) {
         const d = this.overlay('karaoke', 'Letra a pantalla completa');
-        d.append(makeEl('p', 'karaoke-song'), makeEl('div', 'karaoke-lines'));
+        // v119: el escenario: la portada desenfocada con dos focos, las portadas de la cola y la letra
+        const fondo = makeEl('div', 'esc-fondo');
+        fondo.setAttribute('aria-hidden', 'true');
+        fondo.append(makeEl('i', 'esc-foto'), makeEl('i', 'esc-foco'), makeEl('i', 'esc-foco'));
+        const cuerpo = makeEl('div', 'esc-cuerpo');
+        const cartas = makeEl('div', 'esc-cartas');
+        cartas.setAttribute('role', 'group');
+        cartas.setAttribute('aria-label', 'Tu cola');
+        cuerpo.append(cartas, makeEl('div', 'karaoke-lines'));
+        const barra = makeEl('div', 'esc-barra');
+        const boton = (accion, texto, icono, run) => {
+          const b = makeButton(`icon-btn esc-${accion}`, 'esc', texto, icono);
+          b.addEventListener('click', run);
+          return b;
+        };
+        barra.append(boton('prev', 'Anterior', 'prev', () => prev()), boton('play', 'Reproducir / pausa', 'play', () => togglePlay()),
+          boton('next', 'Siguiente', 'next', () => next(true)), makeEl('i', 'esc-avance'),
+          boton('vista', 'Mostrar u ocultar las portadas', 'queue', () => {
+            settings.escenario = settings.escenario === 'letra' ? 'carrusel' : 'letra';
+            saveSettings();
+            this.pintarEscenario();
+          }));
+        cartas.addEventListener('click', (event) => {
+          const carta = event.target.closest('[data-index]');
+          if (!carta) return;
+          const index = Number(carta.dataset.index);
+          if (index === state.queueIndex) { togglePlay(); return; }
+          state.queueIndex = index;
+          loadTrack(getTrack(state.queue[index]), true, dj.enabled ? 1.5 : 0);
+        });
+        d.append(fondo, makeEl('p', 'karaoke-song'), cuerpo, barra);
+        decks.forEach((deck) => ['play', 'pause'].forEach((tipo) => deck.addEventListener(tipo, () => setTimeout(() => this.estadoEscenario(), 0))));
         d.querySelector('.karaoke-lines').addEventListener('click', (event) => {
           const line = event.target.closest('[data-time]');
           if (line) seekTo(Number(line.dataset.time));
@@ -23976,11 +24343,55 @@ void main() {
       flushPendingLyrics();
       this.renderKaraoke();
       if (!this.ui.karaoke.open) this.ui.karaoke.showModal();
+      this.estadoEscenario();
       this.keepAwake(true);
       this.syncKaraoke(els.audio.currentTime || 0);
     },
+    estadoEscenario() {
+      const d = this.ui.karaoke;
+      if (!d?.open) return;
+      setIcon(d.querySelector('.esc-play'), els.audio.paused ? 'play' : 'pause');
+      d.classList.toggle('is-parado', els.audio.paused);
+    },
+    pintarEscenario() {
+      const d = this.ui.karaoke;
+      const track = state.currentTrack;
+      if (!d || !track) return;
+      d.classList.toggle('sin-cartas', settings.escenario === 'letra');
+      d.querySelector('.esc-foto').style.backgroundImage = settings.ultra ? '' : `url("${String(track.cover).replace(/"/g, '%22')}")`;
+      const cartas = [];
+      for (let puesto = -2; puesto <= 2; puesto++) {
+        const index = state.queueIndex + puesto;
+        const t = puesto ? getTrack(state.queue[index]) : track;
+        if (!t) continue;
+        const b = makeEl('button', `esc-carta${puesto ? '' : ' is-actual'}`);
+        b.type = 'button';
+        b.dataset.index = String(index);
+        b.style.setProperty('--puesto', puesto);
+        b.setAttribute('aria-label', puesto ? `Reproducir ${t.title} de ${t.artist}` : `Pausar o seguir: ${t.title}`);
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.addEventListener('error', () => { img.src = PLACEHOLDER_COVER; }, { once: true });
+        img.src = puesto ? t.thumb : t.cover;
+        const pie = makeEl('span', 'esc-pie');
+        pie.append(makeEl('b', '', splitTitle(t.title).main), makeEl('span', '', t.knownArtist || t.artist));
+        b.append(img, pie);
+        cartas.push(b);
+      }
+      d.querySelector('.esc-cartas').replaceChildren(...cartas);
+      this.estadoEscenario();
+    },
+    // Reparto de estilos por palabra: siempre el mismo para la misma línea, y la última palabra larga en color
+    vestirLinea(p, texto) {
+      const palabras = [...p.children];
+      const semilla = hashString(texto || '');
+      palabras.forEach((s, i) => { if ((semilla >> (i % 16)) & 1) s.classList.add('is-serifa'); });
+      palabras.filter((s) => s.textContent.trim().length > 3).at(-1)?.classList.add('is-color');
+    },
     renderKaraoke() {
       const d = this.ui.karaoke;
+      this.pintarEscenario();
       const track = state.currentTrack;
       if (!d || !track) return;
       d.querySelector('.karaoke-song').textContent = `${splitTitle(track.title).main} · ${track.knownArtist || track.artist}`;
@@ -23991,6 +24402,7 @@ void main() {
         box.replaceChildren(...ly.lines.map((line) => {
           const p = makeEl('p', 'karaoke-line');
           fillLyricLine(p, line);
+          if (!line.gap) this.vestirLinea(p, line.text);
           p.dataset.time = String(line.time);
           return p;
         }));
@@ -24004,6 +24416,8 @@ void main() {
       box.scrollTop = 0;
     },
     syncKaraoke(time) {
+      const total = getDuration();
+      if (total) this.ui.karaoke?.querySelector('.esc-avance').style.setProperty('--p', `${clamp((time / total) * 100, 0, 100).toFixed(2)}%`);
       const lines = this.kLines;
       if (!lines || !state.lyrics?.synced) return;
       const at = time + lyricsOffset();
@@ -24015,7 +24429,9 @@ void main() {
       if (index === this.kActive) { ensureLyricsLoop(); return; }
       lines[this.kActive]?.classList.remove('is-active');
       clearLyricLine(lines[this.kActive]);
+      [this.kActive - 1, this.kActive + 1].forEach((i) => lines[i]?.classList.remove('is-cerca'));
       this.kActive = index;
+      [index - 1, index + 1].forEach((i) => lines[i]?.classList.add('is-cerca'));
       const el = lines[index];
       if (!el) return;
       el.classList.add('is-active');
@@ -24685,6 +25101,7 @@ void main() {
     i18n.iniciar();
     detectLiteMode();
     guardIosViewport();
+    aplicarPantalla();
     applyLook();
     els.eqPreset.replaceChildren(...Object.entries(EQ_PRESETS).map(([value, preset]) => new Option(preset.name, value)));
     document.documentElement.classList.toggle('is-ios', IS_IOS);
@@ -24692,7 +25109,7 @@ void main() {
 
     els.cover.src = PLACEHOLDER_COVER;
     els.miniCover.src = PLACEHOLDER_COVER;
-    if (window.matchMedia('(max-width: 860px)').matches) els.lyricsPanel.open = false;
+    if (pantallaMovil()) els.lyricsPanel.open = false;
 
     restorePreferences();
     atk.init();
@@ -24700,7 +25117,7 @@ void main() {
     gota.init();
     laptop.init();
     // Solo al probar en local: la gota a mano desde la consola
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, { liquidGota: gota, liquidLaptop: laptop });
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') Object.assign(window, { liquidGota: gota, liquidLaptop: laptop, liquidEstado: state });
     // v97: SKd ya no existe; fuera la dirección, la clave y los pedidos que guardaba en este navegador
     // v97: tampoco hay fondo de pantalla: fuera el último fondo recordado
     try { ['liquidbrush:skd', 'liquidbrush:skd-pedidos', 'liquidbrush:wall-last'].forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ }

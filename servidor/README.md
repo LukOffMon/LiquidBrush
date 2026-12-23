@@ -25,6 +25,8 @@ Nadie más puede escuchar ni descargar.
 - `biblioteca.json`: la lista que lee Liquid. Se rehace sola.
 - `config.json`: la huella de tu contraseña (scrypt, nunca el texto) y el secreto de los pases.
 - `listas.json`: el nombre que le pusiste a cada playlist.
+- `ordenes.json`: el orden de cada playlist y qué canciones pone Liquid.
+- `miradas/`: las playlists leídas antes de descargar. Se borran a los 2 días.
 - `pendientes.json`: los enlaces sin terminar. Si la laptop se reinicia, siguen solos.
 - `servidor.log`: lo que va pasando.
 
@@ -40,14 +42,17 @@ powershell -ExecutionPolicy Bypass -File servidor\instalar.ps1
 2. Abre Tailscale para que inicies sesión (cuenta gratuita). La primera vez puede darte un enlace para activar **Funnel**; ábrelo y actívalo.
 3. Al final te muestra la dirección, algo como `https://tu-laptop.tail1234.ts.net`.
 
-En Liquid, ve a **Ajustes → Tu laptop**, pega esa dirección, toca **Conectar** y escribe la contraseña.
+En Liquid, ve a **Ajustes → Más → Tu laptop**, pega esa dirección, toca **Conectar** y escribe la contraseña.
+
+**En tus otros dispositivos:** entra con tu cuenta de Liquid. La dirección ya estará puesta; solo escribes la contraseña una vez. La contraseña y el pase nunca se guardan en la cuenta.
 
 ## Usarlo
 
-- **Agregar música:** en Ajustes → Tu laptop, pega el enlace, toca **Agregar** y escribe la contraseña. Liquid te avisa al terminar («Listo: 12 canciones nuevas»).
+- **Agregar música:** en Ajustes → Más → Tu laptop, pega el enlace, toca **Agregar** y escribe la contraseña. Liquid te avisa al terminar («Listo: 12 canciones nuevas»).
 - **Playlists:** cada una aparece sola en Playlists, con su nombre original o el que escribas al agregarla. Lo que cambies en Liquid se respeta.
 - **Datos:** título, artistas, álbum, año y portada salen del propio archivo. Las canciones aparecen mientras se descargan.
 - **Sin conexión:** descárgalas en el teléfono como cualquier otra playlist de Liquid.
+- **Lo que ya está en Liquid:** antes de bajar, la laptop lee la playlist y Liquid te ofrece las canciones que ya tiene. La playlist sale completa y en su orden, y la laptop baja solo las que faltan. De una lista de Spotify de más de 100 canciones, solo se comparan las 100 primeras.
 - **Canciones repetidas:** lo ya descargado no se vuelve a bajar.
 - **Spotify:** no deja descargar su audio. spotDL busca cada canción en YouTube Music y la baja de ahí.
 - **Laptop apagada:** sus canciones siguen en tu Biblioteca y sonarán cuando vuelva.
