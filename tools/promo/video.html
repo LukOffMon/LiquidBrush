@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Liquid, el video</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700&family=Unbounded:wght@500;700&display=block">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: #000; color: #fff; font: 500 34px/1.4 Onest; }
+.esc { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
+h2 { font: 500 88px/1.12 Unbounded; letter-spacing: -.04em; }
+.l { display: block; overflow: hidden; padding: .06em .1em .2em 0; margin-bottom: -.2em; white-space: nowrap; }
+.l > i { display: block; font-style: normal; }
+canvas, img { position: absolute; display: block; }
+.plata { background: #dcd9e8; color: #0b0716; }
+.violeta { background: #1c0b4a; }
+.lila { background: #b9a0ff; color: #0b0716; }
+.centro { display: grid; place-items: center; text-align: center; }
+#metal { inset: 0; }
+#e1 h2 { position: absolute; left: 0; right: 0; top: 800px; text-align: center; font-size: 92px; }
+#e1 h2 span { display: inline-block; overflow: hidden; padding: 0 .06em .22em; margin: 0 -.06em; }
+#e1 h2 i { display: block; font-style: normal; }
+#e2 h2 { position: absolute; left: 110px; top: 380px; font-size: 72px; }
+#pc { width: 1240px; height: 775px; left: 890px; top: 130px; border-radius: 26px; box-shadow: 0 70px 120px -30px #1c0b4ab0; }
+.movil { width: 390px; height: 844px; border-radius: 58px; border: 10px solid #000; background: #000; box-shadow: 0 60px 100px -20px #000000b0; overflow: hidden; }
+#e2 .movil { left: 1470px; top: 215px; }
+#e3, #e10 { background: #000; }
+#e3 .letra { position: absolute; left: 110px; font: 700 196px/1.16 Unbounded; letter-spacing: -.05em; }
+#e3 .p { position: relative; display: inline-block; white-space: pre; color: #3d3459; }
+#e3 .p::after { content: attr(data-t); position: absolute; left: 0; top: 0; color: #fff; clip-path: inset(-10% calc(100% - var(--p, 0) * 100%) -10% 0); }
+#e4 h2 { position: absolute; left: 0; right: 0; top: 84px; text-align: center; font-size: 76px; }
+#e4 .l, .centro .l { padding-left: .1em; }
+#e5 h2, #e6 h2 { position: absolute; left: 140px; top: 400px; font-size: 104px; }
+#e6 h2 { left: 760px; top: 420px; font-size: 84px; }
+#e5 .movil { left: 1220px; top: 70px; width: 434px; height: 940px; }
+#e6 .movil { left: 220px; top: 70px; width: 434px; height: 940px; }
+.centro h2 { font-size: 250px; }
+.centro p { position: absolute; left: 0; right: 0; bottom: 130px; font-size: 40px; }
+#e10 h2 { position: absolute; left: 110px; top: 690px; font-size: 66px; }
+#e10 p { position: absolute; left: 114px; top: 880px; font-size: 38px; color: #d6d0ea; }
+#placa { position: absolute; left: 1258px; top: 256px; width: 568px; height: 568px; border-radius: 40px; background: #fff; }
+#placa img { left: 53px; top: 53px; width: 462px; height: 462px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div class="esc" id="e1"><h2><span><i>Música</i></span> <span><i>que se</i></span> <span><i>derrite.</i></span></h2></div>
+<div class="esc plata" id="e2"><h2><span class="l"><i>Un reproductor</i></span><span class="l"><i>completo</i></span><span class="l"><i>en una pestaña.</i></span></h2><canvas id="pc" width="2480" height="1550"></canvas><canvas class="movil" data-foto="inicio-es"></canvas></div>
+<div class="esc" id="e3"></div>
+<div class="esc violeta" id="e4"><h2><span class="l"><i>Cuatro maneras de ver lo que suena.</i></span></h2><canvas class="movil" data-toma="carrusel"></canvas><canvas class="movil" data-toma="onda"></canvas><canvas class="movil" data-toma="reloj"></canvas><canvas class="movil" data-toma="letra"></canvas></div>
+<div class="esc" id="e5"><h2><span class="l"><i>También cabe</i></span><span class="l"><i>en el bolsillo.</i></span></h2><canvas class="movil"></canvas></div>
+<div class="esc lila" id="e6"><h2><span class="l"><i>Escuchar juntos,</i></span><span class="l"><i>aunque estén lejos.</i></span></h2><canvas class="movil" data-foto="amigos-es"></canvas></div>
+<div class="esc centro" id="e7" style="background:#000"><h2><span class="l"><i>Gratis.</i></span></h2></div>
+<div class="esc centro plata" id="e8"><h2 style="font-size:206px"><span class="l"><i>Sin anuncios.</i></span></h2></div>
+<div class="esc centro violeta" id="e9"><h2 style="font-size:206px"><span class="l"><i>Open source.</i></span></h2><p>Código abierto con licencia MIT</p></div>
+<div class="esc" id="e10"><h2><span class="l"><i>Escanéalo</i></span><span class="l"><i>y dale al play.</i></span></h2><p>lukoffmon.github.io/LiquidBrush/hola</p><div id="placa"><img src="qr.svg" alt=""></div></div>
+<canvas id="metal" width="1920" height="1080"></canvas>
+<script src="../../hola/metal.js"></script>
+<script src="video.js"></script>
+</body>
+</html>

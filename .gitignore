@@ -6,3 +6,7 @@ playwright-report/
 
 # Secretos de prueba del Worker de cuentas (wrangler dev)
 .dev.vars
+
+# Lo que generan las herramientas del video (tools/promo)
+tools/promo/demo.mp3
+tools/promo/salida/

@@ -1255,6 +1255,7 @@ Share your profile
 Show your profile's QR code
 Privacy and name
 Have them scan it with their camera: your profile opens and they add you with one tap.
+Your friend's name
 Add a friend by their name on Liquid
 Add friend
 Add
@@ -2221,9 +2222,9 @@ Request the missing ones ({1})
 «{1}» created with {2}{3}.
 {1} songs from «{2}»
 Speed: {1}×
-
+“{1}”{2}. It comes from outside your library.
 More {1}: “{2}”.
-
+A surprise: “{1}”{2}.
 One of your favorites: «{1}»{2}.
 This one has your heart: “{1}”{2}.
 First time it plays here: “{1}”{2}.
@@ -2322,8 +2323,8 @@ You unfollowed {1}.
 You follow {1}: they show up first in Artists and on Home.
 {1} play{2}
 Daily mix {1}
-· mostly {1}
-This week: {1}{2}
+This week: {1} · mostly {2}
+This week: {1}
 {1}, by {2}: start radio
 Because you listened to {1}
 What you usually hear on {1}
@@ -2453,7 +2454,7 @@ View {1}'s profile
 Play «{1}» by {2}
 Listened {1}
 Who sees «{1}»
-
+Listen to “{1}” with {2}
 Requests ({1})
 Accept {1}
 Decline {1}
@@ -2485,7 +2486,7 @@ Music cuts out when you leave and it can't be installed. Open it in {1} so it pl
 Link copied: paste it in {1}.
 · ends around {1}
 {1} days ago
-
+{1} {2} ago
 Random: {1} · {2}
 Song of the day: {1}, by {2}
 History downloaded: {1} rows.
@@ -2575,10 +2576,10 @@ Paused: this device is out of space ({1} of {2}).
 No connection to the engine: I'll continue when it's back ({1} of {2}).
 · batch {1} of {2}
 {1} of {2} on this device{3}. Requesting the next {4}…
-
+{1} of {2} on this device{3} · {4} ready in the engine.{5}
 Bringing to this device: {1} of {2}…
 ({1} you already had)
-
+Done: {1} on this device{2}{3}.
 “{1}” couldn't be opened: the ZIP is damaged or incomplete.
 {1} from “{2}” added.
 {1} were damaged.
@@ -2616,6 +2617,8 @@ Up next, {1}
 Pause or resume: {1}
 Since {1}…
 {1} days in a row with music
+{1} days in a row with music · today, {2}
+Today so far: {1}
 Pick {1} and your mixes start to feel like you from today.
 You've heard {1} of {2} songs
 You've heard {1} of {2}

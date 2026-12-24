@@ -72,3 +72,46 @@ test('el LRC mejorado (marcas por palabra) se sigue al momento exacto de cada pa
   expect(parseFloat(fill)).toBeGreaterThan(0);
   expect(parseFloat(fill)).toBeLessThan(100);
 });
+
+// v123: lo que llega de YouTube (la laptop) trae el título del video; la letra se busca con artista y canción limpios
+test('la letra sale aunque el título sea el de un video de YouTube, y un «no hay» guardado no es para siempre', async ({ page }) => {
+  const FILAS = [
+    { title: 'Los Domos - Lluvia (Official Video) [4K] | Disco Nuevo', artist: 'LosDomosVEVO', duration: '3:20' },
+    { title: 'Mercurio (Video Oficial) ft. Otra', artist: 'Ana & Beto', duration: '4:10' },
+    { title: 'Take Me - 2011 Remaster', artist: 'Los Domos', duration: '3:00' }
+  ].map((f, i) => ({ id: `x${i}`, album: '', src: `x/${i}.mp3`, ...f }));
+  const LETRAS = {
+    'los domos|lluvia': { duration: 200, syncedLyrics: '[00:00.10] Llueve plata', plainLyrics: 'Llueve plata' },
+    'ana|mercurio': { duration: 215, syncedLyrics: '[00:00.10] Sube el mercurio', plainLyrics: 'Sube el mercurio' }, // otra duración
+    'los domos|take me': { duration: 180, syncedLyrics: '[00:00.10] Llévame', plainLyrics: 'Llévame' }
+  };
+  await page.addInitScript(() => {
+    ['tour', 'cuenta-ofrecida'].forEach((k) => localStorage.setItem(`liquidbrush:${k}`, 'true'));
+    localStorage.setItem('liquidbrush:lyrics:pepper:x0', '""');
+  });
+  await page.route(/\/musica\/\w+\.json/, (r) => r.fulfill({ json: r.request().url().includes('pepper') ? FILAS : [] }));
+  await page.route(/r2\.dev/, (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav() }));
+  await page.route(/api\.audius\.co|archive\.org|api\.jamendo\.com|hearthis\.at|api\.openverse\.org|liquid-cuentas\./, (r) => r.abort());
+  await page.route(/lrclib\.net/, (r) => {
+    const u = new URL(r.request().url());
+    const q = u.searchParams;
+    const de = (k) => ({ id: 1, artistName: k.split('|')[0], trackName: k.split('|')[1], instrumental: false, ...LETRAS[k] });
+    if (u.pathname.endsWith('/get')) {
+      const k = `${q.get('artist_name')}|${q.get('track_name')}`.toLowerCase();
+      const cuadra = LETRAS[k] && Math.abs(LETRAS[k].duration - Number(q.get('duration'))) <= 2;
+      return r.fulfill(cuadra ? { json: de(k) } : { status: 404, json: { message: 'no' } });
+    }
+    // Como LRCLIB: tienen que estar todas las palabras
+    const palabras = q.get('q').toLowerCase().split(/\s+/);
+    return r.fulfill({ json: Object.keys(LETRAS).filter((k) => palabras.every((p) => k.includes(p))).map(de) });
+  });
+  await page.goto('./?view=library');
+  const letra = page.locator('#lyricsBody');
+  const tocar = (n) => page.locator('#trackList .track .track-main').nth(n).click();
+  await tocar(0);
+  await expect(letra.locator('.lyric-line').first()).toContainText('Llueve plata');
+  await tocar(1);
+  await expect(letra.locator('.lyrics-static')).toHaveText('Sube el mercurio'); // sin tiempos: irían mal
+  await tocar(2);
+  await expect(letra.locator('.lyric-line').first()).toContainText('Llévame');
+});

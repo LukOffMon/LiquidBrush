@@ -1,6 +1,7 @@
 {
   "name": "liquid-bullet",
   "private": true,
+  "license": "MIT",
   "description": "Liquid Bullet: reproductor web personal (HTML + CSS + JS, sin compilar).",
   "type": "module",
   "scripts": {

@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Liquid: música gratis, con letras palabra por palabra y sin anuncios</title>
-  <meta name="description" content="Reproductor de música gratis en el navegador: letras palabra por palabra, trae tus playlists de cualquier sitio, escucha con amigos por enlace y sin conexión. Sin anuncios y sin cuenta obligatoria.">
-  <meta name="theme-color" content="#0b0912">
+  <title>Liquid: música gratis, con letras palabra por palabra y código abierto</title>
+  <meta name="description" content="Reproductor de música gratis y de código abierto en tu navegador: letras palabra por palabra, tus playlists de cualquier sitio, amigos con quienes escuchar y música sin conexión. Sin anuncios y sin cuenta obligatoria.">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://lukoffmon.github.io/LiquidBrush/hola/">
   <link rel="alternate" hreflang="es" href="https://lukoffmon.github.io/LiquidBrush/hola/">
@@ -15,163 +15,220 @@
   <link rel="alternate" hreflang="x-default" href="https://lukoffmon.github.io/LiquidBrush/hola/en/">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&amp;family=Unbounded:wght@500;700&amp;display=swap">
   <link rel="stylesheet" href="hola.css">
   <meta property="og:site_name" content="Liquid">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Liquid: música gratis, con letras palabra por palabra y sin anuncios">
-  <meta property="og:description" content="Reproductor de música gratis en el navegador: letras palabra por palabra, trae tus playlists de cualquier sitio, escucha con amigos por enlace y sin conexión. Sin anuncios y sin cuenta obligatoria.">
+  <meta property="og:title" content="Liquid: música gratis, con letras palabra por palabra y código abierto">
+  <meta property="og:description" content="Reproductor de música gratis y de código abierto en tu navegador: letras palabra por palabra, tus playlists de cualquier sitio, amigos con quienes escuchar y música sin conexión. Sin anuncios y sin cuenta obligatoria.">
   <meta property="og:url" content="https://lukoffmon.github.io/LiquidBrush/hola/">
-  <meta property="og:image" content="https://lukoffmon.github.io/LiquidBrush/og-image.jpg">
+  <meta property="og:image" content="https://lukoffmon.github.io/LiquidBrush/hola/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="es_ES">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Liquid", "url": "https://lukoffmon.github.io/LiquidBrush/", "description": "Reproductor de música gratis en el navegador: letras palabra por palabra, trae tus playlists de cualquier sitio, escucha con amigos por enlace y sin conexión. Sin anuncios y sin cuenta obligatoria.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web, Android, iOS, Windows, macOS, Linux", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://lukoffmon.github.io/LiquidBrush/og-image.jpg"}</script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "es", "mainEntity": [{"@type": "Question", "name": "¿De verdad es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. No hay plan de pago ni funciones bloqueadas. Liquid no muestra anuncios."}}, {"@type": "Question", "name": "¿Tengo que crear una cuenta?", "acceptedAnswer": {"@type": "Answer", "text": "No. Abre Liquid y ya suena. La cuenta solo sirve para tener lo tuyo en varios dispositivos y para añadir amigos."}}, {"@type": "Question", "name": "¿Qué música hay?", "acceptedAnswer": {"@type": "Answer", "text": "Una colección propia, millones de canciones abiertas de artistas independientes, los enlaces de YouTube que pegues y las playlists que importes."}}, {"@type": "Question", "name": "¿Funciona en mi teléfono?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: Android, iPhone, Windows, Mac y Linux, desde el navegador. Se instala como una app y lo que descargues suena sin conexión."}}, {"@type": "Question", "name": "¿Hay que instalar algo para escuchar con amigos?", "acceptedAnswer": {"@type": "Answer", "text": "No. Comparte el enlace del Jam y tus amigos entran desde su navegador, sin cuenta."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Liquid", "url": "https://lukoffmon.github.io/LiquidBrush/", "description": "Reproductor de música gratis y de código abierto en tu navegador: letras palabra por palabra, tus playlists de cualquier sitio, amigos con quienes escuchar y música sin conexión. Sin anuncios y sin cuenta obligatoria.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web, Android, iOS, Windows, macOS, Linux", "inLanguage": "es", "isAccessibleForFree": true, "license": "https://github.com/LukOffMon/LiquidBrush/blob/main/LICENSE", "sameAs": "https://github.com/LukOffMon/LiquidBrush", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://lukoffmon.github.io/LiquidBrush/hola/og.jpg"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "es", "mainEntity": [{"@type": "Question", "name": "¿De verdad es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. No hay plan de pago ni funciones bloqueadas. Liquid no muestra anuncios."}}, {"@type": "Question", "name": "¿Tengo que crear una cuenta?", "acceptedAnswer": {"@type": "Answer", "text": "No. Abre Liquid y ya suena. La cuenta solo sirve para tener lo tuyo en varios dispositivos y para añadir amigos."}}, {"@type": "Question", "name": "¿Qué música hay?", "acceptedAnswer": {"@type": "Answer", "text": "Una colección propia, millones de canciones abiertas de artistas independientes, los enlaces de YouTube que pegues y las playlists que importes."}}, {"@type": "Question", "name": "¿Funciona en mi teléfono?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: Android, iPhone, Windows, Mac y Linux, desde el navegador. Se instala como una app y lo que descargues suena sin conexión."}}, {"@type": "Question", "name": "¿Hay que instalar algo para escuchar con amigos?", "acceptedAnswer": {"@type": "Answer", "text": "No. Comparte el enlace del Jam y tus amigos entran desde su navegador, sin cuenta."}}, {"@type": "Question", "name": "¿Es open source?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. El código tiene licencia MIT y está en GitHub: puedes usarlo, cambiarlo y compartirlo. La música y las portadas no entran en esa licencia; son de sus autores."}}]}</script>
+  <script src="metal.js" defer></script>
   <script src="hola.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
-  <div class="liquido" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="top">
-    <div class="wrap">
-      <a class="marca" href="../hola/"><img src="../icon-192.png" alt="" width="32" height="32"> Liquid</a>
-      <nav aria-label="Liquid">
-        <a class="opt" href="#trae">Qué trae</a>
-        <a class="opt" href="#gratis">Gratis</a>
-        <a class="opt" href="#privacidad">Privacidad</a>
-        <span class="idiomas" role="group" aria-label="Idioma"><a href="../hola/" hreflang="es" lang="es" aria-current="page">ES<span class="sr"> Español</span></a><a href="../hola/en/" hreflang="en" lang="en">EN<span class="sr"> English</span></a><a href="../hola/pt/" hreflang="pt" lang="pt">PT<span class="sr"> Português</span></a></span>
-      </nav>
-    </div>
+    <a class="marca" href="../hola/"><img src="../icon-192.png" alt="" width="36" height="36"> Liquid</a>
+    <nav aria-label="Liquid">
+      <a class="opt" href="#que-es">Qué es</a>
+      <a class="opt" href="#como">Cómo funciona</a>
+      <a class="opt" href="#codigo">Código</a>
+      <span class="idiomas" role="group" aria-label="Idioma"><a href="../hola/" hreflang="es" lang="es" aria-current="page">ES<span class="sr"> Español</span></a><a href="../hola/en/" hreflang="en" lang="en">EN<span class="sr"> English</span></a><a href="../hola/pt/" hreflang="pt" lang="pt">PT<span class="sr"> Português</span></a></span>
+      <a class="btn btn-chico" href="../">Abrir Liquid</a>
+    </nav>
   </header>
 
   <main id="contenido">
     <section class="heroe" aria-labelledby="h1">
-      <div class="wrap">
+      <div class="metal" data-campo="liquid.bin">
+        <canvas role="img" aria-label="Liquid, escrito en metal fundido"></canvas>
+        <img src="metal.webp" alt="" width="1600" height="760" hidden>
+        <noscript><img src="metal.webp" alt="" width="1600" height="760"></noscript>
+      </div>
+      <div class="ancho heroe-pie">
+        <h1 id="h1">Música que se derrite.</h1>
         <div>
-          <span class="kicker">Reproductor de música · gratis</span>
-          <h1 id="h1">Música que se <em>derrite</em>.</h1>
-          <p class="lead">Liquid es un reproductor en el navegador con letras palabra por palabra, tus playlists de cualquier sitio y salas para escuchar con amigos. Sin anuncios, sin cuenta obligatoria y sin plan de pago.</p>
+          <p class="lead">Liquid es un reproductor de música que vive en tu navegador. Letras que se encienden palabra por palabra, tus playlists de cualquier sitio y amigos con quienes escuchar. Gratis y de código abierto.</p>
           <div class="ctas">
-            <a class="btn btn-chrome" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg> Abrir Liquid</a>
-            <a class="btn" href="#demo">Probar la demo</a>
+            <a class="btn btn-lleno" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>Abrir Liquid</a>
+            <a class="btn" href="https://github.com/LukOffMon/LiquidBrush">Ver el código</a>
           </div>
-          <ul class="sellos"><li>Gratis, todo</li><li>Sin anuncios</li><li>Sin cuenta</li><li>Sin conexión</li><li>Se instala como app</li></ul>
-        </div>
-        <div class="demo" id="demo" role="region" aria-label="Se derrite · Liquid · demo">
-          <div class="demo-cab">
-            <div class="demo-portada" aria-hidden="true"></div>
-            <div><div class="demo-tit">Se derrite</div><div class="demo-art">Liquid · demo</div></div>
-            <button type="button" class="demo-play" aria-label="Escuchar la demo" data-pausa="Parar la demo"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg><svg class="i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
-          </div>
-          <div class="letra" aria-live="off"><div class="verso">Deja que la música se derrita</div><div class="verso">tráela de cualquier lugar</div><div class="verso">gratis, sin anuncios, toda tuya</div><div class="verso">y que suene aquí</div></div>
-          <div class="demo-barra" aria-hidden="true"><i></i></div>
-          <p class="demo-nota">Música y letra hechas para esta demo, tocadas en tu navegador sin descargar nada. Así se ven las letras de tus canciones en Liquid.</p>
-          <script type="application/json" id="letra-datos">["Deja que la música se derrita", "tráela de cualquier lugar", "gratis, sin anuncios, toda tuya", "y que suene aquí"]</script>
         </div>
       </div>
     </section>
 
-    <section id="trae" aria-labelledby="h-trae">
-      <div class="wrap">
-        <h2 id="h-trae">Trae tu música de <em>cualquier sitio</em>.</h2>
-        <p class="intro">No empiezas de cero: lo que ya escuchas en otras apps entra en Liquid en un minuto, y lo que no está, se busca solo.</p>
-        <div class="rejilla">
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg></div>
-          <h3>Tus playlists, importadas</h3>
-          <p>Sube un CSV de Exportify, un M3U o pega una lista. Liquid encuentra cada canción y te enseña cuáles faltan.</p>
-        </article>
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15.5v-7l6 3.5-6 3.5zM21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8z"/></svg></div>
-          <h3>Enlaces de YouTube</h3>
-          <p>Pega un enlace y suena con el reproductor oficial de YouTube, con su letra. Si prefieres no ver anuncios, déjalo fuera con un ajuste.</p>
-        </article>
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16zM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4z"/></svg></div>
-          <h3>Millones de canciones abiertas</h3>
-          <p>Si algo no está, Liquid lo busca entre artistas independientes, directos y sellos libres, elige la mejor versión y la toca.</p>
-        </article>
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h10v2H4z"/></svg></div>
-          <h3>Letras palabra por palabra</h3>
-          <p>Cada palabra se enciende cuando se canta. Y en el ordenador, la letra flota en una ventanita siempre encima.</p>
-        </article>
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4zm8 0c-.3 0-.7 0-1.1.1 1.3.9 2.1 2.2 2.1 3.9v3h7v-3c0-2.7-5.3-4-8-4z"/></svg></div>
-          <h3>Escuchad juntos</h3>
-          <p>Abre un Jam y comparte el enlace: tus amigos entran sin cuenta, oyen lo mismo, chatean y reaccionan.</p>
-        </article>
-        <article class="carta">
-          <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg></div>
-          <h3>Tus archivos</h3>
-          <p>Elige o suelta tu carpeta de música: suena con todo lo de Liquid, también sin conexión, y no se sube nada.</p>
-        </article>
+    <section id="que-es" class="plata" aria-labelledby="h-que">
+      <svg class="chorreo" viewBox="0 0 1440 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 0H1440V8V60a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V77a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V44a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V41a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V138a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V94a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V47a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V40a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V50a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V109a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V81a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V70a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V57a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V99a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V125a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V87a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V64a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V53a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V45a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V72a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V0z"/></svg>
+      <div class="ancho">
+        <div class="cabeza">
+          <h2 id="h-que">Un reproductor completo en una pestaña.</h2>
+          <p>Abres el enlace y ya suena. No instalas nada ni creas una cuenta. La primera vez, Liquid pregunta si estás en un teléfono o en una computadora y se acomoda.</p>
         </div>
+        <div class="equipo">
+          <img src="img/pc-es.webp" alt="Inicio de Liquid en una computadora, con una canción sonando" width="1920" height="1200" decoding="async" loading="lazy">
+          <img src="img/inicio-es.webp" alt="Inicio de Liquid en un teléfono" width="640" height="1385" decoding="async" loading="lazy">
+        </div>
+        <h2 id="como" class="menor">Cómo funciona</h2>
+        <ol class="pasos">
+          <li><h3>Abre el enlace</h3><p>Funciona en Android, iPhone, Windows, Mac y Linux. Si te gusta, lo instalas como una app.</p></li>
+          <li><h3>Trae tu música</h3><p>Importa tus playlists, pega un enlace o elige tu carpeta. Lo que falta, Liquid lo busca entre millones de canciones abiertas.</p></li>
+          <li><h3>Escucha donde sea</h3><p>Descarga lo que quieras para oírlo sin conexión. Con una cuenta, que es opcional, lo tuyo te sigue a todos tus dispositivos.</p></li>
+        </ol>
       </div>
     </section>
 
-    <section id="gratis" class="gratis" aria-labelledby="h-gratis">
-      <div class="wrap">
-        <h2 id="h-gratis">Gratis. <em>Todo.</em></h2>
-        <p class="intro">No hay versión «Plus». Todo lo que ves está incluido para todo el mundo, siempre.</p>
-        <ul class="lista-gratis"><li>Salas para escuchar juntos</li><li>Amigos y «escuchando ahora»</li><li>Tu perfil y tus hitos</li><li>Descargas sin conexión</li><li>Ecualizador</li><li>Transiciones de DJ</li><li>Letra flotante</li><li>Tus archivos</li><li>Fondo líquido</li><li>Temas</li><li>Estadísticas</li><li>Atajos de teclado</li><li>Español, inglés y portugués</li></ul>
-      </div>
-    </section>
-
-    <section aria-label="Liquid">
-      <div class="wrap capturas">
-        <img src="../screenshots/movil-inicio.jpg" alt="Inicio de Liquid en un teléfono" width="780" height="1688" loading="lazy" decoding="async">
-        <img src="../screenshots/movil-sonando.jpg" alt="Canción sonando en Liquid en un teléfono" width="780" height="1688" loading="lazy" decoding="async">
-        <img src="../screenshots/escritorio.jpg" alt="Liquid en el ordenador" width="1440" height="900" loading="lazy" decoding="async">
-      </div>
-    </section>
-
-    <section id="privacidad" aria-labelledby="h-priv">
-      <div class="wrap privada">
+    <section id="escenario" class="violeta" aria-labelledby="h-esc">
+      <div class="ancho dos" data-galeria>
+        <div class="telefono"><img src="img/carrusel-es.webp" alt="La letra a pantalla completa en Liquid, estilo «Portadas»" width="640" height="1385" decoding="async" loading="lazy"></div>
         <div>
-          <h2 id="h-priv">Lo tuyo es <em>tuyo</em>.</h2>
-          <p class="intro">Liquid no vive de tus datos. No hay anuncios que pagar, así que no hay nada que vender.</p>
-          <p><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md">Privacidad completa</a> · <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md">Qué se guarda en tu dispositivo</a></p>
+          <h2 id="h-esc">Cuatro maneras de ver lo que suena.</h2>
+          <p>La letra ocupa toda la pantalla. Tú eliges qué la acompaña y con qué tipografía se escribe.</p>
+          <div class="estilos" role="radiogroup" aria-labelledby="h-esc">
+            <button type="button" role="radio" aria-checked="true" data-foto="img/carrusel-es.webp" data-alt="La letra a pantalla completa en Liquid, estilo «Portadas»"><b>Portadas</b><span>Las de tu cola, una detrás de otra.</span></button>
+            <button type="button" role="radio" aria-checked="false" data-foto="img/onda-es.webp" data-alt="La letra a pantalla completa en Liquid, estilo «Onda»"><b>Onda</b><span>La canción entera, dibujada.</span></button>
+            <button type="button" role="radio" aria-checked="false" data-foto="img/reloj-es.webp" data-alt="La letra a pantalla completa en Liquid, estilo «Reloj»"><b>Reloj</b><span>El tiempo, en grande.</span></button>
+            <button type="button" role="radio" aria-checked="false" data-foto="img/letra-es.webp" data-alt="La letra a pantalla completa en Liquid, estilo «Solo letra»"><b>Solo letra</b><span>Nada más que las palabras.</span></button>
+          </div>
         </div>
-        <ul class="checks">
+      </div>
+    </section>
+
+    <section id="demo" class="demo" aria-labelledby="h-demo">
+      <div class="ancho">
+        <div class="demo-cab">
+          <button type="button" class="demo-play" aria-label="Escuchar la demo" data-pausa="Parar la demo"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg><svg class="i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
+          <h2 id="h-demo">Dale al play y canta.</h2>
+        </div>
+        <div class="letra" aria-live="off"><div class="verso">Deja que la música se derrita</div><div class="verso">tráela de cualquier lugar</div><div class="verso">gratis, sin anuncios, toda tuya</div><div class="verso">y que suene aquí</div></div>
+        <div class="demo-barra" aria-hidden="true"><i></i></div>
+        <p class="demo-nota">Música y letra hechas para esta demo, tocadas en tu navegador sin descargar nada. Así se ven las letras de tus canciones en Liquid.</p>
+        <script type="application/json" id="letra-datos">["Deja que la música se derrita", "tráela de cualquier lugar", "gratis, sin anuncios, toda tuya", "y que suene aquí"]</script>
+      </div>
+    </section>
+
+    <section id="mp3" class="mp3" data-color="ambar" aria-labelledby="h-mp3">
+      <div class="ancho dos al-reves" data-galeria>
+        <div>
+          <h2 id="h-mp3">También cabe en el bolsillo.</h2>
+          <p>El modo MP3 convierte Liquid en un reproductor de los de antes: una pantallita, una rueda y tu música. Quita los efectos, así que también va ligero en teléfonos modestos.</p>
+          <div class="colores" role="radiogroup" aria-label="Color de la pantalla"><button type="button" role="radio" aria-checked="true" data-color="ambar" data-foto="img/mp3-ambar.webp" data-alt="Liquid en modo MP3, pantalla «Ámbar»"><i aria-hidden="true"></i>Ámbar</button><button type="button" role="radio" aria-checked="false" data-color="verde" data-foto="img/mp3-verde.webp" data-alt="Liquid en modo MP3, pantalla «Verde»"><i aria-hidden="true"></i>Verde</button><button type="button" role="radio" aria-checked="false" data-color="azul" data-foto="img/mp3-azul.webp" data-alt="Liquid en modo MP3, pantalla «Azul»"><i aria-hidden="true"></i>Azul</button><button type="button" role="radio" aria-checked="false" data-color="papel" data-foto="img/mp3-papel.webp" data-alt="Liquid en modo MP3, pantalla «Papel»"><i aria-hidden="true"></i>Papel</button><button type="button" role="radio" aria-checked="false" data-color="rojo" data-foto="img/mp3-rojo.webp" data-alt="Liquid en modo MP3, pantalla «Rojo»"><i aria-hidden="true"></i>Rojo</button></div>
+        </div>
+        <div class="telefono"><img src="img/mp3-ambar.webp" alt="Liquid en modo MP3, pantalla «Ámbar»" width="640" height="1385" decoding="async" loading="lazy"></div>
+      </div>
+    </section>
+
+    <section id="amigos" class="lila" aria-labelledby="h-ami">
+      <div class="ancho dos">
+        <div class="telefono"><img src="img/amigos-es.webp" alt="Perfil y amigos en Liquid" width="640" height="1385" decoding="async" loading="lazy"></div>
+        <div>
+          <h2 id="h-ami">Escuchar juntos, aunque estén lejos.</h2>
+          <dl class="puntos">
+          <div><dt>Abre un Jam</dt><dd>Comparte el enlace y tus amigos entran sin cuenta: oyen lo mismo a la vez, chatean y reaccionan.</dd></div>
+          <div><dt>Mira qué suena</dt><dd>Con cuenta puedes agregar amigos, ver qué escuchan ahora y cuánto coinciden sus gustos.</dd></div>
+          <div><dt>Decide qué enseñas</dt><dd>Cada parte de tu perfil tiene su ajuste: nadie, tus amigos o todo el mundo.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="trae" class="plata" aria-labelledby="h-trae">
+      <div class="ancho">
+        <h2 id="h-trae">Y todo esto también viene.</h2>
+        <dl class="indice">
+          <div><dt>Playlists importadas</dt><dd>Desde un CSV de Exportify, un M3U o una lista pegada. Te dice cuáles faltan.</dd></div>
+          <div><dt>Enlaces de YouTube</dt><dd>Suenan en el reproductor oficial de YouTube, con su letra. Se pueden apagar con un ajuste.</dd></div>
+          <div><dt>Tus archivos</dt><dd>Suelta tu carpeta de música y suena junto a lo demás. No se sube nada.</dd></div>
+          <div><dt>Sin conexión</dt><dd>Lo que descargas suena en el avión, en el metro y en el pueblo.</dd></div>
+          <div><dt>Transiciones de DJ</dt><dd>Una canción entra mientras la otra se va, al ritmo.</dd></div>
+          <div><dt>Radio</dt><dd>Emisoras de todo el mundo, en directo.</dd></div>
+          <div><dt>Letra flotante</dt><dd>En la computadora, una ventanita con la letra siempre encima.</dd></div>
+          <div><dt>Tu año en música</dt><dd>Un resumen con tus canciones cada diciembre, hecho en tu dispositivo.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="niveles" class="niveles" aria-labelledby="h-niv">
+      <svg class="chorreo" viewBox="0 0 1440 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 0H1440V8V50a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V53a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V47a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V87a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V138a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V99a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V44a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V70a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V60a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V109a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V45a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V40a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V64a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V94a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V125a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V41a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V57a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V77a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V81a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V72a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V0z"/></svg>
+      <div class="ancho">
+        <div class="cabeza">
+          <h2 id="h-niv">Lo que borras, lo borras solo para ti.</h2>
+          <p>La música de Liquid vive en tres niveles, y ninguno pisa a otro.</p>
+        </div>
+        <dl class="capas">
+          <div><dt>Real</dt><dd>Lo que Liquid comparte con todo el mundo. Se puede agregar más, pero nadie puede borrarlo: esa opción no existe.</dd></div>
+          <div><dt>Individual</dt><dd>Lo que copias con un enlace. Vive en tu navegador y solo lo tienes tú.</dd></div>
+          <div><dt>Personal</dt><dd>Lo que ocultas o quitas. Cambia tu Liquid y el de nadie más.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="codigo" class="codigo" aria-labelledby="h-cod">
+      <div class="ancho dos">
+        <div>
+          <h2 id="h-cod">Hecho a la vista de todos.</h2>
+          <p>Liquid es open source, con licencia MIT: puedes leerlo, cambiarlo y montar el tuyo. Está escrito en HTML, CSS y JavaScript, sin frameworks. Con tres líneas lo tienes en tu computadora.</p>
+          <div class="ctas">
+            <a class="btn btn-lleno" href="https://github.com/LukOffMon/LiquidBrush">Abrir el repositorio en GitHub</a>
+            <a class="btn" href="https://github.com/LukOffMon/LiquidBrush/blob/main/LICENSE">Leer la licencia</a>
+          </div>
+          <p class="nota">La licencia cubre el código. La música, las letras y las portadas son de sus autores.</p>
+        </div>
+        <pre tabindex="0" aria-label="Comandos para probar Liquid en tu computadora"><code>git clone https://github.com/LukOffMon/LiquidBrush
+cd LiquidBrush
+python -m http.server 8000</code></pre>
+      </div>
+    </section>
+
+    <section id="privacidad" class="plata" aria-labelledby="h-priv">
+      <div class="ancho dos arriba">
+        <div>
+          <h2 id="h-priv">Lo tuyo es tuyo.</h2>
+          <p>Liquid no vive de tus datos. No hay anuncios que pagar, así que no hay nada que vender.</p>
+          <ul class="checks">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Sin anuncios y sin rastreo</b><span>Ni anuncios de Liquid ni píxeles de terceros. Tu historial no se usa para nada más que tus mixes.</span></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>La cuenta es opcional</b><span>Sin cuenta, todo se guarda solo en tu navegador. Con cuenta, lo tuyo pasa a todos tus dispositivos.</span></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Sesión privada</b><span>Escucha sin que nada cuente para tus mixes ni se comparta con tus amigos.</span></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Tú decides qué ven los demás</b><span>Cada parte de tu perfil tiene su ajuste: nadie, tus amigos o todo el mundo. «Escuchando ahora» empieza apagado.</span></div></li>
-        </ul>
-      </div>
-    </section>
-
-    <section id="preguntas" aria-labelledby="h-faq">
-      <div class="wrap">
-        <h2 id="h-faq">Preguntas</h2>
-        <details><summary>¿De verdad es gratis?</summary><p>Sí. No hay plan de pago ni funciones bloqueadas. Liquid no muestra anuncios.</p></details>
-        <details><summary>¿Tengo que crear una cuenta?</summary><p>No. Abre Liquid y ya suena. La cuenta solo sirve para tener lo tuyo en varios dispositivos y para añadir amigos.</p></details>
-        <details><summary>¿Qué música hay?</summary><p>Una colección propia, millones de canciones abiertas de artistas independientes, los enlaces de YouTube que pegues y las playlists que importes.</p></details>
-        <details><summary>¿Funciona en mi teléfono?</summary><p>Sí: Android, iPhone, Windows, Mac y Linux, desde el navegador. Se instala como una app y lo que descargues suena sin conexión.</p></details>
-        <details><summary>¿Hay que instalar algo para escuchar con amigos?</summary><p>No. Comparte el enlace del Jam y tus amigos entran desde su navegador, sin cuenta.</p></details>
+          </ul>
+          <p class="docs"><a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md">Privacidad completa</a> <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/STORAGE.md">Qué se guarda en tu dispositivo</a></p>
+        </div>
+        <div>
+          <h2 id="h-faq">Preguntas</h2>
+          <details><summary>¿De verdad es gratis?</summary><p>Sí. No hay plan de pago ni funciones bloqueadas. Liquid no muestra anuncios.</p></details>
+          <details><summary>¿Tengo que crear una cuenta?</summary><p>No. Abre Liquid y ya suena. La cuenta solo sirve para tener lo tuyo en varios dispositivos y para añadir amigos.</p></details>
+          <details><summary>¿Qué música hay?</summary><p>Una colección propia, millones de canciones abiertas de artistas independientes, los enlaces de YouTube que pegues y las playlists que importes.</p></details>
+          <details><summary>¿Funciona en mi teléfono?</summary><p>Sí: Android, iPhone, Windows, Mac y Linux, desde el navegador. Se instala como una app y lo que descargues suena sin conexión.</p></details>
+          <details><summary>¿Hay que instalar algo para escuchar con amigos?</summary><p>No. Comparte el enlace del Jam y tus amigos entran desde su navegador, sin cuenta.</p></details>
+          <details><summary>¿Es open source?</summary><p>Sí. El código tiene licencia MIT y está en GitHub: puedes usarlo, cambiarlo y compartirlo. La música y las portadas no entran en esa licencia; son de sus autores.</p></details>
+        </div>
       </div>
     </section>
 
     <section class="final" aria-labelledby="h-final">
-      <div class="wrap">
-        <h2 id="h-final">¿Le das al <em>play</em>?</h2>
-        <div class="ctas">
-          <a class="btn btn-chrome" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg> Abrir Liquid</a>
-          <a class="btn" href="../review.html">Leer la review completa</a>
-        </div>
+      <svg class="chorreo" viewBox="0 0 1440 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 0H1440V8V44a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V94a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V50a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V70a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V125a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V53a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V60a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V41a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V47a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V109a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V57a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V87a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V45a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V77a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V138a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V40a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V81a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V99a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V64a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V72a19.4 19.4 0 0 1 -38.9 0V31a16.6 16.6 0 0 0 -33.1 0V0z"/></svg>
+      <div class="ancho">
+        <h2 id="h-final">Ya puede sonar.</h2>
+        <a class="btn btn-lleno btn-grande" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.79-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>Abrir Liquid</a>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">
-      <span>Liquid · hecho con cariño, sin anuncios.</span>
-      <nav aria-label="Liquid">
+    <div class="ancho">
+      <span>Liquid, software libre con licencia MIT.</span>
+      <nav aria-label="Abrir Liquid">
         <a href="../">Abrir Liquid</a>
+        <a href="https://github.com/LukOffMon/LiquidBrush">Código</a>
         <a href="../lab.html">Liquid Lab</a>
-        <a href="../review.html">Review completa</a>
         <a href="https://github.com/LukOffMon/LiquidBrush/blob/main/docs/PRIVACY.md">Privacidad</a>
       </nav>
     </div>

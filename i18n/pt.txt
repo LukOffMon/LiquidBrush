@@ -1255,6 +1255,7 @@ Compartilhar seu perfil
 Mostrar o QR do seu perfil
 Privacidade e nome
 Peça para escanear com a câmera: seu perfil abre e a pessoa adiciona você com um toque.
+Nome do seu amigo
 Adicionar amigo pelo nome no Liquid
 Adicionar amigo
 Adicionar
@@ -2221,9 +2222,9 @@ Pedir as que faltam ({1})
 «{1}» criada com {2}{3}.
 {1} músicas de «{2}»
 Velocidade: {1}×
-
+«{1}»{2}. Vem de fora da sua biblioteca.
 Seguimos com {1}: “{2}”.
-
+Uma surpresa: «{1}»{2}.
 Uma das suas favoritas: «{1}»{2}.
 Esta tem o seu coração: “{1}”{2}.
 Primeira vez que toca aqui: “{1}”{2}.
@@ -2322,8 +2323,8 @@ Você deixou de seguir {1}.
 Você segue {1}: aparece primeiro em Artistas e no Início.
 {1} escuta{2}
 Mix diário {1}
-· sobretudo {1}
-Esta semana: {1}{2}
+Esta semana: {1} · principalmente {2}
+Esta semana: {1}
 {1}, de {2}: iniciar rádio
 Porque você ouviu {1}
 O que você costuma ouvir {1}
@@ -2453,7 +2454,7 @@ Ver o perfil de {1}
 Ouvir «{1}» de {2}
 Ouviu {1}
 Quem vê «{1}»
-
+Ouvir «{1}» com {2}
 Pedidos ({1})
 Aceitar {1}
 Recusar {1}
@@ -2485,7 +2486,7 @@ A música corta ao sair e não dá para instalar. Abra no {1} para tocar bem.
 Link copiado: cole no {1}.
 · termina por volta das {1}
 há {1} dias
-
+há {1} {2}
 Aleatória: {1} · {2}
 Música do dia: {1}, de {2}
 Histórico baixado: {1} linhas.
@@ -2575,10 +2576,10 @@ Pausada: não há espaço neste dispositivo ({1} de {2}).
 Sem conexão com o motor: continuo quando voltar ({1} de {2}).
 · lote {1} de {2}
 {1} de {2} neste dispositivo{3}. Pedindo as próximas {4}…
-
+{1} de {2} neste dispositivo{3} · {4} prontas no motor.{5}
 Trazendo para este dispositivo: {1} de {2}…
 ({1} você já tinha)
-
+Pronta: {1} neste dispositivo{2}{3}.
 “{1}” não pôde ser aberto: o ZIP está danificado ou incompleto.
 {1} de “{2}” adicionadas.
 {1} vieram danificadas.
@@ -2616,6 +2617,8 @@ Depois, {1}
 Pausar ou continuar: {1}
 Desde {1}…
 {1} dias seguidos com música
+{1} dias seguidos com música · hoje, {2}
+Hoje até agora: {1}
 Escolha {1} e seus mixes começam a se parecer com você a partir de hoje.
 Você ouviu {1} de {2} músicas
 Você ouviu {1} de {2}
