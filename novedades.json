@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v121",
+      "date": "diciembre 2026",
+      "title": "Tu laptop, también en el teléfono",
+      "items": [
+        "Escucha la música de tu laptop en todos tus dispositivos sin contraseña: basta con entrar con tu cuenta. Solo se pide para agregar música.",
+        "Arreglado: abrir el enlace de una playlist tuya de más de 150 canciones creaba una copia recortada."
+      ]
+    },
+    {
       "version": "v120",
       "date": "diciembre 2026",
       "title": "Liquid vuelve a abrir a la primera",
