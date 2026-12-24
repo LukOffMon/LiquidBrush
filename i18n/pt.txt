@@ -96,11 +96,11 @@ Timer
 Lixeira
 Toque numa playlist para recuperá-la.
 Compartilhar
+Copiar link
 Prévia do cartão para compartilhar
 Cor de fundo
+Enviar para…
 Compartilhar imagem
-Compartilhar link
-Copiar link
 Seus dispositivos
 
 15 min
@@ -162,9 +162,12 @@ Enviar pedido
 Sua conta
 Assistente
 A gota
-Seu DJ: dança com a música, apresenta faixas e te escuta quando você toca nela.
+Seu assistente: dança com a música e escuta você quando é tocado.
 Deixar falar
-Apresenta faixas de vez em quando e abaixa a música enquanto fala.
+Responde em voz alta e apresenta algumas músicas na introdução, sem cobrir a letra. Desligado, responde por escrito.
+Com que frequência apresenta
+Poucas vezes
+Mais vezes
 Legendas
 Mostra o que a gota diz.
 Deixar passear
@@ -226,6 +229,7 @@ Conteúdo oculto
 Para ocultar uma playlist, abra-a e toque no olho riscado. Ela continua existindo (as músicas estão na Biblioteca), só deixa de aparecer em Playlists, Início, Buscar e Lab.
 Você não tem playlists ocultas.
 Mostrar todas
+A música e as playlists do Liquid não podem ser apagadas para ninguém: o que você remove, remove só do seu Liquid.
 Remover uma playlist base ou da comunidade só muda o seu Liquid. Ela fica 30 dias na Lixeira; depois volta se você a restaurar aqui ou se alguém enviar o link.
 Remover todas as playlists base
 Restaurar playlists do Liquid
@@ -338,8 +342,8 @@ erro desconhecido
 música nova
 músicas novas
 Pronto: você já tinha tudo isso.
-
-
+Ver
+na fila
 Na fila
 Erro
 
@@ -484,17 +488,13 @@ Voltar
 minha playlist
 Sem vídeo
 O YouTube não deixa tocar este vídeo aqui
-de madrugada
-nesta manhã
-nesta tarde
-nesta noite
 Boa madrugada
 Bom dia
 Boa tarde
 Boa noite
 
 
-Oi. Sou a gota do Liquid: vou te contando o que toca. Toque em mim para pedir algo.
+Oi. Vou apresentar algumas músicas quando começarem. Toque em mim para pedir algo.
 Assistente do Liquid: toque para pedir algo por voz; arraste para fixá-lo
 Este navegador não me deixa te ouvir. Tente no Chrome, Edge ou Safari.
 Preciso de permissão para usar o microfone. Ative nas permissões do site.
@@ -586,6 +586,7 @@ O que eu toco?
 Diga de qual artista você quer a rádio.
 Mais como esta, sem parar.
 Transições DJ desativadas
+de madrugada
 de manhã
 à tarde
 à noite
@@ -749,6 +750,7 @@ Adicionar todas estas músicas a uma playlist
 Adicionar música deste dispositivo
 Seus arquivos
 Ordenar a biblioteca
+Mais opções
 Voltar para Playlists
 Esta playlist não existe mais.
 
@@ -778,6 +780,7 @@ Sem conta, esta playlist vive só neste navegador: se apagar o cache ou os dados
 Fixada
 Mostrar
 
+Playlist compartilhada
 Link copiado: cole onde quiser.
 Copie este link para compartilhar:
 Faixas de fora do Liquid não são compartilhadas por link: procure em Buscar.
@@ -787,7 +790,8 @@ Esta música não tem letra para compartilhar.
 Verso
 
 Esta playlist está vazia: adicione músicas antes de compartilhar.
-Playlist compartilhada
+Esse link não existe mais.
+Não foi possível abrir a playlist. Verifique sua conexão e toque no link de novo.
 Essa música não está mais no Liquid.
 Música compartilhada
 Essa playlist não está mais no Liquid.
@@ -850,6 +854,7 @@ Não foi possível usar a voz agora. Tente digitar.
 Salvar imagem
 Compartilhar verso
 Compartilhar perfil
+Criando um link curto…
 Imagem salva: poste nos seus Stories ou Status.
 Baixadas
 Não ouvidas
@@ -928,7 +933,7 @@ Aleatório ativado · de novo: com surpresas (S)
 
 
 
-
+❚❚ PAUSA
 
 
 
@@ -1241,12 +1246,15 @@ Tentativas demais seguidas: espere um minuto.
 agora mesmo
 artista desconhecido
 Seu nome no Liquid
+Seus amigos estão ouvindo
 Escolha seu nome no Liquid. Com ele seus amigos te encontram e você compartilha seu perfil. Ninguém vê seu e-mail.
 Começar
 «Ouvindo agora» começa desligado: você decide quem vê o quê.
-Ver seu perfil
+Ver seu perfil como os outros veem
 Compartilhar seu perfil
+Mostrar o QR do seu perfil
 Privacidade e nome
+Peça para escanear com a câmera: seu perfil abre e a pessoa adiciona você com um toque.
 Adicionar amigo pelo nome no Liquid
 Adicionar amigo
 Adicionar
@@ -1268,6 +1276,8 @@ Desfazer amizade
 Pedido enviado
 Aceitar pedido
 Entrar para adicionar
+Afinidade musical
+Este mês vocês não têm artistas em comum: bom momento para descobrir os dele(a).
 O último que ouviu
 Os artistas do mês
 As músicas do mês
@@ -1297,6 +1307,38 @@ Escreva seu e-mail para que o Lukamon possa te responder.
 Enviando…
 O que você pediu
 Vários
+Âmbar
+Verde
+Azul
+Papel
+Vermelho
+Grafite
+Osso
+Cobalto
+Cereja
+
+♪ a letra, aqui
+Sua música
+A próxima
+Controles do modo MP3
+Menu
+Menu: voltar à biblioteca
+Anterior
+Tocar ou pausar
+Favorita
+Texto da tela
+Enorme
+Tela
+Carcaça
+Roda
+Gire o dedo para avançar ou voltar.
+Gire o dedo para aumentar ou diminuir o volume.
+Letra da música
+A próxima da fila
+Relógio
+Onde você vai usar o Liquid?
+Parece que você está aqui
+Ajustamos botões, listas e gestos à sua tela. Mude quando quiser em Ajustes → Aparência.
 Bem-vindo ao Liquid
 milhares de músicas
 Biblioteca e busca
@@ -1398,7 +1440,6 @@ Copiar relatório
 O Liquid verifica tudo o que pode deixar uma música sem tocar. Nada é enviado a ninguém.
 Relatório copiado: cole num e-mail se quiser ajuda.
 Tocar / pausar
-Anterior
 Curtir a que está tocando
 Menu da que está tocando (playlist, fila, rádio…)
 Ir para a que está tocando na lista
@@ -1431,16 +1472,20 @@ Fixos
 Atalhos padrão restaurados.
 Não foi possível copiar neste navegador.
 Toque nas músicas
+
+Nenhuma
+Todas
 Uma seleção para você
 Sua seleção
 Já estavam nas favoritas.
 Já estão baixadas.
 Músicas selecionadas
-Selecionar todas
+Encerrar a seleção
+Marcar ou desmarcar todas
 Adicionar à fila
 Adicionar às favoritas
 Remover desta playlist
-Encerrar a seleção
+Remover
 Selecionar várias
 
 Tocar: duração / tempo restante
@@ -1561,7 +1606,7 @@ Escolher uma pasta com música
 Escolher uma pasta
 Você também pode soltar músicas ou pastas na janela.
 Parar de adicionar
-
+Parar
 Ver seus arquivos na Biblioteca
 Ver na Biblioteca
 Remover todas as suas músicas do Liquid
@@ -1750,8 +1795,30 @@ Sintonizando…
 Não foi possível conectar às rádios. Verifique sua conexão e tente de novo.
 Nenhuma rádio corresponde. Tente outro nome, um gênero ou um país.
 O Liquid começou a tocar em outra aba: aqui pausou.
-Ir para uma seção dos Ajustes
+Instalar o app
+Como aparece
+Downloads
+Ajuda e privacidade
 Mais
+Seções de Ajustes
+Buscar um ajuste
+Voltar aos Ajustes
+Nenhum ajuste tem esse nome.
+Sem sessão iniciada
+Instalado
+Ícone próprio e tela cheia
+Ligado
+Um player de bolso
+Desligado
+A gota, com voz
+A gota, em silêncio
+Sem equalizador
+Nada salvo
+Liquid e fora do Liquid
+Nada oculto
+Guarda o que você ouve
+Tutorial, novidades e contato
+Seu servidor de música
 Sua semana, hora a hora
 Em que dias e horas mais toca (últimas 8 semanas).
 A rádio é ao vivo: não há loop.
@@ -1760,12 +1827,20 @@ O fim do loop deve ficar pelo menos 1 s depois do início.
 Loop removido.
 Toque uma música para ver a letra grande.
 Sua fila
-Mostrar ou ocultar as capas
+Estilo do palco
+
+Palco
+Capas
+Onda
+Só a letra
+Tipografia
+
+Pesada
+Máquina
 Ainda não há letra para esta música. Se aparecer, sairá aqui.
 Toque uma música para ver a letra numa janela flutuante.
 O navegador não deixou abrir a janela flutuante.
 Letra · Liquid
-Tocar ou pausar
 Ainda não há letra para esta música.
 Curtir
 Nada tocando
@@ -1878,7 +1953,6 @@ Jornada completa
 Fins de semana
 Fim de semana sonoro
 Domingos líquidos
-Downloads
 
 
 Para a estrada
@@ -1993,6 +2067,7 @@ Ir para o Início
 Entre sem senha com a digital, o rosto ou o PIN do seu dispositivo. Ninguém mais pode usá-la: a chave nunca sai do seu celular.
 Criar uma passkey neste dispositivo
 membro desde
+Seu perfil e seus amigos
 Sincronização
 Sincronizar agora
 Salvar perfil
@@ -2146,27 +2221,14 @@ Pedir as que faltam ({1})
 «{1}» criada com {2}{3}.
 {1} músicas de «{2}»
 Velocidade: {1}×
-{1}. Sou a gota do Liquid. Começamos com “{2}”{3}.
-{1}. O Liquid está tocando: “{2}”{3}.
-{1}. Te acompanho {2}. Começamos com “{3}”{4}.
-Já é uma hora de música. Seguimos com “{1}”{2}.
-Isto vem de fora do Liquid: “{1}”{2}.
-Fora da sua biblioteca encontrei “{1}”{2}.
+
 Seguimos com {1}: “{2}”.
-{1} de novo. Esta é “{2}”.
-Uma surpresa: “{1}”{2}. Se curtir, diga “curti”.
-Algo que você não esperava: “{1}”{2}.
+
 Uma das suas favoritas: «{1}»{2}.
 Esta tem o seu coração: “{1}”{2}.
-Volta uma que você ama: “{1}”{2}.
-Algo novo para você: «{1}»{2}.
 Primeira vez que toca aqui: “{1}”{2}.
-Estreia {1}: “{2}”{3}.
 Esta você já pôs {1} vezes: «{2}»{3}.
-Um clássico seu: “{1}”{2}.
 Agora, “{1}”{2}.
-Segue tocando “{1}”{2}.
-Te deixo com “{1}”{2}.
 
 Você já ouviu {1} vezes.
 Tocando “{1}”{2}.{3}
@@ -2245,8 +2307,9 @@ Tocar {1} de {2}
 Ouça «{1}»{2} no Liquid{3}
 «{1}» — {2}{3}. Ouça no Liquid
 Ouça a playlist «{1}» no Liquid
-São compartilhadas as primeiras {1} músicas.
 Te passo minha playlist «{1}» do Liquid
+
+São compartilhadas as primeiras {1} músicas.
 desde {1}
 Compartilharam «{1}»{2} com você. Toque em tocar para ouvir.
 Compartilharam «{1}» com você.
@@ -2379,6 +2442,7 @@ Entre no meu Jam no Liquid (código {1}). Não precisa de conta.
 Entrando no Jam {1}… Se não tocar sozinho, toque em ▶.
 Agora toca em {1}.
 «{1}» vai para a fila do Jam.
+
 há {1} min
 há {1} h
 «{1}» ainda não está no Liquid.
@@ -2389,6 +2453,7 @@ Ver o perfil de {1}
 Ouvir «{1}» de {2}
 Ouviu {1}
 Quem vê «{1}»
+
 Pedidos ({1})
 Aceitar {1}
 Recusar {1}
@@ -2396,10 +2461,8 @@ Seus amigos ({1})
 Cancelar o pedido para {1}
 Desfazer amizade com {1}
 Adicionar {1}
-· {1} marcos
-{1} minutos ouvidos no Liquid{2}
+Em comum: {1}
 Ouvir «{1}»
-{1} marcos conquistados
 
 
 Registrando o que você ouve no ListenBrainz como {1}.
@@ -2544,9 +2607,11 @@ Rádios com «{1}»
 
 Remover {1} das suas rádios
 Salvar {1} nas suas rádios
+{1} ocultas
 Seu momento de mais música: {1} às {2}:00.
 Loop: começa em {1}. Pressione de novo onde terminar.
 Loop {1} – {2} ativo. Pressione de novo para removê-lo.
+Depois, {1}
 
 Pausar ou continuar: {1}
 Desde {1}…
@@ -2575,6 +2640,7 @@ Uma mesma música {1} vezes
 {1} rádio{2} ouvida{3}
 {1} dias desde sua primeira música
 {1} meses com pelo menos uma hora de música
+{1} marcos conquistados
 {1} de {2} conquistados
 Ver os {1} marcos
 Conquistados · {1}

@@ -1,6 +1,7 @@
 // v118: playlists base y de la comunidad. Quitarlas solo cambia para quien las quita: 30 días en la Papelera, y después
 // vuelven al restablecer o con un enlace. La música de la laptop se reparte en las base sin tocar el catálogo.
 import { test, expect } from '@playwright/test';
+import { pulsar } from './ayuda.js';
 import fs from 'node:fs';
 
 const catalogo = JSON.parse(fs.readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'));
@@ -35,7 +36,7 @@ test('quitar una playlist base va a la Papelera y se recupera', async ({ page })
   await abrir(page);
   await verPlaylists(page);
   await tarjeta(page, `sys:${BASE.id}`).click();
-  await page.locator('[data-action="delete-playlist"]').click();
+  await pulsar(page, '[data-action="delete-playlist"]');
   await expect(tarjeta(page, `sys:${OTRA.id}`)).toBeVisible();
   await expect(tarjeta(page, `sys:${BASE.id}`)).toHaveCount(0);
   expect(await guardado(page, 'hidden-playlists')).toEqual([`x:sys:${BASE.id}`]);

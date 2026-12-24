@@ -96,11 +96,11 @@ Timer
 Trash
 Tap a playlist to restore it.
 Share
+Copy link
 Share card preview
 Background color
+Send to…
 Share image
-Share link
-Copy link
 Your devices
 
 15 min
@@ -162,9 +162,12 @@ Send request
 Your account
 Assistant
 The drop
-Your DJ: it dances to the music, introduces songs and listens when you tap it.
+Your assistant: it dances to the music and listens when you tap it.
 Let it talk
-Introduces songs now and then and lowers the music while it talks.
+It answers out loud and introduces some songs during their intro, never over the lyrics. When off, it answers in writing.
+How often it introduces songs
+Rarely
+More often
 Subtitles
 Shows what the drop says.
 Let it roam
@@ -226,6 +229,7 @@ Hidden content
 To hide a playlist, open it and tap the crossed-out eye. It still exists (its songs are in the Library), it just stops showing in Playlists, Home, Search and Lab.
 You have no hidden playlists.
 Show all
+Liquid's music and playlists can't be deleted for anyone: what you remove, you remove only from your own Liquid.
 Removing a base or community playlist only changes your Liquid. It stays in the Trash for 30 days; after that it comes back if you restore it here or someone sends you its link.
 Remove all base playlists
 Restore Liquid playlists
@@ -338,8 +342,8 @@ unknown error
 new song
 new songs
 Done: you already had all of that.
-
-
+View
+in queue
 Queued
 Error
 
@@ -484,17 +488,13 @@ Back
 my playlist
 No video
 YouTube doesn't allow this video to play here
-in the early hours
-this morning
-this afternoon
-tonight
 Good early morning
 Good morning
 Good afternoon
 Good evening
 
 
-Hi. I’m Liquid’s drop: I’ll tell you what’s playing. Tap me to ask for something.
+Hi. I'll introduce some songs as they start. Tap me to ask for something.
 Liquid assistant: tap to ask for something by voice; drag it to pin it
 This browser won’t let me hear you. Try Chrome, Edge or Safari.
 I need permission to use the microphone. Turn it on in the site permissions.
@@ -586,6 +586,7 @@ What should I play?
 Tell me which artist you want a radio for.
 More like this, nonstop.
 DJ transitions off
+in the early hours
 in the morning
 in the afternoon
 at night
@@ -749,6 +750,7 @@ Add all these songs to a playlist
 Add music from this device
 Your files
 Sort the library
+More options
 Back to Playlists
 This playlist no longer exists.
 
@@ -778,6 +780,7 @@ Without an account, this playlist lives only in this browser: if you clear the c
 Pinned
 Show
 
+Shared playlist
 Link copied: paste it anywhere.
 Copy this link to share:
 Songs from outside Liquid can’t be shared by link: look it up in Search.
@@ -787,7 +790,8 @@ This song has no lyrics to share.
 Verse
 
 This playlist is empty: add songs before sharing it.
-Shared playlist
+That link no longer exists.
+The playlist couldn't be opened. Check your connection and tap the link again.
 That song is no longer on Liquid.
 Shared song
 That playlist is no longer on Liquid.
@@ -850,6 +854,7 @@ Voice couldn't be used right now. Try typing.
 Save image
 Share verse
 Share profile
+Creating a short link…
 Image saved: post it to your Stories or Status.
 Downloaded
 Unplayed
@@ -928,7 +933,7 @@ Shuffle on · again: with surprises (S)
 
 
 
-
+❚❚ PAUSE
 
 
 
@@ -1241,12 +1246,15 @@ Too many attempts in a row: wait a minute.
 just now
 unknown artist
 Your name on Liquid
+Your friends are listening
 Choose your name on Liquid. Your friends find you with it and you share your profile. Nobody sees your email.
 Get started
 «Listening now» starts off: you decide who sees what.
-View your profile
+See your profile as others see it
 Share your profile
+Show your profile's QR code
 Privacy and name
+Have them scan it with their camera: your profile opens and they add you with one tap.
 Add a friend by their name on Liquid
 Add friend
 Add
@@ -1268,6 +1276,8 @@ Unfriend
 Request sent
 Accept request
 Sign in to add them
+Taste match
+You don't share any artists this month: a good time to discover theirs.
 The last thing they listened to
 Their artists of the month
 Their songs of the month
@@ -1297,6 +1307,38 @@ Write your email so Lukamon can reply to you.
 Sending…
 What you requested
 Various
+Amber
+Green
+Blue
+Paper
+Red
+Graphite
+Bone
+Cobalt
+Cherry
+
+♪ lyrics go here
+Your song
+The next one
+MP3 mode controls
+Menu
+Menu: back to the library
+Previous
+Play or pause
+Favorite
+Screen text
+Huge
+Screen
+Case
+Wheel
+Turn your finger to move forward or back.
+Turn your finger to change the volume.
+Song lyrics
+Up next
+Clock
+Where will you use Liquid?
+Looks like you're here
+We fit buttons, lists and gestures to your screen. Change it anytime in Settings → Appearance.
 Welcome to Liquid
 thousands of songs
 Library and search
@@ -1398,7 +1440,6 @@ Copy report
 Liquid checks everything that can stop a song from playing. Nothing is sent to anyone.
 Report copied: paste it into an email if you want help.
 Play / pause
-Previous
 Like the current song
 Current song's menu (playlist, queue, radio…)
 Go to the current song in the list
@@ -1431,16 +1472,20 @@ Fixed
 Default shortcuts restored.
 Couldn't copy in this browser.
 Tap the songs
+
+None
+All
 A selection for you
 Your selection
 They were already in favorites.
 They're already downloaded.
 Selected songs
-Select all
+End selection
+Select or clear all
 Add to queue
 Add to favorites
 Remove from this playlist
-End selection
+Remove
 Select several
 
 Tap: length / time remaining
@@ -1561,7 +1606,7 @@ Choose a folder with music
 Choose a folder
 You can also drop songs or folders onto the window.
 Stop adding
-
+Stop
 See your files in the Library
 See them in the Library
 Remove all your songs from Liquid
@@ -1750,8 +1795,30 @@ Tuning in…
 Couldn't connect to the stations. Check your connection and try again.
 No station matches. Try another name, a genre or a country.
 Liquid started playing in another tab: it paused here.
-Go to a Settings section
+Install the app
+How it looks
+Downloads
+Help and privacy
 More
+Settings sections
+Search settings
+Back to Settings
+No setting has that name.
+Not signed in
+Installed
+Its own icon and full screen
+On
+A pocket player
+Off
+The drop, with voice
+The drop, silent
+No equalizer
+Nothing saved
+Liquid and beyond
+Nothing hidden
+Saves what you listen to
+Tutorial, what's new and contact
+Your music server
 Your week, hour by hour
 Which days and hours you listen most (last 8 weeks).
 The radio is live: no loop.
@@ -1760,12 +1827,20 @@ The loop end must be at least 1 s after the start.
 Loop cleared.
 Play a song to see its lyrics big.
 Your queue
-Show or hide the covers
+Stage style
+
+Stage
+Covers
+Wave
+Lyrics only
+Typeface
+
+Bold
+Typewriter
 There are no lyrics for this song yet. If they show up, they'll appear here.
 Play a song to see its lyrics in a floating window.
 The browser didn't allow opening the floating window.
 Lyrics · Liquid
-Play or pause
 There are no lyrics for this song yet.
 Like
 Nothing playing
@@ -1878,7 +1953,6 @@ Full workday
 Weekends
 Sound weekend
 Liquid Sundays
-Downloads
 
 
 For the road
@@ -1993,6 +2067,7 @@ Go to Home
 Sign in without a password using your device's fingerprint, face or PIN. Nobody else can use it: the key never leaves your phone.
 Create a passkey on this device
 member since
+Your profile and friends
 Sync
 Sync now
 Save profile
@@ -2146,27 +2221,14 @@ Request the missing ones ({1})
 «{1}» created with {2}{3}.
 {1} songs from «{2}»
 Speed: {1}×
-{1}. I’m Liquid’s drop. We start with “{2}”{3}.
-{1}. Liquid is on: “{2}”{3}.
-{1}. I’m with you {2}. We start with “{3}”{4}.
-That’s an hour of music. Next up, “{1}”{2}.
-This comes from outside Liquid: “{1}”{2}.
-Outside your library I found “{1}”{2}.
+
 More {1}: “{2}”.
-{1} again. This is “{2}”.
-A surprise: “{1}”{2}. If you like it, say “I like it”.
-Something you didn’t expect: “{1}”{2}.
+
 One of your favorites: «{1}»{2}.
 This one has your heart: “{1}”{2}.
-One you love is back: “{1}”{2}.
-Something new for you: «{1}»{2}.
 First time it plays here: “{1}”{2}.
-Premiere {1}: “{2}”{3}.
 You've already played this one {1} times: «{2}»{3}.
-One of your classics: “{1}”{2}.
 Now, “{1}”{2}.
-Still playing: “{1}”{2}.
-I’ll leave you with “{1}”{2}.
 
 You’ve played it {1} times.
 Playing “{1}”{2}.{3}
@@ -2245,8 +2307,9 @@ Play {1} by {2}
 Listen to «{1}»{2} on Liquid{3}
 «{1}» — {2}{3}. Listen on Liquid
 Listen to the playlist «{1}» on Liquid
-The first {1} songs are shared.
 Here's my Liquid playlist «{1}»
+
+The first {1} songs are shared.
 since {1}
 «{1}»{2} was shared with you. Tap play to listen.
 «{1}» was shared with you.
@@ -2379,6 +2442,7 @@ Join my Jam on Liquid (code {1}). No account needed.
 Joining the Jam {1}… If it doesn't play by itself, tap ▶.
 Now playing on {1}.
 «{1}» goes to the Jam queue.
+
 {1} min ago
 {1} h ago
 «{1}» isn't on Liquid yet.
@@ -2389,6 +2453,7 @@ View {1}'s profile
 Play «{1}» by {2}
 Listened {1}
 Who sees «{1}»
+
 Requests ({1})
 Accept {1}
 Decline {1}
@@ -2396,10 +2461,8 @@ Your friends ({1})
 Cancel the request to {1}
 Unfriend {1}
 Add {1}
-· {1} milestones
-{1} minutes listened on Liquid{2}
+In common: {1}
 Play «{1}»
-{1} milestones reached
 
 
 Logging what you listen to on ListenBrainz as {1}.
@@ -2544,9 +2607,11 @@ Stations with «{1}»
 
 Remove {1} from your stations
 Save {1} to your stations
+{1} hidden
 Your peak music time: {1} at {2}:00.
 Loop: starts at {1}. Press again where it should end.
 Loop {1} – {2} running. Press again to clear it.
+Up next, {1}
 
 Pause or resume: {1}
 Since {1}…
@@ -2575,6 +2640,7 @@ The same song {1} times
 {1} station{2} listened to
 {1} days since your first song
 {1} months with at least an hour of music
+{1} milestones reached
 {1} of {2} achieved
 See all {1} milestones
 Achieved · {1}

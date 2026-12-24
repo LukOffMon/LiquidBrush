@@ -48,6 +48,7 @@ const fila = (page, nombre) => page.locator('.diag-fila', { has: page.locator('.
 test('«¿Por qué no suena?»: encuentra el servidor caído, las fuentes ATK que no responden y el volumen a 0', async ({ page }) => {
   await abrir(page, { caido: true });
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="sonido"]').click();
   await page.locator('#diagBtn').click();
   const dialogo = page.locator('#diagDialog');
   await expect(dialogo).toBeVisible();
@@ -70,6 +71,7 @@ test('«¿Por qué no suena?»: encuentra el servidor caído, las fuentes ATK qu
   // Silenciado: es lo primero que dice
   await page.keyboard.press('m');
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="sonido"]').click();
   await page.locator('#diagBtn').click();
   await expect(fila(page, 'Volumen de Liquid')).toHaveAttribute('data-estado', 'fallo');
   await expect(page.locator('.diag-veredicto-texto')).toContainText('Volumen de Liquid');
@@ -126,6 +128,7 @@ test('atajos: grabar otra tecla, intercambiar si ya estaba usada y restaurar', a
 test('«Proteger mis datos»: sin protección se ofrece y, al tocarlo, se pide al navegador', async ({ page }) => {
   await abrir(page, { persistido: false });
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="descargas"]').click();
   const proteger = page.locator('[data-action="storage-protect"]');
   await expect(proteger).toBeVisible({ timeout: 10000 });
   await proteger.click();

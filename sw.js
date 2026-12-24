@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v121';
+const VERSION = 'v122';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=118',
-  'app.min.js?v=121',
+  'styles.min.css?v=119',
+  'app.min.js?v=122',
   'favicon.png',
   'logo.png',
   'manifest.webmanifest',
@@ -38,6 +38,7 @@ const DATA_FILES = [
   'musica/db6.json',
   'catalog.json',
   'comunidad.json',
+  'saltos.json',
   // v107: idiomas
   'i18n/en.json',
   'i18n/pt.json'
@@ -93,6 +94,10 @@ self.addEventListener('message', (event) => {
     }
     if (removed && audioBlob.url === url) audioBlob = { url: null, blob: null };
     event.waitUntil(loadAudioKeys());
+  }
+  // Los primeros segundos de las canciones que seguramente vas a poner
+  if (event.data?.type === 'CALENTAR' && Array.isArray(event.data.canciones)) {
+    event.waitUntil(Promise.allSettled(event.data.canciones.slice(0, 4).map(([url, salto]) => inicioDe(url, salto))));
   }
   if (event.data?.type === 'GET_VERSION') event.source?.postMessage({ type: 'VERSION', version: VERSION });
 });
@@ -297,6 +302,89 @@ async function serveAudio(request, cached) {
   });
 }
 
+/* v122: empezar antes. Casi todos los MP3 llevan dentro su portada (medio mega de media) ANTES del sonido y el
+   navegador tenía que bajarla entera para tocar la primera nota. La app pide «canción.mp3?lq=N» (N = lo que ocupa, de
+   saltos.json) y aquí se le entrega el archivo como si empezara en el sonido. Va en trozos cortos, para no depender de
+   que el service worker siga despierto toda la canción. Los primeros segundos se pueden preparar antes («CALENTAR»):
+   al tocar esa canción suena casi al instante. Sin service worker, el servidor ignora «?lq=» y suena como siempre. */
+const KB = 1024;
+// Chrome suena con unos 60 KB; Edge en Windows (usa el decodificador del sistema) no empieza hasta tener unos 2,5 MB:
+// a él se le piden varios trozos a la vez, que llegan antes que uno solo
+const INICIO = /Windows.*Edg\//.test(navigator.userAgent) ? [128 * KB, 900 * KB, 900 * KB, 900 * KB] : [128 * KB, 384 * KB];
+const TROZO_BYTES = 1536 * KB;
+const inicios = new Map();
+// El archivo cambió desde que se midió (p. ej. se le quitó la portada): se entrega entero
+const sinSalto = new Set();
+
+async function pedirTrozo(url, desde, hasta) {
+  const r = await fetch(url, { headers: { Range: `bytes=${desde}-${hasta}` }, mode: 'cors' });
+  const m = /bytes (\d+)-(\d+)\/(\d+)/.exec(r.headers.get('content-range') || '');
+  if (r.status !== 206 || !m) throw Object.assign(new Error('sin trozos'), { respuesta: r });
+  return { r, fin: Number(m[2]), total: Number(m[3]) };
+}
+
+// Pide a la vez los primeros trozos contando desde «base»
+function pedirInicio(url, base) {
+  let a = 0;
+  return INICIO.map((largo) => {
+    const desde = a;
+    a += largo;
+    const llega = pedirTrozo(url, base + desde, base + desde + largo - 1)
+      .then(async (t) => ({ datos: new Uint8Array(await t.r.arrayBuffer()), total: t.total - base }));
+    llega.catch(() => {});
+    return { desde, hasta: a - 1, llega };
+  });
+}
+
+function inicioDe(url, salto) {
+  const guardado = inicios.get(url);
+  if (guardado) { inicios.delete(url); inicios.set(url, guardado); return guardado; }
+  const tarea = (async () => {
+    let base = sinSalto.has(url) ? 0 : salto;
+    let trozos = pedirInicio(url, base);
+    let primero = await trozos[0].llega;
+    // Un MP3 empieza con once bits a uno; si no, el salto ya no vale
+    if (base && !(primero.datos[0] === 0xff && (primero.datos[1] & 0xe0) === 0xe0)) {
+      sinSalto.add(url);
+      base = 0;
+      trozos = pedirInicio(url, 0);
+      primero = await trozos[0].llega;
+    }
+    return { trozos, base, total: primero.total };
+  })();
+  inicios.set(url, tarea);
+  tarea.catch(() => inicios.delete(url));
+  if (inicios.size > 6) inicios.delete(inicios.keys().next().value);
+  return tarea;
+}
+
+async function servirSinPortada(request, url, salto) {
+  // Sin «Range» (una descarga, un análisis) va el archivo tal cual
+  const rango = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || '');
+  if (!rango) return fetch(url, { mode: 'cors' });
+  const desde = Number(rango[1]);
+  const pedido = rango[2] ? Number(rango[2]) : Infinity;
+  const responder = (cuerpo, hasta, total) => new Response(cuerpo, { status: 206, headers: {
+    'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(hasta - desde + 1), 'Content-Range': `bytes ${desde}-${hasta}/${total}`
+  } });
+  try {
+    // Todo sale del mismo punto de partida: el que se comprobó con el primer trozo
+    const { trozos, base, total } = await inicioDe(url, salto);
+    if (desde >= total) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
+    const listo = trozos.find((t) => desde >= t.desde && desde <= t.hasta);
+    const parte = listo && await listo.llega.catch(() => null);
+    if (parte) {
+      const hasta = Math.min(pedido, listo.desde + parte.datos.length - 1);
+      return responder(parte.datos.slice(desde - listo.desde, hasta - listo.desde + 1), hasta, total);
+    }
+    const t = await pedirTrozo(url, base + desde, base + Math.min(pedido, desde + TROZO_BYTES - 1, total - 1));
+    return responder(t.r.body, t.fin - base, total);
+  } catch (error) {
+    if (error.respuesta) return error.respuesta;
+    throw error;
+  }
+}
+
 // Las canciones de tu laptop llevan el pase (?k=…), que cambia: se guardan y se buscan sin él (cacheKey en app.js)
 const esLaptop = (url) => url.origin !== self.location.origin && url.pathname.startsWith('/musica/') && url.searchParams.has('k');
 const claveAudio = (url) => (esLaptop(url) ? url.origin + url.pathname : url.href);
@@ -320,6 +408,13 @@ self.addEventListener('fetch', (event) => {
   const isMp3 = /\.mp3$/i.test(url.pathname);
   const ownAudio = url.origin === self.location.origin || /\.r2\.dev$/i.test(url.hostname) || esLaptop(url);
   if (request.destination === 'audio' && !isMp3 && !ownAudio) return;
+
+  const salto = Number(url.searchParams.get('lq'));
+  if (salto > 0 && isMp3 && /\.r2\.dev$/i.test(url.hostname)) {
+    url.searchParams.delete('lq');
+    event.respondWith(servirSinPortada(request, url.href, salto));
+    return;
+  }
 
   if (request.destination === 'audio' || isMp3) {
     // No está descargada: directa a la red, sin rodeo

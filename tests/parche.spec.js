@@ -62,6 +62,7 @@ test('el escenario enseña la cola y cambia de canción con un toque', async ({ 
   await d.locator('.esc-carta.is-actual + .esc-carta').dispatchEvent('click');
   await expect.poll(() => page.evaluate(() => window.liquidEstado.queueIndex)).toBe(antes + 1);
   await d.locator('.esc-vista').click();
+  await d.locator('.esc-estilo[data-escenario="letra"]').click();
   await expect(d.locator('.esc-cartas')).toBeHidden();
   await expect(d.locator('.karaoke-line').first()).toBeAttached();
 });

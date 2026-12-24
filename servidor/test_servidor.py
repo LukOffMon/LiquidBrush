@@ -149,6 +149,20 @@ class Servidor(unittest.TestCase):
         for f in (s.ORDENES, s.LISTAS):
             f.unlink()
 
+    def test_lo_real_no_se_borra(self):
+        # Ninguna ruta borra ni sustituye, tampoco con el pase
+        self.assertFalse({m for r in self.app.routes for m in (getattr(r, 'methods', None) or ())} & {'DELETE', 'PUT', 'PATCH'})
+        ids = {f['id'] for f in self.pedir('GET', '/api/biblioteca', pase=self.pase)['json']}
+        lista = self.pedir('GET', '/api/listas', pase=self.pase)['json']['listas'][0]['id']
+        for ruta in (f'/api/listas/{lista}', '/api/biblioteca', '/musica/Mi lista ñ/B.m4a'):
+            self.assertEqual(self.pedir('DELETE', ruta, pase=self.pase)['estado'], 405, ruta)
+        self.assertEqual({f['id'] for f in self.pedir('GET', '/api/biblioteca', pase=self.pase)['json']}, ids)
+        # Agregar otra vez una playlist que se acortó: suma y reordena, no quita
+        s.guardar_orden('Crece', [{'titulo': 'A', 'liquid': 'pepper:a'}, {'titulo': 'B', 'liquid': 'pepper:b'}])
+        s.guardar_orden('Crece', [{'titulo': 'C', 'liquid': 'pepper:c'}, {'titulo': 'B', 'liquid': 'pepper:b'}])
+        self.assertEqual(s.ordenar([], s.leer_json(s.ORDENES, {})['Crece']), ['pepper:c', 'pepper:b', 'pepper:a'])
+        s.ORDENES.unlink()
+
     def test_una_mirada_de_otro_enlace_no_vale(self):
         s.MIRADAS.mkdir(exist_ok=True)
         s.guardar_json(s.MIRADAS / f"{'a' * 32}.json", {'url': 'https://a.test/1', 'nombre': 'x', 'canciones': []})

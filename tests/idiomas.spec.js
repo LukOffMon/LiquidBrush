@@ -68,6 +68,7 @@ test('se cambia en Ajustes y se queda: portugués', async ({ page }) => {
   await preparar(page, { idioma: 'es' });
   await page.goto('./?view=home');
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="apariencia"]').click();
   const sel = page.locator('#idiomaSelect');
   await expect(sel).toHaveValue('es');
   await expect(sel.locator('option')).toHaveText(['Español', 'English', 'Português']);

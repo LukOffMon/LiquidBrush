@@ -211,7 +211,7 @@ def main():
         if copias_de[c['id']]:
             w(f'      Copias ocultas: {copias_de[c["id"]]}')
         w(f'      Archivo: {c["src"]} (carpeta «{c["bucket"]}»)')
-        w(f'      Enlace: {bc.SITE_URL}s/t-{bc.share_slug(c["id"])}.html')
+        w(f'      Enlace: {bc.SITE_URL}s/{bc.share_name(c["id"])}')
         w(f'      ID: {c["id"]}')
 
     w('')

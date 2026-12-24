@@ -6,7 +6,15 @@ export default defineConfig({
   timeout: 30000,
   retries: process.env.CI ? 1 : 0,
   // La app se escribe en español; las pruebas de idiomas cambian el locale cuando lo necesitan
-  use: { baseURL: 'http://127.0.0.1:4173/', locale: 'es-ES' },
+  // La pregunta «¿teléfono o PC?» sale una vez por dispositivo: aquí va ya contestada (tests/movil.spec.js la prueba)
+  use: {
+    baseURL: 'http://127.0.0.1:4173/',
+    locale: 'es-ES',
+    storageState: {
+      cookies: [],
+      origins: ['http://127.0.0.1:4173', 'http://localhost:4173'].map((origin) => ({ origin, localStorage: [{ name: 'liquidbrush:pantalla-preguntada', value: 'true' }] }))
+    }
+  },
   webServer: {
     command: 'python3 -m http.server 4173 --bind 127.0.0.1',
     url: 'http://127.0.0.1:4173/',

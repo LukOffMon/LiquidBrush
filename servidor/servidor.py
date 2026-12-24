@@ -320,9 +320,12 @@ def ordenar(filas: list[dict], orden: list[dict]) -> list[str]:
 
 
 def guardar_orden(carpeta: str, orden: list[dict]) -> None:
+    """Lo real nunca se borra: volver a agregar una playlist suma y reordena, pero no quita lo que ya tenía aunque en
+    el enlace ya no esté. (Las canciones bajadas siguen solas, por su archivo; aquí se conservan las de Liquid.)"""
     with candado:
         ordenes = leer_json(ORDENES, {})
-        ordenes[carpeta] = orden
+        estan = {c.get('liquid') for c in orden}
+        ordenes[carpeta] = orden + [c for c in ordenes.get(carpeta) or [] if c.get('liquid') and c['liquid'] not in estan]
         guardar_json(ORDENES, ordenes)
 
 

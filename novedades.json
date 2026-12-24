@@ -1,6 +1,23 @@
 {
   "releases": [
     {
+      "version": "v122",
+      "date": "diciembre 2026",
+      "title": "Liquid, de nuevo pensado para tu teléfono",
+      "items": [
+        "La primera vez, Liquid pregunta si estás en un teléfono o en una PC y se acomoda. Se cambia en Ajustes, Apariencia.",
+        "Las canciones de Liquid empiezan mucho antes en Chrome y Edge.",
+        "Enlaces cortos para compartir canciones, playlists de Liquid y perfiles. Los de antes siguen funcionando.",
+        "Seleccionar ya es natural: mantén pulsada una canción y arrastra para marcar varias.",
+        "Ajustes nuevos, con secciones claras y buscador.",
+        "Modo MP3 a tu gusto: color de pantalla y de carcasa, tamaño de letra y una rueda que gira.",
+        "Perfil y amigos renovados: tu cabecera, código QR, coincidencia de gustos y quién está escuchando, en Inicio.",
+        "El asistente de voz ahora empieza apagado y solo habla si tú lo enciendes.",
+        "El escenario de la letra tiene cuatro estilos (portadas, onda, reloj y solo letra) y cinco tipografías.",
+        "Lo real no se borra: volver a agregar una playlist de la laptop le suma canciones, nunca le quita. Lo que quitas, lo quitas solo de tu Liquid."
+      ]
+    },
+    {
       "version": "v121",
       "date": "diciembre 2026",
       "title": "Tu laptop, también en el teléfono",

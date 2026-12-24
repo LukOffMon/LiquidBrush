@@ -2,6 +2,7 @@
 // con sus etiquetas y portada, suenan desde el dispositivo (también sin conexión), aparecen al buscar y se
 // pueden quitar. Los archivos de prueba son tonos de 3 s generados con ffmpeg (tests/archivos/).
 import { test, expect } from '@playwright/test';
+import { pulsar } from './ayuda.js';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -23,7 +24,7 @@ const fila = (page, titulo) => page.locator('#trackList .track', { has: page.loc
 async function anadir(page) {
   await page.goto('./?view=library');
   await expect(page.locator('#libCount')).not.toHaveText('0');
-  await page.locator('[data-action="mis-archivos"]').click();
+  await pulsar(page, '[data-action="mis-archivos"]');
   await expect(page.locator('#archivosDialog')).toBeVisible();
   await page.locator('#archivosInput').setInputFiles(ARCHIVOS);
   await expect(page.locator('.toast').last()).toContainText('añadidas', { timeout: 20000 });
@@ -96,7 +97,7 @@ test('se quitan una a una o todas, y lo repetido no se duplica', async ({ page }
   await expect(page.locator('#trackList .track')).toHaveCount(antes - 1);
   expect(await page.evaluate(async () => (await (await caches.open('liquidbrush-archivos')).keys()).filter((r) => !r.url.includes('/portada/')).length)).toBe(antes - 1);
   // Todas
-  await page.locator('[data-action="mis-archivos"]').click();
+  await pulsar(page, '[data-action="mis-archivos"]');
   await page.locator('[data-action="archivos-quitar"]').click();
   await expect(page.locator('.toast').last()).toContainText('se quitaron');
   expect(await page.evaluate(async () => (await (await caches.open('liquidbrush-archivos')).keys()).length)).toBe(0);
