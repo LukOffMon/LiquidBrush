@@ -314,8 +314,13 @@ Seu passe expirou: conecte de novo com sua senha.
 Meu notebook
 Senha do seu laptop
 Seguir
-Seu próprio servidor de música: cole uma playlist ou música e o laptop a salva no seu Liquid. Só você tem acesso, com sua senha.
+Seu próprio servidor de música: cole uma playlist ou música e o laptop a guarda no seu Liquid. Conecte-o com a senha e ele tocará em todos os dispositivos onde você entrar com sua conta.
 Seu laptop está na sua conta. Digite a senha dele uma vez e você terá a música dele aqui.
+A música do seu laptop já toca neste dispositivo.
+Abra o Liquid no dispositivo onde já toca e ele se conectará sozinho, ou digite a senha uma vez.
+Entre com sua conta e ele se conectará sozinho, ou digite a senha uma vez.
+Conectar seu laptop neste dispositivo
+Digite o endereço do seu laptop em Ajustes → Mais → Seu laptop.
 Digite o endereço do seu laptop (o instalador mostra).
 Não encontro seu laptop nesse endereço. Ele está ligado?
 Conectado. Carregando sua música…
@@ -767,6 +772,7 @@ Remover deste dispositivo
 Copiar para minhas playlists
 Remover só para mim
 Apagar o histórico
+1 música está
 Sem conta, esta playlist vive só neste navegador: se apagar o cache ou os dados do site, ela se perde. Para não perder, basta entrar.
 1 música que você ainda não tem
 Fixada
@@ -851,6 +857,7 @@ Gênero
 Não encontrou o que procurava?
 Peça ao Lukamon: chega na hora, ele mesmo lê e te responde por e-mail. Assim cresce a biblioteca de todos.
 Pedir esta música
+Você tem música no seu laptop.
 Fixadas
 Playlists da comunidade
 Playlists adicionadas para todos.
@@ -2059,7 +2066,7 @@ em {1}
 
 
 O laptop respondeu {1}
-Conectado a {1}{2}. Só você pode ouvir e adicionar música.
+Conectado a {1}{2}. Toca em todos os seus dispositivos com sua conta; a senha só é pedida para adicionar música.
 Usar as do Liquid e baixar {1}
 Baixar todas ({1})
 {1} de {2} músicas já estão no Liquid. Não é preciso baixá-las de novo.
@@ -2223,8 +2230,11 @@ Lixeira ({1})
 Tocar {1}
 Tocar só as {1} que você ainda não ouviu
 O que te falta · {1}
+{1} músicas estão
+{1} no seu laptop.
 {1} músicas que você ainda não tem
 Buscar {1}
+{1} · conecte seu laptop
 Fixada no topo: «{1}»
 «{1}» não está mais fixada.
 «{1}» está oculta. Volte a vê-la em Ajustes → Conteúdo oculto.

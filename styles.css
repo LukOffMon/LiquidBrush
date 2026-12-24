@@ -1747,6 +1747,17 @@ button.bar-row:hover {
   color: var(--text-muted);
 }
 
+/* v121: música de la laptop en un dispositivo sin conectar */
+.laptop-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.laptop-aviso > span { flex: 1 1 200px; }
+
 .pl-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

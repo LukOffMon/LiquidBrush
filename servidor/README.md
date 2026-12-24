@@ -5,7 +5,7 @@ La laptop, encendida 24/7, guarda tu música y la sirve a Liquid. Pegas un enlac
 **Es solo para ti.** Todo pide contraseña:
 
 - Para **agregar música**, Liquid te la pide cada vez.
-- Para **escuchar**, Liquid guarda un pase en tu dispositivo la primera vez que te conectas (dura 1 año). Si cambias la contraseña, todos los pases dejan de valer.
+- Para **escuchar**, Liquid guarda un pase en tu dispositivo la primera vez que te conectas (dura 1 año). Tus otros dispositivos lo reciben con tu cuenta de Liquid y suenan sin escribir la contraseña. Si cambias la contraseña, todos los pases dejan de valer.
 
 Nadie más puede escuchar ni descargar.
 
@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File servidor\instalar.ps1
 
 En Liquid, ve a **Ajustes → Más → Tu laptop**, pega esa dirección, toca **Conectar** y escribe la contraseña.
 
-**En tus otros dispositivos:** entra con tu cuenta de Liquid. La dirección ya estará puesta; solo escribes la contraseña una vez. La contraseña y el pase nunca se guardan en la cuenta.
+**En tus otros dispositivos:** entra con tu cuenta de Liquid. La música aparece sola, sin contraseña. En la cuenta viajan la dirección y el pase de escucha, que no sirve para agregar música; la contraseña nunca se guarda. Quien entre en tu cuenta también podrá escuchar.
 
 ## Usarlo
 
@@ -60,7 +60,7 @@ En Liquid, ve a **Ajustes → Más → Tu laptop**, pega esa dirección, toca **
 ## Mantenimiento
 
 ```powershell
-# Cambiar la contraseña (Liquid te la volverá a pedir en cada dispositivo)
+# Cambiar la contraseña (la escribes en uno y tus demás dispositivos se conectan con tu cuenta)
 servidor\.venv\Scripts\python servidor\servidor.py --clave
 
 # Ver si está en marcha

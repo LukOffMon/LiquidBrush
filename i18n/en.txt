@@ -314,8 +314,13 @@ Your pass expired: connect again with your password.
 My laptop
 Your laptop's password
 Follow
-Your own music server: paste a playlist or song and your laptop saves it to your Liquid. Only you have access, with your password.
+Your own music server: paste a playlist or song and the laptop saves it to your Liquid. Connect it with its password and it will play on every device where you sign in with your account.
 Your laptop is in your account. Type its password once and you'll have its music here.
+Your laptop's music now plays on this device.
+Open Liquid on the device where it already plays and it will connect by itself, or enter the password once.
+Sign in with your account and it will connect by itself, or enter the password once.
+Connect your laptop on this device
+Enter your laptop's address in Settings → More → Your laptop.
 Type your laptop's address (the installer shows it).
 I can't find your laptop at that address. Is it on?
 Connected. Loading your music…
@@ -767,6 +772,7 @@ Remove from this device
 Copy to my playlists
 Remove just for me
 Clear history
+1 song is
 Without an account, this playlist lives only in this browser: if you clear the cache or the site's data, it's lost. To keep it, just sign in.
 1 song you don't have yet
 Pinned
@@ -851,6 +857,7 @@ Genre
 Didn't find what you were looking for?
 Ask Lukamon for it: it reaches him instantly, he reads it himself and replies to your email. That's how everyone's library grows.
 Request this song
+You have music on your laptop.
 Pinned
 Community playlists
 Playlists added for everyone.
@@ -2059,7 +2066,7 @@ in {1}
 
 
 The laptop answered {1}
-Connected to {1}{2}. Only you can listen and add music.
+Connected to {1}{2}. It plays on all your devices with your account; the password is only needed to add music.
 Use the ones in Liquid and download {1}
 Download all ({1})
 {1} of {2} songs are already in Liquid. No need to download them again.
@@ -2223,8 +2230,11 @@ Trash ({1})
 Play {1}
 Play only the {1} you haven't heard yet
 What you're missing · {1}
+{1} songs are
+{1} on your laptop.
 {1} songs you don't have yet
 Search for {1}
+{1} · connect your laptop
 Pinned to the top: «{1}»
 «{1}» is no longer pinned.
 «{1}» is hidden. Show it again in Settings → Hidden content.

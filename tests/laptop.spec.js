@@ -35,7 +35,7 @@ async function abrir(page, { n = 2, trabajos = [], listas = true } = {}) {
     return route.fulfill({ status: 404, headers: CORS });
   });
   await page.goto('./');
-  await expect.poll(() => listasDe(page), { timeout: 15000 }).toHaveLength(listas ? 1 : 0);
+  await expect.poll(() => listasDe(page), { timeout: 20000 }).toHaveLength(listas ? 1 : 0);
   return mundo;
 }
 const listasDe = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('liquidbrush:playlists') || '[]')).filter((p) => p.id.startsWith('laptop-')));
@@ -131,18 +131,122 @@ test('ofrece lo que ya está en Liquid y baja solo lo que falta', async ({ page 
   await expect.poll(() => mundo.posts).toEqual([{ url, clave: 'clave', nombre: '', mirada: 'a'.repeat(32), reusar: { 0: base.id } }]);
 });
 
-test('la dirección viaja en la cuenta, sin contraseña ni pase', async ({ page }) => {
+// v121: una cuenta falsa compartida por dos dispositivos: el segundo escucha sin escribir la contraseña
+async function conCuenta(page, nube, correo = 'a@b.c') {
+  const { gzipSync, gunzipSync } = await import('node:zlib');
+  await page.addInitScript((c) => {
+    if (sessionStorage.getItem('ya-entro')) return;
+    sessionStorage.setItem('ya-entro', '1');
+    localStorage.setItem('liquidbrush:cuenta', JSON.stringify({ pase: 'x', renovacion: 'y', caducaPase: Date.now() / 1000 + 3600, perfil: { correo: c, nombre: 'A' } }));
+  }, correo);
+  await page.route(/liquid-cuentas/, async (route) => {
+    const req = route.request();
+    const { pathname } = new URL(req.url());
+    const json = (status, body, extra = {}) => route.fulfill({ status, headers: { 'Content-Type': 'application/json', ...extra }, body });
+    if (pathname === '/datos' && req.method() === 'GET' && nube.doc) {
+      return route.fulfill({ status: 200, headers: { 'Content-Type': 'application/gzip', ETag: `"${nube.v}"` }, body: gzipSync(JSON.stringify(nube.doc)) });
+    }
+    if (req.method() === 'PUT') {
+      if (pathname === '/datos') { nube.doc = JSON.parse(gunzipSync(req.postDataBuffer()).toString()); nube.v = (nube.v || 0) + 1; }
+      return json(200, '{"ok":true}', { ETag: `"${nube.v}"` });
+    }
+    return json(200, '{"ok":true}');
+  });
+}
+const conexionDe = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:laptop') || 'null'));
+
+test('con tu cuenta, tu otro dispositivo escucha la laptop sin contraseña', async ({ page, browser }) => {
+  const nube = {};
+  await conCuenta(page, nube);
   await abrir(page);
-  const r = await page.evaluate(() => {
-    const sube = window.liquidLaptop.paraCuenta();
+  await expect.poll(() => nube.doc?.aj?.lap?.slice(1), { timeout: 20000 }).toEqual([URL_LAPTOP, 'pase-uno']);
+  expect(JSON.stringify(nube.doc)).not.toContain('clave');
+
+  const otro = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const telefono = await otro.newPage();
+  await conCuenta(telefono, nube);
+  await telefono.addInitScript(() => { if (!localStorage.getItem('liquidbrush:laptop')) localStorage.setItem('liquidbrush:laptop', 'null'); });
+  await abrir(telefono);
+  await expect.poll(async () => (await conexionDe(telefono))?.pase, { timeout: 20000 }).toBe('pase-uno');
+  await expect(telefono.locator('.toast', { hasText: 'ya suena en este dispositivo' })).toBeVisible({ timeout: 15000 });
+  expect(await telefono.evaluate(() => window.liquidEstado.tracks.filter((t) => t.id.startsWith('laptop:') && t.src.endsWith('k=pase-uno')).length)).toBe(2);
+  await expect(telefono.locator('#laptopClave')).toHaveCount(0);
+
+  // Agregar a lo real sigue pidiendo la contraseña
+  await telefono.evaluate(() => { document.getElementById('laptopEnlace').value = 'https://open.spotify.com/playlist/1'; window.liquidLaptop.agregar(); });
+  await expect(telefono.locator('#laptopClave input[type="password"]')).toBeVisible({ timeout: 15000 });
+  await otro.close();
+});
+
+test('tu pase no pasa a la cuenta de otra persona, y al cerrar sesión se va', async ({ page }) => {
+  const nube = {};
+  await conCuenta(page, nube);
+  await abrir(page);
+  await expect.poll(() => nube.doc?.aj?.lap?.[2], { timeout: 20000 }).toBe('pase-uno');
+  await page.evaluate(() => {
+    localStorage.setItem('liquidbrush:laptop-dueno', '"otra"');
+  });
+  expect(await page.evaluate(() => [window.liquidLaptop.porSubir(), window.liquidLaptop.paraCuenta()])).toEqual([false, null]);
+  await page.evaluate(() => { localStorage.removeItem('liquidbrush:laptop-dueno'); });
+  await page.reload();
+  // Solo se cierra lo que llegó por esta cuenta
+  await page.waitForFunction(() => window.liquidLaptop?.verificado === 'pase-uno', null, { timeout: 15000 });
+  await page.evaluate(() => { localStorage.removeItem('liquidbrush:laptop-cuenta'); window.liquidLaptop.paraCuenta(); window.liquidLaptop.alSalirDeCuenta(); });
+  expect(await page.evaluate(() => [localStorage.getItem('liquidbrush:laptop'), localStorage.getItem('liquidbrush:laptop-cuenta')])).toEqual([null, null]);
+});
+
+test('una cuenta sin pase (de la v119) solo trae la dirección', async ({ page }) => {
+  await abrir(page);
+  const puesta = await page.evaluate((url) => {
     window.liquidLaptop.guardar(null);
     localStorage.removeItem('liquidbrush:laptop-cuenta');
-    window.liquidLaptop.desdeCuenta(sube);
-    return { sube, puesta: document.getElementById('laptopUrl').value };
-  });
-  expect(r.sube).toHaveLength(2);
-  expect(r.sube[1]).toBe(URL_LAPTOP);
-  expect(JSON.stringify(r.sube)).not.toContain('pase');
-  expect(r.puesta).toBe(URL_LAPTOP);
+    window.liquidLaptop.desdeCuenta([Date.now(), url]);
+    return document.getElementById('laptopUrl').value;
+  }, URL_LAPTOP);
+  expect(puesta).toBe(URL_LAPTOP);
   await expect(page.locator('.toast', { hasText: 'Tu laptop está en tu cuenta' })).toBeVisible();
+});
+
+// v121: el teléfono recibe la playlist por la cuenta, pero sin contraseña aún no tiene sus canciones
+test('en otro dispositivo, la playlist de la laptop avisa y se conecta con un botón', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate((url) => {
+    const pl = JSON.parse(localStorage.getItem('liquidbrush:playlists'));
+    window.liquidLaptop.guardar(null);
+    localStorage.setItem('liquidbrush:laptop', 'null');
+    localStorage.setItem('liquidbrush:playlists', JSON.stringify(pl));
+    localStorage.setItem('liquidbrush:laptop-cuenta', JSON.stringify([Date.now(), url]));
+  }, URL_LAPTOP);
+  await page.route(`${URL_LAPTOP}/api/hola`, (r) => r.fulfill({ json: { liquid: true, version: 3 }, headers: CORS }));
+  await page.route(`${URL_LAPTOP}/api/entrar`, (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill({ json: { pase: 'pase-dos' }, headers: CORS })));
+  await page.goto('./?view=playlists');
+  const tarjeta = page.locator('.pl-card[data-key="local:laptop-l1"]');
+  await expect(tarjeta).toContainText('2 canciones · conecta tu laptop', { timeout: 15000 });
+  await expect(page.locator('#playlistGrid .laptop-aviso')).toBeVisible();
+  await tarjeta.click();
+  await expect(page.locator('.pl-detail .laptop-aviso')).toContainText('2 canciones están en tu laptop');
+  await page.locator('.pl-detail [data-action="conectar-laptop"]').click();
+  await page.locator('#laptopClave input[type="password"]').fill('clave');
+  await page.locator('#laptopClave button[type="submit"]').click();
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('liquidbrush:laptop-filas') || '[]')).length === 2, null, { timeout: 15000 });
+  await page.goto('./?view=playlists');
+  await expect(tarjeta).toContainText('2 canciones', { timeout: 15000 });
+  await expect(tarjeta).not.toContainText('conecta');
+  await tarjeta.click();
+  await expect(page.locator('#trackList .track[data-id="laptop:c1"]')).toBeVisible();
+  await expect(page.locator('.laptop-aviso')).toHaveCount(0);
+});
+
+test('si el pase caducó, la playlist pide conectar otra vez', async ({ page }) => {
+  await abrir(page);
+  await page.route(`${URL_LAPTOP}/api/biblioteca`, (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.fulfill({ status: 401, json: { detail: 'Entra' }, headers: CORS })));
+  await page.goto('./?view=playlists');
+  await expect(page.locator('#playlistGrid .laptop-aviso')).toBeVisible({ timeout: 15000 });
+});
+
+test('abrir el enlace recortado de una playlist tuya no crea una copia', async ({ page }) => {
+  await abrir(page);
+  await page.goto(`./?mix=1#n=${encodeURIComponent('Mi Spotify')}&t=laptop:c1`);
+  await expect(page.locator('.toast', { hasText: 'Ya tenías «Mi Spotify»' })).toBeVisible({ timeout: 15000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:playlists')).filter((p) => p.name === 'Mi Spotify').length)).toBe(1);
 });

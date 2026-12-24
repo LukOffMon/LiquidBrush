@@ -314,8 +314,13 @@
 = Mi laptop
 = Contraseña de tu laptop
 = Seguir
-= Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.
+= Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Conéctala con su contraseña y sonará en todos los dispositivos donde entres con tu cuenta.
 = Tu laptop está en tu cuenta. Escribe su contraseña una vez y tendrás su música aquí.
+= La música de tu laptop ya suena en este dispositivo.
+= Abre Liquid en el dispositivo donde ya suena y se conectará solo, o escribe la contraseña una vez.
+= Inicia sesión con tu cuenta y se conectará solo, o escribe la contraseña una vez.
+= Conectar tu laptop en este dispositivo
+= Escribe la dirección de tu laptop en Ajustes → Más → Tu laptop.
 = Escribe la dirección de tu laptop (la muestra el instalador).
 = No encuentro tu laptop en esa dirección. ¿Está encendida?
 = Conectada. Cargando tu música…
@@ -767,6 +772,7 @@
 = Copiar a mis playlists
 = Quitar solo para mí
 = Borrar el historial
+= 1 canción está
 = Sin sesión, esta playlist vive solo en este navegador: si borras la caché o los datos del sitio, se pierde. Para no perderla, basta con iniciar sesión.
 = 1 canción que aún no tienes
 = Fijada
@@ -851,6 +857,7 @@
 = ¿No encontraste lo que buscabas?
 = Pídesela a Lukamon: le llega al momento, la lee él mismo y te responde a tu correo. Así crece la biblioteca de todos.
 = Pedir esta canción
+= Tienes música en tu laptop.
 = Fijadas
 = Playlists de la comunidad
 = Playlists añadidas para todos.
@@ -2059,7 +2066,7 @@
 ~ HTTP {1}
 ~ Bearer {1}
 ~ La laptop respondió {1}
-~ Conectada a {1}{2}. Solo tú puedes escucharla y agregar música.
+~ Conectada a {1}{2}. Suena en todos tus dispositivos con tu cuenta; la contraseña solo se pide para agregar música.
 ~ Usar las de Liquid y bajar {1}
 ~ Bajar todas ({1})
 ~ {1} de {2} canciones ya están en Liquid. No hace falta bajarlas otra vez.
@@ -2223,8 +2230,11 @@
 ~ Reproducir {1}
 ~ Reproducir solo las {1} que aún no has escuchado
 ~ Lo que te falta · {1}
+~ {1} canciones están
+~ {1} en tu laptop.
 ~ {1} canciones que aún no tienes
 ~ Buscar {1}
+~ {1} · conecta tu laptop
 ~ Fijada arriba: «{1}»
 ~ «{1}» ya no está fijada.
 ~ «{1}» está oculta. Vuelve a verla en Ajustes → Contenido oculto.

@@ -884,6 +884,9 @@
         // Un servidor anterior no tiene /api/listas: su música entra igual, sin playlists
         const [rows, listas] = await Promise.all([this.pedir('/api/biblioteca'), this.pedir('/api/listas').catch(() => null)]);
         this.listas = Array.isArray(listas?.listas) ? listas.listas : [];
+        this.caducado = false;
+        this.verificado = d.pase;
+        setTimeout(() => this.subir(), 0);
         const k = encodeURIComponent(d.pase);
         const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
           ...row,
@@ -895,7 +898,10 @@
         return filas;
       } catch (error) {
         console.warn('[Liquid] Tu laptop no responde; se usan sus canciones de la última vez.', error);
-        if (error.status === 401) this.estado('El pase caducó: vuelve a conectar con tu contraseña.');
+        if (error.status === 401) {
+          this.caducado = true;
+          this.estado('El pase caducó: vuelve a conectar con tu contraseña.');
+        }
         // Apagada o sin conexión: sus canciones siguen en la Biblioteca (sonarán al volver)
         try { return (JSON.parse(localStorage.getItem(this.FILAS) || '[]')).map((f) => ({ ...f, source: LAPTOP_FUENTE })); } catch { return []; }
       }
@@ -924,7 +930,8 @@
           pl.name = nombre;
           cambio = true;
         }
-        const conocidas = new Set([...(antes?.ids || []), ...pl.trackIds]);
+        // Si la playlist llegó por la cuenta, ya trae lo que quitaste en otro dispositivo: no se vuelve a meter
+        const conocidas = new Set([...(antes ? antes.ids || [] : pl.trackIds.length ? ids : []), ...pl.trackIds]);
         const nuevas = ids.filter((id) => !conocidas.has(id));
         if (nuevas.length) {
           // Si solo añadió la laptop, se respeta el orden de la playlist original; si la ordenaste tú, van al final
@@ -1028,33 +1035,105 @@
         const n = state.tracks.filter((t) => t.id.startsWith('laptop:')).length;
         let host = d.url;
         try { host = new URL(d.url).host; } catch { /* se deja tal cual */ }
-        this.estado(`Conectada a ${host}${n ? ` · ${n} ${n === 1 ? 'canción' : 'canciones'}` : ''}. Solo tú puedes escucharla y agregar música.`);
+        this.estado(`Conectada a ${host}${n ? ` · ${n} ${n === 1 ? 'canción' : 'canciones'}` : ''}. Suena en todos tus dispositivos con tu cuenta; la contraseña solo se pide para agregar música.`);
       } else {
-        this.estado('Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Solo tú tienes acceso, con tu contraseña.');
+        this.estado('Tu propio servidor de música: pega una playlist o canción y la laptop la guarda en tu Liquid. Conéctala con su contraseña y sonará en todos los dispositivos donde entres con tu cuenta.');
         if (!$('laptopUrl').value) $('laptopUrl').value = this.datos?.url || storage.get(this.CUENTA, null)?.[1] || '';
       }
     },
-    /* v119: la dirección (nunca la contraseña ni el pase) viaja en tu cuenta: en tu otro dispositivo solo falta
-       escribir la contraseña una vez. Guarda [cuándo, dirección]; gana la más nueva. */
+    /* v121: la dirección y el pase de escucha viajan en tu cuenta: con tu sesión, cada dispositivo tuyo suena sin
+       escribir nada. La contraseña no se guarda nunca, y el pase no sirve para agregar música (eso la pide siempre).
+       Guarda [cuándo, dirección, pase]; gana lo más nuevo. */
     CUENTA: 'liquidbrush:laptop-cuenta',
-    paraCuenta() {
-      const guardada = storage.get(this.CUENTA, null);
-      if (Array.isArray(guardada) && guardada[1]) return guardada;
+    DUENO: 'liquidbrush:laptop-dueno',
+    FUERA: 'liquidbrush:laptop-fuera',
+    verificado: '',
+    enCuenta() {
+      const g = storage.get(this.CUENTA, null);
+      return Array.isArray(g) && g[1] ? g : null;
+    },
+    // Si en este navegador entra otra persona con su cuenta, tu pase no pasa a la suya
+    deOtraCuenta() {
+      const dueno = storage.get(this.DUENO, '');
+      return Boolean(dueno) && dueno !== cuenta.quien();
+    },
+    // Solo sube un pase que la laptop acaba de aceptar: uno caducado no pisa al bueno
+    porSubir() {
       const d = this.leer();
-      if (!d) return null;
-      const nueva = [Date.now(), d.url];
+      if (!d || this.caducado || this.verificado !== d.pase || this.deOtraCuenta()) return false;
+      const g = this.enCuenta();
+      return !g || g[1] !== d.url || g[2] !== d.pase;
+    },
+    paraCuenta() {
+      if (this.deOtraCuenta()) return null;
+      if (!this.porSubir()) return this.enCuenta();
+      const d = this.leer();
+      const nueva = [Date.now(), d.url, d.pase];
       storage.set(this.CUENTA, nueva);
+      storage.set(this.DUENO, cuenta.quien());
       return nueva;
+    },
+    subir() {
+      if (cuenta.haySesion() && this.porSubir()) cuenta.sincronizar({ silencioso: true }).catch(() => {});
     },
     desdeCuenta(dato) {
       if (!Array.isArray(dato) || !/^https:\/\/[^\s/]+$/i.test(String(dato[1]))) return;
-      const mia = storage.get(this.CUENTA, null);
-      if (Array.isArray(mia) && mia[0] >= dato[0]) return;
+      const ajena = this.deOtraCuenta();
+      if (ajena && this.leer()) return;
+      const mia = this.enCuenta();
+      if (!ajena && mia && mia[0] >= dato[0]) return;
       storage.set(this.CUENTA, dato);
-      if (this.leer()) return;
+      storage.set(this.DUENO, cuenta.quien());
+      if (this.adoptar() || this.leer() || storage.get(this.FUERA, false)) return;
       const input = document.getElementById('laptopUrl');
       if (input) input.value = dato[1];
       showToast('Tu laptop está en tu cuenta. Escribe su contraseña una vez y tendrás su música aquí.', { label: 'Conectar', run: () => this.conectar(dato[1]) });
+    },
+    // Conecta este dispositivo con el pase de la cuenta (salvo que lo desconectaras tú aquí)
+    adoptar() {
+      const [, url, pase] = this.enCuenta() || [];
+      if (typeof pase !== 'string' || !/^[\w.-]{8,600}$/.test(pase) || storage.get(this.FUERA, false)) return false;
+      const d = this.leer();
+      if (d?.url === url && d.pase === pase) return true;
+      const estrena = !d || this.caducado;
+      this.guardar({ url, pase });
+      this.caducado = false;
+      this.refrescar().then(() => {
+        renderList();
+        if (estrena && !this.caducado) showToast('La música de tu laptop ya suena en este dispositivo.');
+        this.vigilar();
+      });
+      return true;
+    },
+    // Al cerrar sesión, lo que llegó por esa cuenta deja de sonar aquí
+    alSalirDeCuenta() {
+      if (!storage.get(this.DUENO, '') || this.deOtraCuenta()) return;
+      this.datos = null;
+      clearTimeout(this.sondeo);
+      [this.KEY, this.FILAS, this.CUENTA, this.DUENO].forEach((k) => { try { localStorage.removeItem(k); } catch { /* sin acceso */ } });
+      this.refrescar().then(() => renderList());
+    },
+    /* A un dispositivo sin conectar las playlists de la laptop le llegan por la cuenta, pero sus canciones no.
+       Antes salían vacías y sin explicación: ahora dicen dónde está la música y llevan el botón para conectarla. */
+    caducado: false,
+    direccion() { return this.datos?.url || storage.get(this.CUENTA, null)?.[1] || ''; },
+    // Cuántas canciones de una playlist esperan a que conectes este dispositivo
+    pendientes(pl) {
+      if (this.leer() && !this.caducado) return 0;
+      return pl.trackIds.filter((id) => id.startsWith('laptop:') && (this.caducado || !state.trackMap.has(id))).length;
+    },
+    aviso(texto) {
+      const p = makeEl('div', 'pl-note laptop-aviso');
+      const como = signedIn() ? 'Abre Liquid en el dispositivo donde ya suena y se conectará solo, o escribe la contraseña una vez.'
+        : 'Inicia sesión con tu cuenta y se conectará solo, o escribe la contraseña una vez.';
+      p.append(makeEl('span', '', `${texto} ${como}`), makeButton('btn btn-small btn-primary', 'conectar-laptop', 'Conectar tu laptop en este dispositivo', 'laptop', 'Conectar'));
+      return p;
+    },
+    conectarAqui() {
+      const url = this.direccion();
+      if (url) { this.conectar(url); return; }
+      document.getElementById('settingsBtn')?.click();
+      showToast('Escribe la dirección de tu laptop en Ajustes → Más → Tu laptop.');
     },
     async conectar(direccion = '') {
       const url = this.limpiarUrl(direccion || document.getElementById('laptopUrl').value);
@@ -1068,8 +1147,11 @@
       try {
         const r = await this.pedir('/api/entrar', { url, sinPase: true, cuerpo: { clave } });
         this.guardar({ url, pase: r.pase });
-        storage.set(this.CUENTA, [Date.now(), url]);
-        if (cuenta.haySesion()) cuenta.sincronizar({ silencioso: true }).catch(() => {});
+        this.caducado = false;
+        this.verificado = r.pase;
+        storage.set(this.FUERA, false);
+        storage.set(this.DUENO, cuenta.quien());
+        this.subir();
         showToast('Conectada. Cargando tu música…');
         setTimeout(() => location.reload(), 900);
       } catch (error) {
@@ -1161,7 +1243,12 @@
       if (!clave) return;
       try {
         const r = await this.pedir('/api/importar', { cuerpo: { url: enlace, clave, nombre: nombre.value.trim(), ...extra } });
-        if (r.pase) this.guardar({ ...this.leer(), pase: r.pase });
+        if (r.pase) {
+          this.guardar({ ...this.leer(), pase: r.pase });
+          this.caducado = false;
+          this.verificado = r.pase;
+          this.subir();
+        }
         input.value = '';
         nombre.value = '';
         this.refrescadas = 0;
@@ -1216,11 +1303,15 @@
       $('laptopEnlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.agregar(); } });
       $('laptopSalir').addEventListener('click', () => {
         this.guardar(null);
+        storage.set(this.FUERA, true);
         showToast('Desconectada. Sus canciones salen de la Biblioteca.');
         setTimeout(() => location.reload(), 900);
       });
       $('settingsBtn')?.addEventListener('click', () => this.pintar());
       this.pintar();
+      // El pase llegó por la cuenta mientras la app era de una versión que no lo usaba
+      const g = this.enCuenta();
+      if (!this.leer() && g?.[2] && !this.deOtraCuenta() && !storage.get(this.FUERA, false)) this.guardar({ url: g[1], pase: g[2] });
       if (this.leer()) this.vigilar();
       // Lo que agregas en un dispositivo aparece en los demás al volver a Liquid, sin recargar
       document.addEventListener('visibilitychange', () => this.alVolver());
@@ -7314,6 +7405,8 @@
     }
     wrap.append(back, header, actions);
 
+    const enLaptop = laptop.pendientes(pl);
+    if (enLaptop) wrap.append(laptop.aviso(`${enLaptop === 1 ? '1 canción está' : `${enLaptop} canciones están`} en tu laptop.`));
     if (pl.faltan?.length) wrap.append(faltanDe(pl));
     if (pl.kind === 'local' && !signedIn()) {
       wrap.append(makeEl('p', 'pl-note', 'Sin sesión, esta playlist vive solo en este navegador: si borras la caché o los datos del sitio, se pierde. Para no perderla, basta con iniciar sesión.'));
@@ -7349,7 +7442,8 @@
     const text = makeEl('span', 'pl-card-text');
     text.append(makeEl('span', 'pl-card-name', pl.name));
     if (pl.description) text.append(makeEl('span', 'pl-card-desc', pl.description));
-    text.append(makeEl('span', 'pl-card-meta', songsLabel(count)));
+    const enLaptop = laptop.pendientes(pl);
+    text.append(makeEl('span', 'pl-card-meta', enLaptop ? `${songsLabel(pl.trackIds.length)} · conecta tu laptop` : songsLabel(count)));
     card.append(playlistCover(pl, 160), text);
     if (isPinned(pl.key)) {
       const pin = makeEl('span', 'pl-pin');
@@ -7782,10 +7876,14 @@
     if (!ids.length && !final) return;
     clearIncomingLink();
     if (!ids.length) {
+      // Es tuya, pero este dispositivo aún no está conectado a la laptop: se abre y su aviso lo explica
+      const mia = localPlaylists().find((p) => p.name === link.mix && laptop.pendientes(p));
+      if (mia) { openPlaylist(mia.key); return; }
       showToast('Las canciones de esa playlist ya no están en Liquid.');
       return;
     }
-    const same = library.local.find((p) => p.name === link.mix && p.trackIds.join(',') === ids.join(','));
+    // v121: el enlace lleva como mucho 150 canciones: abrir el de una playlist tuya más larga creaba una copia recortada
+    const same = library.local.find((p) => p.name === link.mix && ids.every((id) => p.trackIds.includes(id)));
     const playlist = same || {
       id: newId(), name: link.mix, emoji: 'ic:gift',
       color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
@@ -9292,6 +9390,7 @@
     const comunidad = unpinned(communityPlaylists());
     const base = unpinned(systemPlaylists());
     const parts = [];
+    if (localPlaylists().some((pl) => !isHiddenPl(pl.key) && laptop.pendientes(pl))) parts.push(laptop.aviso('Tienes música en tu laptop.'));
     if (pinned.length) parts.push(section('Fijadas', '', pinned));
     parts.push(
       ...(comunidad.length ? [section('Playlists de la comunidad', 'Playlists añadidas para todos.', comunidad)] : []),
@@ -9426,6 +9525,8 @@
         go.dataset.value = 'library';
         li.append(go);
       }
+      // Lo explica el aviso de la cabecera, con su botón
+      else if (pl && laptop.pendientes(pl)) li = null;
       else if (pl?.kind === 'local') {
         li = emptyState('li', 'playlist-add', 'Playlist vacía. Pulsa el ＋ de cualquier canción en la Biblioteca (o mantenla pulsada) para añadirla aquí.');
         const go = makeButton('btn btn-primary list-empty-cta', 'go-view', 'Ir a la Biblioteca', 'library', 'Buscar canciones');
@@ -13685,6 +13786,7 @@ void main() {
         case 'import': els.importInput.click(); break;
         case 'import-playlist': importador.abrir(); break;
         case 'mis-archivos': misArchivos.abrir(); break;
+        case 'conectar-laptop': laptop.conectarAqui(); break;
         case 'edit-playlist': if (pl) editLocalPlaylist(pl.id); break;
         case 'delete-playlist': if (pl) { if (pl.kind === 'local') deleteLocalPlaylist(pl.id); else quitarBase([pl.key]); } break;
         case 'buscar-falta':
@@ -15860,6 +15962,7 @@ void main() {
     }
 
     function cerrarLocal(motivo) {
+      if (motivo === 'salir') laptop.alSalirDeCuenta();
       sesion = null;
       sync.estado = 'apagado';
       guardarSesion();
@@ -16168,7 +16271,7 @@ void main() {
             const minTemas = msTemas ? Math.floor(msTemas / 60000) - BASE_MIN : -1;
             const temasRemotos = Array.isArray(aj.temas) && Array.isArray(aj.temas[1]) && aj.temas[0] > minTemas ? aj.temas : null;
             if (!temasRemotos && minTemas >= 0) aj.temas = [minTemas, temas.lista];
-            // La dirección de tu laptop (sin contraseña ni pase): gana la última
+            // La dirección de tu laptop y su pase de escucha (nunca la contraseña): gana lo último
             const miLaptop = laptop.paraCuenta();
             const laptopRemota = Array.isArray(aj.lap) && (!miLaptop || aj.lap[0] > miLaptop[0]) ? aj.lap : null;
             if (!laptopRemota && miLaptop) aj.lap = miLaptop;
@@ -16384,7 +16487,10 @@ void main() {
     }
 
     return {
-      init, abrir, sincronizar, vaPrimero, haySesion: () => Boolean(sesion), nombre: () => sesion?.perfil?.nombre || '',
+      init, abrir, sincronizar, vaPrimero, haySesion: () => Boolean(sesion),
+      // Distingue una cuenta de otra en este navegador, sin guardar el correo
+      quien: () => (sesion ? String(hashString(sesion.perfil?.correo || sesion.correo || 'cuenta')) : ''),
+      nombre: () => sesion?.perfil?.nombre || '',
       correo: () => sesion?.perfil?.correo || storage.get(K.ultimoCorreo, '') || '',
       prepararRobot: (caja) => (sesion ? Promise.resolve() : montarRobot(caja)),
       pedirCancion,
