@@ -59,7 +59,7 @@ test('una canción descargada suena desde el teléfono aunque el servidor no res
   // Su dirección: la que pide el reproductor al tocarla
   await page.locator('.track').nth(3).locator('.track-main').click();
   await expect.poll(deckSrc).toMatch(/r2\.dev/);
-  const src = await deckSrc();
+  const src = (await deckSrc()).replace(/[?&]lq=.*$/, ''); // sin la marca del arranque rápido (v122), como la guarda Descargar
   await page.evaluate(() => document.querySelectorAll('audio').forEach((a) => a.pause()));
   // Se guarda la «descarga» en la caché de audio, como haría el botón Descargar
   await page.evaluate(async ({ src, wav }) => {
@@ -84,7 +84,7 @@ test('v90: con conexión, una canción descargada no pide nada a la red', async 
   const deckSrc = () => page.evaluate(() => [...document.querySelectorAll('audio[id^="audio"]')].map((a) => a.getAttribute('src')).find(Boolean) || '');
   await page.locator('.track').nth(5).locator('.track-main').click();
   await expect.poll(deckSrc).toMatch(/r2\.dev/);
-  const src = await deckSrc();
+  const src = (await deckSrc()).replace(/[?&]lq=.*$/, '');
   await page.evaluate(() => document.querySelectorAll('audio').forEach((a) => a.pause()));
   await page.evaluate(async ({ src, wav }) => {
     const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0));

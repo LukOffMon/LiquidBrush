@@ -96,11 +96,11 @@
 = Papelera
 = Toca una playlist para recuperarla.
 = Compartir
+= Copiar enlace
 = Vista previa de la tarjeta para compartir
 = Color de fondo
+= Enviar a…
 = Compartir imagen
-= Compartir enlace
-= Copiar enlace
 = Tus dispositivos
 = Jam
 = 15 min
@@ -162,9 +162,12 @@
 = Tu cuenta
 = Asistente
 = La gota
-= Tu DJ: baila con la música, presenta canciones y te escucha si la tocas.
+= Tu asistente: baila con la música y te escucha si la tocas.
 = Que hable
-= Presenta canciones de vez en cuando y baja la música mientras habla.
+= Contesta en voz alta y presenta alguna canción en su entrada, sin pisar la letra. Apagado, contesta por escrito.
+= Cada cuánto presenta
+= Pocas veces
+= Más a menudo
 = Subtítulos
 = Muestra lo que dice la gota.
 = Que pasee
@@ -226,6 +229,7 @@
 = Para ocultar una playlist, ábrela y toca el ojo tachado. Sigue existiendo (sus canciones están en la Biblioteca), solo deja de verse en Playlists, Inicio, Buscar y Lab.
 = No tienes playlists ocultas.
 = Mostrar todas
+= La música y las playlists de Liquid no se pueden borrar para nadie: lo que quitas, lo quitas solo de tu Liquid.
 = Quitar una playlist base o de la comunidad solo cambia tu Liquid. Pasa 30 días en la Papelera; después vuelve si la restableces aquí o si alguien te manda su enlace.
 = Quitar todas las playlists base
 = Restablecer playlists de Liquid
@@ -484,17 +488,13 @@
 = mi playlist
 = Sin vídeo
 = YouTube no deja reproducir este vídeo aquí
-= de madrugada
-= esta mañana
-= esta tarde
-= esta noche
 = Buenas madrugadas
 = Buenos días
 = Buenas tardes
 = Buenas noches
 = es-ES
 = en-US
-= Hola. Soy la gota de Liquid: te iré contando qué suena. Tócame para pedirme algo.
+= Hola. Presentaré alguna canción al empezar. Tócame para pedirme algo.
 = Asistente de Liquid: toca para pedir algo con la voz; arrástrala para dejarla fija
 = Este navegador no me deja escucharte. Prueba en Chrome, Edge o Safari.
 = Necesito permiso para usar el micrófono. Actívalo en los permisos del sitio.
@@ -586,6 +586,7 @@
 = Dime de qué artista quieres la radio.
 = Más como esta, sin parar.
 = Transiciones DJ desactivadas
+= de madrugada
 = por la mañana
 = por la tarde
 = por la noche
@@ -749,6 +750,7 @@
 = Añadir música de este dispositivo
 = Tus archivos
 = Ordenar la biblioteca
+= Más opciones
 = Volver a Playlists
 = Esta playlist ya no existe.
 = var(--accent)
@@ -778,6 +780,7 @@
 = Fijada
 = Mostrar
 = (prefers-reduced-motion: reduce)
+= Playlist compartida
 = Enlace copiado: pégalo donde quieras.
 = Copia este enlace para compartir:
 = Las canciones de fuera de Liquid no se comparten con enlace: búscala en Buscar.
@@ -787,7 +790,8 @@
 = Verso
 = Playlist
 = Esta playlist está vacía: añade canciones antes de compartirla.
-= Playlist compartida
+= Ese enlace ya no existe.
+= No se pudo abrir la playlist. Revisa tu conexión y vuelve a tocar el enlace.
 = Esa canción ya no está en Liquid.
 = Canción compartida
 = Esa playlist ya no está en Liquid.
@@ -850,6 +854,7 @@
 = Guardar imagen
 = Compartir verso
 = Compartir perfil
+= Creando un enlace corto…
 = Imagen guardada: súbela a tus Historias o Estados.
 = Descargadas
 = Sin escuchar
@@ -1241,12 +1246,15 @@
 = hace un momento
 = artista desconocido
 = Tu nombre en Liquid
+= Tus amigos están escuchando
 = Elige tu nombre en Liquid. Con él te encuentran tus amigos y compartes tu perfil. Tu correo no lo ve nadie.
 = Empezar
 = «Escuchando ahora» empieza apagado: tú decides quién ve qué.
-= Ver tu perfil
+= Ver tu perfil como lo ven los demás
 = Compartir tu perfil
+= Enseñar el QR de tu perfil
 = Privacidad y nombre
+= Que lo escanee con la cámara: se abre tu perfil y te añade con un toque.
 = Añadir amigo por su nombre en Liquid
 = Añadir amigo
 = Añadir
@@ -1268,6 +1276,8 @@
 = Solicitud enviada
 = Aceptar solicitud
 = Iniciar sesión para añadirle
+= Coincidencia de gustos
+= Este mes no coinciden en artistas: buen momento para descubrir los suyos.
 = Lo último que escuchó
 = Sus artistas del mes
 = Sus canciones del mes
@@ -1297,6 +1307,38 @@
 = Enviando…
 = Lo que pediste
 = Varios
+= Ámbar
+= Verde
+= Azul
+= Papel
+= Rojo
+= Grafito
+= Hueso
+= Cobalto
+= Cereza
+= setting switch
+= ♪ la letra, aquí
+= Tu canción
+= La siguiente
+= Mandos del modo MP3
+= Menú
+= Menú: volver a la biblioteca
+= Anterior
+= Reproducir o pausar
+= Favorita
+= Letra de la pantalla
+= Enorme
+= Pantalla
+= Carcasa
+= Rueda
+= Gira el dedo para avanzar o retroceder.
+= Gira el dedo para subir o bajar el volumen.
+= Letra de la canción
+= La que sigue
+= Reloj
+= ¿Dónde vas a usar Liquid?
+= Parece que estás aquí
+= Acomodamos botones, listas y gestos a tu pantalla. Se cambia cuando quieras en Ajustes → Apariencia.
 = Bienvenido a Liquid
 = miles de canciones
 = Biblioteca y búsqueda
@@ -1398,7 +1440,6 @@
 = Liquid comprueba todo lo que puede dejar una canción sin sonar. No se manda nada a nadie.
 = Informe copiado: pégalo en un correo si quieres ayuda.
 = Reproducir / pausa
-= Anterior
 = Me gusta a la que suena
 = Menú de la que suena (playlist, cola, radio…)
 = Ir a la que suena en la lista
@@ -1431,16 +1472,20 @@
 = Atajos de siempre restaurados.
 = No se pudo copiar en este navegador.
 = Toca las canciones
+= scale(1.12)
+= Ninguna
+= Todas
 = Una selección para ti
 = Tu selección
 = Ya estaban en favoritas.
 = Ya están descargadas.
 = Canciones seleccionadas
-= Seleccionar todas
+= Terminar la selección
+= Marcar o desmarcar todas
 = Añadir a la cola
 = Añadir a favoritas
 = Quitar de esta playlist
-= Terminar la selección
+= Quitar
 = Seleccionar varias
 = (hover: hover) and (pointer: fine)
 = Tocar: duración / tiempo restante
@@ -1750,8 +1795,30 @@
 = No se pudo conectar con las emisoras. Revisa tu conexión y vuelve a intentarlo.
 = Ninguna emisora coincide. Prueba con otro nombre, un género o un país.
 = Liquid empezó a sonar en otra pestaña: aquí se pausó.
-= Ir a una sección de Ajustes
+= Instalar la app
+= Cómo se ve
+= Descargas
+= Ayuda y privacidad
 = Más
+= Secciones de Ajustes
+= Buscar un ajuste
+= Volver a Ajustes
+= Ningún ajuste se llama así.
+= Sin iniciar sesión
+= Instalada
+= Icono propio y pantalla completa
+= Encendido
+= Un reproductor de bolsillo
+= Apagado
+= La gota, con voz
+= La gota, en silencio
+= Sin ecualizar
+= Nada guardado
+= Liquid y fuera de Liquid
+= Nada oculto
+= Guarda lo que escuchas
+= Tutorial, novedades y contacto
+= Tu servidor de música
 = Tu semana, hora a hora
 = Qué días y a qué horas suena más (últimas 8 semanas).
 = La radio va en directo: no hay bucle.
@@ -1760,12 +1827,20 @@
 = Bucle quitado.
 = Pon una canción para ver su letra en grande.
 = Tu cola
-= Mostrar u ocultar las portadas
+= Estilo del escenario
+= Aa
+= Escenario
+= Portadas
+= Onda
+= Solo letra
+= Tipografía
+= Editorial
+= Gorda
+= Máquina
 = Todavía no hay letra para esta canción. Si aparece, saldrá aquí.
 = Pon una canción para ver su letra en una ventana flotante.
 = El navegador no ha dejado abrir la ventana flotante.
 = Letra · Liquid
-= Reproducir o pausar
 = Todavía no hay letra para esta canción.
 = Me gusta
 = Nada sonando
@@ -1878,7 +1953,6 @@
 = Fines de semana
 = Fin de semana sonoro
 = Domingos líquidos
-= Descargas
 = ón descargada
 = ones descargadas
 = Para el camino
@@ -1993,6 +2067,7 @@
 = Entra sin contraseña con la huella, la cara o el PIN de tu dispositivo. Nadie más puede usarla: la llave nunca sale de tu teléfono.
 = Crear una passkey en este dispositivo
 = miembro desde
+= Tu perfil y tus amigos
 = Sincronización
 = Sincronizar ahora
 = Guardar perfil
@@ -2146,27 +2221,14 @@
 ~ «{1}» creada con {2}{3}.
 ~ {1} canciones de «{2}»
 ~ Velocidad: {1}×
-~ {1}. Soy la gota de Liquid. Arrancamos con «{2}»{3}.
-~ {1}. Liquid está en marcha: «{2}»{3}.
-~ {1}. Te acompaño {2}. Empezamos con «{3}»{4}.
-~ Llevas una hora de música. Seguimos con «{1}»{2}.
-~ Esto viene de fuera de Liquid: «{1}»{2}.
-~ Fuera de tu biblioteca encontré «{1}»{2}.
+~ «{1}»{2}. Viene de fuera de tu biblioteca.
 ~ Seguimos con {1}: «{2}».
-~ {1} otra vez. Esta es «{2}».
-~ Una sorpresa: «{1}»{2}. Si te gusta, dime «me gusta».
-~ Algo que no esperabas: «{1}»{2}.
+~ Una sorpresa: «{1}»{2}.
 ~ Una de tus favoritas: «{1}»{2}.
 ~ Esta la tienes con corazón: «{1}»{2}.
-~ Vuelve una que te encanta: «{1}»{2}.
-~ Algo nuevo para ti: «{1}»{2}.
 ~ Primera vez que suena aquí: «{1}»{2}.
-~ Estreno {1}: «{2}»{3}.
 ~ Esta ya la has puesto {1} veces: «{2}»{3}.
-~ Un clásico tuyo: «{1}»{2}.
 ~ Ahora, «{1}»{2}.
-~ Sigue sonando «{1}»{2}.
-~ Te dejo con «{1}»{2}.
 ~ translate3d({1}px, {2}px, 0)
 ~ La has escuchado {1} veces.
 ~ Suena «{1}»{2}.{3}
@@ -2245,8 +2307,9 @@
 ~ Escucha «{1}»{2} en Liquid{3}
 ~ «{1}» — {2}{3}. Escúchala en Liquid
 ~ Escucha la playlist «{1}» en Liquid
-~ Se comparten las primeras {1} canciones.
 ~ Te paso mi playlist «{1}» de Liquid
+~ {1}s/mix#{2}
+~ Se comparten las primeras {1} canciones.
 ~ desde el {1}
 ~ Te compartieron «{1}»{2}. Toca reproducir para escucharla.
 ~ Te compartieron «{1}».
@@ -2379,6 +2442,7 @@
 ~ Entrando en el Jam {1}… Si no suena solo, toca ▶.
 ~ Ahora suena en {1}.
 ~ «{1}» va a la cola del Jam.
+~ {1}s/perfil#{2}
 ~ hace {1} min
 ~ hace {1} h
 ~ «{1}» no está en Liquid todavía.
@@ -2389,6 +2453,7 @@
 ~ Escuchar «{1}» de {2}
 ~ Escuchó {1}
 ~ Quién ve «{1}»
+~ Escuchar «{1}» con {2}
 ~ Solicitudes ({1})
 ~ Aceptar a {1}
 ~ Rechazar a {1}
@@ -2396,10 +2461,8 @@
 ~ Cancelar la solicitud a {1}
 ~ Dejar de ser amigo de {1}
 ~ Añadir a {1}
-~ · {1} hitos
-~ {1} minutos escuchados en Liquid{2}
+~ En común: {1}
 ~ Escuchar «{1}»
-~ {1} hitos conseguidos
 ~ Token {1}
 ~ listenbrainz {1}
 ~ Apuntando lo que escuchas en ListenBrainz como {1}.
@@ -2544,9 +2607,11 @@
 ~ {1} kbps
 ~ Quitar {1} de tus emisoras
 ~ Guardar {1} en tus emisoras
+~ {1} ocultas
 ~ Tu momento de más música: los {1} a las {2}:00.
 ~ Bucle: empieza en {1}. Pulsa otra vez donde termine.
 ~ Bucle {1} – {2} en marcha. Pulsa otra vez para quitarlo.
+~ Después, {1}
 ~ url("{1}")
 ~ Pausar o seguir: {1}
 ~ Desde {1}…
@@ -2575,6 +2640,7 @@
 ~ {1} emisora{2} escuchada{3}
 ~ {1} días desde tu primera canción
 ~ {1} meses con al menos una hora de música
+~ {1} hitos conseguidos
 ~ {1} de {2} conseguidos
 ~ Ver los {1} hitos
 ~ Conseguidos · {1}

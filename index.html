@@ -49,7 +49,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=118">
+  <link rel="stylesheet" href="styles.min.css?v=119">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -281,6 +281,7 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
     <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
     <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.47 5.47 0 0 1 12 6a5.5 5.5 0 0 1 5.5 5.5v.5H19a3 3 0 0 1 1.22 5.74l1.45 1.45A5 5 0 0 0 19.35 10.04zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14a6 6 0 0 0 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6a4 4 0 0 1 0-8h1.73z"/></symbol>
     <symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05A2 2 0 0 0 1 12v2a2 2 0 0 0 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5a2 2 0 0 0-2-2zm4 0v12h4V3h-4z"/></symbol>
@@ -714,12 +715,15 @@
   <dialog id="shareDialog" class="sheet share-sheet" aria-labelledby="shareTitle">
     <div class="sheet-body">
       <h2 id="shareTitle" class="sheet-title">Compartir</h2>
+      <div class="share-link">
+        <output id="shareUrl" class="share-url"></output>
+        <button id="shareCopy" class="btn btn-primary" type="button">Copiar enlace</button>
+      </div>
       <canvas id="shareCanvas" class="share-canvas" width="720" height="1280" role="img" aria-label="Vista previa de la tarjeta para compartir"></canvas>
       <div id="shareColors" class="share-colors" aria-label="Color de fondo"></div>
       <div class="share-actions">
-        <button id="shareImage" class="btn btn-primary" type="button">Compartir imagen</button>
-        <button id="shareLinkBtn" class="btn" type="button">Compartir enlace</button>
-        <button id="shareCopy" class="btn" type="button">Copiar enlace</button>
+        <button id="shareLinkBtn" class="btn" type="button">Enviar a…</button>
+        <button id="shareImage" class="btn" type="button">Compartir imagen</button>
       </div>
       <div class="sheet-actions">
         <button class="btn" type="button" data-close>Cerrar</button>
@@ -909,7 +913,7 @@
         <label class="setting switch">
           <span class="setting-text">
             <span class="setting-name">La gota</span>
-            <span class="setting-hint">Tu DJ: baila con la música, presenta canciones y te escucha si la tocas.</span>
+            <span class="setting-hint">Tu asistente: baila con la música y te escucha si la tocas.</span>
           </span>
           <input id="gotaToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
@@ -917,10 +921,19 @@
         <label id="djVozRow" class="setting switch" hidden>
           <span class="setting-text">
             <span class="setting-name">Que hable</span>
-            <span class="setting-hint">Presenta canciones de vez en cuando y baja la música mientras habla.</span>
+            <span class="setting-hint">Contesta en voz alta y presenta alguna canción en su entrada, sin pisar la letra. Apagado, contesta por escrito.</span>
           </span>
           <input id="djVozToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label id="vozCadaRow" class="setting" hidden>
+          <span class="setting-text">
+            <span class="setting-name">Cada cuánto presenta</span>
+          </span>
+          <select id="vozCadaSelect" class="select">
+            <option value="pocas">Pocas veces</option>
+            <option value="normal">Más a menudo</option>
+          </select>
         </label>
         <label class="setting switch">
           <span class="setting-text">
@@ -1124,6 +1137,7 @@
         <p id="hiddenEmpty" class="sheet-note">No tienes playlists ocultas.</p>
         <ul id="hiddenList" class="hidden-list"></ul>
         <button id="hiddenShowAll" class="btn" type="button" hidden>Mostrar todas</button>
+        <p class="sheet-note">La música y las playlists de Liquid no se pueden borrar para nadie: lo que quitas, lo quitas solo de tu Liquid.</p>
         <p class="sheet-note">Quitar una playlist base o de la comunidad solo cambia tu Liquid. Pasa 30 días en la Papelera; después vuelve si la restableces aquí o si alguien te manda su enlace.</p>
         <button id="baseQuitar" class="btn" type="button">Quitar todas las playlists base</button>
         <button id="baseRestablecer" class="btn" type="button" hidden>Restablecer playlists de Liquid</button>
@@ -1221,6 +1235,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=121" defer></script>
+  <script src="app.min.js?v=122" defer></script>
 </body>
 </html>

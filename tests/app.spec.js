@@ -1,6 +1,7 @@
 // Recorridos principales de Liquid en móvil y escritorio.
 // No dependen del audio (los MP3 viven en Cloudflare R2): prueban la interfaz y la lógica.
 import { test, expect } from '@playwright/test';
+import { pulsar } from './ayuda.js';
 import { readFileSync } from 'node:fs';
 
 const isPhone = (page) => page.viewportSize().width <= 860;
@@ -65,9 +66,9 @@ test('crear una playlist, borrarla y recuperarla de la papelera', async ({ page 
 
   await page.evaluate(() => document.querySelector('.tab[data-view="playlists"]').click());
   await page.locator('#playlistGrid').getByText('Prueba E2E').first().click();
-  await page.locator('[data-action="delete-playlist"]').click();
+  await pulsar(page, '[data-action="delete-playlist"]');
   await expect(page.locator('[data-action="open-trash"]')).toContainText('Papelera (1)');
-  await page.locator('[data-action="open-trash"]').click();
+  await pulsar(page, '[data-action="open-trash"]');
   await page.locator('#trashList [data-action="restore"]').click();
   await expect(page.locator('.toast')).toContainText('recuperada');
 });
@@ -108,19 +109,19 @@ test('ocultar una playlist y volver a mostrarla desde Ajustes', async ({ page })
   const card = page.locator('#playlistGrid .pl-card[data-key="sys:swing-de-salon"]');
   await expect(card).toHaveCount(1);
   await card.click();
-  await page.locator('[data-action="hide-playlist"]').click();
+  await pulsar(page, '[data-action="hide-playlist"]');
   await expect(page.locator('.toast')).toContainText('oculta');
   await expect(card).toHaveCount(0);
   await expect(page.locator('.pl-hidden-note')).toContainText('1 playlist oculta');
   // No sale en la búsqueda de playlists
+  if (isPhone(page)) await page.locator('.nav-btn[data-nav="search"]').click(); // v122: en el teléfono se busca desde Buscar
   await page.fill('#searchInput', 'swing de salon');
   await expect(page.locator('#searchPlaylists .pl-card[data-key="sys:swing-de-salon"]')).toHaveCount(0);
   await page.fill('#searchInput', '');
   // Se recupera desde Ajustes → Contenido oculto (y sigue así al recargar)
   await page.reload();
   await page.locator('#settingsBtn').click();
-  // v115: Contenido oculto va plegado en «Más»
-  await page.locator('.settings-more > summary').click();
+  await page.locator('[data-ajuste="ocultas"]').click();
   await expect(page.locator('#hiddenList')).toContainText('Swing de Salón');
   await page.locator('#hiddenList [data-action="unhide-playlist"]').click();
   await expect(page.locator('#hiddenEmpty')).toBeVisible();
@@ -133,6 +134,7 @@ test('el modo ultraligero quita efectos y se recuerda', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#libCount')).not.toHaveText('0');
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="mp3"]').click();
   await page.locator('#ultraToggle').check({ force: true });
   const root = page.locator('html');
   await expect(root).toHaveClass(/\bultra\b/);
@@ -142,6 +144,7 @@ test('el modo ultraligero quita efectos y se recuerda', async ({ page }) => {
   await expect(root).toHaveClass(/\bultra\b/);
   await expect(page.locator('#libCount')).not.toHaveText('0');
   await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="mp3"]').click();
   await expect(page.locator('#ultraToggle')).toBeChecked();
   await page.locator('#ultraToggle').uncheck({ force: true });
   await expect(root).not.toHaveClass(/\bultra\b/);
@@ -901,7 +904,7 @@ test.describe('v66: 15 ideas', () => {
     await page.locator('.pl-card, .playlist-card').first().click();
     await expect(page.locator('.pl-progress-text')).toContainText(`Has escuchado 40 de ${pl.trackIds.length}`);
     await expect(page.locator('.pl-unheard')).toContainText(`Lo que te falta · ${pl.trackIds.length - 40}`);
-    await page.locator('.pl-unheard').click();
+    await pulsar(page, '.pl-unheard');
     await expect(page.locator('#npContext')).toContainText('lo que te falta');
     // La canción que empieza es una de las que faltaban
     const current = await page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:resume')).id);
@@ -1528,10 +1531,8 @@ test.describe('v73: Liquid ATK afinado y pulido general', () => {
     await expect(page.locator('.heat-peak')).toContainText('a las 21:00');
 
     await page.locator('#settingsBtn').click();
-    // v115: Ayuda va dentro de «Más» (plegado): su acceso lo abre
-    const mas = page.locator('.settings-index .chip', { hasText: /^Más$/ });
-    await mas.click();
-    await expect(page.locator('.settings-more')).toHaveAttribute('open', '');
+    // v122: cada sección de Ajustes abre su panel
+    await page.locator('[data-ajuste="ayuda"]').click();
     await page.locator('#shortcutsBtn').scrollIntoViewIfNeeded();
     await expect(page.locator('#shortcutsBtn')).toBeInViewport();
   });
@@ -1733,6 +1734,7 @@ test.describe('v75: Liquid ATK filtra lo que ya está en Liquid', () => {
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await page.locator('#settingsBtn').click();
+    await page.locator('[data-ajuste="busqueda"]').click();
     const toggle = page.locator('#atkOwnedToggle');
     await expect(toggle).toBeChecked();
     // v115: va plegado en Búsqueda → «Más de búsqueda»
@@ -2310,7 +2312,8 @@ test('v97: el DJ con voz presenta la primera canción y baja la música mientras
   test.skip(!puede, 'Este navegador no tiene voz');
   await page.evaluate(() => { const t = document.getElementById('djVozToggle'); t.checked = true; t.dispatchEvent(new Event('change')); });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:settings')).djVoz)).toBe(true);
-  await page.locator('.track').first().locator('.track-main').click();
+  // La cuarta de la lista: en la primera se canta casi desde el inicio, y sobre la letra no habla (v122)
+  await page.locator('.track').nth(3).locator('.track-main').click();
   await expect(page.locator('body')).toHaveClass(/is-playing/);
   await expect.poll(() => page.evaluate(() => window.__dichas.length), { timeout: 5000 }).toBeGreaterThan(1);
   // v115: la gota saluda según la hora y nombra la canción

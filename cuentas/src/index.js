@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -1246,6 +1246,35 @@ async function qrEstado(env, request) {
   return json(env, request, { ok: true, listo: true, sesion, perfil: perfil({ ...u, borrar_el: null }), borradoCancelado: Boolean(u.borrar_el) });
 }
 
+/* ---------- v122: enlaces cortos de playlists ----------
+   Sin cuenta: quien comparte no se identifica y no se guarda quién fue. El id sale del contenido, así que la misma
+   lista da siempre el mismo enlace. Solo entran códigos de canciones, nunca texto libre aparte del nombre. */
+const CODIGO_CANCION = /^(?:[a-z0-9][0-9a-f]{6}|~[\w:.-]{1,120})$/;
+
+async function cortoNuevo(env, request) {
+  await frenoIp(env, request, 'corto');
+  const b = await cuerpo(request);
+  const nombre = String(b.nombre || '').replace(/\p{Cc}/gu, '').trim().slice(0, 60);
+  const canciones = Array.isArray(b.canciones) ? [...new Set(b.canciones)] : [];
+  if (!nombre) throw new ErrorApi('nombre_invalido');
+  if (!canciones.length || canciones.length > 500 || !canciones.every((c) => typeof c === 'string' && CODIGO_CANCION.test(c))) throw new ErrorApi('lista_invalida');
+  const lista = JSON.stringify(canciones);
+  const huella = aB64url(await sha256(`${nombre}\n${lista}`));
+  // Si 8 letras ya las usa otra lista (casi imposible), se toman las 8 siguientes de la huella
+  for (const id of [huella.slice(0, 8), huella.slice(8, 16)]) {
+    await env.DB.prepare('INSERT OR IGNORE INTO cortos (id, nombre, canciones, creado) VALUES (?1, ?2, ?3, ?4)').bind(id, nombre, lista, ahora()).run();
+    const fila = await env.DB.prepare('SELECT nombre, canciones FROM cortos WHERE id = ?1').bind(id).first();
+    if (fila?.nombre === nombre && fila.canciones === lista) return json(env, request, { ok: true, id }, 201);
+  }
+  throw new ErrorApi('interno', 500);
+}
+
+async function cortoVer(env, request, id) {
+  const fila = await env.DB.prepare('SELECT nombre, canciones FROM cortos WHERE id = ?1').bind(id).first();
+  if (!fila) throw new ErrorApi('no_encontrado', 404);
+  return json(env, request, { ok: true, nombre: fila.nombre, canciones: JSON.parse(fila.canciones) });
+}
+
 /* ---------- Limpieza diaria (Cron) ---------- */
 async function borrarArchivos(env, id) {
   const prefijo = `cuentas/${aB64url(new Uint8Array(id))}/`;
@@ -1346,8 +1375,12 @@ export default {
       if (ami) return await socialAmigo(env, request, ami[1], ami[2] || '');
       const per = ruta.match(/^\/social\/perfil\/([^/]{1,80})$/);
       if (per && m === 'GET') return await socialPerfil(env, request, per[1]);
+      // v122: enlaces cortos de playlists
+      if (ruta === '/corto' && m === 'POST') return await cortoNuevo(env, request);
+      const corto = ruta.match(/^\/corto\/([\w-]{8})$/);
+      if (corto && m === 'GET') return await cortoVer(env, request, corto[1]);
       // v114: entrar con QR
-      if (ruta === '/qr' && m === 'POST') return await qrNuevo(env, request);
+      if (ruta === '/qr'&& m === 'POST') return await qrNuevo(env, request);
       if (ruta === '/qr/ver' && m === 'POST') return await qrVer(env, request);
       if (ruta === '/qr/aprobar' && m === 'POST') return await qrAprobar(env, request);
       if (ruta === '/qr/rechazar' && m === 'POST') return await qrRechazar(env, request);

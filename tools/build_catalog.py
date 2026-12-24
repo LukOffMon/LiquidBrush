@@ -551,6 +551,18 @@ def share_slug(track_id):
     return re.sub(r'[^a-z0-9]+', '-', track_id.lower()).strip('-')
 
 
+# v122: enlaces cortos (…/s/p445d14): fuente (1 letra) + las 6 cifras del final del id. Los mismos códigos que
+# usa la app (shareCode). Los largos de antes (s/t-….html) siguen abriendo: los recoge 404.html.
+SHARE_SOURCES = {'pepper': 'p', 'salt': 's', 'brush3': 'b', 'db4': '4', 'db5': '5', 'db6': '6'}
+
+
+def share_name(track_id):
+    m = re.fullmatch(r'([a-z0-9]+):.*-([0-9a-f]{6})', track_id)
+    if m and m[1] in SHARE_SOURCES:
+        return SHARE_SOURCES[m[1]] + m[2]
+    return f't-{share_slug(track_id)}'
+
+
 def share_page(title, description, image, target, kind='music.song'):
     e = lambda v: html.escape(str(v), quote=True)
     url = SITE_URL + image
@@ -644,7 +656,7 @@ def write_share_pages(tracks, playlists, song_cover_of=None):
         pl = by_track.get(t['id']) or by_song.get(song_key(t)[1])
         artist = t['artist'] or 'Liquid'
         description = f"{artist} · {pl['name']}" if pl else artist
-        name = f"t-{share_slug(t['id'])}.html"
+        name = f"{share_name(t['id'])}.html"
         if name in pages:
             raise SystemExit(f'Enlace repetido: {name}')
         image = (song_cover_of or {}).get(t['id']) or (cover_of[pl['id']] if pl else FALLBACK_IMAGE)
@@ -653,7 +665,11 @@ def write_share_pages(tracks, playlists, song_cover_of=None):
     # Mezclas de "Mis playlists": la lista va en el enlace (#…), la miniatura es el logo
     pages['mix.html'] = share_page('Una playlist para ti', 'Ábrela en Liquid: música que se derrite.', FALLBACK_IMAGE, '?mix=1', 'music.playlist')
     # Perfiles (v119): el alias va en el enlace (#perfil=…), la app lo lee al abrir
-    pages['perfil.html'] = share_page('Escuchemos juntos en Liquid', 'Añádeme en Liquid: música que se derrite.', FALLBACK_IMAGE, '', 'profile')
+    pages['perfil.html'] = share_page('Escuchemos juntos en Liquid', 'Añádeme en Liquid: música que se derrite.', FALLBACK_IMAGE, '', 'profile').replace(
+        "location.hash", "location.hash.replace(/^#(?!perfil=)/, '#perfil=')")
+    # Playlists propias con enlace corto (v122): s/l?CÓDIGO; la lista la guarda el servidor de cuentas
+    pages['l.html'] = share_page('Una playlist para ti', 'Ábrela en Liquid: música que se derrite.', FALLBACK_IMAGE, '', 'music.playlist').replace(
+        "'../' + \"\" + location.hash", "'../?l=' + location.search.slice(1)")
     for old in SHARE_DIR.glob('*.html'):
         if old.name not in pages:
             old.unlink()

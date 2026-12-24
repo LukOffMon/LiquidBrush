@@ -6,9 +6,9 @@ persona la oye con lo que ya tiene en Liquid, y lo que le falte lo puede buscar.
 
   python tools/comunidad.py                               # qué playlists hay en la laptop y cuáles están publicadas
   python tools/comunidad.py publicar "Nombre" [--como "Otro nombre"] [--descripcion "…"]
-  python tools/comunidad.py quitar "Nombre"
 
-Volver a publicar una playlist la pone al día. Después: commit y push, como cualquier otro cambio de Liquid.
+Volver a publicar una playlist le suma lo nuevo. Aquí no hay forma de borrar: lo que ya es de todos no se quita (cada
+persona puede quitarlo solo de su Liquid). Después: commit y push, como cualquier otro cambio de Liquid.
 """
 import argparse
 import json
@@ -36,7 +36,7 @@ def guardar(datos: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description='Playlists de la comunidad de Liquid')
-    ap.add_argument('accion', nargs='?', choices=['ver', 'publicar', 'quitar'], default='ver')
+    ap.add_argument('accion', nargs='?', choices=['ver', 'publicar'], default='ver')
     ap.add_argument('nombre', nargs='?', default='')
     ap.add_argument('--como', default='', help='nombre con el que se publica')
     ap.add_argument('--descripcion', default='')
@@ -52,13 +52,6 @@ def main() -> None:
             marca = 'publicada' if f"c-{li['id']}" in publicadas else '         '
             print(f"{marca}  {li['nombre']}  ({len(li['canciones'])} canciones)")
         return
-    if args.accion == 'quitar':
-        quedan = [p for p in datos['playlists'] if args.nombre not in (p['nombre'], p['id'])]
-        if len(quedan) == len(datos['playlists']):
-            sys.exit('Esa playlist no está publicada.')
-        guardar({**datos, 'playlists': quedan})
-        print('Quitada de la comunidad.')
-        return
 
     elegidas = [li for li in listas if args.nombre in (li['nombre'], li['id'])]
     if len(elegidas) != 1:
@@ -66,12 +59,16 @@ def main() -> None:
     lista = elegidas[0]
     pid = f"c-{lista['id']}"
     previa = publicadas.get(pid, {})
+    canciones = [[f['title'], f['artist'], f['album'], f['duration']] for f in (filas[i] for i in lista['canciones'])]
+    # Lo publicado se conserva aunque ya no esté en la laptop
+    estan = {(c[0], c[1]) for c in canciones}
+    canciones += [c for c in previa.get('canciones') or [] if (c[0], c[1]) not in estan]
     nueva = {
         'id': pid,
         'nombre': servidor.limpiar_nombre(args.como) or previa.get('nombre') or lista['nombre'],
         'descripcion': args.descripcion or previa.get('descripcion', ''),
         'creada': previa.get('creada') or date.today().isoformat(),
-        'canciones': [[f['title'], f['artist'], f['album'], f['duration']] for f in (filas[i] for i in lista['canciones'])],
+        'canciones': canciones,
     }
     guardar({**datos, 'playlists': [nueva] + [p for p in datos['playlists'] if p['id'] != pid]})
     print(f"Publicada «{nueva['nombre']}» con {len(nueva['canciones'])} canciones. Falta el commit y el push.")

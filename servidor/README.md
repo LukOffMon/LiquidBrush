@@ -89,7 +89,10 @@ tiene en Liquid y puede buscar lo que le falte.
 ```
 python tools/comunidad.py                                  # qué playlists hay
 python tools/comunidad.py publicar "Nombre" --como "Otro"  # publicarla o ponerla al día
-python tools/comunidad.py quitar "Nombre"
 ```
+
+**Lo real no se borra.** Ni el servidor ni esta herramienta tienen forma de quitar música o playlists: la contraseña solo
+sirve para agregar. Volver a agregar o publicar una playlist le suma lo nuevo y conserva lo que ya tenía. Lo que alguien
+quita en Liquid se quita solo de su propio Liquid.
 
 Después, commit y push.

@@ -13,9 +13,12 @@
     // v102: enlace corto de un Jam (…/j/CÓDIGO) → la app con ?jam=CÓDIGO
     var j = /^(.*\/)j\/([A-Za-z2-9]{6})\/?$/.exec(location.pathname);
     if (j) { location.replace(j[1] + '?jam=' + j[2].toUpperCase()); return; }
-    var m = /\/s\/([tp])-([^/]+)\.html$/.exec(location.pathname);
-    if (!m) return;
     var base = location.pathname.slice(0, location.pathname.indexOf('/s/') + 1);
+    // v122: enlace corto de una canción que se fusionó con otra (…/s/p445d14) → la app con ?tc=código
+    var c = /\/s\/([a-z0-9][0-9a-f]{6})(?:\.html)?$/.exec(location.pathname);
+    if (c) { location.replace(base + '?tc=' + c[1] + location.hash); return; }
+    var m = /\/s\/([tp])-([^/]+?)(?:\.html)?$/.exec(location.pathname);
+    if (!m) return;
     location.replace(base + (m[1] === 't' ? '?ts=' : '?p=') + encodeURIComponent(m[2]) + location.hash);
   })();
 </script>
