@@ -12467,7 +12467,7 @@ void main() {
   };
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   // cors: origen → true/false según si su servidor permite leer el audio (se comprueba una vez por sesión)
-  const eq = { ctx: null, input: null, filters: [], limiter: null, analyser: null, freqData: null, cors: new Map(), probing: null, swapFrom: null, warned: new Set() };
+  const eq = { ctx: null, input: null, filters: [], limiter: null, analyser: null, freqData: null, cors: new Map(), probing: null, swapFrom: null, warned: new Set(), paraVer: false };
   // v82: los 6 buckets de R2 de Liquid ya tienen CORS activado. Se dan por buenos desde el arranque: antes
   // la primera canción se preparaba antes de que terminara la comprobación y sonaba sin ecualizar.
   // Si alguno dejara de permitirlo, la comprobación de abajo (y el fallo al reproducir) lo corrigen.
@@ -12485,7 +12485,8 @@ void main() {
     const origin = originOf(track.src);
     return origin === location.origin || eq.cors.get(origin) === true;
   }
-  const wantsEq = (track) => Boolean(track) && eqActive() && eqCanPlay(track);
+  // v124: mientras se ve Tu Año Líquido la canción también pasa por aquí (en plano): el metal se mueve con ella
+  const wantsEq = (track) => Boolean(track) && (eqActive() || (eq.paraVer && Boolean(AudioContextClass))) && eqCanPlay(track);
 
   function ensureEqGraph() {
     if (eq.ctx) return true;
@@ -20755,12 +20756,14 @@ void main() {
      Tu Año Líquido: el resumen del año (cada 25 de diciembre)
      - Stats se ven todos los días; esto es un evento: llega el 25 de diciembre y se puede ver
        hasta el 15 de enero (antes, Stats cuenta los días que faltan; después, se puede volver a ver).
-     - 16 escenas a pantalla completa (~18 s cada una, ≈ 5 min) con su música: fragmentos de tus
-       canciones del año. Se avanza tocando a la derecha, se vuelve a la izquierda, se pausa
-       manteniendo pulsado. Todo se calcula aquí, con el registro de escucha (listen.log).
+     - v124: es una película de metal líquido (ano.js, se carga al abrirla). Lo de aquí abajo calcula los
+       datos y dibuja la versión ligera: 16 escenas (~12 s cada una) para equipos sin tarjeta gráfica, el
+       modo ultraligero o «Reducir movimiento». Las dos duran unos 3 min y llevan fragmentos de tus canciones.
+       Se avanza tocando a la derecha, se vuelve a la izquierda, se pausa manteniendo pulsado.
+       Todo se calcula aquí, con el registro de escucha (listen.log).
      - ?resumen=2026 en la dirección lo abre en cualquier fecha (para verlo antes de tiempo).
      ========================================================= */
-  const RESUMEN_SLIDE_MS = 18000;
+  const RESUMEN_SLIDE_MS = 12000;
   const RESUMEN_MIN_SECONDS = 20 * 60;
   const RESUMEN_SEEN = 'liquidbrush:resumen-aviso';
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -20913,7 +20916,8 @@ void main() {
 
   const resumen = {
     el: null, data: null, slides: [], index: 0, timer: 0, started: 0, elapsed: 0,
-    paused: false, music: true, playing: null, holdTimer: 0, held: false, wasPlaying: false
+    paused: false, music: true, playing: null, holdTimer: 0, held: false, wasPlaying: false,
+    cine: null, abriendo: false
   };
 
   // Piezas de las escenas: cada una entra con su retraso (--d) para que se lean en orden
@@ -20966,7 +20970,7 @@ void main() {
       const go = rz('button', 'rz-start', 'Empezar', 1.9);
       go.type = 'button';
       go.dataset.rz = 'start';
-      box.append(go, rz('p', 'rz-hint', 'Toca a la derecha para avanzar, a la izquierda para volver y mantén pulsado para pausar. Unos 5 minutos, con música.', 2.2));
+      box.append(go, rz('p', 'rz-hint', 'Toca a la derecha para avanzar, a la izquierda para volver y mantén pulsado para pausar. Unos 3 minutos, con música.', 2.2));
     } });
 
     // 2 · Minutos
@@ -21364,10 +21368,13 @@ void main() {
     return el;
   }
 
-  async function shareResumenCard() {
-    const blob = resumen.cardBlob;
-    if (!blob) { showToast('La tarjeta aún se está dibujando…'); return; }
-    const file = new File([blob], `tu-ano-liquido-${resumen.data.year}.png`, { type: 'image/png' });
+  function shareResumenCard() {
+    if (!resumen.cardBlob) { showToast('La tarjeta aún se está dibujando…'); return; }
+    shareResumenFile(resumen.cardBlob, `tu-ano-liquido-${resumen.data.year}.png`);
+  }
+
+  async function shareResumenFile(blob, name) {
+    const file = new File([blob], name, { type: blob.type });
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: `Tu Año Líquido ${resumen.data.year}`, text: 'Mi año en Liquid' });
@@ -21383,7 +21390,7 @@ void main() {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    showToast('Tarjeta descargada: súbela a tus Historias o Estados.');
+    showToast(blob.type.startsWith('video') ? 'Video descargado: súbelo a tus Historias o Estados.' : 'Tarjeta descargada: súbela a tus Historias o Estados.');
   }
 
   function toggleResumenMusic() {
@@ -21469,6 +21476,81 @@ void main() {
       showToast(`Aún no hay suficiente música en ${year} para tu Año Líquido (hacen falta ${RESUMEN_MIN_SECONDS / 60} minutos). Escucha un poco más y vuelve.`);
       return;
     }
+    if (resumen.cine || resumen.abriendo) return;
+    if (puedeCine()) {
+      resumen.abriendo = true;
+      cargarCine().then(() => abrirCine(data)).catch((error) => {
+        console.warn('[Liquid] Tu Año Líquido se abre en su versión ligera:', error);
+        eq.paraVer = false;
+        openResumenLigero(data);
+      }).finally(() => { resumen.abriendo = false; });
+      return;
+    }
+    openResumenLigero(data);
+  }
+
+  // La película necesita una tarjeta gráfica de verdad (sin ella, WebGL va a pocos cuadros por segundo)
+  function puedeCine() {
+    if (new URLSearchParams(location.search).has('cine')) return true;
+    if (settings.ultra || reducedMotion() || !settings.motion || !HTMLDialogElement.prototype.showModal) return false;
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return false;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const nombre = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return !/swiftshader|llvmpipe|software|basic render/i.test(nombre);
+    } catch { return false; }
+  }
+
+  const cineUrl = (file) => `${file}?v=${document.querySelector('script[src*="app.min.js"],script[src*="app.js"]')?.getAttribute('src')?.match(/v=(\d+)/)?.[1] || ''}`;
+  function cargarCine() {
+    if (window.AnoLiquido) return Promise.resolve();
+    const pieza = (tag, atributos) => new Promise((resolve, reject) => {
+      const node = Object.assign(document.createElement(tag), atributos);
+      node.onload = resolve;
+      node.onerror = () => { node.remove(); reject(new Error(`No se pudo cargar ${atributos.href || atributos.src}`)); };
+      document.head.append(node);
+    });
+    // Las tipografías no bloquean: sin conexión, la película sigue con otra letra
+    pieza('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Onest:wght@500;700&family=Unbounded:wght@500;700;800&display=swap' }).catch(() => {});
+    return Promise.all([pieza('link', { rel: 'stylesheet', href: cineUrl('ano.min.css') }), pieza('script', { src: cineUrl('ano.min.js') })]);
+  }
+
+  function abrirCine(data) {
+    const lista = data.songs.slice(0, 50).map((x) => x.track);
+    resumen.data = data;
+    // En iPhone la música va por el reproductor normal: así no se corta al bloquear la pantalla
+    eq.paraVer = !IS_IOS;
+    resumen.cine = window.AnoLiquido.abrir({
+      datos: data,
+      idioma: IDIOMA,
+      locale: LOCALE,
+      src: cineUrl('ano.min.js'),
+      t: (texto) => i18n.t(texto),
+      titulo: (track) => splitTitle(track.title).main,
+      artista: (track) => track.knownArtist || track.artist,
+      portada: (track) => fitSrc(track.cover || track.thumb, 512) || PLACEHOLDER_COVER,
+      icono: (nombre) => [...document.querySelectorAll(`#i-${nombre} path`)].map((p) => p.getAttribute('d')).join(' '),
+      haptic,
+      energia: (ms) => gota.energia(ms),
+      sonar: (track) => {
+        if (!isPlayable(track)) return;
+        if (state.currentTrack?.id === track.id) { if (els.audio.paused) play(); return; }
+        playCollection(lista.includes(track) ? lista : [track, ...lista], track.id, `Tu Año Líquido ${data.year}`, `resumen:${data.year}`);
+        const at = parseDuration(track.duration) * 0.3;
+        if (at > 5) seekTo(at);
+      },
+      callar: () => pauseByUser(),
+      compartir: shareResumenFile,
+      guardarLista: () => saveResumenPlaylist(data),
+      alCerrar: () => { resumen.cine = null; eq.paraVer = false; },
+      alFallar: () => openResumenLigero(data)
+    });
+    haptic(20);
+  }
+
+  function openResumenLigero(data) {
     const el = resumenEl();
     resumen.data = data;
     resumen.slides = resumenSlides(data);
@@ -21490,6 +21572,7 @@ void main() {
   }
 
   function closeResumen() {
+    resumen.cine?.cerrar();
     if (!resumen.el?.open) return;
     cancelAnimationFrame(resumen.timer);
     resumen.el.close();
@@ -21506,7 +21589,7 @@ void main() {
       if (resumenData(season).empty) return null;
       card.classList.add('is-live');
       card.append(makeEl('span', 'rz-invite-kicker', 'Ya está aquí · solo hasta el 15 de enero'), makeEl('span', 'rz-invite-title', `Tu Año Líquido ${season}`),
-        makeEl('span', 'rz-invite-sub', 'Tus canciones, artistas, géneros y lo que dicen de ti. Unos 5 minutos, con música.'));
+        makeEl('span', 'rz-invite-sub', 'Tus canciones, artistas, géneros y lo que dicen de ti. Unos 3 minutos, con música.'));
       const go = makeButton('rz-invite-btn', 'resumen', `Ver tu Año Líquido ${season}`, 'gift', 'Verlo ahora');
       go.dataset.value = String(season);
       card.append(go);
