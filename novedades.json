@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v124",
+      "date": "diciembre 2026",
+      "title": "Tu Año Líquido, en metal",
+      "items": [
+        "Tu Año Líquido es ahora una película: un metal líquido que toma la forma de tus minutos, tu hora, tu género y tu artista, y se mueve con tus canciones.",
+        "Al final se convierte en la forma de tu año: un borde con cada uno de tus días. Nadie más tiene una igual, y puedes girarla.",
+        "Adivina cuál fue tu canción del año antes de verla.",
+        "Llévate tu resumen en un video vertical o en una tarjeta para tus Historias. Se hacen en tu dispositivo.",
+        "Llega el 25 de diciembre y se queda hasta el 15 de enero. En equipos modestos se abre una versión ligera."
+      ]
+    },
+    {
       "version": "v123",
       "date": "diciembre 2026",
       "title": "La letra vuelve, y Liquid tiene su web",

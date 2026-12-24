@@ -1539,7 +1539,7 @@
 = de noche
 = tu música
 = Liquid presenta
-= Toca a la derecha para avanzar, a la izquierda para volver y mantén pulsado para pausar. Unos 5 minutos, con música.
+= Toca a la derecha para avanzar, a la izquierda para volver y mantén pulsado para pausar. Unos 3 minutos, con música.
 = Este año escuchaste
 = Tu año, día a día
 = La primera canción que sonó fuerte en tu año. ¿Te acordabas?
@@ -1573,9 +1573,12 @@
 = Tu Año Líquido
 = La tarjeta aún se está dibujando…
 = Mi año en Liquid
+= Video descargado: súbelo a tus Historias o Estados.
 = Tarjeta descargada: súbela a tus Historias o Estados.
+= WEBGL_debug_renderer_info
+= WEBGL_lose_context
 = Ya está aquí · solo hasta el 15 de enero
-= Tus canciones, artistas, géneros y lo que dicen de ti. Unos 5 minutos, con música.
+= Tus canciones, artistas, géneros y lo que dicen de ti. Unos 3 minutos, con música.
 = Verlo ahora
 = Se está derritiendo…
 = Vuelve cuando quieras
@@ -2546,6 +2549,7 @@
 ~ Tu Año Líquido {1}
 ~ Música del resumen: {1}
 ~ Aún no hay suficiente música en {1} para tu Año Líquido (hacen falta {2} minutos). Escucha un poco más y vuelve.
+~ No se pudo cargar {1}
 ~ Ver tu Año Líquido {1}
 ~ Llega el 25 de diciembre: falta{1} {2} día{3}. Todo lo que escuches hasta entonces cuenta.
 ~ Volver a ver tu Año Líquido {1}

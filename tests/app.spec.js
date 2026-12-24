@@ -829,6 +829,56 @@ test.describe('Tu Año Líquido', () => {
     await page.locator('.rz-invite-btn').click();
     await expect(page.locator('.resumen[open]')).toBeVisible();
   });
+
+  // v124: la película de metal. Aquí no hay tarjeta gráfica: ?cine la fuerza (va despacio, pero va)
+  test('la película: portada, escenas, adivina, tarjeta y playlist', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await anoDeEscucha(page);
+    await page.goto('./?resumen=2026&cine=1');
+    await expect(page.locator('.ano[open]')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.en-portada')).toContainText('Tu Año Líquido', { timeout: 15000 });
+    const escenas = await page.evaluate(() => window.__cine.escenas);
+    expect(escenas).toEqual(['portada', 'minutos', 'primera', 'dias', 'hora', 'record', 'genero', 'artista', 'cinco', 'adivina', 'cuenta', 'uno', 'perso', 'montaje', 'forma', 'final']);
+    await page.locator('.empezar').click();
+    await expect(page.locator('.ano')).toHaveAttribute('data-escena', 'minutos');
+    // Con el teclado: espacio pausa y las flechas mueven
+    await page.keyboard.press('Space');
+    await expect(page.locator('.ano')).toHaveClass(/en-pausa/);
+    await page.keyboard.press('Space');
+    await expect(page.locator('.ano')).not.toHaveClass(/en-pausa/);
+    for (let i = 2; i <= 9; i++) {
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.ano')).toHaveAttribute('data-escena', escenas[i]);
+    }
+    await expect(page.locator('.ano-opcion')).toHaveCount(3);
+    await page.locator('.ano-opcion').first().dispatchEvent('click');
+    await expect(page.locator('.ano-opcion.elegida')).toHaveCount(1);
+    await page.evaluate(() => window.__cine.ir(15));
+    await expect(page.locator('.ano-tarjeta')).toHaveAttribute('src', /^blob:/, { timeout: 40000 });
+    await page.getByRole('button', { name: 'Guardar mis canciones' }).dispatchEvent('click');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:playlists') || '[]').some((p) => p.name === 'Tu 2026 en Liquid'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ano')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('con poca música lo dice; con la justa, la película abre sin escenas vacías', async ({ page }) => {
+    const cat = await (await page.request.get('./catalog.json')).json();
+    const id = cat.playlists[0].trackIds[0];
+    const abrir = async (segundos) => {
+      await page.addInitScript(([i, s]) => localStorage.setItem('liquidbrush:listen', JSON.stringify({ '2026-05-04': { s: { [i]: s }, p: { [i]: 3 }, h: [0, 0, 0, s] } })), [id, segundos]);
+      await page.goto('./?resumen=2026&cine=1');
+    };
+    await abrir(600);
+    await expect(page.locator('.toast')).toContainText('Aún no hay suficiente música en 2026', { timeout: 8000 });
+    await abrir(1500);
+    await expect(page.locator('.en-portada')).toBeVisible({ timeout: 20000 });
+    const escenas = await page.evaluate(() => window.__cine.escenas);
+    for (const e of ['cinco', 'adivina', 'cuenta']) expect(escenas).not.toContain(e);
+    expect(escenas.at(-1)).toBe('final');
+  });
 });
 
 test('pulido: lo oculto no ocupa sitio, los botones del reproductor son redondos y los vacíos llevan icono', async ({ page }) => {
