@@ -1255,6 +1255,7 @@
 = Enseñar el QR de tu perfil
 = Privacidad y nombre
 = Que lo escanee con la cámara: se abre tu perfil y te añade con un toque.
+= Nombre de tu amigo
 = Añadir amigo por su nombre en Liquid
 = Añadir amigo
 = Añadir
@@ -2322,8 +2323,8 @@
 ~ Sigues a {1}: sale primero en Artistas y en Inicio.
 ~ {1} escucha{2}
 ~ Mix diario {1}
-~ · sobre todo {1}
-~ Esta semana: {1}{2}
+~ Esta semana: {1} · sobre todo {2}
+~ Esta semana: {1}
 ~ {1}, de {2}: empezar radio
 ~ Porque escuchaste {1}
 ~ Lo que sueles oír los {1}
@@ -2616,6 +2617,8 @@
 ~ Pausar o seguir: {1}
 ~ Desde {1}…
 ~ {1} días seguidos con música
+~ {1} días seguidos con música · hoy, {2}
+~ Llevas hoy: {1}
 ~ Elige {1} y tus mixes empiezan a parecerse a ti desde hoy.
 ~ Has escuchado {1} de {2} canciones
 ~ Has escuchado {1} de {2}

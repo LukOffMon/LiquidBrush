@@ -8491,7 +8491,8 @@
       go.type = 'button';
       go.dataset.action = 'go-view';
       go.dataset.value = 'stats';
-      go.textContent = `Esta semana: ${formatTotal(p.weekSeconds)}${top ? ` · sobre todo ${top.name}` : ''}`;
+      const semana = formatTotal(p.weekSeconds);
+      go.textContent = top ? `Esta semana: ${semana} · sobre todo ${top.name}` : `Esta semana: ${semana}`;
       head.append(go);
     }
     return head;
@@ -11822,9 +11823,13 @@
   async function lyricsRequest(path, retries = 1) {
     // Sin respuesta en 10 s se da por fallida (la conexión móvil a veces se queda colgada)
     const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined;
-    const response = await fetch(`${LYRICS_API}${path}`, { signal });
+    // Saturado, LRCLIB contesta 429 o 5xx, o corta sin CORS (fetch falla): se prueba una vez más
+    const response = await fetch(`${LYRICS_API}${path}`, { signal }).catch((error) => {
+      if (retries > 0 && navigator.onLine && error?.name === 'TypeError') return { status: 503 };
+      throw error;
+    });
     if (response.status === 404) return null;
-    if (response.status === 503 && retries > 0) {
+    if ((response.status === 429 || response.status >= 500) && retries > 0) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return lyricsRequest(path, retries - 1);
     }
@@ -11838,10 +11843,76 @@
     return entry.syncedLyrics || entry.plainLyrics || '';
   }
 
+  /* v123: las canciones que llegan de YouTube (laptop, archivos) traen el título del video: «Artista - Canción
+     (Official Video) ft. Otro». Aquí se saca lo que LRCLIB sí conoce: parejas artista + título, en orden. */
+  const RUIDO_TITULO = /\b(official|oficial|video|v[ií]deo|audio|lyrics?|letras?|visuali[sz]er|visualizador|clip|videoclip|mv|hd|hq|4k|8k|remaster(ed)?|remasterizad[oa]|explicit|prod|feat|ft|with|con|color coded|subtitulad[oa]|en vivo|live|performance|session|version|versi[oó]n)(?![\p{L}\p{N}])/iu;
+  const sinRuido = (text) => String(text || '')
+    .replace(/[([{【]([^)\]}】]*)[)\]}】]/g, (todo, dentro) => (RUIDO_TITULO.test(dentro) ? ' ' : todo))
+    .replace(/\s+[|｜•].*$/, '')
+    .replace(/\s+(ft|feat|featuring|prod)\b\.?\s.*$/i, '')
+    .replace(/\s+(official|oficial)\s+(music\s+|lyrics?\s+)?(video|audio|visuali[sz]er).*$/i, '')
+    .replace(/\s+(video|audio)\s+oficial.*$/i, '')
+    .replace(/^["'“”«»\s]+|["'“”«»\s]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  const claveLetra = (text) => normalize(sinRuido(text).replace(/\(.*?\)|\[.*?\]/g, '')).replace(/[^\p{L}\p{N}]+/gu, '');
+  const primerArtista = (text) => String(text || '').replace(/\s*\b(ft|feat|featuring)\b\.?.*$/i, '')
+    .replace(/(\s*-\s*Topic|\s*VEVO)$/i, '').split(/,|;|\s+[x×]\s+/i)[0].trim();
+
+  function pistasLetra(track) {
+    const artista = primerArtista(track.knownArtist);
+    const main = splitTitle(track.title).main;
+    const lista = [];
+    const pon = (a, t) => {
+      const p = { artist: primerArtista(a), title: sinRuido(t) || String(t || '').trim() };
+      if (p.title && !lista.some((x) => x.artist === p.artist && x.title === p.title)) lista.push(p);
+    };
+    // «Artista - Canción» dentro del título (o al revés, si el artista es lo de la derecha)
+    const cortes = String(track.title || '').split(/\s+[-–—]\s+/);
+    const k = claveLetra(artista);
+    if (cortes.length > 1) {
+      const izq = cortes[0];
+      const der = splitTitle(cortes.slice(1).join(' - ')).main;
+      // «Black Sabbath - 2009 Remaster» es la canción y su versión, no artista y canción («Take On Me» sí)
+      const soloVersion = !sinRuido(der).replace(new RegExp(VERSION_WORDS, 'gi'), '').replace(/\bradio\b|[\d\s]/gi, '');
+      if (k && !soloVersion && claveLetra(izq).includes(k)) pon(claveLetra(izq) === k ? izq : artista, der); // «LosDomosVEVO» → «Los Domos»
+      else if (k && claveLetra(der).includes(k)) pon(claveLetra(der) === k ? der : artista, izq);
+      // Quien lo subió no es quien canta: primero lo que dice el título
+      else if (!VERSION_WORDS.test(sinRuido(der))) pon(izq, der);
+    }
+    if (!lista.length || claveLetra(main) !== k) pon(artista, main);
+    // «Ana & Beto»: a veces la letra está solo con el primero
+    const solo = lista[0]?.artist.split(/\s+(?:&|y|and)\s+/i)[0].trim();
+    if (solo && solo !== lista[0].artist) pon(solo, lista[0].title);
+    return lista.slice(0, 3);
+  }
+
+  // De lo que devuelve la búsqueda, la letra de esta canción. Si solo la hay de otra duración (un video con
+  // intro), se da el texto sin tiempos: sincronizado iría a destiempo
+  function elegirLetra(results, { artist, title }, duration) {
+    const nada = { text: '', exacta: false };
+    if (!Array.isArray(results)) return nada;
+    const t = claveLetra(title);
+    const a = claveLetra(artist);
+    const suya = (r) => {
+      const rt = claveLetra(r.trackName);
+      const ra = claveLetra(r.artistName);
+      return Boolean(t && a && ra) && [t, a + t, t + a].includes(rt) && (ra.includes(a) || a.includes(ra));
+    };
+    // Sin artista conocido solo se acepta si la duración coincide (evita letras equivocadas)
+    const exactas = results.filter((r) => (duration ? Math.abs(r.duration - duration) <= 4 : Boolean(artist)))
+      .sort((x, y) => Number(suya(y)) - Number(suya(x)) || Number(Boolean(y.syncedLyrics)) - Number(Boolean(x.syncedLyrics)));
+    const text = pickLyrics(exactas[0]);
+    if (text) return { text, exacta: true };
+    const otra = results.filter((r) => suya(r) && !r.instrumental && (r.plainLyrics || r.syncedLyrics))
+      .sort((x, y) => Math.abs(x.duration - duration) - Math.abs(y.duration - duration))[0];
+    if (!otra) return nada;
+    return { text: (otra.plainLyrics || otra.syncedLyrics.replace(/\[\d{1,2}:\d{2}(?:\.\d+)?\]\s?|<[\d:.]+>\s?/g, '')).trim(), exacta: false };
+  }
+
   async function fetchLyrics(track) {
     if (lyricsCache.has(track.id)) return lyricsCache.get(track.id);
     const stored = storage.get(KEYS.lyricsPrefix + track.id, null);
-    if (typeof stored === 'string') {
+    // v123: un «no hay letra» guardado ya no vale para siempre (se vuelve a buscar una vez por visita)
+    if (typeof stored === 'string' && (stored || !navigator.onLine)) {
       lyricsCache.set(track.id, stored);
       lyricsIndex.touch(track.id);
       return stored;
@@ -11850,33 +11921,31 @@
     if (!navigator.onLine) return null;
 
     const duration = Math.round(parseDuration(track.duration));
-    // Artista principal, sin "ft." ni colaboradores
-    const artist = track.knownArtist.replace(/\s*\b(ft|feat)\b\.?.*$/i, '').split(',')[0].trim();
-    // Título sin "- Remaster", "(feat. …)" ni "[Live]": LRCLIB los guarda sin esos añadidos
-    const title = splitTitle(track.title).main.replace(/\s*[([](feat|ft|with|prod)\b.*?[)\]]/gi, '').trim() || track.title;
     let text = '';
-    try {
-      if (artist) {
-        const params = new URLSearchParams({ artist_name: artist, track_name: title });
+    let otraVersion = '';
+    let fallo = null;
+    const pedir = async (path) => {
+      try { return await lyricsRequest(path); } catch (error) { fallo = error; return null; }
+    };
+    for (const pista of pistasLetra(track)) {
+      if (pista.artist) {
+        const params = new URLSearchParams({ artist_name: pista.artist, track_name: pista.title });
         if (duration) params.set('duration', String(duration));
-        // Si la búsqueda exacta falla (LRCLIB a veces responde sin CORS), se prueba la búsqueda libre
+        // Si la búsqueda exacta falla (LRCLIB a veces responde sin CORS), decide la búsqueda libre
         text = pickLyrics(await lyricsRequest(`/get?${params}`).catch(() => null));
+        if (text) break;
       }
-      if (!text) {
-        const results = await lyricsRequest(`/search?${new URLSearchParams({ q: `${title} ${artist}`.trim() })}`);
-        if (Array.isArray(results)) {
-          // Sin artista conocido solo se acepta si la duración coincide (evita letras equivocadas)
-          const matches = results.filter((r) => (duration ? Math.abs(r.duration - duration) <= 4 : Boolean(artist)));
-          matches.sort((a, b) => Number(Boolean(b.syncedLyrics)) - Number(Boolean(a.syncedLyrics)));
-          text = pickLyrics(matches[0]);
-        }
-      }
-    } catch (error) {
-      console.warn('[Liquid] No se pudo obtener la letra:', error);
+      const hallada = elegirLetra(await pedir(`/search?${new URLSearchParams({ q: `${pista.title} ${pista.artist}`.trim() })}`), pista, duration);
+      if (hallada.exacta) { text = hallada.text; break; }
+      otraVersion ||= hallada.text;
+    }
+    text ||= otraVersion;
+    if (!text && fallo) {
+      console.warn('[Liquid] No se pudo obtener la letra:', fallo);
       return null;
     }
     lyricsCache.set(track.id, text);
-    if (storage.set(KEYS.lyricsPrefix + track.id, text)) lyricsIndex.touch(track.id);
+    if (text && storage.set(KEYS.lyricsPrefix + track.id, text)) lyricsIndex.touch(track.id);
     return text;
   }
 
@@ -18053,7 +18122,7 @@ void main() {
       campo.className = 'input';
       campo.name = 'alias';
       campo.id = 'amigosAnadir';
-      campo.placeholder = '@nombre de tu amigo';
+      campo.placeholder = 'Nombre de tu amigo';
       campo.autocapitalize = 'none';
       campo.spellcheck = false;
       campo.maxLength = 25;
@@ -25661,11 +25730,11 @@ void main() {
       chip.dataset.action = 'go-view';
       chip.dataset.value = 'stats';
       chip.title = 'Ver tus estadísticas';
-      const bits = [];
-      if (days >= 2) bits.push(`${days} días seguidos con música`);
-      if (today >= 60) bits.push(`hoy, ${minutesLabel(today)}`);
-      const text = bits.join(' · ');
-      chip.append(svgIcon('flame'), makeEl('span', '', text.charAt(0).toUpperCase() + text.slice(1)));
+      // Frases enteras: por trozos no se pueden traducir
+      const hoy = minutesLabel(today);
+      let text = `${days} días seguidos con música`;
+      if (today >= 60) text = days >= 2 ? `${days} días seguidos con música · hoy, ${hoy}` : `Llevas hoy: ${hoy}`;
+      chip.append(svgIcon('flame'), makeEl('span', '', text));
       if (days >= 2 && today < 60) chip.append(makeEl('span', 'home-streak-hint', 'Pon algo hoy para no perderla'));
       return chip;
     },

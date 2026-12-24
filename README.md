@@ -474,3 +474,9 @@ npm test        # tests en el navegador (móvil y escritorio) con Playwright
 ```
 
 GitHub Actions corre todo esto en cada push a `main` y en cada pull request (`.github/workflows/ci.yml`).
+
+## Licencia
+
+El código de Liquid es libre, con licencia [MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo, también con fines comerciales, si conservas el aviso de autoría.
+
+La licencia cubre **solo el código** y lo que se hizo para Liquid (su logotipo, la web de `hola/` y el video). La música, las letras, las portadas, los fondos y los avatares pertenecen a sus autores y no se ceden con ella.

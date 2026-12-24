@@ -195,3 +195,114 @@
   boton.addEventListener('click', () => (ctx ? parar(false) : empezar()));
   document.addEventListener('visibilitychange', () => { if (document.hidden && ctx) parar(false); });
 })();
+
+// El metal de la portada: se forma al entrar, sigue al cursor (o al dedo) y late con la demo
+(() => {
+  'use strict';
+  const caja = document.querySelector('.metal');
+  const lienzo = caja?.querySelector('canvas');
+  if (!lienzo) return;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const raiz = document.documentElement;
+  const sinMetal = () => { lienzo.hidden = true; caja.querySelector('img').hidden = false; };
+  if (!window.Metal) { sinMetal(); return; }
+
+  window.Metal.crear(lienzo, caja.dataset.campo).then((metal) => {
+    let ancho = 1;
+    let alto = 1;
+    let cuadro = 0;
+    let visible = true;
+    let inicio = 0;
+    let finura = 1; // baja si el equipo no llega
+    let previo = 0;
+    let lentos = 0;
+    const meta = [0, 0, 0];
+    const cursor = [0, 0, 0];
+    // La palabra mide 3,1; en pantallas anchas se deja aire a los lados
+    const vista = () => (ancho > 900 ? 3.75 : 3.3);
+    const centro = () => {
+      const pie = caja.parentElement.querySelector('.heroe-pie').offsetHeight;
+      const libre = alto - pie;
+      return ((alto / 2 - (libre * 0.54 + 10)) / ancho) * vista();
+    };
+    const medir = () => {
+      ancho = caja.clientWidth;
+      alto = caja.clientHeight;
+      const d = Math.min(devicePixelRatio || 1, ancho > 900 ? 1.5 : 2) * finura;
+      lienzo.width = Math.round(ancho * d);
+      lienzo.height = Math.round(alto * d);
+    };
+    const pintar = (ms) => {
+      cuadro = 0;
+      inicio ||= ms;
+      // Por debajo de unos 28 cuadros por segundo de forma seguida: menos resolución y, si ni así, la imagen fija
+      const salto = ms - previo;
+      previo = ms;
+      if (salto < 1500) lentos = Math.max(0, lentos + (salto > 36 ? Math.min(8, salto / 36) : -1));
+      if (lentos > 40) {
+        lentos = 0;
+        if (finura < 0.6) { sinMetal(); return; }
+        finura *= 0.7;
+        medir();
+      }
+      const s = (ms - inicio) / 1000;
+      const forma = quieto ? 1 : 1 - (1 - Math.min(1, s / 1.8)) ** 3;
+      for (let i = 0; i < 3; i++) cursor[i] += (meta[i] - cursor[i]) * 0.09;
+      const golpe = parseFloat(raiz.style.getPropertyValue('--pulse')) || 0;
+      metal.pintar({ t: quieto ? 4 : s + 2, golpe, letras: forma, derretir: (1 - forma) * 1.6, cursor, centro: [0, centro()], ancho: vista() });
+      if (!quieto && visible && !document.hidden) cuadro = requestAnimationFrame(pintar);
+    };
+    const seguir = () => { if (!cuadro) cuadro = requestAnimationFrame(pintar); };
+    medir();
+    new ResizeObserver(() => { medir(); seguir(); }).observe(caja);
+    new IntersectionObserver(([x]) => { visible = x.isIntersecting; if (visible) seguir(); }).observe(caja);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) seguir(); });
+    lienzo.addEventListener('webglcontextlost', sinMetal);
+    const heroe = caja.parentElement;
+    const mover = (e) => {
+      const r = caja.getBoundingClientRect();
+      meta[0] = ((e.clientX - r.left) / ancho - 0.5) * vista();
+      meta[1] = ((alto / 2 - (e.clientY - r.top)) / ancho) * vista() - centro();
+      if (cursor[2] < 0.02) { cursor[0] = meta[0]; cursor[1] = meta[1]; }
+      meta[2] = 1;
+    };
+    if (!quieto) {
+      heroe.addEventListener('pointermove', mover, { passive: true });
+      heroe.addEventListener('pointerdown', mover, { passive: true });
+      ['pointerleave', 'pointerup', 'pointercancel'].forEach((n) => heroe.addEventListener(n, (e) => { if (n === 'pointerleave' || e.pointerType !== 'mouse') meta[2] = 0; }));
+    }
+  }).catch(sinMetal);
+})();
+
+// Selectores con foto: estilos de la letra y colores del modo MP3 (un grupo de opciones, también con flechas)
+document.querySelectorAll('[data-galeria]').forEach((galeria) => {
+  'use strict';
+  const foto = galeria.querySelector('.telefono img');
+  const botones = [...galeria.querySelectorAll('[role="radio"]')];
+  const elegir = (b, foco) => {
+    botones.forEach((x) => { x.setAttribute('aria-checked', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    if (foco) b.focus();
+    if (b.dataset.color) galeria.closest('section').dataset.color = b.dataset.color;
+    const nueva = new Image();
+    nueva.src = b.dataset.foto;
+    const poner = () => {
+      if (b.getAttribute('aria-checked') !== 'true') return;
+      foto.src = nueva.src;
+      foto.alt = b.dataset.alt;
+      foto.classList.remove('cambia');
+      void foto.offsetWidth; // reinicia la animación
+      foto.classList.add('cambia');
+    };
+    nueva.decode().then(poner, poner);
+  };
+  botones.forEach((b, i) => {
+    b.tabIndex = i ? -1 : 0;
+    b.addEventListener('click', () => elegir(b));
+    b.addEventListener('keydown', (e) => {
+      const paso = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!paso) return;
+      e.preventDefault();
+      elegir(botones[(i + paso + botones.length) % botones.length], true);
+    });
+  });
+});

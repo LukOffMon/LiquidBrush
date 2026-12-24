@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v123",
+      "date": "diciembre 2026",
+      "title": "La letra vuelve, y Liquid tiene su web",
+      "items": [
+        "Arreglado: muchas canciones de la laptop llegaban sin letra. Ahora Liquid entiende los títulos que vienen de YouTube y la encuentra.",
+        "Si antes una canción no tenía letra, Liquid la vuelve a buscar en vez de darse por vencido.",
+        "Liquid estrena su web, para enseñarle a alguien qué es: está en Conoce Liquid.",
+        "Liquid es open source, con licencia MIT."
+      ]
+    },
+    {
       "version": "v122",
       "date": "diciembre 2026",
       "title": "Liquid, de nuevo pensado para tu teléfono",

@@ -74,6 +74,52 @@ test('hola: con «Reducir movimiento» el fondo no late', async ({ browser }) =>
   await ctx.close();
 });
 
+test('hola: el metal de la portada se pinta, y sin WebGL queda la imagen fija', async ({ page, browser }) => {
+  await page.goto('./hola/');
+  const lienzo = page.locator('.metal canvas');
+  const fija = page.locator('.metal > img');
+  // Según el equipo hay WebGL o no: siempre se ve una de las dos cosas, nunca un hueco
+  await expect.poll(async () => (await fija.isVisible()) || (await lienzo.evaluate((c) => c.width > 300))).toBe(true);
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  const sin = await ctx.newPage();
+  await sin.goto('./hola/en/');
+  await expect(sin.locator('.metal > img')).toBeVisible();
+  await expect(sin.locator('.metal canvas')).toBeHidden();
+  await ctx.close();
+});
+
+test('hola: los estilos de la letra y los colores del MP3 cambian la foto, con el ratón y con las flechas', async ({ page }) => {
+  await page.goto('./hola/en/');
+  const estilos = page.locator('#escenario [role="radio"]');
+  const foto = page.locator('#escenario .telefono img');
+  await expect(estilos).toHaveCount(4);
+  await estilos.nth(2).click();
+  await expect(estilos.nth(2)).toHaveAttribute('aria-checked', 'true');
+  await expect(estilos.nth(0)).toHaveAttribute('aria-checked', 'false');
+  await expect(foto).toHaveAttribute('src', /reloj-en\.webp$/);
+  await expect(foto).toHaveAttribute('alt', /Clock/);
+  await estilos.nth(2).press('ArrowDown');
+  await expect(estilos.nth(3)).toBeFocused();
+  await expect(foto).toHaveAttribute('src', /letra-en\.webp$/);
+  await page.locator('#mp3 [role="radio"][data-color="rojo"]').click();
+  await expect(page.locator('#mp3')).toHaveAttribute('data-color', 'rojo');
+  await expect(page.locator('#mp3 .telefono img')).toHaveAttribute('src', /mp3-rojo\.webp$/);
+});
+
+test('hola: explica los tres niveles, enlaza el código y la licencia, y todas sus fotos existen', async ({ page }) => {
+  for (const p of PAGINAS) {
+    await page.goto(p.ruta);
+    await expect(page.locator('.capas > div')).toHaveCount(3);
+    await expect(page.locator('#codigo a[href$="/LiquidBrush"]')).toHaveCount(1);
+    await expect(page.locator('#codigo a[href$="/LICENSE"]')).toHaveCount(1);
+    const fotos = await page.locator('[data-foto]').evaluateAll((l) => l.map((b) => new URL(b.dataset.foto, location.href).href));
+    expect(fotos).toHaveLength(9);
+    const estados = await Promise.all(fotos.map(async (u) => (await page.request.get(u)).status()));
+    expect(new Set(estados)).toEqual(new Set([200]));
+  }
+});
+
 test('la app enlaza la bienvenida en su idioma desde «Conoce Liquid»', async ({ browser }) => {
   for (const [idioma, ruta, texto] of [['es', 'hola/', 'Qué es Liquid'], ['en', 'hola/en/', 'What is Liquid']]) {
     const ctx = await browser.newContext();
