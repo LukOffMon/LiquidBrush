@@ -636,6 +636,152 @@
   /* ---------- Configuración (botón Ajustes) ---------- */
   const FONTS = ['moderna', 'street', 'graffiti', 'classic'];
   const TEXT_SIZES = ['system', 'small', 'normal', 'large', 'xl'];
+  /* ---------- v125: el modo MP3 a tu gusto ----------
+     Aquí vive cómo se ve: pantallas, carcasas, modelos hechos y las cuentas de color. Todo acaba en variables CSS
+     (vestir), así el mismo código pinta el reproductor de verdad, la vista previa de Ajustes y los modelos.
+     Los colores que elige la persona se corrigen solos hasta que el texto se lee (contraste 4,5 como mínimo). */
+  const MP3 = (() => {
+    const NEGRO = '#0d0e0f';
+    // cristal (fondo), claro (arriba del cristal), tinta (letras) y, donde se afinó a mano, los colores de la app
+    const PANTALLAS = {
+      ambar: { nombre: 'Ámbar', cristal: '#1d1406', claro: '#2a1d08', tinta: '#ffb547', app: ['#ffb547', '#ffd08a', '#1a1204', '#f1e6cf', '#b3a88f'] },
+      verde: { nombre: 'Verde', cristal: '#a9ba8d', claro: '#bccba0', tinta: '#1b2413', app: ['#bfe08a', '#d7efb0', '#141c0a', '#eef3e4', '#a3ad93'] },
+      azul: { nombre: 'Azul', cristal: '#0a2a6b', claro: '#1440a0', tinta: '#d6ecff', app: ['#7db8ff', '#b1d5ff', '#051a3a', '#e8f1fc', '#9aabc2'] },
+      papel: { nombre: 'Papel', cristal: '#e9e5da', claro: '#f4f1e8', tinta: '#1c1b18', app: ['#ece6d6', '#fffaf0', '#1c1b18', '#f3f0e8', '#aaa598'] },
+      rojo: { nombre: 'Rojo', cristal: '#1c0505', claro: '#2d0808', tinta: '#ff5a4a', app: ['#ff6a5a', '#ffa195', '#2a0503', '#fbeae7', '#b89c98'] },
+      menta: { nombre: 'Menta', cristal: '#04211c', claro: '#083a31', tinta: '#6ff2cf' },
+      hielo: { nombre: 'Hielo', cristal: '#c6dde8', claro: '#e0eff6', tinta: '#0f2a38' },
+      violeta: { nombre: 'Violeta', cristal: '#160a2e', claro: '#26134d', tinta: '#cbaaff' },
+      rosa: { nombre: 'Rosa', cristal: '#2a0a1c', claro: '#45112e', tinta: '#ff9ccb' },
+      noche: { nombre: 'Noche', cristal: '#000000', claro: '#000000', tinta: '#f4f4f4' }
+    };
+    const CARCASAS = {
+      grafito: { nombre: 'Grafito', caja: '#17181a', borde: '#2c2e31', teclas: '#232527', letras: '#f1e6cf', tinta: '#f1e6cf', gris: '#a79f8d' },
+      hueso: { nombre: 'Hueso', caja: '#ece8df', borde: '#cfc9bb', teclas: '#fbf9f4', letras: '#4c483f', tinta: '#2b2822', gris: '#6b665a' },
+      cobalto: { nombre: 'Cobalto', caja: '#1c3fae', borde: '#15308a', teclas: '#e9edf8', letras: '#1c3fae', tinta: '#ffffff', gris: '#c3cff5' },
+      cereza: { nombre: 'Cereza', caja: '#a3142b', borde: '#7f0d20', teclas: '#f7e9ea', letras: '#a3142b', tinta: '#ffffff', gris: '#f3c4cb' },
+      negro: { nombre: 'Negro', caja: '#070708', teclas: '#1a1a1c' },
+      acero: { nombre: 'Acero', caja: '#b9bfc6', teclas: '#eef0f2' },
+      bosque: { nombre: 'Bosque', caja: '#1f4a35', teclas: '#e8efe6' },
+      mostaza: { nombre: 'Mostaza', caja: '#e0a526', teclas: '#2a2115' },
+      lila: { nombre: 'Lila', caja: '#b9a2ea', teclas: '#f6f2ff' },
+      turquesa: { nombre: 'Turquesa', caja: '#0f7f86', teclas: '#e4f5f4' }
+    };
+    const OPCIONES = {
+      acabado: ['mate', 'metal', 'cristal'],
+      fuente: ['mono', 'pixel', 'limpia'],
+      letra: ['chica', 'normal', 'grande', 'enorme'],
+      barra: ['bloques', 'lisa', 'puntos'],
+      tiempo: ['total', 'resta'],
+      mandos: ['rueda', 'teclas', 'nada'],
+      tam: ['chica', 'normal', 'grande'],
+      giro: ['volumen', 'avanzar', 'canciones'],
+      centro: ['favorita', 'play', 'aleatorio', 'cola', 'letra'],
+      lista: ['normal', 'compacta', 'amplia'],
+      fondo: ['oscuro', 'negro', 'caja']
+    };
+    const SERIE = {
+      pantalla: 'ambar', tinta: '#ffb547', cristal: '#1d1406', carcasa: 'grafito', caja: '#17181a', teclas: '#232527',
+      acabado: 'mate', fuente: 'mono', letra: 'normal', barra: 'bloques', tiempo: 'total', mandos: 'rueda', tam: 'normal',
+      giro: 'volumen', centro: 'favorita', lista: 'normal', fondo: 'oscuro',
+      reloj: true, verso: true, sigue: true, album: false, pos: true, lineas: true, vibra: true
+    };
+    // Lo que guarda un modelo: el aspecto, no lo que hace cada mando
+    const ASPECTO = ['pantalla', 'tinta', 'cristal', 'carcasa', 'caja', 'teclas', 'acabado', 'fuente', 'letra', 'barra', 'lineas', 'mandos', 'fondo'];
+    const MODELOS = [
+      ['Clásico', {}],
+      ['Bolsillo', { pantalla: 'papel', carcasa: 'hueso', fuente: 'limpia', barra: 'lisa', lineas: false }],
+      ['Ladrillo', { pantalla: 'verde', carcasa: 'acero', fuente: 'pixel', mandos: 'teclas' }],
+      ['Noche', { pantalla: 'noche', carcasa: 'negro', fuente: 'limpia', barra: 'lisa', lineas: false, fondo: 'negro' }],
+      ['Arcade', { pantalla: 'menta', carcasa: 'lila', fuente: 'pixel', barra: 'puntos', fondo: 'caja' }],
+      ['Océano', { pantalla: 'hielo', carcasa: 'cobalto', acabado: 'metal', fondo: 'caja' }],
+      ['Cereza', { pantalla: 'rosa', carcasa: 'cereza', barra: 'puntos' }],
+      ['Espía', { pantalla: 'rojo', carcasa: 'negro', acabado: 'metal', fuente: 'pixel' }],
+      ['Gelatina', { pantalla: 'violeta', carcasa: 'turquesa', acabado: 'cristal', fondo: 'caja' }],
+      ['Jardín', { pantalla: 'verde', carcasa: 'bosque', barra: 'lisa' }]
+    ].map(([nombre, m]) => ({ nombre, m: { ...Object.fromEntries(ASPECTO.map((k) => [k, SERIE[k]])), ...m } }));
+
+    const esColor = (c) => /^#[0-9a-f]{6}$/i.test(String(c || ''));
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mezcla = (a, b, p) => { const [x, y] = [rgb(a), rgb(b)]; return `#${x.map((v, i) => Math.round(v + (y[i] - v) * p).toString(16).padStart(2, '0')).join('')}`; };
+    const luz = (h) => { const [r, g, b] = rgb(h).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    // Acerca el color al blanco o al negro (lo que más se lea) hasta llegar al contraste pedido
+    function legible(color, fondos, min = 4.5) {
+      const peor = (c) => Math.min(...fondos.map((f) => contraste(c, f)));
+      if (peor(color) >= min) return color;
+      const hacia = peor('#ffffff') >= peor('#000000') ? '#ffffff' : '#000000';
+      for (let p = 0.1; p < 1; p += 0.1) { const c = mezcla(color, hacia, p); if (peor(c) >= min) return c; }
+      return hacia;
+    }
+
+    function pantallaDe(m) {
+      if (m.pantalla !== 'propia') return PANTALLAS[m.pantalla] || PANTALLAS.ambar;
+      const claro = mezcla(m.cristal, '#ffffff', luz(m.cristal) > 0.4 ? 0.25 : 0.08);
+      return { cristal: m.cristal, claro, tinta: legible(m.tinta, [m.cristal, claro]) };
+    }
+    function carcasaDe(m) {
+      const c = m.carcasa === 'propia' ? { caja: m.caja, teclas: m.teclas } : CARCASAS[m.carcasa] || CARCASAS.grafito;
+      const oscura = luz(c.caja) < 0.03;
+      const tinta = c.tinta || legible(oscura ? '#f2efe8' : mezcla(c.caja, '#ffffff', 0.94), [c.caja], 6);
+      return { caja: c.caja, teclas: c.teclas, tinta, borde: c.borde || mezcla(c.caja, oscura ? '#ffffff' : '#000000', oscura ? 0.16 : 0.22),
+        letras: c.letras || legible(c.caja, [c.teclas]), gris: c.gris || legible(mezcla(tinta, c.caja, 0.3), [c.caja]), oscura };
+    }
+    function colores(m) {
+      const p = pantallaDe(m);
+      const c = carcasaDe(m);
+      const fondo = m.fondo === 'negro' ? '#000000' : m.fondo === 'caja' ? mezcla(c.caja, '#000000', c.oscura ? 0.3 : 0.86) : NEGRO;
+      let app = p.app;
+      if (!app) {
+        const acento = [p.tinta, p.cristal].find((x) => contraste(x, fondo) >= 5.5) || legible(p.tinta, [fondo], 5.5);
+        const texto = mezcla(acento, '#ffffff', 0.86);
+        app = [acento, mezcla(acento, '#ffffff', 0.35), legible(mezcla(acento, '#000000', 0.88), [acento]), texto, legible(mezcla(texto, fondo, 0.34), [fondo], 5)];
+      }
+      const sube = (k) => mezcla(fondo, app[3], k);
+      return {
+        cristal: p.cristal, 'cristal-2': p.claro, tinta: p.tinta,
+        caja: c.caja, 'caja-borde': c.borde, teclas: c.teclas, 'teclas-tinta': c.letras, 'caja-tinta': c.tinta, 'caja-gris': c.gris,
+        'mp3-centro': c.oscura ? legible(app[0], [c.caja]) : c.tinta,
+        'mp3-acento': app[0], 'mp3-acento-2': app[1], 'mp3-en-acento': app[2], 'mp3-texto': app[3], 'mp3-gris': app[4],
+        'mp3-fondo': fondo, 'mp3-fondo-2': sube(0.025), 'mp3-sup': sube(0.05), 'mp3-sup-2': sube(0.085), 'mp3-sup-3': sube(0.12)
+      };
+    }
+    // «el» es la página entera (el reproductor) o una muestra suelta
+    function vestir(el, m) {
+      Object.entries(colores(m)).forEach(([k, v]) => el.style.setProperty(`--${k}`, v));
+      Object.assign(el.dataset, { mp3Pantalla: m.pantalla, mp3Carcasa: m.carcasa, mp3Letra: m.letra, mp3Fuente: m.fuente, mp3Barra: m.barra,
+        mp3Acabado: m.acabado, mp3Mandos: m.mandos, mp3Tam: m.tam, mp3Lista: m.lista });
+      ['verso', 'sigue', 'reloj', 'album', 'pos', 'lineas'].forEach((cosa) => el.classList.toggle(`mp3-sin-${cosa}`, !m[cosa]));
+      el.classList.toggle('mp3-caja-oscura', carcasaDe(m).oscura);
+    }
+
+    // Lo guardado, sin nada raro. Quien viene de antes de v125 conserva lo suyo («rueda» era un sí o un no)
+    function limpiar(g) {
+      const s = g && typeof g === 'object' ? g : {};
+      const m = {};
+      Object.entries(SERIE).forEach(([k, serie]) => {
+        if (typeof serie === 'boolean') m[k] = typeof s[k] === 'boolean' ? s[k] : serie;
+        else if (OPCIONES[k]) m[k] = OPCIONES[k].includes(s[k]) ? s[k] : serie;
+        else if (k === 'pantalla') m[k] = s[k] === 'propia' || Object.hasOwn(PANTALLAS, s[k]) ? s[k] : serie;
+        else if (k === 'carcasa') m[k] = s[k] === 'propia' || Object.hasOwn(CARCASAS, s[k]) ? s[k] : serie;
+        else m[k] = esColor(s[k]) ? s[k].toLowerCase() : serie;
+      });
+      if (s.mandos === undefined && s.rueda === false) m.mandos = 'nada';
+      return m;
+    }
+    const aspecto = (m) => Object.fromEntries(ASPECTO.map((k) => [k, m[k]]));
+    function limpiarTodo(g) {
+      const mios = (Array.isArray(g?.mios) ? g.mios : []).filter((x) => x && typeof x.nombre === 'string' && x.m)
+        .slice(0, 8).map((x) => ({ nombre: x.nombre.slice(0, 24), m: aspecto(limpiar(x.m)) }));
+      return { ...limpiar(g), mios };
+    }
+    // Dos aspectos son el mismo si se ven igual: los colores propios solo cuentan cuando se usan
+    function iguales(a, b) {
+      return ASPECTO.every((k) => (['tinta', 'cristal'].includes(k) && a.pantalla !== 'propia') || (['caja', 'teclas'].includes(k) && a.carcasa !== 'propia') || a[k] === b[k]);
+    }
+    return { PANTALLAS, CARCASAS, MODELOS, SERIE, OPCIONES, aspecto, iguales, limpiar, limpiarTodo, vestir, pantallaDe, carcasaDe, colores, contraste };
+  })();
+
   const settings = (() => {
     const saved = storage.get(KEYS.settings, {}) || {};
     const gains = Array.isArray(saved.eq?.gains) && saved.eq.gains.length === 5
@@ -676,16 +822,8 @@
       autoFav: saved.autoFav === true,
       // Modo ultraligero: sin vidrio, sombras, animaciones, fondo, visualizador ni letras descargadas
       ultra: saved.ultra === true,
-      // v122: el modo MP3 a tu gusto (Ajustes → Modo MP3)
-      mp3: {
-        pantalla: ['ambar', 'verde', 'azul', 'papel', 'rojo'].includes(saved.mp3?.pantalla) ? saved.mp3.pantalla : 'ambar',
-        carcasa: ['grafito', 'hueso', 'cobalto', 'cereza'].includes(saved.mp3?.carcasa) ? saved.mp3.carcasa : 'grafito',
-        letra: ['normal', 'grande', 'enorme'].includes(saved.mp3?.letra) ? saved.mp3.letra : 'normal',
-        rueda: saved.mp3?.rueda !== false,
-        verso: saved.mp3?.verso !== false,
-        sigue: saved.mp3?.sigue !== false,
-        reloj: saved.mp3?.reloj !== false
-      },
+      // El modo MP3 a tu gusto (Ajustes → Modo MP3)
+      mp3: MP3.limpiarTodo(saved.mp3),
       // v119: diseño de teléfono o de PC, elegido a mano ('auto' = según la pantalla)
       pantalla: ['movil', 'pc'].includes(saved.pantalla) ? saved.pantalla : 'auto',
       // v119: el escenario de la letra grande: 'carrusel' (portadas de la cola) o 'letra' (solo la letra)
@@ -731,10 +869,9 @@
     window.lbLoadFonts?.(root.dataset.theme, settings.font);
     root.dataset.text = settings.textSize;
     root.classList.toggle('no-motion', !settings.motion || settings.ultra);
-    // El modo MP3: colores, tamaño y lo que enseña la pantallita (styles.css, [data-mp3-…])
-    const { pantalla, carcasa, letra, ...ver } = settings.mp3;
-    Object.assign(root.dataset, { mp3Pantalla: pantalla, mp3Carcasa: carcasa, mp3Letra: letra });
-    Object.entries(ver).forEach(([cosa, si]) => root.classList.toggle(`mp3-sin-${cosa}`, !si));
+    // El modo MP3: colores, tamaño y lo que enseña la pantallita (styles.css, [data-mp3-…]). Apagado no se toca:
+    // cambiar variables de la página entera obliga a recalcularla, y en Ajustes basta con la vista previa
+    if (settings.ultra) MP3.vestir(root, settings.mp3);
   }
 
   /* v119: «Diseño»: automático, teléfono o PC. En un teléfono, el de PC pide una página más ancha; en un PC, el de
@@ -10183,7 +10320,8 @@
       let dy = 0;
       els.nowPlaying.addEventListener('touchstart', (event) => {
         if (!isOpen() || els.nowPlaying.scrollTop > 0 || event.touches.length !== 1) { startY = null; return; }
-        if (event.target.closest('input, select, .lyrics-body')) { startY = null; return; }
+        // v125: girar la rueda o recorrer el menú del MP3 no arrastra la hoja
+        if (event.target.closest('input, select, .lyrics-body, .mp3-rueda, .mp3-menu')) { startY = null; return; }
         startY = event.touches[0].clientY;
         dy = 0;
       }, { passive: true });
@@ -11461,6 +11599,7 @@
       this.el('mp3LcdPos').textContent = pos;
       this.el('mp3LcdTitle').textContent = splitTitle(track.title || '').main || track.title || '';
       this.el('mp3LcdArtist').textContent = track.knownArtist || track.artist || '';
+      this.poner('mp3LcdAlbum', track.album || '');
       const sigue = getTrack(state.queue[state.queueIndex + 1]);
       this.poner('mp3LcdSigue', sigue ? `▸▸ ${splitTitle(sigue.title).main}` : '');
       this.verso = '';
@@ -11482,6 +11621,7 @@
       if (!(this.volHasta > Date.now())) this.poner('mp3LcdModos', [state.shuffle ? '⤮' : '', state.repeat === 'one' ? '↻1' : state.repeat === 'all' ? '↻' : ''].filter(Boolean).join(' '));
       this.poner('mp3LcdHora', new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }));
       this.el('mp3LcdEstado').textContent = els.audio.paused ? '❚❚ PAUSA' : '▶ PLAY';
+      aspectoMp3.alDia();
     },
     // Al girar la rueda, la línea de «la que sigue» enseña el volumen un momento
     volumen() {
@@ -11498,7 +11638,7 @@
       this.estado();
       this.el('mp3LcdFill').style.width = `${ok ? clamp((current / duration) * 100, 0, 100) : 0}%`;
       this.el('mp3LcdCur').textContent = formatTime(current);
-      this.el('mp3LcdTot').textContent = ok ? formatTime(duration) : (state.currentTrack?.radio ? 'VIVO' : '0:00');
+      this.el('mp3LcdTot').textContent = ok ? (settings.mp3.tiempo === 'resta' ? `−${formatTime(Math.max(0, duration - current))}` : formatTime(duration)) : (state.currentTrack?.radio ? 'VIVO' : '0:00');
     },
     aplicar() {
       const lcd = this.el('mp3Lcd');
@@ -16416,10 +16556,15 @@ void main() {
     // La portada propia se suma solo si hay: las huellas de las playlists sin portada no cambian
     const huellaPl = (p) => `${p.name}|${p.emoji || ''}|${p.color || ''}|${p.trackIds.join(',')}${p.portada ? `|f:${p.portada}` : ''}`;
 
+    // v125: lo copiado con «Copiar» es de este dispositivo: ni sube a la cuenta ni baja a los demás
+    const esDeAqui = (id) => String(id).startsWith('copia-');
+
     function difPlaylists(meta) {
       const t = minAhora();
       const vivas = new Set();
+      Object.keys(meta).forEach((id) => { if (esDeAqui(id)) delete meta[id]; });
       library.local.forEach((p) => {
+        if (esDeAqui(p.id)) return;
         vivas.add(p.id);
         const h = String(hashString(huellaPl(p)));
         if (!meta[p.id] || meta[p.id].h !== h || meta[p.id].x) meta[p.id] = { h, t };
@@ -16437,9 +16582,10 @@ void main() {
     function mezclarPlaylists(metaPl, remotas) {
       const t = minAhora();
       const porId = new Map();
-      library.local.forEach((p) => porId.set(p.id, { ...plACompacta(p, metaPl), fuente: 'local' }));
+      library.local.forEach((p) => { if (!esDeAqui(p.id)) porId.set(p.id, { ...plACompacta(p, metaPl), fuente: 'local' }); });
       Object.entries(metaPl).forEach(([id, m]) => { if (m.x) porId.set(id, { i: id, x: m.x, fuente: 'local' }); });
       (remotas || []).forEach((r) => {
+        if (esDeAqui(r.i)) return;
         const actual = porId.get(r.i);
         const tR = r.x || r.t || 0;
         const tL = actual ? (actual.x || actual.t || 0) : -1;
@@ -16573,7 +16719,7 @@ void main() {
             meta.sets = {};
             meta.pl = {};
             Object.values(CONJUNTOS).forEach((c) => c.aplicar([]));
-            library.local = [];
+            library.local = library.local.filter((p) => esDeAqui(p.id));
             meta.otrosPlays = {};
             meta.otrosLog = {};
             library.plays = {};
@@ -18763,40 +18909,459 @@ void main() {
   })();
 
 
-  /* ---------- v122: el modo MP3 a tu gusto: aspecto, qué enseña y la rueda ---------- */
-  const aspectoMp3 = (() => {
-    const PANTALLAS = [['ambar', 'Ámbar'], ['verde', 'Verde'], ['azul', 'Azul'], ['papel', 'Papel'], ['rojo', 'Rojo']];
-    const CARCASAS = [['grafito', 'Grafito'], ['hueso', 'Hueso'], ['cobalto', 'Cobalto'], ['cereza', 'Cereza']];
-    let caja = null;
+  /* ---------- v125: el modo MP3 por dentro: los mandos, el menú de la pantallita y sus Ajustes ---------- */
+  const mp3Clic = () => {
+    if (settings.mp3.vibra && settings.haptics && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(7); } catch { /* sin permiso */ }
+    }
+  };
 
-    function cambiar(cosa, valor) {
-      settings.mp3[cosa] = valor;
+  /* El menú: «Menú» lo abre sobre la pantallita y se recorre girando la rueda, con el dedo o con el teclado.
+     Cada nivel dice cuántas filas tiene y cómo es cada una; solo se pintan las que se ven (hay miles de canciones). */
+  const mp3Menu = (() => {
+    let caja = null;
+    let titulo = null;
+    let lista = null;
+    let pila = [];
+    const nivel = () => pila[pila.length - 1];
+    const abierto = () => pila.length > 0;
+    const nombreDe = (t) => splitTitle(t.title || '').main || t.title || '';
+    const corto = (t) => t.knownArtist || t.artist || '';
+
+    const fijo = (nombre, filas) => ({ nombre, n: filas.length, fila: (i) => filas[i], sel: 0, top: 0 });
+
+    function sonar(tracks, id, contexto) {
+      playCollection(tracks, id, contexto);
+      cerrar();
+    }
+    // Una lista de canciones: la primera fila es el aleatorio
+    function canciones(nombre, tracks, contexto = nombre) {
+      const extra = tracks.length > 1 ? 1 : 0;
+      const actual = tracks.findIndex((t) => t.id === state.currentTrack?.id);
+      return {
+        nombre, n: tracks.length + extra, top: 0, sel: actual >= 0 ? actual + extra : 0, vacio: 'Sin canciones',
+        fila: (i) => {
+          if (extra && i === 0) {
+            return { texto: 'Aleatorio', marca: '⤮', hacer: () => {
+              const hay = tracks.filter(isPlayable);
+              if (!hay.length) { showToast('Sin conexión: descarga la playlist para escucharla offline.'); return; }
+              if (!state.shuffle) setShuffle('on', { quiet: true });
+              sonar(tracks, hay[Math.floor(Math.random() * hay.length)].id, contexto);
+            } };
+          }
+          const t = tracks[i - extra];
+          return { texto: nombreDe(t), sub: corto(t), marca: t.id === state.currentTrack?.id ? '▶' : '', hacer: () => sonar(tracks, t.id, contexto) };
+        }
+      };
+    }
+    function playlists() {
+      const todas = shownPls([...localPlaylists(), ...communityPlaylists(), ...systemPlaylists()]);
+      return { nombre: 'Playlists', n: todas.length, sel: 0, top: 0, vacio: 'Sin playlists',
+        fila: (i) => ({ texto: todas[i].name, sub: String(todas[i].trackIds.length), entra: () => canciones(todas[i].name, playlistTracksOf(todas[i]), `Playlist · ${todas[i].name}`) }) };
+    }
+    function artistas() {
+      const todos = [...labArtists().values()].sort((a, b) => collator.compare(a.name, b.name));
+      return { nombre: 'Artistas', n: todos.length, sel: 0, top: 0, vacio: 'Sin artistas',
+        fila: (i) => ({ texto: todos[i].name, sub: String(todos[i].tracks.length), entra: () => canciones(todos[i].name, artistTracks(todos[i].key), `Artista · ${todos[i].name}`) }) };
+    }
+    function cola() {
+      const ids = state.queue;
+      return { nombre: 'Cola', n: ids.length, sel: Math.max(0, state.queueIndex), top: 0, vacio: 'La cola está vacía',
+        fila: (i) => {
+          const t = getTrack(ids[i]);
+          return { texto: t ? nombreDe(t) : '…', sub: t ? corto(t) : '', marca: i === state.queueIndex ? '▶' : '', hacer: () => {
+            const j = state.queue[i] === ids[i] ? i : state.queue.indexOf(ids[i]);
+            if (!t || j < 0) return;
+            if (j !== state.queueIndex) { state.queueIndex = j; loadTrack(t, true, dj.enabled ? 1.5 : 0); }
+            cerrar();
+          } };
+        } };
+    }
+    function aspecto() {
+      const elegir = (nombre, cosa, mapa) => () => {
+        const claves = Object.keys(mapa);
+        return { nombre, n: claves.length, sel: Math.max(0, claves.indexOf(settings.mp3[cosa])), top: 0,
+          fila: (i) => ({ texto: mapa[claves[i]].nombre, marca: settings.mp3[cosa] === claves[i] ? '✓' : '', hacer: () => aspectoMp3.cambiar({ [cosa]: claves[i] }) }) };
+      };
+      return fijo('Aspecto', [
+        { texto: 'Modelos', entra: () => {
+          const todos = [...MP3.MODELOS, ...settings.mp3.mios];
+          return { nombre: 'Modelos', n: todos.length, sel: Math.max(0, todos.findIndex((x) => MP3.iguales(x.m, settings.mp3))), top: 0,
+            fila: (i) => ({ texto: todos[i].nombre, marca: MP3.iguales(todos[i].m, settings.mp3) ? '✓' : '', hacer: () => aspectoMp3.cambiar(todos[i].m) }) };
+        } },
+        { texto: 'Pantalla', entra: elegir('Pantalla', 'pantalla', MP3.PANTALLAS) },
+        { texto: 'Carcasa', entra: elegir('Carcasa', 'carcasa', MP3.CARCASAS) },
+        { texto: 'Sorpréndeme', marca: '⤮', hacer: () => aspectoMp3.sorpresa() },
+        { texto: 'Todos los ajustes', hacer: () => { cerrar(); openSettings('mp3'); } }
+      ]);
+    }
+    function raiz() {
+      return fijo('Menú', [
+        ...(state.currentTrack ? [{ texto: 'Sonando', marca: '▶', hacer: () => cerrar() }] : []),
+        { texto: 'Canciones', sub: String(state.libraryTracks.length), entra: () => canciones('Canciones', state.libraryTracks.slice().sort((a, b) => collator.compare(a.title, b.title))) },
+        { texto: 'Playlists', entra: playlists },
+        { texto: 'Artistas', entra: artistas },
+        { texto: 'Favoritas', sub: String(state.favorites.size), entra: () => canciones('Favoritas', [...state.favorites].map(getTrack).filter(Boolean).reverse()) },
+        { texto: 'Cola', sub: String(state.queue.length), entra: cola },
+        { texto: 'Letra grande', hacer: () => { cerrar(); if (state.currentTrack) plus.openKaraoke(); else showToast('Elige una canción para ver su letra.'); } },
+        { texto: 'Aspecto', entra: aspecto },
+        { texto: 'Ir a la Biblioteca', hacer: () => { cerrar(); npSheet.close(); setView('library'); } }
+      ]);
+    }
+
+    const alto = () => Math.max(24, parseFloat(getComputedStyle(lista).fontSize) * 2);
+    const caben = () => Math.max(3, Math.floor(lista.clientHeight / alto()));
+
+    function pintar() {
+      const v = nivel();
+      if (!v) return;
+      const cabe = caben();
+      v.sel = clamp(v.sel, 0, Math.max(0, v.n - 1));
+      if (v.sel < v.top) v.top = v.sel;
+      if (v.sel >= v.top + cabe) v.top = v.sel - cabe + 1;
+      v.top = clamp(v.top, 0, Math.max(0, v.n - cabe));
+      titulo.firstChild.textContent = v.nombre;
+      titulo.lastChild.textContent = v.n > cabe ? `${v.sel + 1}/${v.n}` : '';
+      const filas = [];
+      for (let i = v.top; i < Math.min(v.n, v.top + cabe); i++) {
+        const f = v.fila(i);
+        const el = makeEl('div', 'mp3-menu-fila');
+        el.id = `mp3MenuFila${i}`;
+        el.dataset.i = i;
+        el.setAttribute('role', 'option');
+        el.setAttribute('aria-selected', String(i === v.sel));
+        el.setAttribute('aria-setsize', v.n);
+        el.setAttribute('aria-posinset', i + 1);
+        el.append(makeEl('i', '', f.marca || ''), makeEl('b', '', f.texto), makeEl('span', '', f.sub || ''), makeEl('em', '', f.entra ? '›' : ''));
+        filas.push(el);
+      }
+      if (!v.n) filas.push(makeEl('p', 'mp3-menu-vacio', v.vacio || 'Vacío'));
+      lista.replaceChildren(...filas);
+      lista.style.setProperty('--barra-alto', v.n > cabe ? `${Math.max(12, (cabe / v.n) * 100)}%` : '0%');
+      lista.style.setProperty('--barra-pos', String(v.n > cabe ? v.top / (v.n - cabe) : 0));
+      if (v.n) caja.setAttribute('aria-activedescendant', `mp3MenuFila${v.sel}`); else caja.removeAttribute('aria-activedescendant');
+      caja.setAttribute('aria-label', v.nombre);
+    }
+
+    function mover(pasos) {
+      const v = nivel();
+      if (!v || !v.n) return;
+      const antes = v.sel;
+      v.sel = clamp(v.sel + pasos, 0, v.n - 1);
+      if (v.sel === antes) return;
+      mp3Clic();
+      pintar();
+    }
+    function entrar(i = nivel()?.sel) {
+      const v = nivel();
+      if (!v || !v.n) return;
+      v.sel = i;
+      const f = v.fila(i);
+      mp3Clic();
+      if (f.entra) pila.push(f.entra());
+      else f.hacer();
+      pintar();
+    }
+    function atras() {
+      pila.pop();
+      if (abierto()) pintar(); else cerrar();
+    }
+    function mostrar() {
+      caja.closest('.cover-wrap').classList.toggle('es-menu', abierto());
+      caja.hidden = !abierto();
+    }
+    function abrir() {
+      pila = [raiz()];
+      mostrar();
+      pintar();
+      caja.focus({ preventScroll: true });
+    }
+    function cerrar() {
+      pila = [];
+      if (caja) mostrar();
+    }
+
+    function init(lcd) {
+      caja = makeEl('div', 'mp3-menu');
+      caja.tabIndex = 0;
+      caja.hidden = true;
+      caja.setAttribute('role', 'listbox');
+      titulo = makeEl('div', 'mp3-menu-cabeza');
+      titulo.setAttribute('aria-hidden', 'true');
+      titulo.append(makeEl('b'), makeEl('span'));
+      lista = makeEl('div', 'mp3-menu-lista');
+      lista.setAttribute('role', 'presentation');
+      caja.append(titulo, lista);
+      lcd.after(caja);
+      // Si la pantallita cambia de alto (llega la letra, se gira el teléfono), caben más o menos filas
+      if ('ResizeObserver' in window) new ResizeObserver(() => { if (abierto()) requestAnimationFrame(pintar); }).observe(caja);
+      // Con el dedo: arrastrar recorre la lista y un toque elige. Nada de esto cambia de canción ni cierra la hoja
+      ['touchstart', 'touchmove', 'touchend', 'dblclick'].forEach((tipo) => caja.addEventListener(tipo, (e) => e.stopPropagation(), { passive: true }));
+      let y = null;
+      let arrastro = false;
+      lista.addEventListener('pointerdown', (e) => { y = e.clientY; arrastro = false; });
+      lista.addEventListener('pointermove', (e) => {
+        if (y === null) return;
+        if (!arrastro && Math.abs(y - e.clientY) > 8) { arrastro = true; try { lista.setPointerCapture(e.pointerId); } catch { /* sin captura */ } }
+        const filas = Math.trunc((y - e.clientY) / alto());
+        if (!filas) return;
+        y -= filas * alto();
+        const v = nivel();
+        const cabe = caben();
+        v.top = clamp(v.top + filas, 0, Math.max(0, v.n - cabe));
+        v.sel = clamp(v.sel, v.top, Math.max(0, Math.min(v.n - 1, v.top + cabe - 1)));
+        pintar();
+      });
+      ['pointerup', 'pointercancel'].forEach((tipo) => window.addEventListener(tipo, () => { y = null; if (arrastro) setTimeout(() => { arrastro = false; }, 60); }));
+      lista.addEventListener('click', (e) => {
+        const f = e.target.closest('[data-i]');
+        if (f && !arrastro) entrar(Number(f.dataset.i));
+      });
+      lista.addEventListener('wheel', (e) => { e.preventDefault(); mover(Math.sign(e.deltaY)); }, { passive: false });
+      caja.addEventListener('keydown', (e) => {
+        const pasos = { ArrowDown: 1, ArrowUp: -1, PageDown: caben(), PageUp: -caben(), Home: -Infinity, End: Infinity }[e.key];
+        if (pasos) mover(pasos);
+        else if (['Enter', ' ', 'ArrowRight'].includes(e.key)) entrar();
+        else if (['Escape', 'Backspace', 'ArrowLeft'].includes(e.key)) atras();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    }
+    return { init, abrir, atras, mover, entrar, abierto, pintar, cuantas: () => nivel()?.n || 0 };
+  })();
+
+  const aspectoMp3 = (() => {
+    const CENTRO = { favorita: ['heart', 'Favorita'], play: ['play', 'Reproducir'], aleatorio: ['shuffle', 'Aleatorio'], cola: ['queue', 'Cola de reproducción'], letra: ['lyrics', 'Letra grande'] };
+    const MAX_MIOS = 8;
+    let caja = null;
+    let mandos = null;
+    let pestana = 'modelos';
+
+    /* Cambiar algo: se ve en el siguiente fotograma y se guarda después (elegir un color dispara decenas de cambios) */
+    let pendiente = 0;
+    let guardado = 0;
+    function cambiar(cosas) {
+      Object.assign(settings.mp3, cosas);
+      clearTimeout(guardado);
+      guardado = setTimeout(guardar, 200);
+      cancelAnimationFrame(pendiente);
+      pendiente = requestAnimationFrame(aplicar);
+    }
+    function guardar() {
+      if (!guardado) return;
+      clearTimeout(guardado);
+      guardado = 0;
       saveSettings();
-      applyLook();
-      mp3Lcd.aplicar();
+    }
+    function aplicar() {
+      if (settings.ultra) {
+        MP3.vestir(document.documentElement, settings.mp3);
+        mp3Lcd.aplicar();
+        mp3Menu.pintar();
+      }
+      alDia();
       pintarAjustes();
     }
-
-    // Muestras de color: un botón por opción, con su nombre
-    function muestras(titulo, cosa, opciones) {
-      const grupo = makeEl('div', 'mp3-opcion');
-      const fila = makeEl('div', 'mp3-muestras');
-      fila.setAttribute('role', 'radiogroup');
-      fila.setAttribute('aria-label', titulo);
-      opciones.forEach(([valor, nombre]) => {
-        const b = makeEl('button', 'mp3-muestra');
-        b.type = 'button';
-        b.setAttribute('role', 'radio');
-        b.dataset[cosa] = valor;
-        b.append(makeEl('i'), makeEl('span', '', nombre));
-        b.addEventListener('click', () => cambiar(cosa, valor));
-        fila.append(b);
-      });
-      grupo.append(makeEl('span', 'setting-name', titulo), fila);
-      return grupo;
+    const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+    function sorpresa() {
+      const m = settings.mp3;
+      const otra = (mapa, actual) => alAzar(Object.keys(mapa).filter((k) => k !== actual));
+      cambiar({ pantalla: otra(MP3.PANTALLAS, m.pantalla), carcasa: otra(MP3.CARCASAS, m.carcasa), acabado: alAzar(MP3.OPCIONES.acabado),
+        fuente: alAzar(MP3.OPCIONES.fuente), barra: alAzar(MP3.OPCIONES.barra), fondo: alAzar(MP3.OPCIONES.fondo) });
     }
 
-    function interruptor(titulo, pista, cosa) {
+    /* Los mandos. La rueda: girar hace lo que elijas (en iPhone la web no puede tocar el volumen y avanza la canción);
+       con el menú abierto lo recorre. Arriba «Menú», a los lados anterior y siguiente, abajo reproducir y el centro es tuyo.
+       Con «Botones» son las mismas teclas en fila. Va fuera de la portada: allí deslizar cambia de canción. */
+    let girado = false;
+    function girar(d, estado) {
+      estado.suma += d;
+      const dir = Math.sign(estado.suma);
+      const giro = settings.mp3.giro === 'volumen' && IS_IOS ? 'avanzar' : settings.mp3.giro;
+      if (mp3Menu.abierto()) {
+        if (Math.abs(estado.suma) < 0.32) return;
+        // Girando rápido en una lista larga, se salta de varias en varias
+        const ahora = performance.now();
+        const rapido = ahora - estado.antes < 60 && mp3Menu.cuantas() > 40;
+        estado.racha = rapido ? Math.min(estado.racha + 1, 60) : 0;
+        estado.antes = ahora;
+        mp3Menu.mover(dir * (1 + Math.floor(estado.racha / 6)));
+      } else if (giro === 'canciones') {
+        if (Math.abs(estado.suma) < 1.4) return;
+        mp3Clic();
+        if (dir > 0) next(true); else prev();
+      } else {
+        if (Math.abs(estado.suma) < 0.12) return;
+        if (giro === 'avanzar') seekBy(estado.suma * 8);
+        else { setVolume(state.volume + estado.suma / (2 * Math.PI)); mp3Lcd.volumen(); }
+        const paso = Math.floor(estado.total / 0.5);
+        estado.total += estado.suma;
+        if (Math.floor(estado.total / 0.5) !== paso) mp3Clic();
+      }
+      estado.suma = 0;
+    }
+    function hacerCentro() {
+      if (mp3Menu.abierto()) { mp3Menu.entrar(); return; }
+      const c = settings.mp3.centro;
+      if (c === 'play') togglePlay();
+      else if (c === 'aleatorio') toggleShuffle();
+      else if (c === 'cola') openQueue();
+      else if (!state.currentTrack) showToast('Elige primero una canción.');
+      else if (c === 'letra') plus.openKaraoke();
+      else document.getElementById('npFavBtn')?.click();
+    }
+    function montarMandos(wrap) {
+      const r = makeEl('div', 'mp3-rueda');
+      r.setAttribute('role', 'group');
+      r.setAttribute('aria-label', 'Mandos del modo MP3');
+      const tecla = (clase, nombre, icono, hacer) => {
+        const b = makeButton(`mp3-tecla ${clase}`, 'mp3', nombre, icono, icono ? '' : 'Menú');
+        b.addEventListener('click', () => { if (girado) return; mp3Clic(); hacer(); alDia(); });
+        return b;
+      };
+      r.append(
+        tecla('es-menu', 'Menú', '', () => { if (mp3Menu.abierto()) mp3Menu.atras(); else mp3Menu.abrir(); }),
+        tecla('es-prev', 'Anterior', 'prev', () => prev()),
+        tecla('es-next', 'Siguiente', 'next', () => next(true)),
+        tecla('es-play', 'Reproducir', 'play', () => togglePlay()),
+        tecla('es-centro', 'Favorita', 'heart', hacerCentro)
+      );
+      const angulo = (e) => {
+        const c = r.getBoundingClientRect();
+        return Math.atan2(e.clientY - (c.top + c.height / 2), e.clientX - (c.left + c.width / 2));
+      };
+      const estado = { suma: 0, total: 0, racha: 0, antes: 0 };
+      let ultimo = null;
+      let recorrido = 0;
+      r.addEventListener('pointerdown', (e) => {
+        girado = false;
+        if (settings.mp3.mandos !== 'rueda' || e.target.closest('.es-centro')) return;
+        ultimo = angulo(e);
+        recorrido = 0;
+        Object.assign(estado, { suma: 0, total: 0, racha: 0, antes: 0 });
+      });
+      r.addEventListener('pointermove', (e) => {
+        if (ultimo === null) return;
+        const a = angulo(e);
+        let d = a - ultimo;
+        if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
+        ultimo = a;
+        if (!girado) {
+          recorrido += d;
+          if (Math.abs(recorrido) < 0.2) return;
+          girado = true;
+          try { r.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+          d = recorrido;
+        }
+        girar(d, estado);
+      });
+      ['pointerup', 'pointercancel'].forEach((tipo) => window.addEventListener(tipo, () => {
+        ultimo = null;
+        // El clic que sigue al giro no cuenta como pulsar una tecla
+        if (girado) setTimeout(() => { girado = false; }, 60);
+      }));
+      // La rueda del ratón también la gira
+      r.addEventListener('wheel', (e) => {
+        if (settings.mp3.mandos !== 'rueda') return;
+        e.preventDefault();
+        girar(Math.sign(e.deltaY) * 0.33, estado);
+      }, { passive: false });
+      wrap.after(r);
+      mandos = r;
+    }
+    // Las teclas dicen cómo está todo: pausa, favorita, aleatorio… (se llama a menudo: solo toca lo que cambió)
+    let dicho = '';
+    function alDia() {
+      if (!mandos) return;
+      const pausa = els.audio.paused;
+      const fav = Boolean(state.currentTrack && state.favorites.has(state.currentTrack.id));
+      const c = settings.mp3.centro;
+      const ahora = [pausa, fav, state.shuffle, c].join();
+      if (ahora === dicho) return;
+      dicho = ahora;
+      const poner = (b, icono, nombre, activo) => {
+        setIcon(b, icono);
+        b.setAttribute('aria-label', nombre);
+        b.title = nombre;
+        b.classList.toggle('is-active', activo === true);
+        if (activo === undefined) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(activo));
+      };
+      const play = pausa ? ['play', 'Reproducir'] : ['pause', 'Pausar'];
+      poner(mandos.querySelector('.es-play'), ...play);
+      const centro = mandos.querySelector('.es-centro');
+      if (c === 'favorita') poner(centro, fav ? 'heart-fill' : 'heart', 'Favorita', fav);
+      else if (c === 'play') poner(centro, ...play);
+      else if (c === 'aleatorio') poner(centro, 'shuffle', 'Aleatorio', Boolean(state.shuffle));
+      else poner(centro, ...CENTRO[c]);
+    }
+
+    /* --- Ajustes → Modo MP3 --- */
+    // Un grupo donde se elige una sola cosa: con las flechas se pasa de una a otra
+    function grupo(clase, titulo) {
+      const g = makeEl('div', clase);
+      g.setAttribute('role', 'radiogroup');
+      g.setAttribute('aria-label', titulo);
+      g.addEventListener('keydown', (e) => {
+        const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!paso) return;
+        e.preventDefault();
+        const todos = [...g.querySelectorAll('[role="radio"]')];
+        const b = todos[(todos.indexOf(document.activeElement) + paso + todos.length) % todos.length];
+        b.focus();
+        b.click();
+      });
+      return g;
+    }
+    function radio(clase, cosa, valor, hijos) {
+      const b = makeEl('button', clase);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset[cosa] = valor;
+      b.append(...hijos);
+      b.addEventListener('click', () => cambiar({ [cosa]: valor }));
+      return b;
+    }
+    function bloque(titulo, pista, ...contenido) {
+      const el = makeEl('div', 'setting mp3-opcion');
+      const texto = makeEl('div', 'setting-text');
+      texto.append(makeEl('span', 'setting-name', titulo));
+      if (pista) texto.append(makeEl('span', 'setting-hint', pista));
+      el.append(texto, ...contenido);
+      return el;
+    }
+    // Muestras de color: las de Liquid y «Tuya», con sus dos colores a elegir
+    function muestras(titulo, cosa, mapa, propios) {
+      const fila = grupo('mp3-muestras', titulo);
+      Object.entries(mapa).forEach(([valor, d]) => {
+        const i = makeEl('i');
+        const [a, b] = cosa === 'pantalla' ? [d.claro, d.tinta] : [d.caja, d.teclas];
+        i.style.background = `linear-gradient(135deg, ${a} 50%, ${b} 50%)`;
+        fila.append(radio('mp3-muestra', cosa, valor, [i, makeEl('span', '', d.nombre)]));
+      });
+      const suya = radio('mp3-muestra es-propia', cosa, 'propia', [makeEl('i'), makeEl('span', '', 'Tuya')]);
+      const colores = makeEl('div', 'mp3-propios');
+      colores.dataset.de = cosa;
+      propios.forEach(([clave, nombre]) => {
+        const l = makeEl('label');
+        const input = makeEl('input');
+        input.type = 'color';
+        input.dataset.color = clave;
+        input.addEventListener('input', () => cambiar({ [cosa]: 'propia', [clave]: input.value }));
+        l.append(input, makeEl('span', '', nombre));
+        colores.append(l);
+      });
+      // «Tuya» arranca de los colores que se están viendo
+      suya.addEventListener('click', () => cambiar(Object.fromEntries([...colores.querySelectorAll('input')].map((x) => [x.dataset.color, x.value]))));
+      fila.append(suya);
+      return bloque(titulo, '', fila, colores);
+    }
+    function segmentos(titulo, cosa, opciones, pista = '') {
+      const g = grupo('mp3-segmentos', titulo);
+      opciones.forEach(([valor, nombre]) => g.append(radio('mp3-segmento', cosa, valor, [makeEl('span', '', nombre)])));
+      return bloque(titulo, pista, g);
+    }
+    function interruptor(titulo, cosa, pista = '') {
       const fila = makeEl('label', 'setting switch');
       const texto = makeEl('span', 'setting-text');
       texto.append(makeEl('span', 'setting-name', titulo));
@@ -18805,116 +19370,224 @@ void main() {
       input.type = 'checkbox';
       input.setAttribute('role', 'switch');
       input.dataset.mp3 = cosa;
-      input.addEventListener('change', () => cambiar(cosa, input.checked));
+      input.addEventListener('change', () => cambiar({ [cosa]: input.checked }));
       const riel = makeEl('span', 'switch-track');
       riel.setAttribute('aria-hidden', 'true');
       fila.append(texto, input, riel);
       return fila;
     }
 
-    // El aparato en pequeño: enseña cómo queda sin tener que encenderlo
+    // El aparato en pequeño: enseña cómo queda sin tener que encenderlo. Se queda a la vista mientras eliges
     function aparato() {
       const a = makeEl('div', 'mp3-aparato');
       a.setAttribute('aria-hidden', 'true');
       const lcd = makeEl('div', 'mp3-mini');
       const arriba = makeEl('div', 'mp3-mini-fila');
-      arriba.append(makeEl('span', '', '▶ PLAY'), makeEl('span', 'es-reloj'));
-      lcd.append(arriba, makeEl('b'), makeEl('span', 'es-artista'), makeEl('em', 'es-verso', '♪ la letra, aquí'), makeEl('div', 'mp3-mini-barra'), makeEl('span', 'es-sigue'));
-      a.append(lcd, makeEl('div', 'mp3-mini-rueda'));
+      arriba.append(makeEl('span', 'es-pos', '01/12'), makeEl('span', 'es-reloj'), makeEl('span', '', '▶'));
+      const abajo = makeEl('div', 'mp3-mini-fila');
+      abajo.append(makeEl('span', '', '1:24'), makeEl('span', 'es-tiempo'));
+      lcd.append(arriba, makeEl('b'), makeEl('span', 'es-artista'), makeEl('span', 'es-album', 'El disco'), makeEl('em', 'es-verso', '♪ la letra, aquí'), makeEl('div', 'mp3-mini-barra'), abajo, makeEl('span', 'es-sigue'));
+      const r = makeEl('div', 'mp3-mini-rueda');
+      [['es-menu', 'Menú'], ['es-prev', 'prev'], ['es-next', 'next'], ['es-play', 'play'], ['es-centro', 'heart']].forEach(([clase, x]) => {
+        const s = makeEl('span', clase);
+        s.append(clase === 'es-menu' ? x : svgIcon(x));
+        r.append(s);
+      });
+      a.append(lcd, r);
       return a;
+    }
+
+    function pintarModelos() {
+      const todos = [...MP3.MODELOS, ...settings.mp3.mios];
+      caja.querySelector('.mp3-modelos').replaceChildren(...todos.map((x, i) => {
+        const cual = makeEl('div', 'mp3-modelo');
+        const b = makeEl('button', 'mp3-modelo-boton');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        const dibujo = makeEl('span', 'mp3-modelo-dibujo');
+        MP3.vestir(dibujo, { ...MP3.SERIE, ...x.m });
+        dibujo.append(makeEl('i', '', 'Abc'), makeEl('u'));
+        b.append(dibujo, makeEl('span', '', x.nombre));
+        b.addEventListener('click', () => cambiar(x.m));
+        cual.append(b);
+        cual.modelo = x.m;
+        if (i >= MP3.MODELOS.length) {
+          const quitar = makeButton('mp3-modelo-quitar', 'mp3', `Borrar «${x.nombre}»`, 'close');
+          quitar.addEventListener('click', () => {
+            const antes = settings.mp3.mios;
+            ponerMios(antes.filter((otro) => otro !== x));
+            showToast(`Modelo borrado: ${x.nombre}`, { label: 'Deshacer', run: () => ponerMios(antes) });
+          });
+          cual.append(quitar);
+        }
+        return cual;
+      }));
+    }
+    function ponerMios(mios) {
+      cambiar({ mios });
+      pintarModelos();
+    }
+    function guardarModelo() {
+      const { mios } = settings.mp3;
+      if (mios.length >= MAX_MIOS) { showToast('Ya tienes 8 modelos guardados. Borra alguno para guardar otro.'); return; }
+      const nombre = prompt('Ponle nombre a tu MP3:', `Mi MP3 ${mios.length + 1}`)?.trim().slice(0, 24);
+      if (!nombre) return;
+      ponerMios([...mios, { nombre, m: MP3.aspecto(settings.mp3) }]);
+      showToast(`Modelo guardado: ${nombre}`);
+    }
+    function restablecer() {
+      const antes = { ...settings.mp3 };
+      cambiar({ ...MP3.SERIE });
+      showToast('El modo MP3 vuelve a estar como de fábrica. Tus modelos siguen ahí.', { label: 'Deshacer', run: () => cambiar(antes) });
+    }
+
+    function irA(id) {
+      pestana = id;
+      caja.querySelectorAll('[role="tab"]').forEach((t) => {
+        const si = t.dataset.pestana === id;
+        t.setAttribute('aria-selected', String(si));
+        t.tabIndex = si ? 0 : -1;
+        // Las pestañas se deslizan de lado si no caben: la elegida, siempre a la vista
+        if (si) t.parentElement.scrollLeft = t.offsetLeft - (t.parentElement.clientWidth - t.offsetWidth) / 2;
+      });
+      // Con una clase y no con «hidden»: el buscador de Ajustes las sigue encontrando
+      caja.querySelectorAll('.mp3-seccion').forEach((s) => s.classList.toggle('is-abierta', s.dataset.seccion === id));
+    }
+    function mostrar(el) {
+      const s = el.closest('.mp3-seccion');
+      if (s && caja) irA(s.dataset.seccion);
     }
 
     function pintarAjustes() {
       if (!caja) return;
       const m = settings.mp3;
-      ['pantalla', 'carcasa'].forEach((cosa) => caja.querySelectorAll(`[data-${cosa}]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset[cosa] === m[cosa]))));
+      MP3.vestir(caja.querySelector('.mp3-aparato'), m);
+      // Cada grupo tiene una sola parada de tabulador: la opción elegida
+      const marcar = (b, si) => { b.setAttribute('aria-checked', String(si)); b.tabIndex = si ? 0 : -1; };
+      caja.querySelectorAll('.mp3-muestra, .mp3-segmento').forEach((b) => { const [[cosa, valor]] = Object.entries(b.dataset); marcar(b, m[cosa] === valor); });
+      const modelos = [...caja.querySelectorAll('.mp3-modelo')];
+      const elegido = modelos.findIndex((x) => MP3.iguales(x.modelo, m));
+      modelos.forEach((x, i) => marcar(x.firstChild, i === elegido));
+      if (elegido < 0) modelos[0].firstChild.tabIndex = 0;
       caja.querySelectorAll('[data-mp3]').forEach((input) => { input.checked = m[input.dataset.mp3]; });
-      caja.querySelector('select').value = m.letra;
+      const p = MP3.pantallaDe(m);
+      const c = MP3.carcasaDe(m);
+      const visto = { tinta: m.pantalla === 'propia' ? m.tinta : p.tinta, cristal: p.cristal, caja: c.caja, teclas: c.teclas };
+      caja.querySelectorAll('[data-color]').forEach((input) => { if (input.value !== visto[input.dataset.color]) input.value = visto[input.dataset.color]; });
+      caja.querySelectorAll('.mp3-propios').forEach((x) => { x.hidden = m[x.dataset.de] !== 'propia'; });
+      caja.querySelector('.mp3-aviso-color').hidden = m.pantalla !== 'propia' || p.tinta === m.tinta;
+      caja.querySelector('.solo-rueda').hidden = m.mandos !== 'rueda';
+      caja.querySelectorAll('.solo-mandos').forEach((x) => { x.hidden = m.mandos === 'nada'; });
       const t = state.currentTrack;
       const sigue = getTrack(state.queue[state.queueIndex + 1]);
       caja.querySelector('.mp3-mini b').textContent = t ? splitTitle(t.title).main : 'Tu canción';
       caja.querySelector('.es-artista').textContent = t ? t.knownArtist || t.artist || '' : 'Artista';
       caja.querySelector('.es-reloj').textContent = new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+      caja.querySelector('.es-tiempo').textContent = m.tiempo === 'resta' ? '−1:58' : '3:22';
       caja.querySelector('.es-sigue').textContent = `▸▸ ${sigue ? splitTitle(sigue.title).main : 'La siguiente'}`;
+      setIcon(caja.querySelector('.mp3-mini-rueda .es-centro'), CENTRO[m.centro][0]);
     }
 
-    /* La rueda: girar el dedo sube o baja el volumen (en iPhone, donde la web no puede, avanza y retrocede).
-       Arriba «Menú», a los lados anterior y siguiente, abajo reproducir, en el centro el corazón. */
-    function rueda() {
-      const lcd = document.getElementById('mp3Lcd');
-      if (!lcd) return;
-      const r = makeEl('div', 'mp3-rueda');
-      r.setAttribute('role', 'group');
-      r.setAttribute('aria-label', 'Mandos del modo MP3');
-      const tecla = (clase, nombre, icono, hacer) => {
-        const b = makeButton(`mp3-tecla ${clase}`, 'mp3', nombre, icono, icono ? '' : 'Menú');
-        b.addEventListener('click', () => { if (!girado) hacer(); });
-        return b;
-      };
-      let ultimo = null;
-      let girado = false;
-      let suma = 0;
-      r.append(
-        tecla('es-menu', 'Menú: volver a la biblioteca', '', () => { npSheet.close(); setView('library'); }),
-        tecla('es-prev', 'Anterior', 'prev', () => prev()),
-        tecla('es-next', 'Siguiente', 'next', () => next(true)),
-        tecla('es-play', 'Reproducir o pausar', 'play', () => togglePlay()),
-        tecla('es-centro', 'Favorita', 'heart', () => { if (state.currentTrack) document.getElementById('npFavBtn')?.click(); })
-      );
-      const angulo = (e) => {
-        const c = r.getBoundingClientRect();
-        return Math.atan2(e.clientY - (c.top + c.height / 2), e.clientX - (c.left + c.width / 2));
-      };
-      r.addEventListener('pointerdown', (e) => {
-        girado = false;
-        if (e.target.closest('.es-centro')) return;
-        ultimo = angulo(e);
-        suma = 0;
-      });
-      r.addEventListener('pointermove', (e) => {
-        if (ultimo === null) return;
-        const a = angulo(e);
-        let d = a - ultimo;
-        if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
-        ultimo = a;
-        suma += d;
-        if (!girado && Math.abs(suma) < 0.2) return;
-        if (!girado) { girado = true; try { r.setPointerCapture(e.pointerId); } catch { /* sin captura */ } }
-        if (Math.abs(suma) < 0.12) return;
-        if (IS_IOS) seekBy(suma * 8);
-        else { setVolume(state.volume + suma / (2 * Math.PI)); mp3Lcd.volumen(); }
-        suma = 0;
-      });
-      ['pointerup', 'pointercancel'].forEach((tipo) => window.addEventListener(tipo, () => {
-        ultimo = null;
-        // El clic que sigue al giro no cuenta como pulsar una tecla
-        if (girado) setTimeout(() => { girado = false; }, 60);
-      }));
-      lcd.after(r);
-    }
-
-    function init() {
-      rueda();
-      const panel = els.ultraToggle?.closest('.settings-group');
-      if (!panel) return;
+    function montarAjustes(panel) {
       caja = makeEl('div', 'mp3-ajustes');
-      const letra = makeEl('label', 'setting');
-      const texto = makeEl('span', 'setting-text');
-      texto.append(makeEl('span', 'setting-name', 'Letra de la pantalla'));
-      const select = makeEl('select', 'setting-select');
-      select.append(new Option('Normal', 'normal'), new Option('Grande', 'grande'), new Option('Enorme', 'enorme'));
-      select.addEventListener('change', () => cambiar('letra', select.value));
-      letra.append(texto, select);
-      caja.append(aparato(), muestras('Pantalla', 'pantalla', PANTALLAS), muestras('Carcasa', 'carcasa', CARCASAS), letra,
-        interruptor('Rueda', IS_IOS ? 'Gira el dedo para avanzar o retroceder.' : 'Gira el dedo para subir o bajar el volumen.', 'rueda'),
-        interruptor('Letra de la canción', '', 'verso'),
-        interruptor('La que sigue', '', 'sigue'),
-        interruptor('Reloj', '', 'reloj'));
+      const acciones = makeEl('div', 'mp3-acciones');
+      [['dice', 'Sorpréndeme', sorpresa], ['star', 'Guardar', guardarModelo], ['repeat', 'De fábrica', restablecer]].forEach(([icono, nombre, hacer]) => {
+        const b = makeButton('btn btn-small', 'mp3', nombre, icono, nombre);
+        b.addEventListener('click', hacer);
+        acciones.append(b);
+      });
+      const pantalla = muestras('Pantalla', 'pantalla', MP3.PANTALLAS, [['cristal', 'Fondo'], ['tinta', 'Letra']]);
+      pantalla.querySelector('.mp3-propios').append(makeEl('p', 'setting-hint mp3-aviso-color', 'Con ese fondo la letra no se leería: Liquid la ajusta un poco.'));
+      const [tamano, giro, centro] = [
+        segmentos('Tamaño', 'tam', [['chica', 'Chico'], ['normal', 'Normal'], ['grande', 'Grande']]),
+        segmentos('Al girar la rueda', 'giro', [...(IS_IOS ? [] : [['volumen', 'Volumen']]), ['avanzar', 'Avanza la canción'], ['canciones', 'Cambia de canción']], 'Con el menú abierto, lo recorre.'),
+        segmentos('Botón del centro', 'centro', [['favorita', 'Favorita'], ['play', 'Play'], ['aleatorio', 'Aleatorio'], ['cola', 'Cola'], ['letra', 'Letra grande']])
+      ];
+      tamano.classList.add('solo-mandos');
+      giro.classList.add('solo-rueda');
+      centro.classList.add('solo-mandos');
+      const secciones = [
+        ['modelos', 'Modelos', [acciones, grupo('mp3-modelos', 'Modelos')]],
+        ['pantalla', 'Pantalla', [
+          pantalla,
+          segmentos('Tipo de letra', 'fuente', [['mono', 'Terminal'], ['pixel', 'Píxel'], ['limpia', 'Limpia']]),
+          segmentos('Tamaño de la letra', 'letra', [['chica', 'Chica'], ['normal', 'Normal'], ['grande', 'Grande'], ['enorme', 'Enorme']]),
+          segmentos('Barra de progreso', 'barra', [['bloques', 'Bloques'], ['lisa', 'Lisa'], ['puntos', 'Puntos']]),
+          segmentos('Tiempo', 'tiempo', [['total', 'Lo que dura'], ['resta', 'Lo que falta']]),
+          interruptor('Letra de la canción', 'verso', 'El verso que suena, si la letra está sincronizada.'),
+          interruptor('La que sigue', 'sigue'),
+          interruptor('Álbum', 'album'),
+          interruptor('Reloj', 'reloj'),
+          interruptor('Número en la cola', 'pos'),
+          interruptor('Rayas de cristal', 'lineas', 'Las líneas finas de una pantalla antigua.')
+        ]],
+        ['carcasa', 'Carcasa', [
+          muestras('Carcasa', 'carcasa', MP3.CARCASAS, [['caja', 'Cuerpo'], ['teclas', 'Teclas']]),
+          segmentos('Acabado', 'acabado', [['mate', 'Mate'], ['metal', 'Metal'], ['cristal', 'Translúcido']]),
+          segmentos('Fondo de la app', 'fondo', [['oscuro', 'Oscuro'], ['negro', 'Negro puro'], ['caja', 'De la carcasa']], 'Negro puro gasta menos en pantallas OLED.')
+        ]],
+        ['mandos', 'Mandos', [
+          segmentos('Mandos', 'mandos', [['rueda', 'Rueda'], ['teclas', 'Botones'], ['nada', 'Ninguno']]),
+          tamano, giro, centro,
+          ...(typeof navigator.vibrate === 'function' ? [interruptor('Clic al tocar', 'vibra', 'Una vibración muy corta en cada paso.')] : [])
+        ]],
+        ['listas', 'Listas', [
+          segmentos('Filas de canciones', 'lista', [['compacta', 'Compactas'], ['normal', 'Normales'], ['amplia', 'Amplias']])
+        ]]
+      ];
+      const pestanas = makeEl('div', 'mp3-pestanas');
+      pestanas.setAttribute('role', 'tablist');
+      pestanas.setAttribute('aria-label', 'Partes del modo MP3');
+      pestanas.addEventListener('keydown', (e) => {
+        const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!paso) return;
+        e.preventDefault();
+        const i = (secciones.findIndex(([id]) => id === pestana) + paso + secciones.length) % secciones.length;
+        irA(secciones[i][0]);
+        pestanas.children[i].focus();
+      });
+      const partes = secciones.map(([id, nombre, hijos]) => {
+        const t = makeEl('button', 'mp3-pestana', nombre);
+        t.type = 'button';
+        t.id = `mp3Tab-${id}`;
+        t.dataset.pestana = id;
+        t.setAttribute('role', 'tab');
+        t.setAttribute('aria-controls', `mp3Sec-${id}`);
+        t.addEventListener('click', () => irA(id));
+        pestanas.append(t);
+        const s = makeEl('div', 'mp3-seccion');
+        s.id = `mp3Sec-${id}`;
+        s.dataset.seccion = id;
+        s.setAttribute('role', 'tabpanel');
+        s.setAttribute('aria-labelledby', t.id);
+        s.append(...hijos);
+        return s;
+      });
+      const vista = makeEl('div', 'mp3-vista');
+      vista.append(aparato(), pestanas);
+      caja.append(vista, ...partes);
       panel.append(caja);
+      pintarModelos();
+      irA(pestana);
       pintarAjustes();
     }
 
-    return { init, pintarAjustes };
+    function init() {
+      const lcd = document.getElementById('mp3Lcd');
+      const wrap = lcd?.closest('.cover-wrap');
+      if (wrap) {
+        const album = makeEl('div', 'mp3-lcd-album');
+        album.id = 'mp3LcdAlbum';
+        document.getElementById('mp3LcdArtist')?.after(album);
+        mp3Menu.init(lcd);
+        montarMandos(wrap);
+      }
+      const panel = els.ultraToggle?.closest('.settings-group');
+      if (panel) montarAjustes(panel);
+      window.addEventListener('pagehide', guardar);
+    }
+
+    return { init, pintarAjustes, cambiar, sorpresa, alDia, mostrar };
   })();
 
   /* ---------- v122: ¿teléfono o PC? Se pregunta una vez en cada dispositivo ---------- */
@@ -22422,6 +23095,9 @@ void main() {
   /* ---------- Copiar playlist (v111) ----------
      Pegas una playlist de YouTube o de Spotify (o canciones «Artista – Título») y Liquid la copia a este dispositivo.
      - La baja el «motor» (playlist-mp3 en tu servidor, con yt-dlp): un navegador no puede leer el audio de YouTube.
+     - v125: no pide clave ni configurar nada. Liquid busca el motor solo (conectar) y cada dispositivo se identifica
+       con una contraseña al azar. Lo copiado es de este dispositivo: ni la playlist ni las canciones viajan con la
+       cuenta. La música que sale en todos tus dispositivos es la de «Tu laptop», con su contraseña.
      - Cada canción llega con sus datos (género, álbum, año, portada…), entra sola en «Tus archivos» y la playlist
        se arma en el orden original. Suena sin conexión y con todo lo de Liquid.
      - Si cierras Liquid a medias, sigue al volver. Con un código, la misma copia entra en tus otros dispositivos.
@@ -22429,6 +23105,8 @@ void main() {
        lo reconoce solo al abrirlo o soltarlo (también la carpeta ya descomprimida). */
   const COPIAR_MOTOR_KEY = 'liquidbrush:motor';
   const COPIAR_LISTA_KEY = 'liquidbrush:copias';
+  const COPIAR_AUTO_KEY = 'liquidbrush:motor-auto';
+  const COPIAR_DISPOSITIVO_KEY = 'liquidbrush:motor-dispositivo';
   const PAQUETE_FORMATO = 'liquid-paquete';
   const PAQUETE_VERSION = 1;
   // v112: Copiar usa siempre M4A: el audio original sin recodificar (lo más rápido y ligero para el motor)
@@ -22534,41 +23212,147 @@ void main() {
     pintarTimer: 0,
     salud: null,
 
-    /* --- Ajustes del motor (solo en este dispositivo) --- */
-    motor() {
+    /* --- El motor: el tuyo si pusiste uno; si no, el que encuentre Liquid --- */
+    conexion: '', // '' sin mirar · 'buscando' · 'ok' · 'clave' (pide clave) · 'mala' (la tuya no vale) · 'apagado' · 'sin' (no se conoce ninguno)
+    sinRespuesta: '',
+    buscandoMotor: null,
+    propio() {
       const m = storage.get(COPIAR_MOTOR_KEY, null) || {};
       return { url: String(m.url || '').trim().replace(/\/+$/, ''), clave: String(m.clave || '').trim() };
+    },
+    motor() {
+      const mio = this.propio();
+      if (mio.url && mio.url !== this.sinRespuesta) return mio;
+      const auto = String(storage.get(COPIAR_AUTO_KEY, '') || '');
+      return auto ? { url: auto, clave: '' } : mio;
     },
     guardarMotor(url, clave) {
       const limpia = String(url || '').trim().replace(/\/+$/, '').replace(/\/api\/liquid$/, '');
       storage.set(COPIAR_MOTOR_KEY, { url: limpia, clave: String(clave || '').trim() });
       this.salud = null;
+      this.sinRespuesta = '';
+      this.conexion = '';
     },
-    listo() { const m = this.motor(); return Boolean(m.url && /^https?:\/\//.test(m.url)); },
+    // La contraseña al azar de este dispositivo: solo sirve para que el motor sepa qué copias son tuyas
+    dispositivo() {
+      let d = String(storage.get(COPIAR_DISPOSITIVO_KEY, '') || '');
+      if (!/^libre-[0-9a-f]{32}$/.test(d)) {
+        d = `libre-${[...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+        storage.set(COPIAR_DISPOSITIVO_KEY, d);
+      }
+      return d;
+    },
     api(ruta, m = this.motor()) { return `${m.url}/api/liquid${ruta}`; },
     async pedir(ruta, opciones = {}, m = this.motor()) {
-      const cab = { ...(opciones.headers || {}) };
-      if (m.clave) cab.Authorization = `Bearer ${m.clave}`;
+      const cab = { ...(opciones.headers || {}), Authorization: `Bearer ${m.clave || this.dispositivo()}` };
       if (opciones.body && !cab['Content-Type']) cab['Content-Type'] = 'application/json';
       const res = await fetch(this.api(ruta, m), { ...opciones, headers: cab, cache: 'no-store' });
       return res;
     },
-    async probar() {
-      if (!this.listo()) return { ok: false, texto: 'Escribe la dirección del motor (https://…).' };
+    async saludDe(m, ms = 6000) {
+      const corte = new AbortController();
+      const reloj = setTimeout(() => corte.abort(), ms);
       try {
-        const res = await this.pedir('/salud');
-        if (!res.ok) return { ok: false, texto: `El motor respondió con un error (${res.status}).` };
-        const s = await res.json();
-        this.salud = s;
-        if (s.clave && !s.autorizado) return { ok: false, texto: 'Conectado, pero la clave no es correcta.' };
-        const partes = [`Conectado al motor ${s.version} (yt-dlp ${s.ytdlp}).`];
-        if (!s.tandas || !s.revisar) partes.push('Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).');
-        if (!s.spotify) partes.push('Spotify sin claves: de cada lista se copian las primeras 100 canciones.');
-        if (!s.espacio) partes.push('Ojo: el servidor está casi lleno.');
-        return { ok: true, texto: partes.join(' ') };
+        const res = await this.pedir('/salud', { signal: corte.signal }, m);
+        const s = res.ok ? await res.json() : null;
+        return s?.ok ? s : null;
       } catch {
-        return { ok: false, texto: 'No se pudo conectar. Revisa la dirección y que el motor esté encendido.' };
+        return null;
+      } finally {
+        clearTimeout(reloj);
       }
+    },
+    // Dónde puede estar el motor: el de Liquid (motor.json) y la misma laptop de «Tu laptop», en los puertos de Tailscale
+    async candidatos() {
+      const lista = [];
+      try {
+        const r = await fetch('motor.json', { cache: 'no-cache' });
+        const u = r.ok ? String((await r.json()).url || '').trim().replace(/\/+$/, '') : '';
+        if (/^https:\/\/[^/\s]+$/.test(u)) lista.push(u);
+      } catch { /* sin conexión */ }
+      const auto = String(storage.get(COPIAR_AUTO_KEY, '') || '');
+      if (auto) lista.push(auto);
+      try {
+        const u = new URL(laptop.leer()?.url || laptop.enCuenta()?.[1] || '');
+        if (u.protocol === 'https:') ['', ':8443', ':10000'].forEach((p) => lista.push(`https://${u.hostname}${p}`));
+      } catch { /* sin laptop */ }
+      return [...new Set(lista)];
+    },
+    // Encuentra un motor que responda. Devuelve true si se puede copiar ya
+    conectar() {
+      if (!this.buscandoMotor) {
+        this.conexion = 'buscando';
+        this.pintarEstadoMotor();
+        this.buscandoMotor = this.buscarMotor().catch(() => 'apagado').then((e) => {
+          this.conexion = e;
+          this.buscandoMotor = null;
+          this.pintarEstadoMotor();
+          return e === 'ok';
+        });
+      }
+      return this.buscandoMotor;
+    },
+    async buscarMotor() {
+      const sirve = (s) => Boolean(s) && (s.autorizado || !s.clave);
+      const mio = this.propio();
+      let pideClave = false;
+      if (/^https?:\/\//.test(mio.url)) {
+        let s = await this.saludDe(mio);
+        // Una clave que ya no vale no estorba si el motor está abierto
+        if (s && !sirve(s) && s.abierto && mio.clave) { this.guardarMotor(mio.url, ''); s = await this.saludDe(this.propio()); }
+        if (sirve(s)) { this.sinRespuesta = ''; this.salud = s; return 'ok'; }
+        if (s) pideClave = true;
+      }
+      const lista = (await this.candidatos()).filter((u) => u !== mio.url);
+      const saludes = await Promise.all(lista.map((u) => this.saludDe({ url: u, clave: '' })));
+      const k = saludes.findIndex(sirve);
+      if (k >= 0) {
+        storage.set(COPIAR_AUTO_KEY, lista[k]);
+        this.sinRespuesta = mio.url;
+        this.salud = saludes[k];
+        return 'ok';
+      }
+      this.salud = null;
+      if (pideClave) return mio.clave ? 'mala' : 'clave';
+      if (saludes.some(Boolean)) return 'clave';
+      return mio.url || lista.length ? 'apagado' : 'sin';
+    },
+    textoMotor() {
+      if (this.conexion === 'ok') {
+        const s = this.salud || {};
+        return ['Listo para copiar.', s.espacio === false ? 'Ojo: el motor está casi lleno.' : '', s.spotify === false ? 'De cada lista de Spotify se copian las primeras 100 canciones.' : ''].filter(Boolean).join(' ');
+      }
+      if (this.conexion === 'mala') return 'La clave del motor no es correcta. Corrígela o bórrala en «Motor», aquí abajo.';
+      if (this.conexion === 'clave') return 'El motor responde, pero todavía es la versión que pide clave. En su laptop, vuelve a pegar el comando de instalación y quedará abierto.';
+      if (this.conexion === 'apagado') return 'El motor está apagado o sin conexión. En su laptop, abre «Motor de Liquid» y vuelve a intentarlo.';
+      if (this.conexion === 'sin') return 'Liquid aún no conoce la dirección del motor. Pégala una vez en «Motor», aquí abajo: no hace falta clave.';
+      return 'Buscando el motor…';
+    },
+    pintarEstadoMotor() {
+      const p = els.copiarPanel?.querySelector('.copiar-conexion');
+      if (!p) return;
+      p.textContent = this.textoMotor();
+      p.dataset.estado = this.conexion || 'buscando';
+    },
+    async probar() {
+      const mio = this.propio();
+      if (!mio.url) {
+        const ok = await this.conectar();
+        return { ok, texto: this.textoMotor() };
+      }
+      if (!/^https?:\/\//.test(mio.url)) return { ok: false, texto: 'Escribe la dirección del motor (https://…).' };
+      const s = await this.saludDe(mio, 12000);
+      this.salud = s;
+      this.conexion = !s ? 'apagado' : s.clave && !s.autorizado ? (mio.clave ? 'mala' : 'clave') : 'ok';
+      this.pintarEstadoMotor();
+      if (!s) return { ok: false, texto: 'No se pudo conectar. Revisa la dirección y que el motor esté encendido.' };
+      if (this.conexion === 'mala') return { ok: false, texto: 'Conectado, pero la clave no es correcta.' };
+      if (this.conexion === 'clave') return { ok: false, texto: 'Conectado, pero este motor pide clave. Escríbela, o vuelve a ejecutar el instalador en su laptop para que quede abierto.' };
+      const partes = [`Conectado al motor ${s.version} (yt-dlp ${s.ytdlp}).`];
+      if (!s.tandas || !s.revisar) partes.push('Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).');
+      if (!s.spotify) partes.push('Spotify sin claves: de cada lista se copian las primeras 100 canciones.');
+      if (!s.espacio) partes.push('Ojo: el servidor está casi lleno.');
+      return { ok: true, texto: partes.join(' ') };
     },
 
     /* --- Lista de copias de este dispositivo --- */
@@ -22583,11 +23367,23 @@ void main() {
         c.ids = c.ids || {};
       });
       if (this.activas().length) this.programar(1500);
+      setTimeout(() => this.barrerAjenas(), 8000);
       window.addEventListener('online', () => this.programar(300));
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') this.programar(300);
         this.mantenerDespierto();
       });
+    },
+    // Hasta v124 la cuenta llevaba estas playlists a los demás dispositivos, donde salían vacías. Se quitan solo si
+    // ninguna de sus canciones está aquí y este dispositivo no hizo la copia
+    barrerAjenas() {
+      const mias = new Set(this.copias.map((c) => this.plDe(c)));
+      const ajenas = library.local.filter((p) => String(p.id).startsWith('copia-') && !mias.has(p.id) && p.trackIds.length > 0
+        && p.trackIds.every((id) => String(id).startsWith('file:pk') && !misArchivos.tracks.has(id)));
+      if (!ajenas.length) return;
+      library.local = library.local.filter((p) => !ajenas.includes(p));
+      saveLocalPlaylists();
+      renderList();
     },
     guardar() { storage.set(COPIAR_LISTA_KEY, this.copias.slice(0, 40)); },
     buscar(id) { return this.copias.find((c) => c.id === id); },
@@ -22633,11 +23429,16 @@ void main() {
     async empezar() {
       const texto = this.borrador.texto.trim();
       if (!texto) { showToast('Pega primero el enlace de una playlist.'); return; }
-      if (!this.listo()) { showToast('Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'); return; }
       const fmt = 'm4a';
       this.boton(true);
+      if (this.conexion !== 'ok' && !await this.conectar()) {
+        this.boton(false);
+        showToast(this.textoMotor());
+        const avanzado = els.copiarPanel?.querySelector('.copiar-motor');
+        if (avanzado && ['sin', 'mala'].includes(this.conexion)) { avanzado.open = true; avanzado.scrollIntoView({ block: 'center' }); }
+        return;
+      }
       // Un motor viejo no sabe saltar lo que ya tienes ni seguir por tandas: se avisa antes de empezar
-      if (!this.salud) await this.probar().catch(() => null);
       if (this.salud && (!this.salud.tandas || !this.salud.revisar)) {
         showToast('Tu motor está desactualizado: bajará también lo que ya tienes y como mucho una tanda. Actualízalo en tu laptop.');
       }
@@ -22652,6 +23453,7 @@ void main() {
         this.programar(600);
         renderList();
       } catch {
+        this.conexion = '';
         showToast('No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.');
       } finally {
         this.boton(false);
@@ -22695,7 +23497,8 @@ void main() {
     },
     motorDe(c) {
       const m = this.motor();
-      return c.motorClave ? { url: c.motor || m.url, clave: c.motorClave } : { url: c.motor || m.url, clave: m.clave };
+      // Tu clave solo se manda a tu motor: a otro va la contraseña de este dispositivo
+      return { url: c.motor || m.url, clave: c.motorClave || (!c.motor || c.motor === m.url ? m.clave : '') };
     },
     async consultar(c) {
       let r;
@@ -22837,7 +23640,7 @@ void main() {
         if (c.zips && c.estado === 'listo') this.bajarZips(c, true);
       }
     },
-    // La playlist con el orden original. Mismo id en todos tus dispositivos: no se duplica al sincronizar
+    // La playlist con el orden original. Es de este dispositivo: no viaja con la cuenta (ver esDeAqui)
     asegurarPlaylist(c) {
       const ids = Object.entries(c.ids || {}).sort((a, b) => a[0] - b[0]).map(([, id]) => id).filter((id) => misArchivos.tracks.has(id) || findTrack(id));
       if (!ids.length) return null;
@@ -22907,7 +23710,8 @@ void main() {
       } catch (error) { if (error?.name === 'AbortError') return; }
       try {
         await navigator.clipboard.writeText(codigo);
-        showToast('Código copiado. En tu otro dispositivo: Copiar → Recibir con un código. Incluye la clave del motor: compártelo solo con gente de confianza.');
+        const conClave = this.motorDe(c).clave ? ' Incluye la clave del motor: compártelo solo con gente de confianza.' : '';
+        showToast(`Código copiado. En tu otro dispositivo: Copiar → Recibir con un código.${conClave}`);
       } catch {
         prompt('Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):', codigo);
       }
@@ -22915,10 +23719,10 @@ void main() {
     recibir(texto) {
       const d = this.leerCodigo(texto);
       if (!d) { showToast('Ese código no es de Liquid. Debe empezar por «LQ1.».'); return; }
-      if (!this.listo()) this.guardarMotor(d.u, d.k);
+      if (!this.motor().url) this.guardarMotor(d.u, d.k);
       const m = this.motor();
       const extra = { nombre: d.n || '', motor: d.u };
-      if (d.u !== m.url || d.k !== m.clave) extra.motorClave = d.k;
+      if (d.k && (d.u !== m.url || d.k !== m.clave)) extra.motorClave = d.k;
       const c = this.nueva(d.t, extra);
       Object.assign(c, { pausa: false, terminada: false, cerrada: false, local: '' });
       this.borrador.codigo = '';
@@ -22982,9 +23786,9 @@ void main() {
       this.cargar();
       const panel = els.copiarPanel;
       const b = this.borrador;
-      const m = this.motor();
+      const m = this.propio();
 
-      const nueva = labSection('Copiar una playlist', 'De YouTube o Spotify a este dispositivo, con sus datos. Suena sin conexión.');
+      const nueva = labSection('Copiar una playlist', 'De YouTube o Spotify a este dispositivo, sin clave. Suena sin conexión y se queda solo aquí.');
       const texto = makeEl('textarea', 'copiar-texto');
       texto.rows = 3;
       texto.dataset.copiarCampo = 'texto';
@@ -23010,11 +23814,11 @@ void main() {
       empezar.dataset.copiar = 'empezar';
       empezar.removeAttribute('data-action');
       fila.append(empezar);
-      if (!this.listo()) {
-        empezar.disabled = true;
-        fila.append(makeEl('p', 'lab-hint', 'Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).'));
-      }
-      nueva.append(texto, nombre, formatos, zips, fila);
+      const conexion = makeEl('p', 'lab-hint copiar-conexion');
+      conexion.setAttribute('role', 'status');
+      fila.append(conexion);
+      nueva.append(texto, nombre, formatos, zips, fila,
+        makeEl('p', 'lab-hint', 'Para que una canción salga en todos tus dispositivos, añádela en Ajustes → Tu laptop, con tu contraseña.'));
 
       const lista = labSection('Tus copias', '');
       const copias = makeEl('div', 'copiar-lista');
@@ -23050,14 +23854,10 @@ void main() {
       abrirZip.removeAttribute('data-action');
       recibir.append(filaCodigo, abrirZip, archivo);
 
-      // Sin motor, lo primero que se ve es conectarlo (en el móvil, al final quedaba fuera de la pantalla)
-      const sinMotor = !this.listo();
-      const motor = makeEl('details', `lab-section copiar-motor${sinMotor ? ' is-primero' : ''}`);
-      motor.open = sinMotor;
-      const sum = makeEl('summary', 'lab-section-title', sinMotor ? 'Conecta tu motor' : 'Motor');
-      const explica = makeEl('p', 'lab-hint', sinMotor
-        ? 'Paso 1: pega la dirección y una clave de tu motor (las que te dio al encenderlo en tu laptop o servidor). Se guardan solo en este dispositivo.'
-        : 'El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.');
+      // Avanzado: casi nadie lo necesita, Liquid encuentra el motor solo
+      const motor = makeEl('details', 'lab-section copiar-motor');
+      const sum = makeEl('summary', 'lab-section-title', 'Motor (avanzado)');
+      const explica = makeEl('p', 'lab-hint', 'El motor es el programa que baja las canciones y se las pasa a Liquid. Liquid lo busca solo: escribe aquí una dirección únicamente si no lo encuentra o quieres usar otro. Se guarda solo en este dispositivo.');
       const url = makeEl('input', 'lab-search');
       url.type = 'url';
       url.dataset.copiarCampo = 'url';
@@ -23068,7 +23868,7 @@ void main() {
       const clave = makeEl('input', 'lab-search');
       clave.type = 'password';
       clave.dataset.copiarCampo = 'clave';
-      clave.placeholder = 'Clave del motor';
+      clave.placeholder = 'Clave (solo si tu motor la pide)';
       clave.setAttribute('aria-label', 'Clave del motor');
       clave.autocomplete = 'off';
       clave.value = m.clave;
@@ -23079,8 +23879,10 @@ void main() {
       resultado.setAttribute('role', 'status');
       motor.append(sum, explica, url, clave, probar, resultado);
 
-      panel.replaceChildren(...(sinMotor ? [motor, nueva, lista, recibir] : [nueva, lista, recibir, motor]));
+      panel.replaceChildren(nueva, lista, recibir, motor);
       this.pintarCopias();
+      this.pintarEstadoMotor();
+      if (this.conexion !== 'ok') this.conectar();
     },
     pintarCopias() {
       const caja = els.copiarPanel?.querySelector('#copiarLista');
@@ -23182,16 +23984,7 @@ void main() {
       else if (campo === 'url' || campo === 'clave') {
         const panel = els.copiarPanel;
         this.guardarMotor(panel.querySelector('[data-copiar-campo="url"]').value, panel.querySelector('[data-copiar-campo="clave"]').value);
-        this.activarBoton();
       } else this.borrador[campo] = event.target.value;
-    },
-    // Copiar se puede pulsar en cuanto hay una dirección de motor (si la clave está mal, el motor lo dirá)
-    activarBoton() {
-      const emp = els.copiarPanel?.querySelector('[data-copiar="empezar"]');
-      if (!emp) return;
-      emp.disabled = !this.listo();
-      const pista = emp.parentElement.querySelector('.lab-hint');
-      if (pista) pista.hidden = this.listo();
     },
     async alClic(event) {
       const b = event.target.closest('[data-copiar]');
@@ -23210,7 +24003,6 @@ void main() {
           const r = await this.probar();
           out.textContent = r.texto;
           out.classList.toggle('is-error', !r.ok);
-          this.activarBoton();
           break;
         }
         case 'abrir': { const cc = this.buscar(b.dataset.id); openPlaylist(`local:${cc ? this.plDe(cc) : `copia-${b.dataset.id.slice(0, 12)}`}`); break; }
@@ -25208,6 +26000,7 @@ void main() {
       const titulo = destino.panel.querySelector('.settings-group-title');
       titulo.tabIndex = -1;
       if (!el) { if (dialog.open) titulo.focus({ preventScroll: true }); return; }
+      aspectoMp3.mostrar(el);
       for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
       el.scrollIntoView({ block: 'center' });
       el.classList.add('is-senalado');

@@ -205,6 +205,7 @@ Equalizer
 Profile
 Why isn't it playing?
 MP3 mode
+Use Liquid as an MP3 player
 Liquid as a pocket player: text screen, nothing moving, minimal battery.
 Search
 If something isn’t in Liquid, it’s searched elsewhere and arrives tagged
@@ -310,6 +311,34 @@ Watching cubes
 Raining gentlemen
 The eye between hands
 Chess of drops
+Amber
+Green
+Blue
+Paper
+Red
+Mint
+Ice
+Violet
+Pink
+Night
+Graphite
+Bone
+Cobalt
+Cherry
+Black
+Steel
+Forest
+Mustard
+Lilac
+Turquoise
+Classic
+Pocket
+Brick
+Arcade
+Ocean
+Spy
+Jelly
+Garden
 
 
 
@@ -883,7 +912,6 @@ song outside Liquid
 songs outside Liquid
 Select
 Not what you were looking for? Request it
-
 No songs to play.
 Offline: download the playlist to listen offline.
 Genres
@@ -924,6 +952,7 @@ Turn off shuffle (now with surprises)
 Shuffle with surprises
 Shuffle with surprises (S)
 Shuffle on · again: with surprises (S)
+
 
 
 
@@ -999,7 +1028,6 @@ On iPhone/iPad, with the equalizer on, music may stop when you lock the screen o
 
 
 
-Night
 Drop
 
 
@@ -1308,35 +1336,86 @@ Write your email so Lukamon can reply to you.
 Sending…
 What you requested
 Various
-Amber
-Green
-Blue
-Paper
-Red
-Graphite
-Bone
-Cobalt
-Cherry
-
-♪ lyrics go here
-Your song
-The next one
-MP3 mode controls
-Menu
-Menu: back to the library
-Previous
-Play or pause
-Favorite
-Screen text
-Huge
+No songs
+No playlists
+No artists
+Queue
+The queue is empty
+Look
+Models
 Screen
 Case
-Wheel
-Turn your finger to move forward or back.
-Turn your finger to change the volume.
+All settings
+Menu
+Now playing
+Big lyrics
+Empty
+Favorite
+Play queue
+Pick a song first.
+MP3 mode controls
+Previous
+
+The album
+♪ lyrics go here
+
+You already have 8 saved models. Delete one to save another.
+Name your MP3 player:
+MP3 mode is back to factory settings. Your models are still there.
+Your song
+The next one
+Factory reset
+The text would be hard to read on that background, so Liquid adjusts it a little.
+Size
+Small
+When you turn the wheel
+Seeks in the song
+Changes song
+With the menu open, it scrolls it.
+Center button
+Play
+Font
+Terminal
+Pixel
+Text size
+Small
+Huge
+Progress bar
+Blocks
+Smooth
+Dots
+Time
+Total length
+Time left
 Song lyrics
+The current line, if the lyrics are synced.
 Up next
+Album
 Clock
+Number in the queue
+Screen lines
+The thin lines of an old display.
+Body
+Keys
+Finish
+Matte
+Translucent
+App background
+Pure black
+From the case
+Pure black uses less power on OLED screens.
+Controls
+Wheel
+Buttons
+None
+Click on touch
+A very short vibration at each step.
+Lists
+Song rows
+Compact
+Normal
+Roomy
+MP3 mode sections
 Where will you use Liquid?
 Looks like you're here
 We fit buttons, lists and gestures to your screen. Change it anytime in Settings → Appearance.
@@ -1621,13 +1700,21 @@ It's not a ZIP.
 Incomplete ZIP.
 Damaged ZIP.
 This ZIP uses compression this browser can't open.
+Ready to copy.
+Heads up: the engine is almost full.
+Only the first 100 songs of each Spotify list are copied.
+The engine key is wrong. Fix it or delete it under “Engine”, below.
+The engine responds, but it is still the version that asks for a key. On its laptop, paste the install command again and it will be open.
+The engine is off or offline. On its laptop, open “Motor de Liquid” and try again.
+Liquid doesn’t know the engine address yet. Paste it once under “Engine”, below: no key needed.
+Looking for the engine…
+Couldn't connect. Check the address and that the engine is running.
 Connected, but the key isn't right.
+Connected, but this engine asks for a key. Enter it, or run the installer again on its laptop to leave it open.
 Your engine is an old version: it downloads songs you already have again and can't copy long lists in batches. Update it (run the installer again).
 Spotify has no keys: only the first 100 songs of each list are copied.
 Heads up: the server is almost full.
-Couldn't connect. Check the address and that the engine is running.
 Paste a playlist link first.
-First connect Liquid to your engine (above, in “Connect your engine”).
 Your engine is out of date: it will also download what you already have, and at most one batch. Update it on your laptop.
 Copying… Keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
@@ -1639,19 +1726,20 @@ This device is out of space: the copy is paused. Free up space and tap “Resume
 your playlist
 Couldn't copy that playlist.
 Copied playlist
-Code copied. On your other device: Copy → Receive with a code. It includes the engine key: share it only with people you trust.
+It includes the engine key: share it only with people you trust.
 Copy this code and paste it on your other device (Copy → Receive with a code):
 That code isn't from Liquid. It must start with “LQ1.”.
 the copy
 Couldn't reach the engine.
 this copy
 Copy a playlist
-From YouTube or Spotify to this device, with all its details. Plays offline.
+From YouTube or Spotify to this device, no key. Plays offline and stays only here.
 Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
 Links or songs to copy
 Format: M4A, the original audio. Fast, light and plays on every phone.
 Also save the files (ZIPs of up to 100 songs) on this device
 Copy the playlist to this device
+To have a song on all your devices, add it in Settings → Your laptop, with your password.
 Your copies
 Receive on this device
 A copy you made on another device, or a Liquid package you already have.
@@ -1661,11 +1749,10 @@ Receive the copy from that code
 Receive
 Open a Liquid package (.zip)
 Open a package (.zip)
-Connect your engine
-Engine
-Step 1: paste your engine's address and one key (the ones it gave you when you started it on your laptop or server). They're saved only on this device.
-The engine is your playlist-mp3 server: it downloads the songs and hands them to Liquid. The address and key are saved only on this device.
+Engine (advanced)
+The engine is the program that downloads the songs and hands them to Liquid. Liquid finds it on its own: enter an address here only if it can’t, or if you want to use another one. It is saved only on this device.
 Engine address
+Key (only if your engine asks for it)
 Engine key
 Save and test the connection to the engine
 Save and test
@@ -1845,6 +1932,7 @@ There are no lyrics for this song yet. If they show up, they'll appear here.
 Play a song to see its lyrics in a floating window.
 The browser didn't allow opening the floating window.
 Lyrics · Liquid
+Play or pause
 There are no lyrics for this song yet.
 Like
 Nothing playing
@@ -1867,7 +1955,6 @@ Stream
 A thousand drops
 Swollen river
 Waterfall
-Ocean
 Hours of music
 First hour
 A whole afternoon
@@ -2000,7 +2087,6 @@ You've got them all!
 See milestones
 More ways to listen
 Full-screen lyrics (K)
-Big lyrics
 Lyrics in a floating window, on top of other apps
 Floating lyrics
 A–B loop: repeat a section (B)
@@ -2476,6 +2562,13 @@ Request for Liquid · {1}
 He'll reply to {1} and you'll get an acknowledgment with your request number.
 «{1}». He'll reply from {2}{3} (check Spam too). When the song arrives on Liquid, we'll let you know here.
 «{1}» is here, the one you requested!
+
+
+Delete “{1}”
+Model deleted: {1}
+Model saved: {1}
+
+
 {1} songs
 Your music in one place: {1} ready to play. We'll show you the essentials in 30 seconds.
 Equalizer curve: {1}
@@ -2563,8 +2656,8 @@ Removed «{1}».
 Remove {1} from Liquid ({2})? The copies Liquid saved on this device are deleted; your original files aren't touched.
 Adding {1} of {2}…
 {1} · {2} on this device
-The engine replied with an error ({1}).
 Connected to engine {1} (yt-dlp {2}).
+The engine replied with an error ({1}).
 The copy “{1}” is no longer on the engine; you have {2} here.
 The copy “{1}” is no longer on the engine. Request it again.
 {1} you already had
@@ -2572,6 +2665,7 @@ The copy “{1}” is no longer on the engine. Request it again.
 Copy ready: {1} in “{2}”{3}.
 Open Liquid → Copy → “Receive with a code” and paste: {1}
 Copy of “{1}”
+Code copied. On your other device: Copy → Receive with a code.{1}
 Receiving “{1}” on this device…
 Remove “{1}” from the list? The songs that already arrived stay in Liquid.
 The engine keeps it {1} longer for your other devices.
