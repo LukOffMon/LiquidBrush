@@ -2646,6 +2646,7 @@ Couldn't load {1}
 See your Liquid Year {1}
 It arrives December 25: {2} day{3} to go. Everything you listen to until then counts.
 Watch your Liquid Year {1} again
+Your Liquid Year {1} is now a movie. Watch it again.
 Your Liquid Year {1} is here.
 Added «{1}».
 {1} added.

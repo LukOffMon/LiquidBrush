@@ -2,8 +2,8 @@
    Tu Año Líquido, la película (v124)
    Un solo cuerpo de metal líquido recorre todo el resumen y toma la forma de los datos de cada persona:
    sus minutos, su reloj, su género, el nombre de su artista, su disco del año y, al final, su escultura.
-   - Lo carga app.js al abrir el resumen (sección «Tu Año Líquido»). Sin tarjeta gráfica, con el modo
-     ultraligero o con «Reducir movimiento», app.js enseña la versión ligera de siempre.
+   - Lo carga app.js al abrir el resumen (sección «Tu Año Líquido»), en cualquier dispositivo con WebGL 2, también en
+     modo MP3. Con «Reducir movimiento» va en calma: sin sacudidas ni salpicaduras. Sin WebGL 2, la versión ligera.
    - Este mismo archivo es también el trabajador que infla las formas (abajo, «Taller»), para no trabar la imagen.
    - Todo se calcula y se dibuja en el dispositivo: no se manda nada a ningún sitio.
    - Los textos van aquí en los tres idiomas; los nombres de géneros y personalidades los traduce la app.
@@ -619,7 +619,7 @@ void main() {
     let ctx = null;
     let salida = null;
     const abrir = () => {
-      if (ctx) return;
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try {
@@ -715,7 +715,8 @@ void main() {
     let cerrado = false;
     let cuadro = 0;
     let antes = 0;
-    let finura = 1;
+    let finura = api.modesto ? 0.4 : 1; // sin tarjeta gráfica se empieza con menos resolución
+    const calma = Boolean(api.calma);
     let lentos = 0;
     let pasos = [];
     let caja = null;
@@ -771,8 +772,8 @@ void main() {
       S.metaTinte = tinte || (tope < 0.02 || Math.min(...c) / tope > 0.85 ? [0.62, 0.5, 1] : c.map((n) => 0.18 + 0.82 * (n / tope)));
       el.classList.toggle('es-claro', claro(color));
     };
-    const golpear = (f = 1, vibra = 18) => { S.impulso = Math.max(S.impulso, f); fx.golpe(f); if (vibra) api.haptic(vibra); };
-    const estallar = (fuerza = 1) => gotas.forEach((g) => {
+    const golpear = (f = 1, vibra = 18) => { S.impulso = Math.max(S.impulso, calma ? f * 0.25 : f); fx.golpe(f); if (vibra) api.haptic(vibra); };
+    const estallar = (fuerza = 1) => !calma && gotas.forEach((g) => {
       const a = g.i * 2.4 + Math.random();
       g.x = S.posB[0] + Math.cos(a) * 0.05;
       g.y = S.posB[1] + Math.sin(a) * 0.05;
@@ -1314,7 +1315,7 @@ void main() {
       S.tinte = S.tinte.map((v, i) => sube(v, S.metaTinte[i], 4));
       for (let i = 0; i < 3; i++) S.posB[i] = sube(S.posB[i], S.metaB[i], 5);
       S.impulso *= Math.exp(-3.4 * dt);
-      const musica = conSonido && indice > 0 ? api.energia(ms) : 0;
+      const musica = conSonido && indice > 0 ? api.energia(ms) * (calma ? 0.35 : 1) : 0;
       S.golpe = Math.max(S.impulso, sube(S.golpe, musica * 0.7, 14));
       S.vGiro *= Math.exp(-1.3 * dt);
       S.giro += (S.vBase + S.vGiro) * dt;
@@ -1335,6 +1336,7 @@ void main() {
     const GIRABLES = ['uno', 'forma'];
     const angulo = () => Math.atan2(dedo.y - S.posB[1], dedo.x - S.posB[0]);
     el.addEventListener('pointerdown', (e) => {
+      if (indice > 0) fx.abrir();
       if (e.target.closest('button')) return;
       [dedo.x, dedo.y] = mundo(e);
       dedo.baja = true;
@@ -1369,7 +1371,7 @@ void main() {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => el.addEventListener(n, soltar));
     const inclinar = (e) => { if (e.gamma !== null) S.metaMira = [limitar(e.gamma / 60, -0.6, 0.6), limitar((e.beta - 45) / 90, -0.5, 0.5)]; };
     // En iPhone hace falta permiso y sacaría un aviso en mitad de la película: ahí no se pide
-    function pedirInclinacion() { if (window.DeviceOrientationEvent && !window.DeviceOrientationEvent.requestPermission && matchMedia('(pointer: coarse)').matches) addEventListener('deviceorientation', inclinar); }
+    function pedirInclinacion() { if (!calma && window.DeviceOrientationEvent && !window.DeviceOrientationEvent.requestPermission && matchMedia('(pointer: coarse)').matches) addEventListener('deviceorientation', inclinar); }
     function teclas(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); if (indice === 0) empezar(); else ir(indice + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); ir(indice - 1); } else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); pausar(!pausado); }
@@ -1385,7 +1387,7 @@ void main() {
     const bDespues = boton('ano-lado despues', T.despues, null, () => ir(indice + 1));
     el.append(lienzo, escenario, barra, util, bAntes, bDespues);
     el.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
-    lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!cerrado) { cerrar(); api.alFallar?.(); } });
+    lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!cerrado) { cerrar(); api.alFallar?.(Math.max(0, indice)); } });
     document.addEventListener('keydown', teclas);
     document.addEventListener('visibilitychange', ocultar);
     addEventListener('resize', medir);
@@ -1400,7 +1402,7 @@ void main() {
     letra.then(() => {
       if (cerrado) return;
       cargando.remove();
-      ir(0);
+      ir(api.desde || 0);
       cuadro = requestAnimationFrame(paso);
       // El resto de las formas y portadas, en el orden en que van a salir
       [() => F.min(0.07), () => F.min(0.21), () => F.min(0.46), () => F.min(0.74), () => F.min(0.92), F.min, F.gota, F.disco, F.dias, F.racha, F.reloj, F.record, ...(genero ? [F.genero] : []), ...(art ? [F.artista, F.barras] : []), ...cuenta.map((s) => () => F.numero(s.n)), () => F.numero(2), F.perso, F.escultura]

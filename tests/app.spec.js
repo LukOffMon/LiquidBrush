@@ -787,7 +787,8 @@ test.describe('Tu Año Líquido', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.clock.setFixedTime(new Date('2026-12-25T11:00:00'));
     await anoDeEscucha(page);
-    await page.goto('./');
+    // ?cine=0: la versión ligera, la de los equipos sin WebGL 2
+    await page.goto('./?cine=0');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await expect(page.locator('.rz-invite.is-live')).toContainText('Tu Año Líquido 2026');
     await expect(page.locator('.toast')).toContainText('Tu Año Líquido 2026 ya está aquí', { timeout: 6000 });
@@ -827,16 +828,16 @@ test.describe('Tu Año Líquido', () => {
     await page.goto('./?view=stats');
     await expect(page.locator('.rz-invite')).toContainText('Tu Año Líquido 2026');
     await page.locator('.rz-invite-btn').click();
-    await expect(page.locator('.resumen[open]')).toBeVisible();
+    await expect(page.locator('.ano[open]')).toBeVisible({ timeout: 15000 });
   });
 
-  // v124: la película de metal. Aquí no hay tarjeta gráfica: ?cine la fuerza (va despacio, pero va)
+  // v124: la película de metal. Aquí no hay tarjeta gráfica: va despacio, pero va
   test('la película: portada, escenas, adivina, tarjeta y playlist', async ({ page }) => {
     test.setTimeout(90000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await anoDeEscucha(page);
-    await page.goto('./?resumen=2026&cine=1');
+    await page.goto('./?resumen=2026');
     await expect(page.locator('.ano[open]')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.en-portada')).toContainText('Tu Año Líquido', { timeout: 15000 });
     const escenas = await page.evaluate(() => window.__cine.escenas);
@@ -864,12 +865,40 @@ test.describe('Tu Año Líquido', () => {
     expect(errors).toEqual([]);
   });
 
+  // v126: antes, con el modo MP3 o «Reducir movimiento» salía la versión ligera sin decir nada
+  test('la película sale también en modo MP3 y con «Reducir movimiento», y vuelve si el teléfono corta los gráficos', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('liquidbrush:settings', JSON.stringify({ ultra: true })));
+    await anoDeEscucha(page);
+    await page.goto('./?resumen=2026');
+    await expect(page.locator('.en-portada')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('html')).toHaveClass(/\bultra\b/);
+    // Las letras de la película conservan su entrada aunque el modo MP3 quite las animaciones
+    expect(await page.locator('.ano-l > span').first().evaluate((n) => getComputedStyle(n).transitionProperty)).toBe('transform');
+    await page.evaluate(() => window.__cine.ir(4));
+    await expect(page.locator('.ano')).toHaveAttribute('data-escena', 'hora');
+    await page.evaluate(() => document.querySelector('.ano-metal').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await expect(page.locator('.ano')).toHaveCount(0);
+    await expect(page.locator('.ano')).toHaveAttribute('data-escena', 'hora', { timeout: 20000 });
+    await expect(page.locator('.resumen[open]')).toHaveCount(0);
+  });
+
+  test('a quien ya vio la versión ligera se le avisa una vez de la película', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-26T11:00:00'));
+    await anoDeEscucha(page);
+    await page.addInitScript(() => localStorage.setItem('liquidbrush:resumen-aviso', '2026'));
+    await page.goto('./');
+    await expect(page.locator('.toast')).toContainText('Tu Año Líquido 2026 ahora es una película', { timeout: 10000 });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('liquidbrush:resumen-cine'))).toBe('2026');
+  });
+
   test('con poca música lo dice; con la justa, la película abre sin escenas vacías', async ({ page }) => {
     const cat = await (await page.request.get('./catalog.json')).json();
     const id = cat.playlists[0].trackIds[0];
     const abrir = async (segundos) => {
       await page.addInitScript(([i, s]) => localStorage.setItem('liquidbrush:listen', JSON.stringify({ '2026-05-04': { s: { [i]: s }, p: { [i]: 3 }, h: [0, 0, 0, s] } })), [id, segundos]);
-      await page.goto('./?resumen=2026&cine=1');
+      await page.goto('./?resumen=2026');
     };
     await abrir(600);
     await expect(page.locator('.toast')).toContainText('Aún no hay suficiente música en 2026', { timeout: 8000 });
