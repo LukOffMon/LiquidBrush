@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v126",
+      "date": "diciembre 2026",
+      "title": "Tu Año Líquido, la película, para todos",
+      "items": [
+        "La película en metal de Tu Año Líquido ahora sale en todos los dispositivos que pueden dibujarla, también en modo MP3. Antes, algunos veían una versión simple.",
+        "¿Ya viste la versión simple? Vuelve a verlo: está en Inicio hasta el 15 de enero.",
+        "Si bloqueas el teléfono a media película, al volver sigue en la misma escena.",
+        "Con «Reducir movimiento», la película va más tranquila."
+      ]
+    },
+    {
       "version": "v125",
       "date": "diciembre 2026",
       "title": "Tu MP3, a tu manera",

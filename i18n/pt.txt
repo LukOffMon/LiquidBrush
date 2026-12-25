@@ -2646,6 +2646,7 @@ Não foi possível carregar {1}
 Ver seu Ano Líquido {1}
 Chega em 25 de dezembro: falta{1} {2} dia{3}. Tudo o que você ouvir até lá conta.
 Rever seu Ano Líquido {1}
+Seu Ano Líquido {1} agora é um filme. Veja de novo.
 Seu Ano Líquido {1} chegou.
 Adicionada «{1}».
 {1} adicionadas.

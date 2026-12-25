@@ -5925,9 +5925,10 @@ textarea {
   scroll-behavior: auto;
 }
 
-.ultra *,
-.ultra *::before,
-.ultra *::after {
+/* Menos en la película de Tu Año Líquido (.ano): esa se ve entera también en modo MP3 */
+.ultra :where(:not(.ano, .ano *)),
+.ultra :where(:not(.ano, .ano *))::before,
+.ultra :where(:not(.ano, .ano *))::after {
   animation: none !important;
   transition: none !important;
   -webkit-backdrop-filter: none !important;

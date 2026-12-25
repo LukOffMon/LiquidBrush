@@ -21430,8 +21430,8 @@ void main() {
      - Stats se ven todos los días; esto es un evento: llega el 25 de diciembre y se puede ver
        hasta el 15 de enero (antes, Stats cuenta los días que faltan; después, se puede volver a ver).
      - v124: es una película de metal líquido (ano.js, se carga al abrirla). Lo de aquí abajo calcula los
-       datos y dibuja la versión ligera: 16 escenas (~12 s cada una) para equipos sin tarjeta gráfica, el
-       modo ultraligero o «Reducir movimiento». Las dos duran unos 3 min y llevan fragmentos de tus canciones.
+       datos y dibuja la versión ligera: 16 escenas (~12 s cada una), solo para equipos sin WebGL 2 (v126).
+       Las dos duran unos 3 min y llevan fragmentos de tus canciones.
        Se avanza tocando a la derecha, se vuelve a la izquierda, se pausa manteniendo pulsado.
        Todo se calcula aquí, con el registro de escucha (listen.log).
      - ?resumen=2026 en la dirección lo abre en cualquier fecha (para verlo antes de tiempo).
@@ -21439,6 +21439,7 @@ void main() {
   const RESUMEN_SLIDE_MS = 12000;
   const RESUMEN_MIN_SECONDS = 20 * 60;
   const RESUMEN_SEEN = 'liquidbrush:resumen-aviso';
+  const RESUMEN_CINE = 'liquidbrush:resumen-cine';
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   // Temporada del evento: del 25 de diciembre al 15 de enero (el resumen es del año que termina)
@@ -22150,29 +22151,47 @@ void main() {
       return;
     }
     if (resumen.cine || resumen.abriendo) return;
-    if (puedeCine()) {
-      resumen.abriendo = true;
-      cargarCine().then(() => abrirCine(data)).catch((error) => {
-        console.warn('[Liquid] Tu Año Líquido se abre en su versión ligera:', error);
-        eq.paraVer = false;
-        openResumenLigero(data);
-      }).finally(() => { resumen.abriendo = false; });
-      return;
-    }
-    openResumenLigero(data);
+    resumen.caidas = 0;
+    verCine(data);
   }
 
-  // La película necesita una tarjeta gráfica de verdad (sin ella, WebGL va a pocos cuadros por segundo)
-  function puedeCine() {
-    if (new URLSearchParams(location.search).has('cine')) return true;
-    if (settings.ultra || reducedMotion() || !settings.motion || !HTMLDialogElement.prototype.showModal) return false;
+  // La película es para todo el mundo, también en modo MP3 o con «Reducir movimiento» (va en calma).
+  // La versión ligera queda solo para cuando no hay WebGL 2 o no se pudo cargar
+  function verCine(data, desde = 0) {
+    const graficos = tieneGraficos();
+    if (!graficos) { openResumenLigero(data); return; }
+    resumen.abriendo = true;
+    // Un fallo de red al cargarla no la da por perdida: se intenta otra vez
+    cargarCine().catch(() => cargarCine()).then(() => abrirCine(data, { desde, modesto: graficos === 'modestos' })).catch((error) => {
+      console.warn('[Liquid] Tu Año Líquido se abre en su versión ligera:', error);
+      eq.paraVer = false;
+      openResumenLigero(data);
+    }).finally(() => { resumen.abriendo = false; });
+  }
+
+  // El teléfono puede quitarle los gráficos a la página (al bloquearlo, sobre todo): se vuelve a la misma escena
+  function retomarCine(data, escena) {
+    if (++resumen.caidas > 3) { openResumenLigero(data); return; }
+    resumen.abriendo = true;
+    const seguir = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', seguir);
+      setTimeout(() => verCine(data, escena), 300);
+    };
+    document.addEventListener('visibilitychange', seguir);
+    seguir();
+  }
+
+  // false: sin WebGL 2 (o ?cine=0, para probar la ligera) · «modestos»: sin tarjeta gráfica, con menos resolución
+  function tieneGraficos() {
+    if (new URLSearchParams(location.search).get('cine') === '0' || !HTMLDialogElement.prototype.showModal) return false;
     try {
-      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      const gl = document.createElement('canvas').getContext('webgl2');
       if (!gl) return false;
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       const nombre = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return !/swiftshader|llvmpipe|software|basic render/i.test(nombre);
+      return /swiftshader|llvmpipe|software|basic render/i.test(nombre) ? 'modestos' : 'buenos';
     } catch { return false; }
   }
 
@@ -22190,7 +22209,7 @@ void main() {
     return Promise.all([pieza('link', { rel: 'stylesheet', href: cineUrl('ano.min.css') }), pieza('script', { src: cineUrl('ano.min.js') })]);
   }
 
-  function abrirCine(data) {
+  function abrirCine(data, { desde = 0, modesto = false } = {}) {
     const lista = data.songs.slice(0, 50).map((x) => x.track);
     resumen.data = data;
     // En iPhone la música va por el reproductor normal: así no se corta al bloquear la pantalla
@@ -22218,8 +22237,12 @@ void main() {
       compartir: shareResumenFile,
       guardarLista: () => saveResumenPlaylist(data),
       alCerrar: () => { resumen.cine = null; eq.paraVer = false; },
-      alFallar: () => openResumenLigero(data)
+      desde,
+      modesto,
+      calma: reducedMotion() || !settings.motion,
+      alFallar: (escena) => retomarCine(data, escena)
     });
+    storage.set(RESUMEN_CINE, data.year);
     haptic(20);
   }
 
@@ -22295,10 +22318,14 @@ void main() {
       return;
     }
     const season = resumenSeason();
-    if (season === null || storage.get(RESUMEN_SEEN, 0) === season) return;
-    if (resumenData(season).empty) return;
+    if (season === null || resumenData(season).empty) return;
+    const avisado = storage.get(RESUMEN_SEEN, 0) === season;
+    // v126: a quien ya le salió el aviso se le cuenta, una vez, que ahora puede ver la película
+    if (avisado && (storage.get(RESUMEN_CINE, 0) === season || !tieneGraficos())) return;
     storage.set(RESUMEN_SEEN, season);
-    setTimeout(() => showToast(`Tu Año Líquido ${season} ya está aquí.`, { label: 'Verlo', run: () => openResumen(season) }), 2500);
+    storage.set(RESUMEN_CINE, season);
+    const texto = avisado ? `Tu Año Líquido ${season} ahora es una película. Vuelve a verlo.` : `Tu Año Líquido ${season} ya está aquí.`;
+    setTimeout(() => showToast(texto, { label: 'Verlo', run: () => openResumen(season) }), 2500);
   }
 
   /* ---------- Tus archivos (v109, F5) ----------

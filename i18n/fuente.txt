@@ -2646,6 +2646,7 @@
 ~ Ver tu Año Líquido {1}
 ~ Llega el 25 de diciembre: falta{1} {2} día{3}. Todo lo que escuches hasta entonces cuenta.
 ~ Volver a ver tu Año Líquido {1}
+~ Tu Año Líquido {1} ahora es una película. Vuelve a verlo.
 ~ Tu Año Líquido {1} ya está aquí.
 ~ Añadida «{1}».
 ~ {1} añadidas.
