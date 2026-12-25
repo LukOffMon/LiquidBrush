@@ -75,9 +75,12 @@ test('el modo MP3 se personaliza y se recuerda; la rueda manda', async ({ page }
   await abrir(page, { ajustes: { ultra: true } });
   await page.locator('#settingsBtn').click();
   await page.locator('[data-ajuste="mp3"]').click();
+  await page.locator('[data-pestana="pantalla"]').click();
   await page.locator('.mp3-muestra[data-pantalla="verde"]').click();
+  await page.locator('[data-pestana="carcasa"]').click();
   await page.locator('.mp3-muestra[data-carcasa="hueso"]').click();
   await expect(page.locator('.mp3-muestra[data-pantalla="verde"]')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => (await ajustesGuardados(page)).mp3.carcasa).toBe('hueso');
   await page.goto('./?view=library');
   await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
   await expect(page.locator('html')).toHaveAttribute('data-mp3-pantalla', 'verde');
@@ -87,6 +90,97 @@ test('el modo MP3 se personaliza y se recuerda; la rueda manda', async ({ page }
   const antes = await page.evaluate(() => window.liquidEstado.queueIndex);
   await page.evaluate(() => document.querySelector('.mp3-tecla.es-next').click());
   await expect.poll(() => page.evaluate(() => window.liquidEstado.queueIndex)).toBe(antes + 1);
+});
+
+const sonandoMp3 = async (page, info, mp3 = {}) => {
+  await abrir(page, { ajustes: { ultra: true, mp3 } });
+  await page.locator('#trackList .track .track-main').nth(1).click();
+  await page.waitForFunction(() => window.liquidEstado.currentTrack);
+  if (info.project.name === 'movil') await page.locator('.player-track').click();
+  await page.waitForTimeout(500);
+};
+
+test('modo MP3: la rueda cabe entera, girarla no cambia de canción y con el menú abierto lo recorre', async ({ page }, info) => {
+  await sonandoMp3(page, info);
+  const rueda = page.locator('.mp3-rueda');
+  await rueda.scrollIntoViewIfNeeded();
+  const r = await rueda.boundingBox();
+  expect(Math.abs(r.width - r.height)).toBeLessThan(2);
+  const lcd = await page.locator('#mp3Lcd').boundingBox();
+  expect(lcd.x).toBeGreaterThanOrEqual(0);
+  expect(lcd.x + lcd.width).toBeLessThanOrEqual(page.viewportSize().width);
+  // Media vuelta con el puntero, por el aro
+  const girar = async () => {
+    const [cx, cy, radio] = [r.x + r.width / 2, r.y + r.height / 2, r.width * 0.42];
+    for (let i = 0; i <= 20; i++) {
+      const a = -Math.PI / 4 + (Math.PI * i) / 20;
+      await page.mouse.move(cx + radio * Math.cos(a), cy + radio * Math.sin(a));
+      if (!i) await page.mouse.down();
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+  };
+  const antes = await page.evaluate(() => { window.liquidEstado.volume = 0.3; return window.liquidEstado.queueIndex; });
+  await girar();
+  expect(await page.evaluate(() => window.liquidEstado.queueIndex)).toBe(antes);
+  expect(await page.evaluate(() => window.liquidEstado.volume)).toBeGreaterThan(0.5);
+  await expect(rueda).toBeVisible();
+  await page.locator('.mp3-tecla.es-menu').click();
+  await expect(page.locator('.mp3-menu')).toBeVisible();
+  await expect(page.locator('.mp3-menu-fila').first()).toHaveAttribute('aria-selected', 'true');
+  await girar();
+  await expect(page.locator('.mp3-menu-fila').first()).toHaveAttribute('aria-selected', 'false');
+  expect(await page.evaluate(() => window.liquidEstado.queueIndex)).toBe(antes);
+});
+
+test('modo MP3: el menú llega a una canción con el teclado y vuelve atrás por niveles', async ({ page }, info) => {
+  await sonandoMp3(page, info);
+  const titulo = page.locator('.mp3-menu-cabeza b');
+  await page.locator('.mp3-tecla.es-menu').click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(titulo).toHaveText('Canciones');
+  await page.keyboard.press('Escape');
+  // Al volver sigue marcado «Canciones»
+  await expect(titulo).toHaveText('Menú');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  const nombre = await page.locator('.mp3-menu-fila[aria-selected="true"] b').textContent();
+  await page.locator('.mp3-tecla.es-centro').click();
+  await expect(page.locator('.mp3-menu')).toBeHidden();
+  await expect(page.locator('#mp3LcdTitle')).toHaveText(nombre);
+});
+
+test('modo MP3: modelos, colores propios, botones en vez de rueda y «De fábrica»', async ({ page }, info) => {
+  // Quien apagó la rueda en la versión anterior sigue sin ella
+  await abrir(page, { ajustes: { ultra: true, mp3: { rueda: false } } });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-mp3-mandos', 'nada');
+  await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="mp3"]').click();
+  // El aparato no se va de la vista al bajar por las opciones
+  await page.locator('.mp3-modelo-boton', { hasText: 'Jardín' }).click();
+  await expect(page.locator('.mp3-aparato')).toBeInViewport();
+  await expect(page.locator('.mp3-modelo-boton', { hasText: 'Jardín' })).toHaveAttribute('aria-checked', 'true');
+  await page.locator('[data-pestana="pantalla"]').click();
+  await page.locator('.mp3-muestra[data-pantalla="propia"]').click();
+  await page.locator('[data-color="cristal"]').fill('#102030');
+  // Una letra que no se leería se corrige sola
+  await page.locator('[data-color="tinta"]').fill('#112233');
+  await expect(page.locator('.mp3-aviso-color')).toBeVisible();
+  await page.locator('[data-pestana="mandos"]').click();
+  await page.locator('.mp3-segmento[data-mandos="teclas"]').click();
+  await expect(html).toHaveAttribute('data-mp3-mandos', 'teclas');
+  await expect.poll(async () => (await ajustesGuardados(page)).mp3.cristal).toBe('#102030');
+  await page.reload();
+  await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
+  await expect(html).toHaveAttribute('data-mp3-pantalla', 'propia');
+  await expect(html).toHaveAttribute('data-mp3-mandos', 'teclas');
+  if (info.project.name === 'movil') return;
+  await page.locator('#settingsBtn').click();
+  await page.locator('[data-ajuste="mp3"]').click();
+  await page.locator('.mp3-acciones button', { hasText: 'De fábrica' }).click();
+  await expect(html).toHaveAttribute('data-mp3-mandos', 'rueda');
 });
 
 test('compartir una canción da un enlace corto y ese enlace la abre', async ({ page }) => {

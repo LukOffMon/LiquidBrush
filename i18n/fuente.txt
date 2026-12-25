@@ -205,6 +205,7 @@
 = Perfil
 = ¿Por qué no suena?
 = Modo MP3
+= Usar Liquid como MP3
 = Liquid como un reproductor de bolsillo: pantalla de texto, nada que se mueva, lo mínimo de batería.
 = Búsqueda
 = Si algo no está en Liquid, se busca fuera y llega marcado
@@ -310,6 +311,34 @@
 = Lluvia de señores
 = El ojo entre manos
 = Ajedrez de gotas
+= Ámbar
+= Verde
+= Azul
+= Papel
+= Rojo
+= Menta
+= Hielo
+= Violeta
+= Rosa
+= Noche
+= Grafito
+= Hueso
+= Cobalto
+= Cereza
+= Negro
+= Acero
+= Bosque
+= Mostaza
+= Lila
+= Turquesa
+= Clásico
+= Bolsillo
+= Ladrillo
+= Arcade
+= Océano
+= Espía
+= Gelatina
+= Jardín
 = pt-BR
 = (pointer: coarse)
 = dialog[open]
@@ -883,7 +912,6 @@
 = canciones fuera de Liquid
 = Seleccionar
 = ¿No es lo que buscabas? Pídela
-= input, select, .lyrics-body
 = No hay canciones para reproducir.
 = Sin conexión: descarga la playlist para escucharla offline.
 = Géneros
@@ -928,6 +956,7 @@
 = mp3LcdPos
 = mp3LcdTitle
 = mp3LcdArtist
+= mp3LcdAlbum
 = mp3LcdSigue
 = mp3LcdVerso
 = mp3LcdModos
@@ -999,7 +1028,6 @@
 = Times
 = 'Times New Roman', Tinos, Times, Georgia, serif
 = 'Rubik Wet Paint', 'Syne', sans-serif
-= Noche
 = Gota
 = radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
@@ -1308,35 +1336,86 @@
 = Enviando…
 = Lo que pediste
 = Varios
-= Ámbar
-= Verde
-= Azul
-= Papel
-= Rojo
-= Grafito
-= Hueso
-= Cobalto
-= Cereza
-= setting switch
-= ♪ la letra, aquí
-= Tu canción
-= La siguiente
-= Mandos del modo MP3
-= Menú
-= Menú: volver a la biblioteca
-= Anterior
-= Reproducir o pausar
-= Favorita
-= Letra de la pantalla
-= Enorme
+= Sin canciones
+= Sin playlists
+= Sin artistas
+= Cola
+= La cola está vacía
+= Aspecto
+= Modelos
 = Pantalla
 = Carcasa
-= Rueda
-= Gira el dedo para avanzar o retroceder.
-= Gira el dedo para subir o bajar el volumen.
+= Todos los ajustes
+= Menú
+= Sonando
+= Letra grande
+= Vacío
+= Favorita
+= Cola de reproducción
+= Elige primero una canción.
+= Mandos del modo MP3
+= Anterior
+= setting switch
+= El disco
+= ♪ la letra, aquí
+= Abc
+= Ya tienes 8 modelos guardados. Borra alguno para guardar otro.
+= Ponle nombre a tu MP3:
+= El modo MP3 vuelve a estar como de fábrica. Tus modelos siguen ahí.
+= Tu canción
+= La siguiente
+= De fábrica
+= Con ese fondo la letra no se leería: Liquid la ajusta un poco.
+= Tamaño
+= Chico
+= Al girar la rueda
+= Avanza la canción
+= Cambia de canción
+= Con el menú abierto, lo recorre.
+= Botón del centro
+= Play
+= Tipo de letra
+= Terminal
+= Píxel
+= Tamaño de la letra
+= Chica
+= Enorme
+= Barra de progreso
+= Bloques
+= Lisa
+= Puntos
+= Tiempo
+= Lo que dura
+= Lo que falta
 = Letra de la canción
+= El verso que suena, si la letra está sincronizada.
 = La que sigue
+= Álbum
 = Reloj
+= Número en la cola
+= Rayas de cristal
+= Las líneas finas de una pantalla antigua.
+= Cuerpo
+= Teclas
+= Acabado
+= Mate
+= Translúcido
+= Fondo de la app
+= Negro puro
+= De la carcasa
+= Negro puro gasta menos en pantallas OLED.
+= Mandos
+= Rueda
+= Botones
+= Ninguno
+= Clic al tocar
+= Una vibración muy corta en cada paso.
+= Listas
+= Filas de canciones
+= Compactas
+= Normales
+= Amplias
+= Partes del modo MP3
 = ¿Dónde vas a usar Liquid?
 = Parece que estás aquí
 = Acomodamos botones, listas y gestos a tu pantalla. Se cambia cuando quieras en Ajustes → Apariencia.
@@ -1621,13 +1700,21 @@
 = ZIP incompleto.
 = ZIP dañado.
 = Este ZIP usa una compresión que este navegador no sabe abrir.
+= Listo para copiar.
+= Ojo: el motor está casi lleno.
+= De cada lista de Spotify se copian las primeras 100 canciones.
+= La clave del motor no es correcta. Corrígela o bórrala en «Motor», aquí abajo.
+= El motor responde, pero todavía es la versión que pide clave. En su laptop, vuelve a pegar el comando de instalación y quedará abierto.
+= El motor está apagado o sin conexión. En su laptop, abre «Motor de Liquid» y vuelve a intentarlo.
+= Liquid aún no conoce la dirección del motor. Pégala una vez en «Motor», aquí abajo: no hace falta clave.
+= Buscando el motor…
+= No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Conectado, pero la clave no es correcta.
+= Conectado, pero este motor pide clave. Escríbela, o vuelve a ejecutar el instalador en su laptop para que quede abierto.
 = Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).
 = Spotify sin claves: de cada lista se copian las primeras 100 canciones.
 = Ojo: el servidor está casi lleno.
-= No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Pega primero el enlace de una playlist.
-= Primero conecta Liquid con tu motor (arriba, en «Conecta tu motor»).
 = Tu motor está desactualizado: bajará también lo que ya tienes y como mucho una tanda. Actualízalo en tu laptop.
 = Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.
 = No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.
@@ -1639,19 +1726,20 @@
 = tu playlist
 = No se pudo copiar esa playlist.
 = Playlist copiada
-= Código copiado. En tu otro dispositivo: Copiar → Recibir con un código. Incluye la clave del motor: compártelo solo con gente de confianza.
+= Incluye la clave del motor: compártelo solo con gente de confianza.
 = Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):
 = Ese código no es de Liquid. Debe empezar por «LQ1.».
 = la copia
 = No se pudo conectar con el motor.
 = esta copia
 = Copiar una playlist
-= De YouTube o Spotify a este dispositivo, con sus datos. Suena sin conexión.
+= De YouTube o Spotify a este dispositivo, sin clave. Suena sin conexión y se queda solo aquí.
 = Pega el enlace de una playlist de YouTube o de Spotify (uno por línea), o canciones «Artista – Título»
 = Enlaces o canciones para copiar
 = Formato: M4A, el audio original. Rápido, ligero y suena en todos los teléfonos.
 = Guardar también los archivos (ZIP de hasta 100 canciones) en este dispositivo
 = Copiar la playlist a este dispositivo
+= Para que una canción salga en todos tus dispositivos, añádela en Ajustes → Tu laptop, con tu contraseña.
 = Tus copias
 = Recibir en este dispositivo
 = Una copia que hiciste en otro dispositivo, o un paquete de Liquid que ya tienes.
@@ -1661,11 +1749,10 @@
 = Recibir
 = Abrir un paquete de Liquid (.zip)
 = Abrir un paquete (.zip)
-= Conecta tu motor
-= Motor
-= Paso 1: pega la dirección y una clave de tu motor (las que te dio al encenderlo en tu laptop o servidor). Se guardan solo en este dispositivo.
-= El motor es tu servidor de playlist-mp3: baja las canciones y se las pasa a Liquid. La dirección y la clave se guardan solo en este dispositivo.
+= Motor (avanzado)
+= El motor es el programa que baja las canciones y se las pasa a Liquid. Liquid lo busca solo: escribe aquí una dirección únicamente si no lo encuentra o quieres usar otro. Se guarda solo en este dispositivo.
 = Dirección del motor
+= Clave (solo si tu motor la pide)
 = Clave del motor
 = Guardar y probar la conexión con el motor
 = Guardar y probar
@@ -1845,6 +1932,7 @@
 = Pon una canción para ver su letra en una ventana flotante.
 = El navegador no ha dejado abrir la ventana flotante.
 = Letra · Liquid
+= Reproducir o pausar
 = Todavía no hay letra para esta canción.
 = Me gusta
 = Nada sonando
@@ -1867,7 +1955,6 @@
 = Mil gotas
 = Río crecido
 = Cascada
-= Océano
 = Horas de música
 = Primera hora
 = Tarde entera
@@ -2000,7 +2087,6 @@
 = Ver hitos
 = Más formas de escuchar
 = Letra a pantalla completa (K)
-= Letra grande
 = Letra en una ventana flotante, encima de las demás apps
 = Letra flotante
 = Bucle A–B: repetir un trozo (B)
@@ -2476,6 +2562,13 @@
 ~ Te responderá a {1} y te llegará un acuse con tu número de petición.
 ~ «{1}». Te contestará desde {2}{3} (mira también en Spam). Cuando la canción llegue a Liquid, te avisamos aquí.
 ~ ¡Llegó «{1}», la que pediste!
+~ mp3MenuFila{1}
+~ linear-gradient(135deg, {1} 50%, {2} 50%)
+~ Borrar «{1}»
+~ Modelo borrado: {1}
+~ Modelo guardado: {1}
+~ mp3Tab-{1}
+~ mp3Sec-{1}
 ~ {1} canciones
 ~ Tu música en un solo lugar: {1} listas para sonar. Te enseñamos lo principal en 30 segundos.
 ~ Curva del ecualizador: {1}
@@ -2563,8 +2656,8 @@
 ~ ¿Quitar {1} de Liquid ({2})? Se borran las copias que Liquid guardó en este dispositivo; tus archivos originales no se tocan.
 ~ Añadiendo {1} de {2}…
 ~ {1} · {2} en este dispositivo
-~ El motor respondió con un error ({1}).
 ~ Conectado al motor {1} (yt-dlp {2}).
+~ El motor respondió con un error ({1}).
 ~ La copia «{1}» ya no está en el motor; aquí tienes {2}.
 ~ La copia «{1}» ya no está en el motor. Pídela otra vez.
 ~ {1} ya las tenías
@@ -2572,6 +2665,7 @@
 ~ Copia lista: {1} en «{2}»{3}.
 ~ Abre Liquid → Copiar → «Recibir con un código» y pega: {1}
 ~ Copia de «{1}»
+~ Código copiado. En tu otro dispositivo: Copiar → Recibir con un código.{1}
 ~ Recibiendo «{1}» en este dispositivo…
 ~ ¿Quitar «{1}» de la lista? Las canciones que ya llegaron se quedan en Liquid.
 ~ El motor la guarda {1} más para tus otros dispositivos.

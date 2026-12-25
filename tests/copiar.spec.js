@@ -140,12 +140,10 @@ test('clave mala, motor caído y sin motor: se explica qué pasa', async ({ page
   await preparar(page, { motor: false });
   await motorFalso(page, { claveBuena: 'otra-clave-distinta-123456' });
   await abrirCopiar(page);
-  // Sin motor: Copiar está desactivado y se ve dónde conectarlo
-  await expect(page.locator('[data-copiar="empezar"]')).toBeDisabled();
-  await expect(page.locator('.copiar-motor')).toHaveAttribute('open', '');
-  // …y va lo primero, para que en el móvil no quede escondido al final
-  await expect(page.locator('#copiarPanel > *').first()).toHaveClass(/copiar-motor/);
-  await expect(page.locator('.copiar-motor summary')).toHaveText('Conecta tu motor');
+  // Sin motor conocido: lo dice, y el botón se puede pulsar igual (vuelve a buscarlo)
+  await expect(page.locator('.copiar-conexion')).toHaveAttribute('data-estado', 'sin');
+  await expect(page.locator('[data-copiar="empezar"]')).toBeEnabled();
+  await page.locator('.copiar-motor summary').click();
   await page.locator('[data-copiar-campo="url"]').fill(`${MOTOR}/`);
   await page.locator('[data-copiar-campo="clave"]').fill(CLAVE);
   await page.locator('[data-copiar="probar"]').click();
@@ -160,6 +158,39 @@ test('clave mala, motor caído y sin motor: se explica qué pasa', async ({ page
   await page.locator('[data-copiar="probar"]').click();
   await expect(page.locator('.copiar-salud')).toContainText('No se pudo conectar');
   await expect(page.locator('.copiar-salud')).toHaveClass(/is-error/);
+});
+
+test.describe('sin clave', () => {
+// Sin service worker: motor.json tiene que pasar por el motor falso
+test.use({ serviceWorkers: 'block' });
+
+test('sin clave: encuentra el motor solo, cada dispositivo es distinto y no toca lo real', async ({ page }) => {
+  await preparar(page, { motor: false });
+  await page.route('**/motor.json', (route) => route.fulfill({ json: { url: MOTOR } }));
+  // Un motor abierto: acepta la contraseña al azar de este dispositivo
+  const token = `libre-${'b'.repeat(32)}`;
+  await page.addInitScript((t) => localStorage.setItem('liquidbrush:motor-dispositivo', JSON.stringify(t)), token);
+  const log = await motorFalso(page, { pasos: 1, claveBuena: token });
+  await abrirCopiar(page);
+  await expect(page.locator('.copiar-conexion')).toHaveAttribute('data-estado', 'ok');
+  await page.locator('[data-copiar-campo="texto"]').fill('Artista 1 - Tema 1');
+  await page.locator('[data-copiar="empezar"]').click();
+  await expect(page.locator('.copiar-card')).toContainText('Lista: 2 canciones en este dispositivo', { timeout: 20000 });
+  expect([...log.auth].filter(Boolean)).toEqual([`Bearer ${token}`]);
+  // La música queda en este dispositivo, no en la laptop
+  expect(await page.evaluate(() => localStorage.getItem('liquidbrush:motor'))).toBeNull();
+});
+
+test('un motor caído no bloquea nada: el estado lo explica y copiar vuelve a intentarlo', async ({ page }) => {
+  await preparar(page, { motor: false });
+  await page.route('**/motor.json', (route) => route.fulfill({ json: { url: MOTOR } }));
+  await page.route(`${MOTOR}/**`, (route) => route.abort('connectionrefused'));
+  await abrirCopiar(page);
+  await expect(page.locator('.copiar-conexion')).toHaveAttribute('data-estado', 'apagado');
+  await page.locator('[data-copiar-campo="texto"]').fill('Artista 1 - Tema 1');
+  await page.locator('[data-copiar="empezar"]').click();
+  await expect(page.locator('.toast').last()).toContainText('El motor está apagado');
+});
 });
 
 test('sin conexión con el motor a medias: espera y sigue cuando vuelve', async ({ page }) => {

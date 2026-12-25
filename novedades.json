@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v125",
+      "date": "diciembre 2026",
+      "title": "Tu MP3, a tu manera",
+      "items": [
+        "Modo MP3 renovado: diez modelos listos para usar, y todo se cambia: pantalla, carcasa, tipo y tamaño de letra, barra, acabado, mandos y listas. También con tus propios colores.",
+        "«Menú» abre un menú dentro de la pantallita: canciones, playlists, artistas, favoritas y cola, girando la rueda.",
+        "Tú decides qué hace la rueda al girar y qué hace el botón del centro. O cámbiala por botones.",
+        "Guarda tus propios modelos, o pulsa «Sorpréndeme».",
+        "Arreglado en el modo MP3: la rueda se cortaba, girarla podía cambiar de canción y los ajustes se trababan.",
+        "Copiar encuentra el motor solo y no pide clave. Lo que copias se queda en ese dispositivo; la música de Tu laptop sigue aparte, con su contraseña."
+      ]
+    },
+    {
       "version": "v124",
       "date": "diciembre 2026",
       "title": "Tu Año Líquido, en metal",
