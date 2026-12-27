@@ -608,7 +608,38 @@ def share_page(title, description, image, target, kind='music.song'):
 SONG_COVER_DIR = ROOT / 'covers' / 'songs'
 
 
-def assign_song_covers(tracks, previous_files, previous_map):
+# Canciones seguidas en una lista que no repiten icono: lo que cabe en la pantalla de un teléfono
+SIN_REPETIR = 9
+
+
+def separar_iconos(kept, listas):
+    """Que un icono no salga dos veces seguidas (ni casi) en la misma playlist: se intercambia con el de otra
+    canción, así la cuenta de cada icono no cambia."""
+    sitio = {tid: (lista, i) for lista in listas for i, tid in enumerate(lista)}
+
+    def choca(tid, icono):
+        if tid not in sitio:
+            return False
+        lista, i = sitio[tid]
+        cerca = lista[max(0, i - SIN_REPETIR + 1):i] + lista[i + 1:i + SIN_REPETIR]
+        return any(kept.get(otra) == icono for otra in cerca)
+
+    rng = random.Random(20261228)
+    todas = sorted(kept)
+    cambios = 0
+    for tid in [t for lista in listas for t in lista if t in kept]:
+        if not choca(tid, kept[tid]):
+            continue
+        for _ in range(400):
+            otra = rng.choice(todas)
+            if kept[otra] != kept[tid] and not choca(tid, kept[otra]) and not choca(otra, kept[tid]):
+                kept[tid], kept[otra] = kept[otra], kept[tid]
+                cambios += 1
+                break
+    return cambios
+
+
+def assign_song_covers(tracks, previous_files, previous_map, listas=()):
     files = [p.name for p in sorted(SONG_COVER_DIR.glob('song-[0-9][0-9].jpg'))]
     if not files:
         return [], {}
@@ -637,6 +668,7 @@ def assign_song_covers(tracks, previous_files, previous_map):
         kept[tid] = least
         counts[most] -= 1
         counts[least] += 1
+    separar_iconos(kept, listas)
     index = {name: i for i, name in enumerate(files)}
     return [f'covers/songs/{n}' for n in files], {tid: index[kept[tid]] for tid in sorted(kept)}
 
@@ -762,7 +794,7 @@ def main():
         previous = json.loads((ROOT / 'catalog.json').read_text(encoding='utf-8'))
     # Los iconos se reparten entre las canciones que se ven (sin copias), así cada icono sale las
     # mismas veces en la app (o con una de diferencia). Cada copia oculta lleva el icono de su original.
-    song_files, song_covers = assign_song_covers(unique, previous.get('songCoverFiles', []), previous.get('songCovers', {}))
+    song_files, song_covers = assign_song_covers(unique, previous.get('songCoverFiles', []), previous.get('songCovers', {}), [p['trackIds'] for p in out])
     original = {song_key(t)[1]: t['id'] for t in unique}
     for t in tracks:
         if t['id'] in song_covers:

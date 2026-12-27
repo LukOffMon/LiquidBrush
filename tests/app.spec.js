@@ -1,7 +1,7 @@
 // Recorridos principales de Liquid en móvil y escritorio.
 // No dependen del audio (los MP3 viven en Cloudflare R2): prueban la interfaz y la lógica.
 import { test, expect } from '@playwright/test';
-import { pulsar } from './ayuda.js';
+import { pulsar, aceptarPreguntas } from './ayuda.js';
 import { readFileSync } from 'node:fs';
 
 const isPhone = (page) => page.viewportSize().width <= 860;
@@ -54,7 +54,7 @@ test('Sonando se abre a pantalla completa en el móvil y Atrás la cierra', asyn
 });
 
 test('crear una playlist, borrarla y recuperarla de la papelera', async ({ page }) => {
-  page.on('dialog', (dialog) => dialog.accept());
+  await aceptarPreguntas(page);
   await page.goto('./');
   await expect(page.locator('#libCount')).not.toHaveText('0');
   await page.evaluate(() => document.querySelector('.tab[data-view="library"]').click());
@@ -281,18 +281,19 @@ test('crear cuenta: valida el correo y mide la contraseña', async ({ page }) =>
   await expect(page.locator('.cuenta-error')).toContainText('10 caracteres');
 });
 
-test('crear cuenta: el avatar ofrece las 8 fotos de perfil y la inicial', async ({ page }) => {
+test('crear cuenta: el avatar ofrece las 17 fotos de perfil y la inicial', async ({ page }) => {
   await page.goto('./?cuenta=alta');
   await page.fill('input[name="correo"]', 'hola@gmail.com');
   await page.locator('.cuenta-cta').click();
   await page.fill('input[name="clave"]', 'Ola-Turquesa-Lenta-2026');
   await page.locator('.cuenta-cta').click();
   const opciones = page.locator('.cuenta-avatares .cuenta-avatar-op');
-  await expect(opciones).toHaveCount(9);
+  await expect(opciones).toHaveCount(18);
   const fotos = page.locator('.cuenta-avatares img');
-  await expect(fotos).toHaveCount(8);
-  await expect(fotos.first()).toHaveAttribute('src', /avatars\/avatar-01-sm\.jpg$/);
+  await expect(fotos).toHaveCount(17);
+  await expect(fotos.first()).toHaveAttribute('src', /avatars\/avatar-09-sm\.webp$/);
   // Todas cargan de verdad
+  for (const foto of await fotos.all()) await foto.scrollIntoViewIfNeeded();
   await expect.poll(() => fotos.evaluateAll((els) => els.every((el) => el.complete && el.naturalWidth > 0))).toBe(true);
   await opciones.nth(3).click();
   await expect(opciones.nth(3)).toHaveAttribute('aria-checked', 'true');
@@ -1660,7 +1661,7 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
   const guardadas = (page) => page.evaluate(async () => (await (await caches.open('liquidbrush-audio')).keys()).length);
 
   test('una playlist se descarga entera, se comprueba y queda «Disponible sin conexión»', async ({ page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
+    await aceptarPreguntas(page);
     await servidor(page);
     await conPlaylist(page);
     await abrirPlaylist(page);
@@ -1672,7 +1673,7 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
   });
 
   test('si la red falla a mitad, reintenta solo', async ({ page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
+    await aceptarPreguntas(page);
     await servidor(page, { fallarPrimera: true });
     await conPlaylist(page);
     await abrirPlaylist(page);
@@ -1721,7 +1722,7 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
   test('iPhone sin CORS en el servidor: lo explica y no intenta en vano', async ({ browser }) => {
     const context = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
-    page.on('dialog', (dialog) => dialog.accept());
+    await aceptarPreguntas(page);
     await page.addInitScript(() => { localStorage.setItem('liquidbrush:tour', 'true'); localStorage.setItem('liquidbrush:cuenta-ofrecida', 'true'); });
     await page.route(/lrclib\.net/, (route) => route.abort());
     await servidor(page, { cors: false });
@@ -1736,13 +1737,13 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
   test('iPhone con CORS: descarga y, si se cierra la app a medias, sigue sola al volver', async ({ browser }) => {
     const context = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
-    page.on('dialog', (dialog) => dialog.accept());
     await page.addInitScript(() => { localStorage.setItem('liquidbrush:tour', 'true'); localStorage.setItem('liquidbrush:cuenta-ofrecida', 'true'); });
     await page.route(/lrclib\.net/, (route) => route.abort());
     await servidor(page, { lento: 1500 });
     await conPlaylist(page);
     await abrirPlaylist(page);
     await page.locator('.playlist-download').click();
+    await page.locator('#descargasDialog [data-dl="empezar"]').click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:dl-pending') || '[]').length)).toBe(1);
     // Se cierra a medias: al volver a abrirla, la descarga continúa sin preguntar
     await page.reload();
@@ -1753,7 +1754,7 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
   });
 
   test('Android sin CORS: se guarda igual (copia opaca)', async ({ page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
+    await aceptarPreguntas(page);
     await servidor(page, { cors: false });
     await conPlaylist(page);
     await abrirPlaylist(page);
@@ -1832,7 +1833,7 @@ test.describe('v77: descargas con CORS activo', () => {
   const mp3 = Buffer.concat(Array.from({ length: 120 }, () => frame));
   const ARTIST_IDS = JSON.parse(readFileSync(new URL('../musica/pepper.json', import.meta.url), 'utf8')).slice(0, 2).map((t) => `pepper:${t.id}`);
   test.beforeEach(async ({ page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
+    await aceptarPreguntas(page);
     await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Access-Control-Allow-Origin': '*', 'Content-Length': String(mp3.length) }, body: route.request().method() === 'HEAD' ? '' : mp3 }));
   });
   const guardadas = (page) => page.evaluate(async () => (await (await caches.open('liquidbrush-audio')).keys()).length);
@@ -2307,7 +2308,7 @@ test.describe('v96: menos memoria en imágenes', () => {
       const dpr = Math.min(devicePixelRatio, 2);
       return {
         total: imgs.length,
-        small: imgs.filter((i) => /-(xs|sm)\.jpg$/.test(i.src)).length,
+        small: imgs.filter((i) => /-(xs|sm)\.webp$/.test(i.src)).length,
         blurry: imgs.filter((i) => { const w = i.offsetWidth; return w > 0 && i.naturalWidth < w * dpr * 0.85; }).map((i) => i.src),
         oversized: imgs.filter((i) => { const w = i.offsetWidth; return w > 0 && i.naturalWidth > Math.max(160, w * dpr * 2.2); }).map((i) => `${i.naturalWidth}px a ${i.offsetWidth}px`)
       };

@@ -262,7 +262,11 @@ const ASSET_REFRESH_MS = 7 * 86400000;
 async function cacheFirstAsset(event, request) {
   const cache = await caches.open(DATA_CACHE);
   const cached = await cache.match(request);
-  if (!cached) return staleWhileRevalidate(request, DATA_CACHE);
+  if (!cached) {
+    // v128: la misma imagen guardada en JPG por una versión anterior vale igual (y sin conexión es la única)
+    const vieja = /\.webp$/.test(request.url) && await cache.match(request.url.replace(/\.webp$/, '.jpg'));
+    return vieja || staleWhileRevalidate(request, DATA_CACHE);
+  }
   // Una copia opaca (CSS de Google Fonts) no deja leer su fecha: se queda la guardada
   const savedAt = cached.type === 'opaque' ? Date.now() : Date.parse(cached.headers.get('date') || '') || 0;
   if (Date.now() - savedAt > ASSET_REFRESH_MS && self.navigator.onLine !== false) {
@@ -440,7 +444,7 @@ self.addEventListener('fetch', (event) => {
   // Portadas, fondos, iconos y tipografías no cambian: se sirven de la caché al instante.
   // v90: y ya no se vuelven a pedir en cada apertura (eran 100+ peticiones con datos móviles); se renuevan
   // como mucho una vez por semana
-  if ((url.origin === self.location.origin && /\/covers\/|\.(png|jpg|svg)$/.test(url.pathname))
+  if ((url.origin === self.location.origin && /\/covers\/|\.(png|jpg|webp|svg)$/.test(url.pathname))
     || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(cacheFirstAsset(event, request));
     return;

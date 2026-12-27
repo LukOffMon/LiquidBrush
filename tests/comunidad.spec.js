@@ -1,7 +1,7 @@
 // v118: playlists base y de la comunidad. Quitarlas solo cambia para quien las quita: 30 días en la Papelera, y después
 // vuelven al restablecer o con un enlace. La música de la laptop se reparte en las base sin tocar el catálogo.
 import { test, expect } from '@playwright/test';
-import { pulsar } from './ayuda.js';
+import { pulsar, aceptarPreguntas } from './ayuda.js';
 import fs from 'node:fs';
 
 const catalogo = JSON.parse(fs.readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'));
@@ -67,7 +67,7 @@ test('pasados 30 días no está en la Papelera; vuelve al restablecer o con un e
 test('quitar todas las base deja las tuyas y las de la comunidad', async ({ page }) => {
   await abrir(page);
   await verPlaylists(page);
-  page.once('dialog', (d) => d.accept());
+  await aceptarPreguntas(page);
   await page.evaluate(() => document.getElementById('baseQuitar').click());
   await expect(page.locator('#playlistGrid .pl-card-system')).toHaveCount(0);
   await expect(tarjeta(page, 'com:c-1')).toHaveCount(1);

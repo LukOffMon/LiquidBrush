@@ -546,17 +546,23 @@
   <!-- Añadir una canción a una playlist propia -->
   <dialog id="addDialog" class="sheet" aria-labelledby="addTitle">
     <div class="sheet-body">
-      <h2 id="addTitle" class="sheet-title">Añadir a playlist</h2>
-      <p id="addTrackName" class="sheet-text"></p>
+      <div class="cancion-cab">
+        <img id="addCover" alt="" width="56" height="56" decoding="async">
+        <h2 id="addTitle" class="sheet-title">Añadir a playlist</h2>
+        <p id="addTrackName" class="sheet-text"></p>
+      </div>
       <div class="sheet-quick">
-        <button id="addPlayNext" class="btn" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-play-next"></use></svg> Reproducir a continuación
+        <button id="addPlayNext" class="btn es-rapida" type="button" aria-label="Reproducir a continuación">
+          <svg class="icon" aria-hidden="true"><use href="#i-play-next"></use></svg> <span>Siguiente</span>
         </button>
-        <button id="addQueueEnd" class="btn" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-queue"></use></svg> Al final de la cola
+        <button id="addQueueEnd" class="btn es-rapida" type="button" aria-label="Al final de la cola">
+          <svg class="icon" aria-hidden="true"><use href="#i-queue"></use></svg> <span>A la cola</span>
         </button>
-        <button id="addDownload" class="btn" type="button" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> <span>Descargar (sin conexión)</span>
+        <button id="addFav" class="btn es-rapida" type="button" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg> <span>Favorita</span>
+        </button>
+        <button id="addDownload" class="btn es-rapida" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> <span>Descargar</span>
         </button>
         <button id="addArtist" class="btn" type="button">
           <svg class="icon" aria-hidden="true"><use href="#i-person"></use></svg> Ir al artista
@@ -572,6 +578,7 @@
         </button>
       </div>
       <div id="addIn" class="pl-in" hidden></div>
+      <h3 id="addListTitle" class="connect-subtitle">Añadir a playlist</h3>
       <ul id="addList" class="add-list"></ul>
       <div class="sheet-actions">
         <button class="btn" type="button" data-close>Cerrar</button>
@@ -1024,6 +1031,7 @@
       <section class="settings-group" aria-labelledby="setDownTitle">
         <h3 id="setDownTitle" class="settings-group-title">Descargas y espacio</h3>
         <p id="storageInfo" class="sheet-note">Calculando…</p>
+        <button id="verDescargas" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Ver la cola y lo descargado</span></button>
         <label class="setting switch">
           <span class="setting-text">
             <span class="setting-name">Descargar favoritas</span>

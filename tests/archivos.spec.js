@@ -2,7 +2,7 @@
 // con sus etiquetas y portada, suenan desde el dispositivo (también sin conexión), aparecen al buscar y se
 // pueden quitar. Los archivos de prueba son tonos de 3 s generados con ffmpeg (tests/archivos/).
 import { test, expect } from '@playwright/test';
-import { pulsar } from './ayuda.js';
+import { pulsar, aceptarPreguntas } from './ayuda.js';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -82,7 +82,7 @@ test('sin conexión: siguen ahí, aparecen al buscar y suenan', async ({ page, c
 });
 
 test('se quitan una a una o todas, y lo repetido no se duplica', async ({ page }) => {
-  page.on('dialog', (dialog) => dialog.accept());
+  await aceptarPreguntas(page);
   await anadir(page);
   // Otra vez lo mismo: no se duplica
   await page.locator('#archivosInput').setInputFiles(ARCHIVOS.filter((f) => /rio\.mp3$/.test(f)));
