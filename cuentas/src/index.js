@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -97,8 +97,8 @@ function claveValida(texto) {
 const nombreLimpio = (texto) => String(texto || '').replace(/\p{Cc}/gu, '').trim().slice(0, 40) || null;
 const avatarLimpio = (texto) => {
   const a = String(texto || '').trim();
-  // Avatares: una de las 8 fotos de perfil (avatars/) o la inicial con color. Nada más.
-  return /^(inicial:#[0-9a-f]{6}|foto:0[1-8])$/i.test(a) ? a : null;
+  // Avatares: una de las fotos de perfil (avatars/) o la inicial con color. Nada más.
+  return /^(inicial:#[0-9a-f]{6}|foto:(0[1-9]|[1-3]\d))$/i.test(a) ? a : null;
 };
 
 function nombreDispositivo(request, propio) {
@@ -881,7 +881,8 @@ const puedeVer = (nivel, quien) => nivel === 'todos' || (nivel === 'amigos' && (
 function vistaPerfil(fila, quien) {
   const p = privacidadLimpia(JSON.parse(fila.privacidad || '{}'));
   const e = JSON.parse(fila.escaparate || '{}');
-  const vista = { alias: fila.alias, nombre: fila.nombre || fila.alias, avatar: fila.avatar || null, relacion: quien };
+  const vista = { alias: fila.alias, nombre: fila.nombre || fila.alias, avatar: fila.avatar || null, relacion: quien,
+    banner: fila.banner ? JSON.parse(fila.banner) : null, estado: fila.estado || '' };
   if (puedeVer(p.escuchando, quien)) vista.escuchando = escuchaVisible(fila);
   if (puedeVer(p.gusto, quien)) vista.gusto = { a: e.a || [], t: e.t || [], m: e.m || 0 };
   if (puedeVer(p.hitos, quien)) vista.hitos = e.h || 0;
@@ -906,16 +907,17 @@ async function socialYo(env, request) {
       alias = nuevo;
     }
     if (!alias) throw new ErrorApi('alias_invalido');
+    const estado = 'estado' in b ? textoCorto(b.estado, 60) || null : actual?.estado || null;
     const privacidad = JSON.stringify(privacidadLimpia(b.privacidad, actual ? privacidadLimpia(JSON.parse(actual.privacidad || '{}')) : MODULOS));
     const escaparate = 'escaparate' in b ? escaparateLimpio(b.escaparate) : actual?.escaparate || '{}';
     // Si apagas «escuchando ahora», lo último que sonó se borra en el acto
     const apagado = JSON.parse(privacidad).escuchando === 'nadie';
     try {
       await env.DB.prepare(
-        `INSERT INTO perfiles (usuario, alias, privacidad, escaparate, actualizado) VALUES (?1, ?2, ?3, ?4, ?5)
+        `INSERT INTO perfiles (usuario, alias, privacidad, escaparate, actualizado, estado) VALUES (?1, ?2, ?3, ?4, ?5, ?7)
          ON CONFLICT (usuario) DO UPDATE SET alias = excluded.alias, privacidad = excluded.privacidad, escaparate = excluded.escaparate,
-           actualizado = excluded.actualizado, escucha = CASE WHEN ?6 THEN NULL ELSE escucha END, escucha_fecha = CASE WHEN ?6 THEN NULL ELSE escucha_fecha END`
-      ).bind(usuario, alias, privacidad, escaparate, t, apagado ? 1 : 0).run();
+           actualizado = excluded.actualizado, estado = excluded.estado, escucha = CASE WHEN ?6 THEN NULL ELSE escucha END, escucha_fecha = CASE WHEN ?6 THEN NULL ELSE escucha_fecha END`
+      ).bind(usuario, alias, privacidad, escaparate, t, apagado ? 1 : 0, estado).run();
     } catch (error) {
       if (/UNIQUE/i.test(String(error?.message))) throw new ErrorApi('alias_ocupado', 409);
       throw error;
@@ -938,8 +940,10 @@ async function socialEscuchando(env, request) {
     await env.DB.prepare('UPDATE perfiles SET escucha = NULL, escucha_fecha = NULL WHERE usuario = ?1').bind(usuario).run();
     return json(env, request, { ok: true, guardado: false });
   }
+  // p: por qué segundo va (para «Escuchar con»)
+  const segundo = Math.max(0, Math.min(36000, Math.floor(Number(b.p) || 0)));
   await env.DB.prepare('UPDATE perfiles SET escucha = ?1, escucha_fecha = ?2 WHERE usuario = ?3')
-    .bind(JSON.stringify({ ...c, s: b.s === false ? 0 : 1 }), ahora(), usuario).run();
+    .bind(JSON.stringify({ ...c, s: b.s === false ? 0 : 1, p: segundo }), ahora(), usuario).run();
   return json(env, request, { ok: true, guardado: true });
 }
 
@@ -980,7 +984,7 @@ async function socialAmigos(env, request) {
   results.forEach((f) => {
     if (f.aceptada) {
       const v = vistaPerfil(f, 'amigos');
-      amigos.push({ alias: v.alias, nombre: v.nombre, avatar: v.avatar, escuchando: v.escuchando ?? null });
+      amigos.push({ alias: v.alias, nombre: v.nombre, avatar: v.avatar, estado: v.estado, escuchando: v.escuchando ?? null });
     } else {
       const corto = { alias: f.alias, nombre: f.nombre || f.alias, avatar: f.avatar || null };
       (iguales(new Uint8Array(f.de), usuario) ? enviadas : recibidas).push(corto);
@@ -989,7 +993,8 @@ async function socialAmigos(env, request) {
   // Primero quien suena ahora; luego quien sonó hace menos; luego por nombre
   const orden = (a) => (a.escuchando ? (a.escuchando.s ? 0 : 1) * 1e9 + a.escuchando.hace : 2e9);
   amigos.sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, 'es'));
-  return json(env, request, { ok: true, amigos, recibidas, enviadas, t });
+  const buzon = await env.DB.prepare('SELECT COUNT(*) AS n FROM envios WHERE para = ?1 AND visto IS NULL').bind(usuario).first();
+  return json(env, request, { ok: true, amigos, recibidas, enviadas, buzon: buzon?.n || 0, t });
 }
 
 async function socialAmigo(env, request, aliasTexto, accion) {
@@ -1018,6 +1023,133 @@ async function socialPerfil(env, request, aliasTexto) {
   const otroId = new Uint8Array(fila.usuario);
   const quien = !yo ? 'nadie' : iguales(otroId, yo) ? 'yo' : await relacion(env, yo, otroId);
   return json(env, request, { ok: true, perfil: vistaPerfil(fila, quien) });
+}
+
+/* ---------- v128: banner del perfil ----------
+   Una foto y, si se quiere, un video corto en bucle (la foto queda de portada para quien ahorra datos o movimiento).
+   Se mira la firma del archivo, no lo que dice el navegador: nada de HTML ni SVG. */
+const BANNER = { foto: 3 * 1024 * 1024, video: 8 * 1024 * 1024 };
+
+function tipoDeArchivo(b) {
+  const en = (i, texto) => [...texto].every((l, j) => b[i + j] === l.charCodeAt(0));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (en(0, 'RIFF') && en(8, 'WEBP')) return 'image/webp';
+  if (en(0, 'GIF8')) return 'image/gif';
+  if (en(4, 'ftyp')) return /^(heic|heix|mif1|avif)$/.test(String.fromCharCode(...b.slice(8, 12))) ? '' : 'video/mp4';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm';
+  return '';
+}
+
+async function socialBanner(env, request, parte) {
+  const { usuario } = await autenticar(env, request);
+  const fila = await leerPerfil(env, usuario);
+  if (!fila) throw new ErrorApi('sin_alias', 409);
+  const carpeta = `cuentas/${aB64url(usuario)}/banner-`;
+  const guardar = (banner) => env.DB.prepare('UPDATE perfiles SET banner = ?1, actualizado = ?2 WHERE usuario = ?3')
+    .bind(banner ? JSON.stringify(banner) : null, ahora(), usuario).run();
+  if (request.method === 'DELETE' && !parte) {
+    await guardar(null);
+    await env.DATOS.delete([`${carpeta}foto`, `${carpeta}video`]);
+    return json(env, request, { ok: true, banner: null });
+  }
+  if (request.method !== 'PUT' || !BANNER[parte]) throw new ErrorApi('metodo', 405);
+  await frenoIp(env, request, 'banner');
+  if (Number(request.headers.get('Content-Length') || 0) > BANNER[parte]) throw new ErrorApi('demasiado_grande', 413);
+  const actual = fila.banner ? JSON.parse(fila.banner) : null;
+  if (parte === 'video' && !actual?.f) throw new ErrorApi('falta_foto', 409);
+  if (await sumarContador(env, `banner:${aB64url(usuario)}:${hoy()}`, DIA) > 40) throw new ErrorApi('demasiados_intentos', 429);
+  const bytes = await leerHasta(request, BANNER[parte]);
+  const tipo = tipoDeArchivo(new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, Math.min(16, bytes.byteLength)));
+  if (!tipo.startsWith(parte === 'foto' ? 'image/' : 'video/')) throw new ErrorApi('formato_no_valido', 415);
+  const version = aB64url(bytesAleatorios(9));
+  await env.DATOS.put(`${carpeta}${parte}`, bytes, { httpMetadata: { contentType: tipo }, customMetadata: { version } });
+  const banner = parte === 'foto' ? { f: version } : { ...actual, v: version };
+  await guardar(banner);
+  // Foto nueva: el video de antes ya no le corresponde
+  if (parte === 'foto' && actual?.v) await env.DATOS.delete(`${carpeta}video`);
+  return json(env, request, { ok: true, banner });
+}
+
+// Lo pide una etiqueta <img> o <video>, sin pase: como la foto de perfil, lo ve quien pueda abrir el perfil.
+// Safari exige respuestas por tramos (Range) para reproducir un video.
+async function socialBannerVer(env, request, aliasTexto, parte, version) {
+  const fila = await perfilPorAlias(env, aliasLimpio(decodeURIComponent(aliasTexto)));
+  const banner = fila?.banner ? JSON.parse(fila.banner) : null;
+  if (!banner || banner[parte === 'foto' ? 'f' : 'v'] !== version) throw new ErrorApi('no_encontrado', 404);
+  const clave = `cuentas/${aB64url(new Uint8Array(fila.usuario))}/banner-${parte}`;
+  const pide = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  let tramo = null;
+  if (pide && (pide[1] || pide[2])) {
+    const total = (await env.DATOS.head(clave))?.size || 0;
+    const desde = pide[1] ? Number(pide[1]) : Math.max(0, total - Number(pide[2]));
+    const hasta = pide[1] && pide[2] ? Math.min(Number(pide[2]), total - 1) : total - 1;
+    if (!total || desde > hasta) return new Response(null, { status: 416, headers: cabeceras(env, request, { 'Content-Range': `bytes */${total}` }) });
+    tramo = { desde, hasta, total };
+  }
+  const obj = await env.DATOS.get(clave, tramo ? { range: { offset: tramo.desde, length: tramo.hasta - tramo.desde + 1 } } : undefined);
+  if (!obj) throw new ErrorApi('no_encontrado', 404);
+  return new Response(obj.body, {
+    status: tramo ? 206 : 200,
+    headers: cabeceras(env, request, {
+      'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=2592000, immutable',
+      'Accept-Ranges': 'bytes',
+      'Content-Length': String(tramo ? tramo.hasta - tramo.desde + 1 : obj.size),
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      ...(tramo ? { 'Content-Range': `bytes ${tramo.desde}-${tramo.hasta}/${tramo.total}` } : {})
+    })
+  });
+}
+
+/* ---------- v128: buzón (canciones que se mandan los amigos) ---------- */
+const REACCIONES = ['❤️', '🔥', '😭', '💃', '🤯', '😂'];
+const ENVIOS_DIA = 60;
+
+async function socialBuzon(env, request) {
+  const { usuario } = await autenticar(env, request);
+  if (request.method === 'POST') {
+    const b = await cuerpo(request);
+    const c = cancionLimpia(b.cancion);
+    if (!c) throw new ErrorApi('cancion_invalida');
+    const otro = await perfilPorAlias(env, aliasLimpio(b.alias));
+    // Solo entre amigos: a quien no lo es se le contesta igual que si no existiera
+    if (!otro || await relacion(env, usuario, new Uint8Array(otro.usuario)) !== 'amigos') throw new ErrorApi('no_encontrado', 404);
+    if (await sumarContador(env, `buzon:${aB64url(usuario)}:${hoy()}`, DIA) > ENVIOS_DIA) throw new ErrorApi('demasiados_envios', 429);
+    const id = aB64url(bytesAleatorios(16));
+    await env.DB.prepare('INSERT INTO envios (id, de, para, cancion, nota, creado) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+      .bind(id, usuario, new Uint8Array(otro.usuario), JSON.stringify(c), textoCorto(b.nota, 140) || null, ahora()).run();
+    return json(env, request, { ok: true, id }, 201);
+  }
+  const t = ahora();
+  const leer = (mio, suyo) => env.DB.prepare(
+    `SELECT e.id, e.cancion, e.nota, e.reaccion, e.visto, e.creado, p.alias, u.nombre, u.avatar FROM envios e
+       JOIN perfiles p ON p.usuario = e.${suyo} JOIN usuarios u ON u.id = e.${suyo}
+     WHERE e.${mio} = ?1 ORDER BY e.creado DESC LIMIT 60`
+  ).bind(usuario);
+  const [recibidas, enviadas] = await env.DB.batch([leer('para', 'de'), leer('de', 'para')]);
+  const vista = (f) => ({ id: f.id, alias: f.alias, nombre: f.nombre || f.alias, avatar: f.avatar || null, cancion: JSON.parse(f.cancion),
+    nota: f.nota || '', reaccion: f.reaccion || '', visto: Boolean(f.visto), hace: t - f.creado });
+  const salida = { ok: true, recibidas: recibidas.results.map(vista), enviadas: enviadas.results.map(vista) };
+  if (salida.recibidas.some((e) => !e.visto)) {
+    await env.DB.prepare('UPDATE envios SET visto = ?1 WHERE para = ?2 AND visto IS NULL').bind(t, usuario).run();
+  }
+  return json(env, request, salida);
+}
+
+async function socialEnvio(env, request, id) {
+  const { usuario } = await autenticar(env, request);
+  let r;
+  if (request.method === 'PUT') {
+    const { reaccion } = await cuerpo(request);
+    if (reaccion && !REACCIONES.includes(reaccion)) throw new ErrorApi('reaccion_invalida');
+    // Reacciona quien la recibió
+    r = await env.DB.prepare('UPDATE envios SET reaccion = ?1 WHERE id = ?2 AND para = ?3').bind(reaccion || null, id, usuario).run();
+  } else if (request.method === 'DELETE') {
+    r = await env.DB.prepare('DELETE FROM envios WHERE id = ?1 AND (para = ?2 OR de = ?2)').bind(id, usuario).run();
+  } else throw new ErrorApi('metodo', 405);
+  if (!r.meta?.changes) throw new ErrorApi('no_encontrado', 404);
+  return json(env, request, { ok: true });
 }
 
 /* ---------- v98: Liquid Connect y Jam (salas en tiempo real, src/sala.js) ----------
@@ -1307,6 +1439,7 @@ async function limpieza(env) {
     env.DB.prepare('DELETE FROM actividad WHERE fecha < ?1').bind(t - 90 * DIA),
     env.DB.prepare('DELETE FROM contadores WHERE caduca < ?1').bind(t),
     env.DB.prepare('DELETE FROM qr_entradas WHERE caduca < ?1').bind(t),
+    env.DB.prepare('DELETE FROM envios WHERE creado < ?1').bind(t - 60 * DIA),
     // Blends que se quedaron sin nadie
     env.DB.prepare('DELETE FROM blends WHERE NOT EXISTS (SELECT 1 FROM blends_miembros m WHERE m.blend = blends.id)'),
     env.DB.prepare('PRAGMA optimize')
@@ -1373,6 +1506,14 @@ export default {
       if (ruta === '/social/amigos' && (m === 'GET' || m === 'POST')) return await socialAmigos(env, request);
       const ami = ruta.match(/^\/social\/amigos\/([^/]{1,80})(?:\/(aceptar))?$/);
       if (ami) return await socialAmigo(env, request, ami[1], ami[2] || '');
+      // v128: banner y buzón
+      const ban = ruta.match(/^\/social\/banner(?:\/(foto|video))?$/);
+      if (ban) return await socialBanner(env, request, ban[1] || '');
+      const banVer = ruta.match(/^\/social\/banner\/([^/]{1,80})\/(foto|video)\/([\w-]{12})$/);
+      if (banVer && m === 'GET') return await socialBannerVer(env, request, banVer[1], banVer[2], banVer[3]);
+      if (ruta === '/social/buzon' && (m === 'GET' || m === 'POST')) return await socialBuzon(env, request);
+      const envio = ruta.match(/^\/social\/buzon\/([\w-]{22})$/);
+      if (envio) return await socialEnvio(env, request, envio[1]);
       const per = ruta.match(/^\/social\/perfil\/([^/]{1,80})$/);
       if (per && m === 'GET') return await socialPerfil(env, request, per[1]);
       // v122: enlaces cortos de playlists

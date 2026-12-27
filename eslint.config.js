@@ -12,12 +12,18 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['app.js', 'ano.js', 'hola/**/*.js'],
+    files: ['app.js', 'ano.js', 'extras.js', 'hola/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser } },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }]
     }
+  },
+  {
+    // La pantalla para teles se sirve tal cual: con ES2018 el linter avisa de lo que un navegador de tele no entiende
+    files: ['tv/*.js'],
+    languageOptions: { ecmaVersion: 2018, sourceType: 'script', globals: { ...globals.browser } },
+    rules: { 'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }] }
   },
   {
     files: ['sw.js'],

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:* https://liquid-cuentas.liquidbulletofficial.workers.dev wss://liquid-cuentas.liquidbulletofficial.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>Liquid en la tele</title>
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <main id="entrar" class="entrar">
+    <div class="guia">
+      <img src="../logo.svg" alt="" width="96" height="96">
+      <h1>Liquid en la tele</h1>
+      <ol>
+        <li>En tu teléfono, abre Liquid y entra en Sonando.</li>
+        <li>Toca <b>Conectar a la tele</b> y luego <b>Conectar con un código</b>.</li>
+        <li>Escribe aquí el código que te da.</li>
+      </ol>
+      <p id="aviso" class="aviso" role="status"></p>
+    </div>
+    <div class="teclado">
+      <div id="huecos" class="huecos" aria-label="Código"></div>
+      <div id="teclas" class="teclas"></div>
+    </div>
+  </main>
+  <main id="sonando" class="sonando" hidden>
+    <img id="fondo" class="fondo" src="../logo.svg" alt="">
+    <img id="portada" class="portada" src="../logo.svg" alt="">
+    <div class="datos">
+      <p id="estado" class="estado"></p>
+      <h1 id="titulo">Elige una canción en tu teléfono</h1>
+      <p id="artista" class="artista"></p>
+      <div class="barra"><i id="avance"></i></div>
+      <div class="tiempos"><span id="va">0:00</span><span id="dura">0:00</span></div>
+      <div class="mandos">
+        <button id="atras" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="play" type="button" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path id="playForma" d="M7 4v16l13-8z"/></svg></button>
+        <button id="sigue" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <button id="salir" type="button">Desconectar</button>
+      </div>
+      <p id="despues" class="despues"></p>
+    </div>
+  </main>
+  <audio id="audio" preload="auto"></audio>
+  <script src="tv.js"></script>
+</body>
+</html>

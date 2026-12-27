@@ -13080,3 +13080,107 @@ body.np-open .isla, .is-eligiendo .isla { display: none; }
 .dl-datos > :empty { display: none; }
 .dl-libre.is-poco { background: color-mix(in srgb, #ff7a86 20%, transparent); color: #ff9aa4; }
 h2[tabindex="-1"]:focus { outline: none; }
+
+/* Amigos (v128): banner, buzón, escuchar con, fijados */
+.perfil-hero.con-banner { padding-top: 128px; background: var(--surface-2); }
+.perfil-hero.con-banner::after { inset: 0; background: linear-gradient(transparent 60px, color-mix(in srgb, var(--surface-2) 70%, transparent) 150px, var(--surface-2) 190px); }
+.perfil-banner { position: absolute; inset: 0 0 auto; z-index: -1; height: 190px; overflow: hidden; }
+.perfil-banner > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.perfil-banner video { opacity: 0; transition: opacity .35s; }
+.perfil-banner.is-vivo video { opacity: 1; }
+.banner-editar.banner-editar { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; background: rgba(0, 0, 0, .5); color: #fff; }
+.perfil-estado { max-width: 34ch; margin: 6px 0 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.amigo-fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.amigo-fila .amigo-main { flex: 1; min-width: 0; min-height: 48px; }
+.amigo-fijo { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
+.amigo-juntos.icon-btn { flex: none; width: 44px; height: 44px; color: var(--accent); }
+.icon-btn[aria-pressed="true"]:is(.amigo-juntos, [data-action="amigo-fijar"]) { background: var(--accent); color: var(--bg); }
+.amigo-estado { overflow: hidden; color: var(--text-muted); font-size: .8rem; font-style: italic; text-overflow: ellipsis; white-space: nowrap; }
+.amigos-buzon { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 18px; background: var(--surface-2); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.amigos-buzon .amigo-text { flex: 1; }
+.amigos-buzon > .icon { flex: none; width: 24px; height: 24px; }
+.amigos-buzon > .amigos-flecha { width: 18px; height: 18px; color: var(--text-muted); }
+.buzon-n { min-width: 24px; padding: 3px 7px; border-radius: 99px; background: var(--accent); color: var(--bg); font-size: .8rem; font-weight: 700; text-align: center; }
+.amigos-con { align-items: center; }
+.amigos-con > span { flex: 1; }
+.amigos-con > .icon { flex: none; color: var(--accent); }
+.amigos-perfil-listas { display: flex; flex-wrap: wrap; gap: 8px; }
+.amigos-perfil-listas .btn { flex: 1 1 150px; min-height: 48px; justify-content: center; }
+.amigos-estado { display: flex; gap: 8px; }
+.amigos-estado .input { flex: 1; min-width: 0; }
+.amigos-avisos { display: flex; align-items: center; gap: 14px; min-height: 48px; cursor: pointer; }
+.amigos-avisos .amigos-modulo-text { flex: 1; }
+.amigos-avisos input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
+.buzon-vistas.buzon-vistas { display: flex; width: 100%; box-sizing: border-box; }
+.buzon-vistas .amigos-nivel { flex: 1; min-height: 40px; }
+.buzon-item.is-nueva { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+.buzon-cab { display: flex; align-items: center; gap: 10px; }
+.buzon-cab .amigo-text { flex: 1; }
+.buzon-cab .icon-btn { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--text-muted); }
+.buzon-reaccion { font-size: 1.5rem; }
+.amigos-box .buzon-nota { justify-self: start; max-width: 100%; margin: 0; padding: 10px 14px; border-radius: 4px 18px 18px; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); overflow-wrap: anywhere; }
+.buzon-reacciones { display: flex; justify-content: space-between; gap: 4px; }
+.buzon-emoji { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; font-size: 1.35rem; cursor: pointer; transition: transform .16s; }
+.buzon-emoji:active { transform: scale(1.25); }
+.buzon-emoji[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.mandar-lista { display: flex; gap: 6px; margin-inline: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.mandar-amigo { flex: none; display: grid; justify-items: center; gap: 8px; width: 88px; padding: 10px 4px; border: 0; border-radius: 18px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.mandar-amigo .cuenta-avatar { width: 60px; height: 60px; }
+.mandar-amigo .amigo-name { max-width: 100%; font-size: .82rem; }
+.mandar-amigo[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.mandar-amigo[aria-pressed="true"] .cuenta-avatar { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mandar-sheet .input, .amigos-box .input { font-size: 16px; }
+
+.banner-vista { position: relative; display: grid; aspect-ratio: 1000 / 420; overflow: hidden; border-radius: 18px; background: var(--surface-2); }
+.banner-previa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner-elegir { position: relative; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12px; border: 2px dashed color-mix(in srgb, var(--text) 26%, transparent); border-radius: 18px; text-align: center; cursor: pointer; }
+.banner-elegir small { color: var(--text-muted); }
+.banner-elegir input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.banner-elegir:focus-within { border-color: var(--accent); }
+.is-lista .banner-elegir { align-self: end; justify-self: end; grid-auto-flow: column; align-items: center; gap: 6px; margin: 10px; padding: 10px 14px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, .6); color: #fff; }
+.is-lista .banner-elegir small { display: none; }
+.banner-mandos { display: grid; gap: 4px; }
+.banner-mando { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 12px; min-height: 44px; font-size: .92rem; }
+.banner-estado { margin: 0; font-size: .92rem; }
+.banner-estado:empty { display: none; }
+.banner-barra { display: block; height: 6px; overflow: hidden; border-radius: 6px; background: var(--surface-2); }
+.banner-barra i { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--va, 0)); transform-origin: left; }
+.banner-barra[hidden], .banner-mando[hidden], .banner-mandos[hidden] { display: none; }
+
+/* Modo MP3 (v128): vúmetro, casete, inicial al girar deprisa y Ladrillos */
+.mp3-lcd-vu { display: grid; gap: 1px; font-size: .74em; line-height: 1.15; letter-spacing: 0; white-space: pre; overflow: hidden; }
+.mp3-lcd-vu:empty, .mp3-sin-vu .mp3-lcd-vu { display: none; }
+.ultra[data-mp3-barra="cinta"] .mp3-lcd-bar.mp3-lcd-bar { position: relative; display: block; width: min(100%, 210px); height: 58px; margin: 4px auto; padding: 0; border: 2px solid var(--tinta); border-radius: 8px; background: linear-gradient(var(--tinta), var(--tinta)) 50% 100% / 54% 9px no-repeat; }
+.ultra[data-mp3-barra="cinta"] .mp3-lcd-bar i { display: none; }
+.ultra[data-mp3-barra="cinta"] .mp3-lcd-bar::before, .ultra[data-mp3-barra="cinta"] .mp3-lcd-bar::after {
+  content: '';
+  position: absolute;
+  top: 17px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: conic-gradient(var(--tinta) 0 30deg, transparent 0 120deg, var(--tinta) 0 150deg, transparent 0 240deg, var(--tinta) 0 270deg, transparent 0);
+  transform: rotate(var(--giro, 0deg));
+}
+.ultra[data-mp3-barra="cinta"] .mp3-lcd-bar::before { left: calc(27% - 8px); box-shadow: 0 0 0 calc(2px + 11px * (1 - var(--va, 0))) var(--tinta); }
+.ultra[data-mp3-barra="cinta"] .mp3-lcd-bar::after { right: calc(27% - 8px); box-shadow: 0 0 0 calc(2px + 11px * var(--va, 0)) var(--tinta); }
+[data-mp3-barra="cinta"] .mp3-mini-barra { height: 16px; border: 1px solid var(--tinta); border-radius: 3px; background: radial-gradient(circle at 28% 50%, var(--tinta) 5px, transparent 5.5px), radial-gradient(circle at 72% 50%, var(--tinta) 3px, transparent 3.5px); }
+.mp3-menu-letra { position: absolute; inset: 0; display: grid; place-items: center; width: 2.1em; height: 2.1em; margin: auto; border-radius: 12px; background: var(--tinta); color: var(--cristal); font-size: 2.2em; pointer-events: none; }
+.mp3-menu-letra[hidden] { display: none; }
+.mp3-juego { position: absolute; inset: 0; z-index: 3; box-sizing: border-box; width: 100%; height: 100%; border: 6px solid var(--caja-borde); border-radius: 18px; background: var(--rayas), var(--cristal); color: var(--tinta); touch-action: none; }
+.mp3-juego:focus-visible { outline: 2px solid var(--caja-tinta); outline-offset: 2px; }
+html:not(.ultra) .mp3-juego { display: none; }
+
+/* Conectar a la tele (v128) */
+.tele-cuerpo { display: grid; gap: 12px; }
+.tele-tarjeta { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--surface-2); }
+.tele-tarjeta h3 { margin: 0; font-size: 1.05rem; }
+.tele-tarjeta p { margin: 0; color: var(--text-muted); font-size: .9rem; line-height: 1.5; }
+.tele-tarjeta .btn { justify-content: center; min-height: 48px; }
+.tele-pasos { display: grid; gap: 10px; margin: 0; padding-left: 1.3em; font-size: .95rem; line-height: 1.5; }
+.tele-dir { display: block; overflow-wrap: anywhere; font-size: 1.05rem; }
+.tele-codigo { padding: 14px 6px; border-radius: 16px; background: var(--bg); font-size: 2.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .2em; text-align: center; text-indent: .2em; user-select: all; }
+.tele-tarjeta .tele-estado { color: var(--text); font-weight: 600; text-align: center; }
+.tele-estado:not(.is-lista) { animation: tele-espera 1.6s ease-in-out infinite alternate; }
+@keyframes tele-espera { from { opacity: .5; } }
+#castBtn.is-active { color: var(--accent); }
