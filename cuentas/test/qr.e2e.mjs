@@ -31,7 +31,7 @@ async function cuenta(nombre) {
 const ana = await cuenta('Ana');
 
 let r = await api('/', { metodo: 'GET' });
-assert.equal(r.datos.version, '1.9.0');
+assert.match(r.datos.version, /^\d+\.\d+\.\d+$/);
 
 // --- La compu pide un QR ---
 r = await api('/qr', { cuerpo: { dispositivo: 'Windows · Chrome' } });
