@@ -3,7 +3,7 @@
 <html lang="es" data-theme="dark" data-mode="lab">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-lD6XKCnpQH52En3Ulk48I55z8acytLhKEGScGOxEjz4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-b1e1f1RnGrlWo+uquVR+iHhj0z+pmD4lRKmSwELEBN0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta name="theme-color" content="#000000">
@@ -62,7 +62,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=124">
+  <link rel="stylesheet" href="styles.min.css?v=127">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -71,6 +71,8 @@
          (iPhone y Android no se comportan igual; los navegadores de Instagram o TikTok cortan la música) */
       try {
         var ua = navigator.userAgent || '';
+        /* v128: el navegador de una tele va a su propia pantalla (el de muchas no entiende la app entera). ?app la abre igual */
+        if (/SMART-?TV|SmartTV|Tizen.*TV|Web0S|NetCast|HbbTV|VIDAA|BRAVIA|GoogleTV|CrKey|\bAFT[A-Z]/i.test(ua) && !/[?&]app\b/.test(location.search) && location.pathname.indexOf('lab.html') < 0) location.replace('tv/');
         var touch = navigator.maxTouchPoints > 1;
         var ipados = /Macintosh/.test(ua) && touch;
         var os = /iPhone|iPod/.test(ua) ? 'ios' : (/iPad/.test(ua) || ipados) ? 'ipados' : /Android/.test(ua) ? 'android'
@@ -298,6 +300,7 @@
             <div id="mp3LcdTitle" class="mp3-lcd-title">Liquid</div>
             <div id="mp3LcdArtist" class="mp3-lcd-artist"></div>
             <div id="mp3LcdVerso" class="mp3-lcd-verso"></div>
+            <div id="mp3LcdVu" class="mp3-lcd-vu"></div>
             <div class="mp3-lcd-bar"><i id="mp3LcdFill"></i></div>
             <div class="mp3-lcd-time"><span id="mp3LcdCur">0:00</span><span id="mp3LcdTot">0:00</span></div>
             <div id="mp3LcdSigue" class="mp3-lcd-sigue"></div>
@@ -474,7 +477,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
           <span id="sleepBadge" class="sleep-badge" hidden></span>
         </button>
-        <button id="castBtn" class="icon-btn" type="button" aria-label="Enviar a otro dispositivo (Chromecast, AirPlay)" title="Enviar a otro dispositivo" hidden>
+        <button id="castBtn" class="icon-btn" type="button" aria-label="Conectar a la tele" title="Conectar a la tele" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-cast"></use></svg>
         </button>
         <button id="connectBtn" class="icon-btn connect-btn" type="button" aria-label="Tus dispositivos y Jam" title="Dispositivos y Jam" hidden>
@@ -546,17 +549,23 @@
   <!-- Añadir una canción a una playlist propia -->
   <dialog id="addDialog" class="sheet" aria-labelledby="addTitle">
     <div class="sheet-body">
-      <h2 id="addTitle" class="sheet-title">Añadir a playlist</h2>
-      <p id="addTrackName" class="sheet-text"></p>
+      <div class="cancion-cab">
+        <img id="addCover" alt="" width="56" height="56" decoding="async">
+        <h2 id="addTitle" class="sheet-title">Añadir a playlist</h2>
+        <p id="addTrackName" class="sheet-text"></p>
+      </div>
       <div class="sheet-quick">
-        <button id="addPlayNext" class="btn" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-play-next"></use></svg> Reproducir a continuación
+        <button id="addPlayNext" class="btn es-rapida" type="button" aria-label="Reproducir a continuación">
+          <svg class="icon" aria-hidden="true"><use href="#i-play-next"></use></svg> <span>Siguiente</span>
         </button>
-        <button id="addQueueEnd" class="btn" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-queue"></use></svg> Al final de la cola
+        <button id="addQueueEnd" class="btn es-rapida" type="button" aria-label="Al final de la cola">
+          <svg class="icon" aria-hidden="true"><use href="#i-queue"></use></svg> <span>A la cola</span>
         </button>
-        <button id="addDownload" class="btn" type="button" hidden>
-          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> <span>Descargar (sin conexión)</span>
+        <button id="addFav" class="btn es-rapida" type="button" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg> <span>Favorita</span>
+        </button>
+        <button id="addDownload" class="btn es-rapida" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> <span>Descargar</span>
         </button>
         <button id="addArtist" class="btn" type="button">
           <svg class="icon" aria-hidden="true"><use href="#i-person"></use></svg> Ir al artista
@@ -567,11 +576,15 @@
         <button id="addShare" class="btn" type="button">
           <svg class="icon" aria-hidden="true"><use href="#i-share"></use></svg> Compartir canción
         </button>
+        <button id="addFriend" class="btn" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Mandar a un amigo
+        </button>
         <button id="addDislike" class="btn" type="button">
           <svg class="icon" aria-hidden="true"><use href="#i-thumb-down"></use></svg> <span>No me gusta (no recomendar)</span>
         </button>
       </div>
       <div id="addIn" class="pl-in" hidden></div>
+      <h3 id="addListTitle" class="connect-subtitle">Añadir a playlist</h3>
       <ul id="addList" class="add-list"></ul>
       <div class="sheet-actions">
         <button class="btn" type="button" data-close>Cerrar</button>
@@ -1024,6 +1037,7 @@
       <section class="settings-group" aria-labelledby="setDownTitle">
         <h3 id="setDownTitle" class="settings-group-title">Descargas y espacio</h3>
         <p id="storageInfo" class="sheet-note">Calculando…</p>
+        <button id="verDescargas" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Ver la cola y lo descargado</span></button>
         <label class="setting switch">
           <span class="setting-text">
             <span class="setting-name">Descargar favoritas</span>
@@ -1153,6 +1167,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=127" defer></script>
+  <script src="app.min.js?v=130" defer></script>
 </body>
 </html>

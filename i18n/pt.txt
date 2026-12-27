@@ -62,8 +62,7 @@ A seguir
 A seguir (Q)
 Timer para desligar
 Timer para desligar (T)
-Enviar para outro dispositivo (Chromecast, AirPlay)
-Enviar para outro dispositivo
+Conectar à TV
 Seus dispositivos e Jam
 Dispositivos e Jam
 Amigos
@@ -84,10 +83,14 @@ Sem conta, fica salva só neste navegador e se perde se você apagar os dados do
 Salvar
 Adicionar à playlist
 Tocar a seguir
+Próximo
 No fim da fila
-Baixar (sem conexão)
+Para a fila
+Favorita
+Baixar
 Ir para o artista
 Iniciar rádio
+Mandar para um amigo
 Não gosto (não recomendar)
 ＋ Nova playlist
 Editar
@@ -222,6 +225,7 @@ O que você já tem no Liquid não aparece de novo de fora.
 De onde vem a música de fora
 Downloads e espaço
 Calculando…
+Ver a fila e o que foi baixado
 Baixar favoritas
 Cada música que você marcar com o coração fica salva para ouvir sem conexão (não com economia de dados).
 Apagar todos os downloads
@@ -265,7 +269,6 @@ O que fica salvo no seu dispositivo
 Se você entrar
 Pular
 Voltar
-Próximo
 Sua conta do Liquid
 Há uma nova versão do Liquid
 Atualize para ter as últimas melhorias. Você continua de onde parou.
@@ -315,6 +318,7 @@ Cubos que observam
 Chuva de senhores
 O olho entre mãos
 Xadrez de gotas
+
 Âmbar
 Verde
 Azul
@@ -343,9 +347,12 @@ Oceano
 Espião
 Gelatina
 Jardim
+Cassete
+Estéreo
 
 
 
+Aceitar
 
 Seu passe expirou: conecte de novo com sua senha.
 Meu notebook
@@ -400,10 +407,11 @@ Esta música não responde mais na fonte (pode ter sido removida). Tente outra v
 Esta faixa vem de fora do Liquid e não pode tocar agora.
 Sem conexão: esta música não está baixada.
 · Disponível sem conexão
+Remover
 O servidor do áudio não permite salvá-lo (CORS)
 Arquivo pequeno demais
 
-Baixar
+
 No iPhone/iPad esta música ainda não pode ser baixada: o servidor dela ainda não permite (falta ativar CORS).
 O servidor desta música não permite baixá-la.
 Não há espaço no dispositivo para mais downloads.
@@ -421,16 +429,56 @@ a música
 o bucket dele
 os buckets deles
 Apagar todas as músicas baixadas? Você terá que baixá-las de novo para ouvir sem conexão.
+Apagar todas
 Downloads apagados.
 No iPhone/iPad estas músicas ainda não podem ser baixadas: o servidor ainda não permite (falta ativar CORS no Cloudflare R2). No Android e no computador dá.
-Deixe o Liquid aberto enquanto baixa: se bloquear o celular, pausa e continua quando você voltar.
+Em pausa
+Sem conexão: continua assim que voltar
+Esperando o Wi-Fi
+Parada
 Tentar de novo
+Downloads cancelados. O que já baixou fica.
+Liberar espaço
+As que faltavam
+menos de um minuto
+O que vem na fila
+O que vem na fila já está no seu dispositivo.
+Nada para liberar: você ouve tudo o que baixou ou é recente.
+
+
+Só com Wi-Fi
+Com dados móveis, fica esperando
+Baixa enquanto você usa o Liquid, e também com a tela apagada se houver música tocando. Se fechar o app, continua quando voltar.
+Baixa enquanto você usa o Liquid: continue navegando e ouvindo sem esperar.
+Manter em dia
+As músicas adicionadas baixam sozinhas
+Agora não
+Cancelar os downloads que faltam? O que já baixou fica.
+Cancelar downloads
+Downloads
+Música que não está mais no Liquid
+Começando…
+Em espera
+Pausar
+Na fila
+Por lista
+Tirar da lista
+Não deu certo
+Nada na fila. Baixe uma playlist, um artista ou uma música e continue usando o Liquid: aqui você vê em qual está.
+Baixar o que vem
+Ouvir
+esta música
+No seu dispositivo
+As mais pesadas
+As recentes
+Ver mais
+Download com falhas
+Download pronto
 Sem conexão: só tocam as músicas baixadas.
 Conexão recuperada.
 Atualizando…
 Ouvir todas
 Música nova
-Ouvir
 Carregando novidades…
 Novidades
 Não foi possível carregar os detalhes agora. Atualize e veja em Ajustes → Ajuda → Novidades.
@@ -467,6 +515,8 @@ Sua
 Editar playlist
 Sem capa
 Sem capa: mosaico com as capas das músicas
+Sair
+Excluir
 Desfazer
 A playlist
 Playlists recuperadas.
@@ -477,6 +527,7 @@ Já estão todas
 Voltar a recomendar
 Remover dos seus arquivos
 Remover download
+Ver o download
 Você ainda não tem playlists próprias. Crie uma nova para começar.
 Já está aqui
 Backup baixado.
@@ -739,7 +790,6 @@ Tocar o mix
 o mix
 Adicionar o mix à fila do Liquid
 Adicionar o mix à fila
-Para a fila
 Salvar como playlist no seu Liquid
 Salvar como playlist
 Salvar no Liquid
@@ -916,6 +966,8 @@ faixa fora do Liquid
 faixas fora do Liquid
 Selecionar
 Não é o que procurava? Peça
+
+
 Não há músicas para tocar.
 Sem conexão: baixe a playlist para ouvir offline.
 Gêneros
@@ -947,7 +999,6 @@ Toque na tela e começa a tocar.
 Não foi possível carregar esta música. Tente de novo em instantes ou tente outra.
 Por quê?
 Sem conexão: não há músicas baixadas nesta lista.
-Pausar
 Aleatório com surpresas: aqui ainda não há parecidas para somar.
 Aleatório ativado
 Aleatório desativado
@@ -967,6 +1018,7 @@ Aleatório ativado · de novo: com surpresas (S)
 
 
 ❚❚ PAUSA
+
 
 
 
@@ -1055,8 +1107,6 @@ Modo MP3 desativado: a capa e os efeitos voltam.
 A playlist oculta volta a aparecer.
 Pronto: você tem de novo todas as playlists base e da comunidade.
 
-Não há dispositivos para enviar o áudio nesta rede.
-Este navegador não pode enviar o áudio para outro dispositivo.
 
 
 
@@ -1241,7 +1291,6 @@ Convidar para o Jam
 Encerrar o Jam
 Sair do Jam
 Encerrar
-Sair
 Reagir
 Chat do Jam
 Ninguém escreveu ainda. Diga oi 👋
@@ -1258,6 +1307,35 @@ Responder
 Você foi convidado para um Jam: entre para participar.
 Você saiu do Jam.
 A música
+Conectado: a música toca no outro dispositivo.
+Desconectado da TV ou da caixa de som.
+Coloque uma música primeiro e toque aqui de novo.
+Esta música está no seu dispositivo ou no YouTube e não pode ser enviada. Tente uma do Liquid.
+Nenhum Chromecast encontrado no seu Wi-Fi. Se a sua TV não tem, use “Conectar com um código”.
+Este navegador não consegue enviar o áudio. Use “Conectar com um código”.
+Na TV só toca a música do Liquid: escolha uma da sua Biblioteca.
+TV
+TV conectada. Seu telefone é o controle.
+A TV desconectou. A música volta para este dispositivo.
+Entre na sua conta (é grátis) para usar o telefone como controle.
+Não foi possível criar o código. Tente de novo.
+Conectado à TV
+Escolher com AirPlay
+Escolher Chromecast
+Trocar ou desconectar
+TVs e caixas de som com AirPlay
+TVs e caixas de som com Chromecast
+O telefone e a TV no mesmo Wi-Fi. Numa Samsung de 2018 em diante, ative em Configurações → Geral (ou Conexão) → Configurações do Apple AirPlay.
+O dispositivo e a TV no mesmo Wi-Fi. A maioria das Samsung não tem Chromecast: para elas, o código abaixo.
+Na TV, abra o app “Internet” e digite este endereço:
+Digite este código com o controle:
+TV conectada. Escolha a música aqui e ela toca lá.
+Esperando a TV…
+Com o navegador da TV
+Desconectar a TV
+Qualquer TV com navegador
+Samsung, LG, Android TV… A TV põe o som e a capa em tamanho grande; seu telefone é o controle e você pode continuar usando.
+Conectar com um código
 Ninguém
 Todos
 Ouvindo agora
@@ -1275,6 +1353,25 @@ Você tem muitos pedidos sem resposta: espere que aceitem.
 Você chegou ao máximo de amigos.
 Tentativas demais seguidas: espere um minuto.
 agora mesmo
+Ouvir juntos
+Seu amigo
+Desative a sessão privada para ouvir com seus amigos.
+Parar
+Primeiro adicione alguém em Amigos.
+Uma mensagem, se quiser
+Mensagem para acompanhar a música
+Mandar a música
+Mandar
+seu amigo
+Voltar para seus amigos
+Caixa de entrada
+Recebidas
+Enviadas
+Carregando…
+Aqui chegam as músicas que seus amigos mandam.
+Para mandar uma música, abra o menu dela (⋯) e toque em “Mandar para um amigo”.
+· Vista
+Ainda não há músicas suficientes para fazer a lista.
 artista desconhecido
 Seu nome no Liquid
 Seus amigos estão ouvindo
@@ -1285,6 +1382,9 @@ Ver seu perfil como os outros veem
 Compartilhar seu perfil
 Mostrar o QR do seu perfil
 Privacidade e nome
+Mudar seu banner
+Colocar um banner (foto ou vídeo)
+Músicas que vocês mandam
 Peça para escanear com a câmera: seu perfil abre e a pessoa adiciona você com um toque.
 Nome do seu amigo
 Adicionar amigo pelo nome no Liquid
@@ -1293,18 +1393,24 @@ Adicionar
 Seus amigos não veem o que você ouve.
 Mostrar aos seus amigos o que você ouve
 Mostrar
-Aceitar
 Recusar
 Seus amigos
+Buscar entre seus amigos
 Esperando resposta
-Voltar para seus amigos
 Quem vê o quê
 «Todos» é qualquer pessoa com o link do seu perfil. Com a sessão privada ligada, nada é compartilhado.
 Seu nome
 Mudar
 Se mudar, seus amigos continuam sendo; o link antigo deixa de funcionar.
-Carregando…
-Desfazer amizade
+O disco novo em repetição…
+Seu status
+Salvar seu status
+Uma frase curta sob o seu nome. Quem puder abrir seu perfil vê.
+Avisar quando um amigo der play
+Um aviso pequeno dentro do Liquid, com o app aberto.
+Avisos
+Ouvir com
+Mandar esta
 Pedido enviado
 Aceitar pedido
 Entrar para adicionar
@@ -1313,12 +1419,18 @@ Este mês vocês não têm artistas em comum: bom momento para descobrir os dele
 O último que ouviu
 Os artistas do mês
 As músicas do mês
+Mistura dos dois
+Salvar o top
 Você ainda não mostra nada: mude em Privacidade.
 O perfil é privado.
 Agora vocês são amigos!
 Pedido enviado.
+Só você vê
+Desfazer amizade
 Seus amigos já veem o que você ouve. Mude quando quiser em Privacidade.
 Me adicione no Liquid e vamos ouvir juntos:
+Status salvo.
+Status apagado.
 Desconhecido
 O token não vale mais: coloque um novo.
 Parar de registrar no ListenBrainz
@@ -1349,16 +1461,21 @@ Modelos
 Tela
 Carcaça
 Todos os ajustes
+Buscar na sua música
+Música ou artista
 Menu
 Tocando
 Letra grande
+Rádio desta música
+Quando a música acabar
+Desligado
+Tijolos
+Jogo
 Vazio
-Favorita
 Fila de reprodução
 Escolha primeiro uma música.
 Controles do modo MP3
 Anterior
-
 O disco
 ♪ a letra, aqui
 
@@ -1396,6 +1513,8 @@ A próxima da fila
 Álbum
 Relógio
 Número na fila
+Medidor VU
+Duas barras que dançam enquanto a música toca.
 Linhas da tela
 As linhas finas de uma tela antiga.
 Corpo
@@ -1576,7 +1695,6 @@ Marcar ou desmarcar todas
 Adicionar à fila
 Adicionar às favoritas
 Remover desta playlist
-Remover
 Selecionar várias
 
 Tocar: duração / tempo restante
@@ -1667,6 +1785,7 @@ Vídeo baixado: publique nos seus Stories ou Status.
 Cartão baixado: poste nos seus Stories ou Status.
 
 
+Não foi possível carregar. Verifique a conexão.
 Já chegou · só até 15 de janeiro
 Suas músicas, artistas, gêneros e o que eles dizem sobre você. Cerca de 3 minutos, com música.
 Ver agora
@@ -1701,7 +1820,6 @@ Escolher uma pasta
 Você também pode soltar músicas ou pastas na janela.
 
 Parar de adicionar
-Parar
 Ver seus arquivos na Biblioteca
 Ver na Biblioteca
 Remover todas as suas músicas do Liquid
@@ -1778,7 +1896,6 @@ Tentar as que faltam
 Baixar os arquivos em ZIP para guardá-los
 Passar esta cópia para outro dispositivo
 Para outro dispositivo
-Tirar da lista
 A cópia não está mais no motor: peça de novo.
 Pausada: a chave do motor não está correta.
 Não foi possível copiar.
@@ -1900,7 +2017,6 @@ Nenhuma rádio corresponde. Tente outro nome, um gênero ou um país.
 O Liquid começou a tocar em outra aba: aqui pausou.
 Instalar o app
 Como aparece
-Downloads
 Ajuda e privacidade
 Mais
 Seções de Ajustes
@@ -1912,7 +2028,6 @@ Instalado
 Ícone próprio e tela cheia
 Ligado
 Um player de bolso
-Desligado
 A gota, com voz
 A gota, em silêncio
 Sem equalizador
@@ -1955,7 +2070,6 @@ Toque algo hoje para não perder
 Do que você gosta?
 3 artistas
 mais 1
-Agora não
 Completa: você ouviu todas
 Reproduções
 Primeira gota
@@ -2109,6 +2223,28 @@ Sessão privada: o que tocar agora não conta. Desliga ao fechar o Liquid.
 Sessão privada desligada: o que tocar volta a contar.
 Ver a fila (Q)
 No iPhone/iPad a próxima música entra direto: o iOS não deixa mixar duas músicas pela web nem iniciar outra com a tela bloqueada.
+
+Seu banner
+
+Escolher uma foto ou vídeo para o seu banner
+Escolher foto ou vídeo
+Do vídeo são usados até 8 segundos, em loop e sem som
+Enquadramento
+Começa em
+As Live Photos chegam à web como foto parada. Para que se mova: em Fotos, abra-a, toque em ⋯ → “Salvar como Vídeo” e escolha esse vídeo aqui.
+Remover seu banner
+Salvar o banner
+Este navegador não consegue abrir esse vídeo. Tente um MP4.
+Não foi possível abrir essa imagem. Tente outra.
+O GIF tem mais de 3 MB. Tente um mais curto ou um vídeo.
+Preparando o vídeo… Não feche esta janela.
+Este navegador não consegue cortar o vídeo e ele tem mais de 8 MB. Corte-o antes em Fotos.
+Banner removido.
+Enviando…
+Seu banner já está no seu perfil.
+Tijolos: mova a raquete com a roda, o dedo ou as setas. Menu para sair.
+RECORDE!
+CENTRO: DE NOVO
 Quando algo te pega, você fica. Um artista marcou seu ano como ninguém.
 Se não aparecer em um minuto, confira Spam ou Promoções
 e marque como
@@ -2242,6 +2378,7 @@ Gêneros: {1}
 em {1}
 
 
+
 O laptop respondeu {1}
 Conectado a {1}{2}. Toca em todos os seus dispositivos com sua conta; a senha só é pedida para adicionar música.
 Usar as do Liquid e baixar {1}
@@ -2255,10 +2392,10 @@ Pronto{1}
 
 Salva nas suas playlists: «{1}».
 {1} do Lab no fim da fila.
-· Download pausado {1}/{2}: volte ao Liquid para continuar
+· Download em pausa {1}/{2}
 · Baixando {1}/{2}{3}…
 · {1}/{2} baixadas
-Parar o download de {1}
+Ver o download de {1}
 Remover os downloads de {1}
 Baixar {1} para ouvir sem conexão
 Remover os downloads de «{1}»? Não vai mais dar para ouvir sem conexão.
@@ -2269,7 +2406,6 @@ Download incompleto ({1}/{2})
 Não foi possível baixar «{1}». Tente de novo.
 Download de «{1}» removido.
 Baixando «{1}»…
-«{1}» pronta para ouvir sem conexão.
 {1} baixada{2}
 · o app ocupa {1}
 de {1} disponíveis
@@ -2277,12 +2413,25 @@ de {1} disponíveis
 {1} dos {2} servidores de música
 No iPhone/iPad, {1} ainda não permite{2} downloads (falta ativar CORS em {3}).
 {1} de «{2}» ainda não podem ser baixadas no iPhone/iPad (o servidor ainda não permite). As outras serão baixadas.
-Atenção: parece que só restam uns {1} livres para o app.
-Baixar {1} de «{2}» para ouvir sem conexão? Vai ocupar uns {3} neste dispositivo.{4}{5}
-Download de «{1}» pausado ({2}/{3}): continua assim que a conexão voltar.
-Download de «{1}» interrompido ({2}/{3}).
+«{1}» pronta para ouvir sem conexão.
 No iPhone/iPad, {1} ainda não pode ser baixada: o servidor ainda não permite.
 «{1}»: {2} não pôde ser baixada. Toque em Baixar para tentar de novo.
+Download de «{1}» interrompido ({2}/{3}).
+uns {1} min
+umas {1} h
+Remover {1} que você não ouve há dois meses? Libera uns {2}. Suas favoritas não são tocadas e você pode baixar de novo quando quiser.
+Pronto: {1} livres.
+Baixar “{1}”?
+Vai ocupar uns {1}
+Atenção: só restam uns {1} livres
+Restam {1} livres
+Não baixar {1}
+Baixar {1} antes
+… e mais {1}
+Parar o download de {1}
+Remover o download de {1}
+Tocar {1}
+Downloads: {1}. Abrir o painel
 Música nova · {1} {2}
 
 Colaborativa com {1}
@@ -2391,7 +2540,6 @@ Lab · Se você gosta de {1}: {2}
 {1} anterior
 {1} seguinte
 Lixeira ({1})
-Tocar {1}
 Tocar só as {1} que você ainda não ouviu
 O que te falta · {1}
 {1} músicas estão
@@ -2451,6 +2599,7 @@ O Liquid não tem «{1}»: buscando mais além…
 Nada no Liquid para «{1}» ainda
 {1} resultado{2} parecido{3} com «{4}» (sem correspondências exatas)
 {1} resultado{2} para «{3}»
+
 Fora do Liquid · {1}
 Não disponível agora · {1}
 Já está no Liquid: {1} · {2}
@@ -2543,27 +2692,55 @@ Entre no meu Jam no Liquid (código {1}). Não precisa de conta.
 Entrando no Jam {1}… Se não tocar sozinho, toque em ▶.
 Agora toca em {1}.
 «{1}» vai para a fila do Jam.
+Código: {1}
 
 há {1} min
 há {1} h
+{1} está ouvindo “{2}”.
+{1} amigos acabaram de dar play.
+{1} não está ouvindo nada agora.
+Ouvindo com {1}: o que tocar lá, toca aqui.
+Você não está mais ouvindo com {1}.
+{1} passou para “{2}”, que não está no seu Liquid. Esperando a próxima.
+Enviada para {1}.
+Enviada para {1} de {2} amigos.
+Remover “{1}” da caixa de entrada
+Ouvir «{1}»
+há {1} d
+O que toca com {1}
+Lista criada: “{1}”, com {2}.
 «{1}» ainda não está no Liquid.
 Ouvindo o que {1} ouve: «{2}».
 Amigos ({1} {2})
 Amigos ({1} ouvindo agora)
 Ver o perfil de {1}
+Parar de ouvir com {1}
+Ouvir com {1}
 Ouvir «{1}» de {2}
 Ouviu {1}
 Quem vê «{1}»
 Ouvir «{1}» com {2}
+Ouvindo com {1}
+Caixa de entrada ({1} sem abrir)
+{1} para você
 Pedidos ({1})
 Aceitar {1}
 Recusar {1}
 Seus amigos ({1})
+Nenhum amigo se chama “{1}”.
 Cancelar o pedido para {1}
+Mandar para {1} o que está tocando
+Desafixar {1}
+Fixar {1} no topo
+Dar um apelido para {1}
 Desfazer amizade com {1}
 Adicionar {1}
 Em comum: {1}
-Ouvir «{1}»
+Fazer uma playlist com o de {1} e o seu
+Salvar as músicas de {1} como playlist
+Mandar “{1}” para {2}
+Apelido para {1}
+Desfazer a amizade com {1}?
 
 
 Registrando o que você ouve no ListenBrainz como {1}.
@@ -2622,8 +2799,7 @@ Trocadas: «{1}» passa para {2}.
 Adicionadas às favoritas: {1}
 Você removeu {1} de {2}.
 Baixando {1}…
-Baixadas: {1}. Tocam sem conexão.
-Baixadas {1} de {2}.
+{1} músicas escolhidas
 Volume: {1} %
 {1} minutos de música derreteram este ano. Isto é o que dizem de você.
 Isso dá {1} dias inteiros de música sem parar.
@@ -2761,3 +2937,4 @@ Por conquistar · {1}
 Marco conquistado: {1} ({2}).
 
 Seu dispositivo: {1}. O app se adapta sozinho a ele.
+NÍVEL {1} · CENTRO: SACAR

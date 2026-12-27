@@ -585,7 +585,15 @@
     { id: '15', name: 'El ojo entre manos' },
     { id: '16', name: 'Ajedrez de gotas' }
   ];
-  const wallIcon = (id) => `wallpapers/icons/${id}.jpg`;
+  // v128: las imágenes propias se piden en WebP (~30 % menos). Los .jpg siguen ahí para las vistas previas de los enlaces
+  const ligera = (src) => (/^(?:\.\/)?(?:covers|avatars|wallpapers)\/.+\.jpg$/.test(src || '') ? src.replace(/\.jpg$/, '.webp') : src);
+  const pequena = (src) => String(src || '').replace(/^((?:\.\/)?covers\/.+?)(?:-sm|-xs)?\.(jpg|webp)$/, '$1-sm.$2');
+  /* Fotos de perfil (avatars/). El servidor de cuentas ya publicado solo acepta «foto:01» a «foto:08» o una inicial con
+     color; las de v128 (09 en adelante) viajan como un color reservado, #7a5cNN, y así funcionan sin tocar el servidor */
+  const avatarDeFoto = (n) => (Number(n) <= 8 ? `foto:${n}` : `inicial:#7a5c${n}`);
+  const fotoDeAvatar = (a) => /^(?:foto:|inicial:#7a5c)(0[1-9]|1[0-7])$/.exec(String(a || ''))?.[1] || '';
+  const rutaAvatar = (foto, grande = false) => `avatars/avatar-${foto}${grande ? '' : '-sm'}.webp`;
+  const wallIcon = (id) => `wallpapers/icons/${id}.webp`;
   const isWallId = (id) => WALLPAPERS.some((w) => w.id === id);
 
   // Mini icono (recorte de un fondo) para títulos y adornos; el mismo texto da siempre el mismo
@@ -673,7 +681,7 @@
       acabado: ['mate', 'metal', 'cristal'],
       fuente: ['mono', 'pixel', 'limpia'],
       letra: ['chica', 'normal', 'grande', 'enorme'],
-      barra: ['bloques', 'lisa', 'puntos'],
+      barra: ['bloques', 'lisa', 'puntos', 'cinta'],
       tiempo: ['total', 'resta'],
       mandos: ['rueda', 'teclas', 'nada'],
       tam: ['chica', 'normal', 'grande'],
@@ -686,10 +694,10 @@
       pantalla: 'ambar', tinta: '#ffb547', cristal: '#1d1406', carcasa: 'grafito', caja: '#17181a', teclas: '#232527',
       acabado: 'mate', fuente: 'mono', letra: 'normal', barra: 'bloques', tiempo: 'total', mandos: 'rueda', tam: 'normal',
       giro: 'volumen', centro: 'favorita', lista: 'normal', fondo: 'oscuro',
-      reloj: true, verso: true, sigue: true, album: false, pos: true, lineas: true, vibra: true
+      reloj: true, verso: true, sigue: true, album: false, pos: true, lineas: true, vibra: true, vu: false
     };
     // Lo que guarda un modelo: el aspecto, no lo que hace cada mando
-    const ASPECTO = ['pantalla', 'tinta', 'cristal', 'carcasa', 'caja', 'teclas', 'acabado', 'fuente', 'letra', 'barra', 'lineas', 'mandos', 'fondo'];
+    const ASPECTO = ['pantalla', 'tinta', 'cristal', 'carcasa', 'caja', 'teclas', 'acabado', 'fuente', 'letra', 'barra', 'lineas', 'mandos', 'fondo', 'vu'];
     const MODELOS = [
       ['Clásico', {}],
       ['Bolsillo', { pantalla: 'papel', carcasa: 'hueso', fuente: 'limpia', barra: 'lisa', lineas: false }],
@@ -700,7 +708,10 @@
       ['Cereza', { pantalla: 'rosa', carcasa: 'cereza', barra: 'puntos' }],
       ['Espía', { pantalla: 'rojo', carcasa: 'negro', acabado: 'metal', fuente: 'pixel' }],
       ['Gelatina', { pantalla: 'violeta', carcasa: 'turquesa', acabado: 'cristal', fondo: 'caja' }],
-      ['Jardín', { pantalla: 'verde', carcasa: 'bosque', barra: 'lisa' }]
+      ['Jardín', { pantalla: 'verde', carcasa: 'bosque', barra: 'lisa' }],
+      // v128
+      ['Casete', { pantalla: 'papel', carcasa: 'mostaza', barra: 'cinta', lineas: false }],
+      ['Estéreo', { pantalla: 'verde', carcasa: 'negro', acabado: 'metal', fuente: 'pixel', vu: true }]
     ].map(([nombre, m]) => ({ nombre, m: { ...Object.fromEntries(ASPECTO.map((k) => [k, SERIE[k]])), ...m } }));
 
     const esColor = (c) => /^#[0-9a-f]{6}$/i.test(String(c || ''));
@@ -753,7 +764,7 @@
       Object.entries(colores(m)).forEach(([k, v]) => el.style.setProperty(`--${k}`, v));
       Object.assign(el.dataset, { mp3Pantalla: m.pantalla, mp3Carcasa: m.carcasa, mp3Letra: m.letra, mp3Fuente: m.fuente, mp3Barra: m.barra,
         mp3Acabado: m.acabado, mp3Mandos: m.mandos, mp3Tam: m.tam, mp3Lista: m.lista });
-      ['verso', 'sigue', 'reloj', 'album', 'pos', 'lineas'].forEach((cosa) => el.classList.toggle(`mp3-sin-${cosa}`, !m[cosa]));
+      ['verso', 'sigue', 'reloj', 'album', 'pos', 'lineas', 'vu'].forEach((cosa) => el.classList.toggle(`mp3-sin-${cosa}`, !m[cosa]));
       el.classList.toggle('mp3-caja-oscura', carcasaDe(m).oscura);
     }
 
@@ -992,6 +1003,66 @@
     toastWaiting = null;
     showToast(message, action);
   }
+
+  /* ---------- v128: las preguntas las hace Liquid, no el navegador ----------
+     preguntar(…) → true o false. pedirTexto(…) → lo escrito, o null si se cancela. La primera frase («¿…?») es el
+     título. Cerrar con Atrás, Esc, fuera o deslizando es «no». */
+  function preguntar(texto, { si = 'Aceptar', no = 'Cancelar', peligro = false, campo = null, icono = '' } = {}) {
+    return new Promise((resolver) => {
+      const d = makeEl('dialog', 'sheet hoja-pregunta');
+      const cuerpo = makeEl('form', 'sheet-body');
+      cuerpo.method = 'dialog';
+      const entero = i18n.t(texto);
+      // La pregunta acaba en el primer «?» que no esté dentro de un nombre entre comillas
+      const partes = /^((?:«[^»]*»|“[^”]*”|"[^"]*"|[^?«“"])*\?)\s+(\S[\s\S]*)$/.exec(entero);
+      const titulo = makeEl('h2', 'sheet-title', partes ? partes[1] : entero);
+      titulo.id = `pregunta${Date.now()}`;
+      d.setAttribute('aria-labelledby', titulo.id);
+      if (icono) cuerpo.append(Object.assign(makeEl('span', `pregunta-icono${peligro ? ' is-peligro' : ''}`), { ariaHidden: 'true' }));
+      if (icono) cuerpo.firstChild.append(svgIcon(icono));
+      cuerpo.append(titulo);
+      if (partes) cuerpo.append(makeEl('p', 'sheet-text', partes[2]));
+      let caja = null;
+      if (campo) {
+        caja = makeEl('input', 'pregunta-campo');
+        caja.type = 'text';
+        caja.value = campo.valor || '';
+        caja.maxLength = campo.max || 2000;
+        caja.readOnly = Boolean(campo.copiar);
+        caja.placeholder = campo.pista || '';
+        caja.setAttribute('aria-labelledby', titulo.id);
+        cuerpo.append(caja);
+      }
+      const acciones = makeEl('div', 'sheet-actions');
+      const bNo = makeEl('button', 'btn', no);
+      bNo.type = 'button';
+      bNo.addEventListener('click', () => d.close());
+      const bSi = makeEl('button', `btn btn-primary pregunta-si${peligro ? ' is-peligro' : ''}`, si);
+      bSi.type = 'submit';
+      if (campo?.copiar) acciones.append(bNo); else acciones.append(bNo, bSi);
+      cuerpo.append(acciones);
+      let vale = false;
+      cuerpo.addEventListener('submit', (event) => { event.preventDefault(); vale = true; d.close(); });
+      d.addEventListener('click', (event) => { if (event.target === d) d.close(); });
+      d.addEventListener('close', () => {
+        resolver(campo ? (vale ? caja.value : null) : vale);
+        setTimeout(() => d.remove(), 50);
+      }, { once: true });
+      d.append(cuerpo);
+      document.body.append(d);
+      navHistory.vigilar(d);
+      d.showModal();
+      if (caja) { caja.focus(); caja.select(); } else bSi.focus({ preventScroll: true });
+    });
+  }
+  const pedirTexto = (texto, valor = '', { max = 60, si = 'Guardar', pista = '' } = {}) => preguntar(texto, { si, campo: { valor, max, pista } });
+  // Cuando el navegador no deja copiar: el texto a la vista, ya seleccionado
+  const mostrarParaCopiar = (texto, valor) => preguntar(texto, { no: 'Cerrar', campo: { valor, copiar: true, max: 200000 } });
+
+  // Cuando el teléfono esté libre (Safari no tiene requestIdleCallback: el siguiente hueco tras pintar)
+  const enHueco = (fn, tope = 2000) => (typeof window.requestIdleCallback === 'function'
+    ? window.requestIdleCallback(fn, { timeout: tope })
+    : requestAnimationFrame(() => setTimeout(fn, 0)));
 
   /* ---------- Carga de datos ---------- */
   // Convierte "carpeta/cancion.mp3" en la URL pública del bucket; las URLs completas se dejan igual
@@ -1553,7 +1624,7 @@
       // Sin carátula propia: la foto de su playlist (la pone applyTrackData); el dibujo generado es el último recurso
       photo: '',
       get cover() { return coverUrl || this.photo || getArt().url; },
-      get thumb() { return coverUrl || (this.photo ? this.photo.replace(/\.jpg$/, '-sm.jpg') : getArt().url); },
+      get thumb() { return coverUrl || (this.photo ? pequena(this.photo) : getArt().url); },
       get hue() { return coverUrl || this.photo ? null : getArt().hue; },
       lyrics: typeof t.lyrics === 'string' ? t.lyrics : '',
       // genre: estilo (la playlist de su artista, «Niebla Triste»…); generos: géneros de verdad, el principal primero
@@ -1632,7 +1703,7 @@
     const songFiles = library.catalog?.songCoverFiles || [];
     const songCovers = library.catalog?.songCovers || {};
     state.tracks.forEach((t) => {
-      t.photo = songFiles[songCovers[t.id]] || photoOf.get(t.id) || photoBySong.get(t.songKey) || '';
+      t.photo = ligera(songFiles[songCovers[t.id]] || photoOf.get(t.id) || photoBySong.get(t.songKey) || '');
     });
     // v109: tus archivos vuelven a la lista nueva
     misArchivos.adjuntar(false);
@@ -1922,10 +1993,17 @@
 
   // Las de tu laptop llevan el pase en la dirección (?k=…) y el pase cambia: la copia guardada se busca sin él.
   // sw.js hace lo mismo (claveAudio)
+  // v128: se recuerda; se pregunta por miles de canciones cada vez que se pinta una lista
+  const clavesDe = new Map();
   const cacheKey = (src) => {
+    let clave = clavesDe.get(src);
+    if (clave) return clave;
     const url = new URL(src, location.href);
     if (url.pathname.startsWith('/musica/') && url.searchParams.has('k')) url.search = '';
-    return url.href;
+    clave = url.href;
+    if (clavesDe.size > 20000) clavesDe.clear();
+    clavesDe.set(src, clave);
+    return clave;
   };
   // v109: tus archivos están en el dispositivo desde que los añades: cuentan como descargadas
   const isDownloaded = (track) => Boolean(track?.file) || offline.downloaded.has(cacheKey(track.src));
@@ -1948,6 +2026,15 @@
     if (typeof key === 'string' && key.startsWith('artist:')) {
       const entry = getArtist(key.slice(7));
       return entry ? { name: entry.name, tracks: entry.tracks.slice() } : null;
+    }
+    // v128: una sola canción, o un lote suelto (lo seleccionado, lo que viene en la cola)
+    if (typeof key === 'string' && key.startsWith('una:')) {
+      const track = getTrack(key.slice(4));
+      return track ? { name: track.title, tracks: [track] } : null;
+    }
+    if (typeof key === 'string' && key.startsWith('lote:')) {
+      const lote = descargas.lotes()[key];
+      return lote ? { name: lote.name, tracks: lote.ids.map(getTrack).filter(Boolean) } : null;
     }
     const pl = getPlaylist(key);
     return pl ? { name: pl.name, tracks: playlistTracksOf(pl) } : null;
@@ -1993,7 +2080,7 @@
     let status = '';
     if (job) {
       const part = job.partial ? ` (${Math.round(job.partial * 100)} %)` : '';
-      status = job.paused ? ` · Descarga en pausa ${job.done}/${job.total}: vuelve a Liquid para seguir`
+      status = descargas.parada() ? ` · Descarga en pausa ${job.done}/${job.total}`
         : ` · Descargando ${job.done}/${job.total}${part}…`;
     } else if (saved && saved === tracks.length) status = ' · Disponible sin conexión';
     else if (saved) status = ` · ${saved}/${tracks.length} descargadas`;
@@ -2006,15 +2093,19 @@
     button.classList.toggle('is-done', done);
     setIcon(button, done ? 'download-done' : 'download');
     const label = job
-      ? `Detener la descarga de ${name}`
+      ? `Ver la descarga de ${name}`
       : done ? `Quitar las descargas de ${name}` : `Descargar ${name} para escuchar sin conexión`;
     button.setAttribute('aria-label', label);
     button.title = label;
   }
 
-  function updateDownloadUI() {
-    // Cabeceras con descarga: playlists, artistas y Favoritas
+  // Cabeceras con descarga: playlists, artistas y Favoritas
+  function updateDownloadHeads() {
     [els.viewHead, ...els.viewHead.querySelectorAll('[data-dl-key]')].filter((el) => el.dataset.dlKey).forEach(updatePlaylistHeader);
+  }
+
+  function updateDownloadUI() {
+    updateDownloadHeads();
     els.trackList.querySelectorAll('.track').forEach((li) => {
       const track = getTrack(li.dataset.id);
       if (track) li.classList.toggle('is-downloaded', isDownloaded(track));
@@ -2024,7 +2115,8 @@
   async function removeDownloads(key) {
     const target = dlTarget(key);
     const name = target?.name || '';
-    if (!confirm(`¿Quitar las descargas de «${name}»? Ya no se podrá escuchar sin conexión.`)) return;
+    if (!await preguntar(`¿Quitar las descargas de «${name}»? Ya no se podrá escuchar sin conexión.`, { si: 'Quitar', peligro: true, icono: 'download' })) return;
+    descargas.alDia(key, false);
     const cache = await caches.open(AUDIO_CACHE);
     await Promise.all((target?.tracks || []).map((t) => { forgetLocalAudio(t); return cache.delete(cacheKey(t.src)); }));
     await refreshDownloads();
@@ -2100,7 +2192,7 @@
         received += value.length;
         clearTimeout(timer);
         timer = setTimeout(() => controller.abort(), DL_STALL_MS);
-        if (total) onProgress?.(received / total);
+        onProgress?.(total ? received / total : 0, received, total);
       }
     } finally {
       clearTimeout(timer);
@@ -2145,7 +2237,7 @@
       if (expected && blob.size < expected) throw new Error(`Descarga incompleta (${blob.size}/${expected})`);
       if (blob.size < DL_MIN_BYTES) throw new Error('Archivo demasiado pequeño');
       return new Response(blob, {
-        headers: { 'Content-Type': /^audio\//.test(type) ? type : 'audio/mpeg', 'Content-Length': String(blob.size) }
+        headers: { 'Content-Type': /^audio\//.test(type) ? type : 'audio/mpeg', 'Content-Length': String(blob.size), 'X-Liquid-At': String(Date.now()) }
       });
     } finally {
       signal?.removeEventListener('abort', stop);
@@ -2230,16 +2322,8 @@
     if (!offline.supported || !canDownload(track) || isDownloaded(track) || !navigator.onLine) return false;
     const connection = navigator.connection;
     if (quiet && (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType))) return false;
-    try {
-      navigator.storage?.persist?.().catch(() => {});
-      await storeDownload(track, await fetchWithRetry(track));
-      updateDownloadUI();
-      return true;
-    } catch (error) {
-      console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
-      if (!quiet) showToast(downloadErrorText(error, track));
-      return false;
-    }
+    // v128: va por la misma cola que las playlists (una sola descarga por canción, aunque se pida dos veces)
+    return descargas.anadir(`una:${track.id}`, track.title, [track], { callado: quiet }).fin;
   }
 
   function downloadErrorText(error, track) {
@@ -2265,11 +2349,9 @@
     if (!navigator.onLine) { showToast('Sin conexión: conéctate para descargar.'); return; }
     if (IS_IOS && await corsAllowed(track.src) === false) { showToast(downloadErrorText(corsError(), track)); return; }
     iosStorageTip();
-    showToast(`Descargando «${track.title}»…`);
-    holdScreen(true);
-    const ok = await downloadTrack(track, { quiet: false });
-    holdScreen(offline.jobs.size > 0);
-    if (ok) showToast(`«${track.title}» lista para escuchar sin conexión.`);
+    if (descargas.items.has(track.id)) { descargas.abrir(); return; }
+    showToast(`Descargando «${track.title}»…`, { label: 'Ver', run: () => descargas.abrir() });
+    downloadTrack(track, { quiet: false });
   }
 
   // iPhone/iPad sin instalar: Safari borra lo guardado por las webs que no se abren en 7 días
@@ -2311,6 +2393,8 @@
       if (!target || !target.tracks.some((t) => canDownload(t) && !isDownloaded(t))) { markPending(key, false); return; }
       toggleDownload(key, { resume: true });
     });
+    descargas.mover();
+    descargas.sincronizar();
   }
 
   /* --- Sonar lo descargado desde el propio teléfono ---
@@ -2322,7 +2406,12 @@
      v90: antes eran hasta 4 copias (8–10 MB cada una) en la memoria de la página: en iPhone, junto con
      lo demás, el navegador acababa cerrando la página. */
   const LOCAL_AUDIO_MAX = 3;
-  const audioSrc = (track) => offline.urls.get(cacheKey(track.src)) || colchon.de(track) || salto.url(track);
+  // v128: con AirPlay o Chromecast (módulo «tele»), la tele pide ella misma la canción por su dirección de internet:
+  // ni copias del teléfono (blob:), ni ecualizador, ni otro reproductor (la conexión es de ese y no pasa al otro)
+  const inalambrico = { on: false };
+  const conDireccion = (track) => /^https?:/.test(track?.src || '');
+  const audioSrc = (track) => (inalambrico.on && conDireccion(track) ? track.src
+    : offline.urls.get(cacheKey(track.src)) || colchon.de(track) || salto.url(track));
 
   /* v127: la música que viene, entera en la memoria (iPhone/iPad).
      Con la pantalla bloqueada, iOS congela la app en cuanto deja de salir sonido. Al terminar una canción (o al
@@ -2337,7 +2426,7 @@
     fallos: new Map(),
     enCurso: null,
     puede(track) {
-      if (!IS_IOS || LAB_MODE || !settings.siempreLista || !track?.src) return false;
+      if (!IS_IOS || LAB_MODE || inalambrico.on || !settings.siempreLista || !track?.src) return false;
       if (track.radio || track.file || isEmbedTrack(track) || !/^https?:/i.test(new URL(track.src, location.href).protocol)) return false;
       return (this.fallos.get(track.id) || 0) < 3 && eq.cors.get(originOf(track.src)) !== false && !isDownloaded(track);
     },
@@ -2410,7 +2499,7 @@
     pasar(segundo = state.pendingSeek ?? els.audio.currentTime) {
       const url = this.de(state.currentTrack);
       const deck = els.audio;
-      if (!url || deck.getAttribute('src') === url || (deck.getAttribute('src') || '').startsWith('blob:')) return false;
+      if (!url || inalambrico.on || deck.getAttribute('src') === url ||(deck.getAttribute('src') || '').startsWith('blob:')) return false;
       errorLog.step('memoria');
       state.pendingSeek = segundo || null;
       deck.src = url;
@@ -2594,6 +2683,7 @@
   // La canción descargada aún no tenía su copia local preparada: se lee del teléfono y se cambia en cuanto
   // está (si ya suena bien desde la red, no se corta)
   function useLocalCopy(track, force = false) {
+    if (inalambrico.on && conDireccion(track)) return;
     const deck = els.audio;
     state.localLoading = track;
     localAudioUrl(track).then((url) => {
@@ -2673,9 +2763,10 @@
   }
 
   async function clearAllDownloads() {
-    if (!confirm('¿Borrar todas las canciones descargadas? Tendrás que volver a descargarlas para escucharlas sin conexión.')) return;
-    offline.jobs.forEach((job) => { job.cancelled = true; job.controller.abort(); });
+    if (!await preguntar('¿Borrar todas las canciones descargadas? Tendrás que volver a descargarlas para escucharlas sin conexión.', { si: 'Borrar todas', peligro: true, icono: 'download' })) return;
+    descargas.cancelarTodo({ callado: true });
     storage.set(DL_PENDING_KEY, []);
+    storage.set(DL_ALDIA_KEY, []);
     offline.urls.forEach((url) => { if (!decks.some((deck) => deck.getAttribute('src') === url)) URL.revokeObjectURL(url); });
     offline.urls.clear();
     await caches.delete(AUDIO_CACHE);
@@ -2687,9 +2778,9 @@
 
   async function toggleDownload(key, { resume = false } = {}) {
     const running = offline.jobs.get(key);
+    // Ya está bajando: el panel, con lo que va y cómo pararla
     if (running) {
-      running.cancelled = true;
-      running.controller.abort();
+      if (!resume) descargas.abrir();
       return;
     }
     if (!offline.supported) {
@@ -2725,94 +2816,751 @@
       }
       missing = allowed;
     }
+    // v128: el panel de Liquid, no la pregunta del navegador
     if (!resume) {
-      const estimate = missing.reduce((sum, t) => sum + parseDuration(t.duration), 0) * BYTES_PER_SECOND;
-      const songs = songsLabel(missing.length);
-      let room = '';
-      try {
-        const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.()) || {};
-        if (quota && quota - usage < estimate) room = ` Ojo: parece que solo quedan unos ${formatBytes(Math.max(0, quota - usage))} libres para la app.`;
-      } catch { /* sin estimación */ }
-      if (!confirm(`¿Descargar ${songs} de «${name}» para escucharlas sin conexión? Ocupará unos ${formatBytes(estimate)} en este dispositivo.${IS_IOS ? ' Deja Liquid abierta mientras se descarga: si bloqueas el teléfono, se pausa y sigue al volver.' : ''}${room}`)) return;
       iosStorageTip();
-    }
-
-    // Pide al navegador que no borre las descargas cuando falte espacio
-    navigator.storage?.persist?.().catch(() => {});
-    markPending(key, true);
-    const job = { done: tracks.length - missing.length, total: tracks.length, cancelled: false, noSpace: false, paused: false, partial: 0, controller: new AbortController() };
-    offline.jobs.set(key, job);
-    holdScreen(true);
-    updateDownloadUI();
-
-    const pending = missing.slice();
-    let failed = 0;
-    let blockedByCors = 0;
-    const progress = new Map();
-    let paintQueued = false;
-    const paint = () => {
-      if (paintQueued) return;
-      paintQueued = true;
-      requestAnimationFrame(() => {
-        paintQueued = false;
-        job.partial = progress.size ? [...progress.values()].reduce((a, b) => a + b, 0) / progress.size : 0;
-        updateDownloadUI();
-      });
-    };
-    // iOS: al pasar a segundo plano la descarga se pausa (iOS la congelaría a medias) y sigue al volver
-    const onHide = () => {
-      if (!document.hidden || !IS_IOS) return;
-      job.paused = true;
-      job.controller.abort();
-    };
-    document.addEventListener('visibilitychange', onHide);
-    // Dos descargas a la vez en iPhone/iPad, tres en lo demás: rápido sin saturar la conexión
-    const worker = async () => {
-      while (pending.length && !job.cancelled && !job.paused) {
-        const track = pending.shift();
-        progress.set(track.id, 0);
-        try {
-          const response = await fetchWithRetry(track, { signal: job.controller.signal, onProgress: (f) => { progress.set(track.id, f); paint(); } });
-          if (job.cancelled || job.paused) break;
-          await storeDownload(track, response);
-          job.done++;
-        } catch (error) {
-          if (job.cancelled || job.paused) break;
-          failed++;
-          if (error.cors) blockedByCors++;
-          console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
-          if (error.name === 'QuotaExceededError') {
-            job.noSpace = true;
-            job.cancelled = true;
-            job.controller.abort();
-          }
-          // Se fue la conexión: se para y se sigue cuando vuelva
-          if (!navigator.onLine) { job.paused = true; job.controller.abort(); }
-        } finally {
-          progress.delete(track.id);
-        }
-        paint();
-      }
-    };
-    await Promise.all(Array.from({ length: IS_IOS ? 2 : 3 }, worker));
-    document.removeEventListener('visibilitychange', onHide);
-    offline.jobs.delete(key);
-    holdScreen(offline.jobs.size > 0);
-    updateDownloadUI();
-
-    if (job.paused && !job.cancelled) {
-      // Sigue apuntada: continúa al volver a Liquid o a tener conexión
-      if (!document.hidden) showToast(`Descarga de «${name}» en pausa (${job.done}/${job.total}): sigue en cuanto vuelva la conexión.`);
+      descargas.preguntar(key, name, missing, tracks.length - missing.length);
       return;
     }
-    markPending(key, false);
-    if (job.noSpace) showToast('No queda espacio en el dispositivo para más descargas.');
-    else if (job.cancelled) showToast(`Descarga de «${name}» detenida (${job.done}/${job.total}).`);
-    else if (blockedByCors) showToast(`En iPhone/iPad, ${songsLabel(blockedByCors)} aún no se ${blockedByCors === 1 ? 'puede' : 'pueden'} descargar: su servidor no lo permite todavía.`);
-    else if (failed) showToast(`«${name}»: ${songsLabel(failed)} no se ${failed === 1 ? 'pudo' : 'pudieron'} descargar. Toca Descargar para reintentar.`, { label: 'Reintentar', run: () => toggleDownload(key, { resume: true }) });
-    else showToast(`«${name}» lista para escuchar sin conexión.`);
-    if (els.settingsDialog.open) renderStorageInfo();
+    descargas.anadir(key, name, missing, { hechas: tracks.length - missing.length });
   }
+
+  /* ---------- v128: centro de descargas ----------
+     Una sola cola para todo (playlists, artistas, favoritas, canciones sueltas). Baja 2 a la vez en iPhone/iPad y 3
+     en lo demás, sin parar la app: se puede seguir usando Liquid. offline.jobs guarda cada pedido (clave → cuenta) y
+     descargas.items cada canción. La isla enseña cuál va; el panel, toda la cola. */
+  const DL_ALDIA_KEY = 'liquidbrush:dl-sync';
+  const DL_LOTES_KEY = 'liquidbrush:dl-lotes';
+  const DL_PAUSA_KEY = 'liquidbrush:dl-pausa';
+  const DL_WIFI_KEY = 'liquidbrush:dl-wifi';
+  const velocidadTexto = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)} MB/s` : `${Math.max(1, Math.round(v / 1e3))} KB/s`);
+  const descargas = {
+    items: new Map(),     // id → { track, estado: cola | bajando | fallo, frac, recibido, total, grupos }
+    cola: [],             // ids por bajar, en orden
+    activas: 0,
+    tanda: { hechas: 0, fallos: 0 },
+    velocidad: 0,
+    bytes: 0,
+    vista: null,
+    ultima: '',
+
+    lotes() { const l = storage.get(DL_LOTES_KEY, {}); return l && typeof l === 'object' ? l : {}; },
+    pausada: () => storage.get(DL_PAUSA_KEY, false) === true,
+    // Solo Chrome de Android dice si vas con datos o con Wi-Fi: donde no se sabe, no se ofrece
+    sabeRed: () => typeof navigator.connection?.type === 'string',
+    soloWifi() { return this.sabeRed() && storage.get(DL_WIFI_KEY, false) === true; },
+    esperaWifi() { return this.soloWifi() && navigator.connection.type === 'cellular'; },
+    // iPhone/iPad en segundo plano: solo si está sonando algo; si no, iOS congela la app a medias
+    dormida: () => IS_IOS && document.hidden && els.audio.paused,
+    parada() { return this.pausada() || !navigator.onLine || this.esperaWifi() || this.dormida(); },
+    motivo() {
+      if (this.pausada()) return 'En pausa';
+      if (!navigator.onLine) return 'Sin conexión: sigue en cuanto vuelva';
+      return this.esperaWifi() ? 'Esperando al Wi-Fi' : '';
+    },
+    hueco: () => (IS_IOS ? (document.hidden ? 1 : 2) : 3),
+    faltan() { return this.cola.length + this.activas; },
+
+    // Apunta canciones a la cola. Devuelve el pedido; pedido.fin se cumple al terminar (true si bajó todo)
+    anadir(key, name, tracks, { hechas = 0, callado = false } = {}) {
+      const ya = offline.jobs.get(key);
+      if (ya) return ya;
+      // Pide al navegador que no borre las descargas cuando falte espacio
+      navigator.storage?.persist?.().catch(() => {});
+      const job = { name, done: hechas, total: hechas + tracks.length, partial: 0, fallos: 0, cors: 0, callado, cancelled: false };
+      job.fin = new Promise((r) => { job.avisar = r; });
+      offline.jobs.set(key, job);
+      markPending(key, true);
+      if (!this.faltan()) this.tanda = { hechas: 0, fallos: 0 };
+      tracks.forEach((track) => {
+        let item = this.items.get(track.id);
+        if (!item || item.estado === 'fallo') {
+          item = { track, estado: 'cola', frac: 0, recibido: 0, total: 0, grupos: new Set() };
+          this.items.set(track.id, item);
+          this.cola.push(track.id);
+        }
+        item.grupos.add(key);
+      });
+      holdScreen(true);
+      this.pintar(true);
+      this.mover();
+      return job;
+    },
+
+    // Un lote sin playlist detrás (lo seleccionado, lo que viene en la cola): se apunta para poder seguir otro día
+    lote(name, tracks, opciones) {
+      const key = `lote:${Date.now().toString(36)}`;
+      storage.set(DL_LOTES_KEY, { ...this.lotes(), [key]: { name, ids: tracks.map((t) => t.id) } });
+      return this.anadir(key, name, tracks, opciones);
+    },
+
+    mover() {
+      if (this.parada()) return;
+      while (this.activas < this.hueco() && this.cola.length) {
+        const item = this.items.get(this.cola.shift());
+        if (item) this.bajar(item);
+      }
+    },
+
+    async bajar(item) {
+      const { track } = item;
+      this.activas++;
+      Object.assign(item, { estado: 'bajando', frac: 0, recibido: 0, controller: new AbortController() });
+      const { signal } = item.controller;
+      this.ultima = track.id;
+      this.pintar(true);
+      try {
+        const response = await fetchWithRetry(track, {
+          signal,
+          onProgress: (frac, recibido = 0, total = 0) => {
+            this.contar(Math.max(0, recibido - item.recibido));
+            Object.assign(item, { frac, recibido, total });
+            this.pintar();
+          }
+        });
+        if (signal.aborted) throw new DOMException('Parada', 'AbortError');
+        await storeDownload(track, response);
+        if (this.items.get(track.id) === item) this.items.delete(track.id);
+        this.tanda.hechas++;
+        this.guardado = null;
+        item.grupos.forEach((key) => { const job = offline.jobs.get(key); if (job) job.done++; });
+      } catch (error) {
+        if (item.quitada) { /* la quitó la persona */ }
+        // Se paró (segundo plano, pausa) o se fue la conexión: vuelve a la cola, la primera
+        else if (signal.aborted || !navigator.onLine) this.devolver(item);
+        else if (IS_IOS && document.hidden && (item.vueltas = (item.vueltas || 0) + 1) < 4) this.devolver(item);
+        else {
+          console.warn(`[Liquid] No se pudo descargar «${track.title}».`, error);
+          item.estado = 'fallo';
+          item.error = error;
+          this.tanda.fallos++;
+          item.grupos.forEach((key) => {
+            const job = offline.jobs.get(key);
+            if (!job) return;
+            job.fallos++;
+            if (error.cors) job.cors++;
+            Object.assign(job, { error, fallida: track });
+          });
+          if (error.name === 'QuotaExceededError') this.sinEspacio();
+        }
+      } finally {
+        this.activas--;
+        if (item.estado !== 'cola') item.grupos.forEach((key) => this.cerrar(key));
+        this.pintar(true);
+        this.mover();
+      }
+    },
+
+    devolver(item) {
+      Object.assign(item, { estado: 'cola', frac: 0, recibido: 0 });
+      if (!this.cola.includes(item.track.id)) this.cola.unshift(item.track.id);
+    },
+
+    // ¿Terminó el pedido? Avisa y lo quita de la lista
+    cerrar(key) {
+      const job = offline.jobs.get(key);
+      if (!job || job.done + job.fallos < job.total) return;
+      this.soltar(key);
+      job.avisar(!job.fallos);
+      const reintentar = { label: 'Reintentar', run: () => this.reintentar() };
+      if (key.startsWith('una:')) {
+        if (job.callado) return;
+        if (job.fallos) showToast(downloadErrorText(job.error, job.fallida), reintentar);
+        else showToast(`«${job.name}» lista para escuchar sin conexión.`);
+      } else if (job.cors) showToast(`En iPhone/iPad, ${songsLabel(job.cors)} aún no se ${job.cors === 1 ? 'puede' : 'pueden'} descargar: su servidor no lo permite todavía.`);
+      else if (job.fallos) showToast(`«${job.name}»: ${songsLabel(job.fallos)} no se ${job.fallos === 1 ? 'pudo' : 'pudieron'} descargar. Toca Descargar para reintentar.`, reintentar);
+      else if (!job.callado) showToast(`«${job.name}» lista para escuchar sin conexión.`);
+      if (els.settingsDialog.open) renderStorageInfo();
+    },
+
+    soltar(key) {
+      offline.jobs.delete(key);
+      markPending(key, false);
+      if (key.startsWith('lote:')) { const l = this.lotes(); delete l[key]; storage.set(DL_LOTES_KEY, l); }
+      if (!offline.jobs.size) holdScreen(false);
+    },
+
+    quitarItem(item) {
+      item.quitada = true;
+      item.controller?.abort();
+      this.items.delete(item.track.id);
+      this.cola = this.cola.filter((id) => id !== item.track.id);
+    },
+
+    // Quita una canción de la cola; si era la última de su pedido, el pedido se cierra
+    quitar(id) {
+      const item = this.items.get(id);
+      if (!item) return;
+      this.quitarItem(item);
+      item.grupos.forEach((key) => {
+        const job = offline.jobs.get(key);
+        if (!job) return;
+        job.total--;
+        if (key.startsWith('una:') || (job.done + job.fallos >= job.total && !job.done)) {
+          this.soltar(key);
+          job.avisar(false);
+        } else this.cerrar(key);
+      });
+      this.pintar(true);
+      this.mover();
+    },
+
+    cancelar(key, { callado = false } = {}) {
+      const job = offline.jobs.get(key);
+      if (!job) return;
+      job.cancelled = true;
+      this.soltar(key);
+      [...this.items.values()].forEach((item) => {
+        if (item.grupos.delete(key) && !item.grupos.size) this.quitarItem(item);
+      });
+      job.avisar(false);
+      if (!callado) showToast(`Descarga de «${job.name}» detenida (${job.done}/${job.total}).`);
+      this.pintar(true);
+      this.mover();
+    },
+    cancelarTodo({ callado = false } = {}) {
+      const n = this.faltan();
+      [...offline.jobs.keys()].forEach((key) => this.cancelar(key, { callado: true }));
+      this.items.clear();
+      this.cola = [];
+      this.tanda = { hechas: 0, fallos: 0 };
+      storage.set(DL_PAUSA_KEY, false);
+      if (!callado && n) showToast('Descargas canceladas. Lo que ya bajó se queda.');
+      this.pintar(true);
+    },
+    sinEspacio() {
+      [...offline.jobs.keys()].forEach((key) => this.cancelar(key, { callado: true }));
+      showToast('No queda espacio en el dispositivo para más descargas.', { label: 'Liberar espacio', run: () => this.liberar() });
+    },
+
+    pausar(si = !this.pausada()) {
+      storage.set(DL_PAUSA_KEY, si);
+      if (si) this.frenar();
+      haptic(8);
+      this.pintar(true);
+      if (!si) this.mover();
+    },
+    // Suelta las que están bajando: vuelven a la cola
+    frenar() { this.items.forEach((item) => { if (item.estado === 'bajando') item.controller.abort(); }); },
+    primero(id) {
+      if (!this.cola.includes(id)) return;
+      this.cola = [id, ...this.cola.filter((x) => x !== id)];
+      haptic(8);
+      this.pintar(true);
+    },
+    fallidas() { return [...this.items.values()].filter((i) => i.estado === 'fallo'); },
+    reintentar() {
+      const fallidas = this.fallidas();
+      fallidas.forEach((i) => this.items.delete(i.track.id));
+      const lista = fallidas.map((i) => i.track).filter((t) => !isDownloaded(t));
+      if (lista.length === 1) this.anadir(`una:${lista[0].id}`, lista[0].title, lista);
+      else if (lista.length) this.lote('Las que faltaban', lista);
+      this.pintar(true);
+    },
+
+    // Velocidad: lo recibido en los últimos segundos
+    contar(n) {
+      const ahora = Date.now();
+      this.bytes += n;
+      this.desde ||= ahora;
+      const t = ahora - this.desde;
+      if (t < 1000) return;
+      const v = this.bytes / (t / 1000);
+      this.velocidad = this.velocidad && t < 5000 ? this.velocidad * 0.6 + v * 0.4 : v;
+      this.bytes = 0;
+      this.desde = ahora;
+    },
+    queda() {
+      let bytes = 0;
+      this.items.forEach((i) => {
+        if (i.estado !== 'fallo') bytes += Math.max(0, (i.total || (parseDuration(i.track.duration) || 200) * BYTES_PER_SECOND) - i.recibido);
+      });
+      const s = bytes / this.velocidad;
+      return s < 50 ? 'menos de un minuto' : s < 3300 ? `unos ${Math.max(1, Math.round(s / 60))} min` : `unas ${Math.max(1, Math.round(s / 3600))} h`;
+    },
+    progreso() {
+      let parte = 0;
+      this.items.forEach((i) => { if (i.estado === 'bajando') parte += i.frac; });
+      const van = this.tanda.hechas + this.tanda.fallos;
+      const total = van + this.faltan();
+      return { total, van, frac: total ? clamp((van + parte) / total, 0, 1) : 0 };
+    },
+    // La canción que se enseña: la última que empezó
+    actual() {
+      const bajando = [...this.items.values()].filter((i) => i.estado === 'bajando');
+      return bajando.find((i) => i.track.id === this.ultima) || bajando[0] || this.items.get(this.cola[0]) || null;
+    },
+
+    /* --- Playlists que se mantienen al día: lo nuevo que entra se baja solo --- */
+    alDiaLista: () => (storage.get(DL_ALDIA_KEY, []) || []).filter((k) => typeof k === 'string'),
+    alDia(key, si) {
+      const lista = this.alDiaLista().filter((k) => k !== key);
+      storage.set(DL_ALDIA_KEY, si ? [...lista, key] : lista);
+    },
+    sincronizar() {
+      clearTimeout(this.espera);
+      this.espera = setTimeout(() => {
+        if (!offline.supported || !navigator.onLine || !state.tracks.length) return;
+        const c = navigator.connection;
+        if (c?.saveData || ['slow-2g', '2g'].includes(c?.effectiveType)) return;
+        this.alDiaLista().forEach((key) => {
+          if (offline.jobs.has(key)) return;
+          const target = dlTarget(key);
+          const todas = (target?.tracks || []).filter(canDownload);
+          // Las que ya fallaron en esta visita no se piden otra vez
+          const nuevas = todas.filter((t) => !isDownloaded(t) && !this.items.has(t.id) && !(IS_IOS && offline.cors.get(originOf(t.src)) === false));
+          if (nuevas.length) this.anadir(key, target.name, nuevas, { hechas: todas.filter(isDownloaded).length, callado: true });
+        });
+      }, 4000);
+    },
+
+    // Lo que viene en la cola, para un viaje o el metro
+    loQueViene() {
+      const lista = state.queue.slice(Math.max(0, state.queueIndex), state.queueIndex + 26).map(getTrack)
+        .filter((t) => t && canDownload(t) && !isDownloaded(t) && !this.items.has(t.id));
+      if (lista.length) this.lote('Lo que viene en la cola', lista);
+      else showToast('Lo que viene en la cola ya está en tu dispositivo.');
+    },
+
+    /* --- En tu dispositivo --- */
+    // Canciones guardadas con su peso y cuándo se bajaron
+    async guardadas() {
+      const cache = await caches.open(AUDIO_CACHE);
+      const porUrl = new Map();
+      state.tracks.forEach((t) => { if (!t.atk && !t.file) porUrl.set(cacheKey(t.src), t); });
+      const claves = [...offline.downloaded];
+      const lista = [];
+      for (let i = 0; i < claves.length; i += 40) {
+        lista.push(...await Promise.all(claves.slice(i, i + 40).map(async (url) => {
+          const r = await cache.match(url).catch(() => null);
+          return r && { url, track: porUrl.get(url) || null, bytes: Number(r.headers.get('content-length')) || 0,
+            cuando: Number(r.headers.get('x-liquid-at')) || Date.parse(r.headers.get('date') || '') || 0 };
+        })));
+      }
+      return lista.filter(Boolean).sort((a, b) => b.cuando - a.cuando);
+    },
+    async borrar(lista) {
+      const cache = await caches.open(AUDIO_CACHE);
+      await Promise.all(lista.map((g) => { if (g.track) forgetLocalAudio(g.track); return cache.delete(g.url); }));
+      await refreshDownloads();
+      updateDownloadUI();
+      if (els.settingsDialog.open) renderStorageInfo();
+    },
+    // Lo que no suena hace 60 días y se bajó hace más de 14 (y lo que ya no está en la biblioteca)
+    async liberar() {
+      const DIA = 864e5;
+      const ahora = Date.now();
+      const viejas = (await this.guardadas()).filter((g) => !g.track
+        || (ahora - (Number(taste.heard[g.track.id]) || 0) > 60 * DIA && ahora - g.cuando > 14 * DIA && !state.favorites.has(g.track.id)));
+      if (!viejas.length) { showToast('Nada que liberar: todo lo descargado lo escuchas o es reciente.'); return; }
+      const mb = formatBytes(viejas.reduce((s, g) => s + g.bytes, 0));
+      if (!await preguntar(`¿Quitar ${songsLabel(viejas.length)} que no escuchas hace dos meses? Liberas unos ${mb}. Tus favoritas no se tocan y puedes volver a descargarlas cuando quieras.`, { si: 'Liberar espacio', icono: 'download' })) return;
+      await this.borrar(viejas);
+      showToast(`Listo: ${mb} libres.`);
+      if (this.vista?.open) this.leerGuardado();
+    },
+
+    /* --- Pintar --- */
+    pintar(todo = false) {
+      if (todo) this.completo = true;
+      if (this.pedido) return;
+      this.pedido = setTimeout(() => {
+        const { completo } = this;
+        this.pedido = 0;
+        this.completo = false;
+        offline.jobs.forEach((job, key) => {
+          const suyas = [...this.items.values()].filter((i) => i.estado === 'bajando' && i.grupos.has(key));
+          job.partial = suyas.length ? suyas.reduce((s, i) => s + i.frac, 0) / suyas.length : 0;
+        });
+        if (completo) updateDownloadUI(); else updateDownloadHeads();
+        this.filas();
+        isla.pintar();
+        if (!this.vista?.open) return;
+        if (!completo) this.avance();
+        else if (this.guardado || this.faltan()) this.dibujar();
+        else this.leerGuardado();
+      }, todo ? 60 : 250);
+    },
+    // En las listas, la que se está bajando lleva su anillo
+    filas() {
+      els.trackList.querySelectorAll('.track:is(.is-bajando, .is-en-cola)').forEach((li) => {
+        const item = this.items.get(li.dataset.id);
+        if (!item || item.estado === 'fallo') li.classList.remove('is-bajando', 'is-en-cola');
+      });
+      if (!this.items.size) return;
+      els.trackList.querySelectorAll('.track').forEach((li) => {
+        const item = this.items.get(li.dataset.id);
+        if (!item || item.estado === 'fallo') return;
+        li.classList.toggle('is-bajando', item.estado === 'bajando');
+        li.classList.toggle('is-en-cola', item.estado === 'cola');
+        li.style.setProperty('--dl', item.frac.toFixed(3));
+      });
+    },
+
+    /* --- Panel --- */
+    hoja() {
+      if (this.vista) return this.vista;
+      const d = makeEl('dialog', 'sheet descargas');
+      d.id = 'descargasDialog';
+      d.setAttribute('aria-labelledby', 'descargasTitulo');
+      d.addEventListener('click', (event) => {
+        const b = event.target.closest('[data-dl]');
+        if (event.target === d) d.close();
+        else if (b) this.accion(b.dataset.dl, b.dataset.id, b);
+      });
+      d.addEventListener('close', () => { this.modo = ''; });
+      document.body.append(d);
+      navHistory.vigilar(d);
+      this.vista = d;
+      return d;
+    },
+    abrir() {
+      const d = this.hoja();
+      this.modo = 'cola';
+      this.guardado = null;
+      this.ver = 40;
+      this.dibujar();
+      if (!d.open) d.showModal();
+      this.leerGuardado();
+    },
+    async leerGuardado() {
+      if (!offline.supported) return;
+      this.guardado = await this.guardadas().catch(() => []);
+      this.dibujar();
+    },
+
+    boton(clase, accion, texto, icono = '', id = '', etiqueta = '') {
+      const b = makeEl('button', clase);
+      b.type = 'button';
+      b.dataset.dl = accion;
+      if (id) b.dataset.id = id;
+      if (icono) b.append(svgIcon(icono));
+      if (texto) b.append(makeEl('span', '', texto));
+      if (etiqueta) { b.setAttribute('aria-label', etiqueta); b.title = etiqueta; }
+      return b;
+    },
+    interruptor(nombre, pista, puesto, alCambiar) {
+      const l = makeEl('label', 'setting switch');
+      const t = makeEl('span', 'setting-text');
+      t.append(makeEl('span', 'setting-name', nombre), makeEl('span', 'setting-hint', pista));
+      const i = makeEl('input');
+      i.type = 'checkbox';
+      i.setAttribute('role', 'switch');
+      i.checked = puesto;
+      i.addEventListener('change', () => alCambiar(i.checked));
+      const carril = makeEl('span', 'switch-track');
+      carril.setAttribute('aria-hidden', 'true');
+      l.append(t, i, carril);
+      return l;
+    },
+    interruptorWifi() {
+      return this.interruptor('Solo con Wi-Fi', 'Con datos móviles se queda esperando', this.soloWifi(), (si) => {
+        storage.set(DL_WIFI_KEY, si);
+        if (this.esperaWifi()) this.frenar(); else this.mover();
+        this.pintar(true);
+      });
+    },
+
+    // Antes de empezar: qué, cuánto ocupa y cuánto queda
+    async preguntar(key, name, tracks, hechas) {
+      const d = this.hoja();
+      this.modo = 'pedir';
+      this.pedida = { key, name, tracks, hechas };
+      const pide = tracks.reduce((sum, t) => sum + parseDuration(t.duration), 0) * BYTES_PER_SECOND;
+      const cuerpo = makeEl('div', 'sheet-body dl-pedir');
+      const fotos = makeEl('span', 'dl-fotos');
+      fotos.setAttribute('aria-hidden', 'true');
+      [...new Set(tracks.map((t) => t.thumb))].slice(0, 3).reverse().forEach((src) => fotos.append(photoImg(src, 96, '')));
+      const titulo = makeEl('h2', 'sheet-title', `¿Descargar «${name}»?`);
+      titulo.id = 'descargasTitulo';
+      const datos = makeEl('p', 'dl-datos');
+      const libre = makeEl('span', 'dl-libre');
+      datos.append(makeEl('b', '', songsLabel(tracks.length)), makeEl('span', '', `Ocupará unos ${formatBytes(pide)}`), libre);
+      cuerpo.append(fotos, titulo, datos, makeEl('p', 'sheet-text', IS_IOS
+        ? 'Se descarga mientras usas Liquid, y también con la pantalla apagada si hay música sonando. Si cierras la app, sigue al volver.'
+        : 'Se descarga mientras usas Liquid: sigue navegando y escuchando sin esperar.'));
+      if (!/^(una|lote):/.test(key)) cuerpo.append(this.interruptor('Mantener al día', 'Las canciones que se añadan se descargan solas', this.alDiaLista().includes(key), (si) => { this.pedida.alDia = si; }));
+      if (this.sabeRed()) cuerpo.append(this.interruptorWifi());
+      const acciones = makeEl('div', 'sheet-actions');
+      acciones.append(this.boton('btn', 'cerrar', 'Ahora no'), this.boton('btn btn-primary', 'empezar', 'Descargar'));
+      cuerpo.append(acciones);
+      d.replaceChildren(cuerpo);
+      if (!d.open) d.showModal();
+      acciones.lastChild.focus({ preventScroll: true });
+      try {
+        const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.()) || {};
+        const quedan = Math.max(0, quota - usage);
+        if (quota) libre.textContent = quedan < pide ? `Ojo: solo quedan unos ${formatBytes(quedan)} libres` : `Quedan ${formatBytes(quedan)} libres`;
+        libre.classList.toggle('is-poco', quota > 0 && quedan < pide);
+      } catch { /* sin estimación */ }
+    },
+
+    async accion(que, id, b) {
+      const enDisco = () => (this.guardado || []).map((g) => g.track).filter(Boolean);
+      switch (que) {
+        case 'cerrar': this.vista.close(); break;
+        case 'empezar': {
+          const { key, name, tracks, hechas, alDia } = this.pedida;
+          if (alDia !== undefined) this.alDia(key, alDia);
+          const faltan = tracks.filter((t) => !isDownloaded(t));
+          if (this.pausada()) storage.set(DL_PAUSA_KEY, false);
+          if (faltan.length) this.anadir(key, name, faltan, { hechas: hechas + tracks.length - faltan.length });
+          haptic(12);
+          // El panel se recoge en la isla: a seguir usando Liquid
+          this.vista.close();
+          break;
+        }
+        case 'pausa': this.pausar(); break;
+        case 'cancelar-todo':
+          if (await preguntar('¿Cancelar las descargas que faltan? Lo que ya bajó se queda.', { si: 'Cancelar descargas', no: 'Seguir', peligro: true, icono: 'download' })) this.cancelarTodo();
+          break;
+        case 'grupo': this.cancelar(id); break;
+        case 'quitar': this.quitar(id); break;
+        case 'primero': this.primero(id); break;
+        case 'reintentar': this.reintentar(); break;
+        case 'escuchar': if (enDisco().length) playCollection(enDisco(), id || enDisco()[0].id, 'Descargas'); break;
+        case 'mezclar': {
+          const lista = seededShuffle(enDisco(), `dl${Date.now()}`);
+          if (lista.length) playCollection(lista, lista[0].id, 'Descargas');
+          break;
+        }
+        case 'cola': this.loQueViene(); break;
+        case 'liberar': this.liberar(); break;
+        case 'mas': this.ver += 80; this.dibujar(); break;
+        case 'orden': this.porPeso = !this.porPeso; this.dibujar(); break;
+        case 'borrar': {
+          const g = this.guardado?.find((x) => x.url === id);
+          if (!g) break;
+          this.guardado = this.guardado.filter((x) => x !== g);
+          b.closest('li').remove();
+          await this.borrar([g]);
+          break;
+        }
+        default:
+      }
+    },
+
+    fila(track, detalle, botones, clase = '') {
+      const li = makeEl('li', `dl-fila ${clase}`);
+      li.dataset.id = track?.id || '';
+      const texto = makeEl('span', 'dl-texto');
+      texto.append(makeEl('b', 'track-title', track ? splitTitle(track.title).main : 'Canción que ya no está en Liquid'), makeEl('small', '', detalle));
+      li.append(photoImg(track?.thumb || PLACEHOLDER_COVER, 46, 'dl-foto'), texto, ...botones);
+      return li;
+    },
+    detalle(item) {
+      if (item.estado === 'bajando') return item.total ? `${Math.round(item.frac * 100)} % de ${formatBytes(item.total)}` : 'Empezando…';
+      if (item.estado === 'fallo') return downloadErrorText(item.error, item.track);
+      return item.track.knownArtist || item.track.artist || 'En espera';
+    },
+
+    dibujar() {
+      if (this.modo !== 'cola') return;
+      const d = this.hoja();
+      const arriba = d.querySelector('.dl-cuerpo')?.scrollTop || 0;
+      const cuerpo = makeEl('div', 'sheet-body dl-panel');
+      const cab = makeEl('header', 'dl-cab');
+      const titulo = makeEl('h2', 'sheet-title', 'Descargas');
+      titulo.id = 'descargasTitulo';
+      cab.append(titulo, this.boton('icon-btn', 'cerrar', '', 'close', '', 'Cerrar'));
+      const dentro = makeEl('div', 'dl-cuerpo');
+      cuerpo.append(cab, dentro);
+      const cabeza = (texto, boton) => {
+        const fila = makeEl('div', 'dl-titulo');
+        fila.append(makeEl('h3', '', texto));
+        if (boton) fila.append(boton);
+        return fila;
+      };
+
+      if (this.faltan()) {
+        const heroe = makeEl('section', `dl-heroe${this.parada() ? ' is-parada' : ''}`);
+        const texto = makeEl('div', 'dl-heroe-texto');
+        const botones = makeEl('div', 'dl-botones');
+        const pausada = this.pausada();
+        botones.append(this.boton('btn btn-small btn-primary', 'pausa', pausada ? 'Seguir' : 'Pausar', pausada ? 'play' : 'pause'),
+          this.boton('btn btn-small', 'cancelar-todo', 'Cancelar'));
+        texto.append(makeEl('b', 'dl-ahora track-title'), makeEl('span', 'dl-ritmo'), makeEl('span', 'dl-cuenta'), botones);
+        heroe.append(isla.disco(104), texto);
+        dentro.append(heroe);
+
+        const vivas = [...[...this.items.values()].filter((i) => i.estado === 'bajando'), ...this.cola.map((id) => this.items.get(id)).filter(Boolean)];
+        const lista = makeEl('ol', 'dl-lista');
+        vivas.slice(0, 60).forEach((item) => {
+          const { id, title } = item.track;
+          const acciones = [this.boton('icon-btn', 'quitar', '', 'close', id, `No descargar ${title}`)];
+          if (item.estado === 'cola' && this.cola[0] !== id) acciones.unshift(this.boton('icon-btn', 'primero', '', 'arrow-up', id, `Descargar ${title} antes`));
+          const li = this.fila(item.track, this.detalle(item), acciones, item.estado === 'bajando' ? 'is-bajando' : '');
+          li.style.setProperty('--dl', item.frac.toFixed(3));
+          lista.append(li);
+        });
+        dentro.append(cabeza('En la cola'), lista);
+        if (vivas.length > 60) dentro.append(makeEl('p', 'sheet-note', `… y ${vivas.length - 60} más`));
+        const grupos = [...offline.jobs].filter(([key]) => !key.startsWith('una:'));
+        if (grupos.length) {
+          const ul = makeEl('ul', 'dl-grupos');
+          grupos.forEach(([key, job]) => {
+            const li = makeEl('li');
+            li.append(makeEl('span', 'track-title', job.name), makeEl('small', '', `${job.done}/${job.total}`), this.boton('icon-btn', 'grupo', '', 'close', key, `Detener la descarga de ${job.name}`));
+            ul.append(li);
+          });
+          dentro.append(cabeza('Por lista'), ul);
+        }
+      }
+
+      const fallos = this.fallidas();
+      if (fallos.length) {
+        const lista = makeEl('ul', 'dl-lista');
+        fallos.slice(0, 20).forEach((item) => lista.append(this.fila(item.track, this.detalle(item), [this.boton('icon-btn', 'quitar', '', 'close', item.track.id, 'Quitar de la lista')], 'is-fallo')));
+        dentro.append(cabeza('No se pudieron', this.boton('btn btn-small', 'reintentar', 'Reintentar', 'repeat')), lista);
+      }
+
+      if (!this.faltan()) dentro.append(makeEl('p', 'sheet-text dl-nada', offline.supported
+        ? 'Nada en la cola. Descarga una playlist, un artista o una canción y sigue usando Liquid: aquí verás por cuál va.'
+        : 'Este navegador no permite descargar canciones (en navegación privada no se puede).'));
+      const atajos = makeEl('div', 'dl-atajos');
+      if (offline.supported && state.queue.length > state.queueIndex + 1) atajos.append(this.boton('btn btn-small', 'cola', 'Descargar lo que viene', 'queue'));
+      if (this.guardado?.length) atajos.append(this.boton('btn btn-small', 'liberar', 'Liberar espacio', 'feather'));
+      if (atajos.childElementCount) dentro.append(atajos);
+      if (this.sabeRed()) dentro.append(this.interruptorWifi());
+
+      if (this.guardado?.length) {
+        const peso = this.guardado.reduce((s, g) => s + g.bytes, 0);
+        const tocar = makeEl('div', 'dl-atajos');
+        tocar.append(this.boton('btn btn-small btn-primary', 'escuchar', 'Escuchar', 'play'), this.boton('btn btn-small', 'mezclar', 'Aleatorio', 'shuffle'));
+        const lista = makeEl('ul', 'dl-lista dl-guardadas');
+        const orden = this.porPeso ? [...this.guardado].sort((a, b) => b.bytes - a.bytes) : this.guardado;
+        orden.slice(0, this.ver).forEach((g) => {
+          const li = this.fila(g.track, [g.track?.knownArtist || g.track?.artist, g.bytes ? formatBytes(g.bytes) : ''].filter(Boolean).join(' · '),
+            [this.boton('icon-btn', 'borrar', '', 'delete', g.url, `Quitar la descarga de ${g.track?.title || 'esta canción'}`)]);
+          if (g.track) li.prepend(this.boton('dl-tocar', 'escuchar', '', '', g.track.id, `Reproducir ${g.track.title}`));
+          lista.append(li);
+        });
+        dentro.append(cabeza('En tu dispositivo', this.boton('btn btn-small btn-ghost', 'orden', this.porPeso ? 'Las más pesadas' : 'Las recientes', 'list')),
+          makeEl('p', 'sheet-note', `${songsLabel(this.guardado.length)}${peso ? ` · ${formatBytes(peso)}` : ''}`), tocar, lista);
+        if (orden.length > this.ver) dentro.append(this.boton('btn btn-ghost', 'mas', 'Ver más'));
+      }
+      d.replaceChildren(cuerpo);
+      dentro.scrollTop = arriba;
+      this.avance();
+    },
+
+    // Solo los números: se llama varias veces por segundo
+    avance() {
+      const heroe = this.modo === 'cola' && this.vista?.querySelector('.dl-heroe');
+      if (!heroe) return;
+      const { total, van, frac } = this.progreso();
+      const item = this.actual();
+      isla.poner(heroe.querySelector('.isla-disco'), item?.track, frac);
+      heroe.querySelector('.dl-ahora').textContent = item ? splitTitle(item.track.title).main : '';
+      heroe.querySelector('.dl-ritmo').textContent = this.motivo() || (this.velocidad ? `${velocidadTexto(this.velocidad)} · ${this.queda()}` : 'Empezando…');
+      heroe.querySelector('.dl-cuenta').textContent = `${Math.min(total, van + 1)} de ${total} · ${Math.round(frac * 100)} %`;
+      this.vista.querySelectorAll('.dl-lista .is-bajando').forEach((li) => {
+        const i = this.items.get(li.dataset.id);
+        if (!i) return;
+        li.style.setProperty('--dl', i.frac.toFixed(3));
+        li.querySelector('small').textContent = this.detalle(i);
+      });
+    },
+
+    conectar() {
+      // iPhone/iPad: al salir sin música se suelta (iOS la congelaría a medias); con música sigue, de una en una
+      document.addEventListener('visibilitychange', () => {
+        if (this.dormida()) this.frenar(); else this.mover();
+      });
+      navigator.connection?.addEventListener?.('change', () => {
+        if (!offline.jobs.size) return;
+        if (this.esperaWifi()) this.frenar(); else this.mover();
+        this.pintar(true);
+      });
+      window.addEventListener('offline', () => { if (offline.jobs.size) this.pintar(true); });
+    }
+  };
+
+  /* La isla: una píldora sobre el reproductor con la portada de la canción que se está bajando y su anillo. Al cambiar
+     de canción se abre un momento con el nombre y se recoge sola. Tocarla abre el panel. */
+  const isla = {
+    el: null,
+    disco(lado) {
+      const caja = makeEl('span', 'isla-disco');
+      caja.setAttribute('aria-hidden', 'true');
+      caja.style.setProperty('--lado', `${lado}px`);
+      const img = makeEl('img');
+      img.alt = '';
+      img.decoding = 'async';
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('class', 'isla-anillo');
+      svg.setAttribute('viewBox', '0 0 44 44');
+      ['fondo', 'avance'].forEach((c) => {
+        const o = document.createElementNS(SVG_NS, 'circle');
+        Object.entries({ class: c, cx: 22, cy: 22, r: 20, pathLength: 100 }).forEach(([k, v]) => o.setAttribute(k, v));
+        svg.append(o);
+      });
+      caja.append(img, svg, svgIcon('check', 'icon isla-visto'));
+      return caja;
+    },
+    poner(disco, track, frac) {
+      disco.style.setProperty('--dl', frac.toFixed(3));
+      const src = track ? fitSrc(track.thumb, 96) : '';
+      const img = disco.querySelector('img');
+      if (src && img.getAttribute('src') !== src) img.src = src;
+    },
+    crear() {
+      if (this.el) return this.el;
+      const b = makeEl('button', 'isla');
+      b.id = 'descargaIsla';
+      b.type = 'button';
+      b.hidden = true;
+      const texto = makeEl('span', 'isla-texto');
+      texto.append(makeEl('b', 'track-title'), makeEl('small'));
+      b.append(this.disco(44), texto);
+      b.addEventListener('click', () => descargas.abrir());
+      document.body.append(b);
+      this.el = b;
+      return b;
+    },
+    asomar(ms = 3200) {
+      this.el.classList.add('is-abierta');
+      clearTimeout(this.reloj);
+      this.reloj = setTimeout(() => this.el.classList.remove('is-abierta'), ms);
+    },
+    pintar() {
+      const item = descargas.faltan() ? descargas.actual() : null;
+      if (!item) { this.terminar(); return; }
+      const b = this.crear();
+      clearTimeout(this.adios);
+      this.adios = 0;
+      const nueva = b.hidden;
+      b.hidden = false;
+      b.classList.remove('is-lista');
+      b.classList.toggle('is-parada', descargas.parada());
+      const { total, van, frac } = descargas.progreso();
+      this.poner(b.querySelector('.isla-disco'), item.track, frac);
+      const cuenta = `${Math.min(total, van + 1)} de ${total}`;
+      b.querySelector('b').textContent = splitTitle(item.track.title).main;
+      b.querySelector('small').textContent = descargas.motivo() || `${cuenta} · ${Math.round(frac * 100)} %`;
+      const etiqueta = `Descargas: ${cuenta}. Abrir el panel`;
+      if (this.etiqueta !== etiqueta) b.setAttribute('aria-label', etiqueta);
+      this.etiqueta = etiqueta;
+      if (nueva || this.cancion !== item.track.id) this.asomar(nueva ? 5000 : 3200);
+      this.cancion = item.track.id;
+    },
+    // Al acabar: un visto y se va
+    terminar() {
+      const b = this.el;
+      if (!b || b.hidden || this.adios) return;
+      const { hechas, fallos } = descargas.tanda;
+      if (!hechas && !fallos) { b.hidden = true; return; }
+      this.poner(b.querySelector('.isla-disco'), null, 1);
+      b.classList.toggle('is-lista', !fallos);
+      b.classList.remove('is-parada');
+      b.querySelector('b').textContent = i18n.t(fallos ? 'Descarga con fallos' : 'Descarga lista');
+      b.querySelector('small').textContent = songsLabel(fallos || hechas);
+      if (!fallos) haptic(18);
+      this.cancion = '';
+      this.asomar(5000);
+      this.adios = setTimeout(() => { b.hidden = true; this.adios = 0; }, 3600);
+    }
+  };
 
   function updateOnlineStatus(notify = false) {
     const isOffline = !navigator.onLine;
@@ -3017,7 +3765,7 @@
     { id: '11', name: 'Cuerno ácido' }
   ];
   const portadaValida = (id) => (PORTADAS_PROPIAS.some((p) => p.id === id) ? id : '');
-  const portadaSrc = (id, small = false) => `covers/propias/propia-${id}${small ? '-sm' : ''}.jpg`;
+  const portadaSrc = (id, small = false) => `covers/propias/propia-${id}${small ? '-sm' : ''}.webp`;
   // Icono pequeño de una playlist propia: su portada si la tiene; si no, su icono
   function setLocalGlyph(el, p) {
     const portada = portadaValida(p.portada);
@@ -3070,6 +3818,7 @@
       showToast('No se pudo guardar en este navegador (¿modo privado o sin espacio?).');
     }
     onLocalPlaylistsChange?.();
+    if (descargas.alDiaLista().length) descargas.sincronizar();
     // v94: Sonando dice en qué playlists está la canción: al añadirla o quitarla se ve al momento
     if (state.currentTrack) renderPlaylistsWith(els.npIn, state.currentTrack);
   }
@@ -3387,14 +4136,14 @@
     return list;
   }
 
-  function deleteLocalPlaylist(id) {
+  async function deleteLocalPlaylist(id) {
     const playlist = findLocal(id);
     // v97: una colaborativa o un Blend también se deja en el servidor (la copia de la Papelera queda como propia)
     const pregunta = playlist?.colab?.owner ? `¿Eliminar «${playlist.name}»? Es colaborativa: se borrará también para las personas con las que la compartes. Te quedará una copia en la Papelera ${TRASH_DAYS} días.`
       : playlist?.colab ? `¿Salir de «${playlist.name}»? Dejarás de verla y de poder añadir canciones. Te quedará una copia en la Papelera ${TRASH_DAYS} días.`
         : playlist?.blend ? `¿Salir del Blend «${playlist.name}»?`
           : `¿Eliminar «${playlist?.name}»? Podrás recuperarla durante ${TRASH_DAYS} días desde la Papelera.`;
-    if (!playlist || !confirm(pregunta)) return;
+    if (!playlist || !await preguntar(pregunta, { si: playlist.blend || (playlist.colab && !playlist.colab.owner) ? 'Salir' : 'Eliminar', peligro: true, icono: 'delete' })) return;
     library.local = library.local.filter((p) => p.id !== id);
     saveLocalPlaylists();
     if (playlist.colab || playlist.blend) social.salir(playlist);
@@ -3533,6 +4282,9 @@
     openAddDialog(unique[0]);
     addTarget = null;
     addBulk = unique;
+    $('addCover').hidden = true;
+    $('addListTitle').hidden = true;
+    els.addTitle.classList.remove('track-title');
     els.addTitle.textContent = 'Añadir todas a una playlist';
     els.addTrackName.textContent = `${songsLabel(unique.length)} de la lista que estás viendo`;
     els.addPlayNext.parentElement.hidden = true;
@@ -3545,9 +4297,17 @@
     });
   }
 
+  function pintarFavMenu(trackId) {
+    const si = state.favorites.has(trackId);
+    const boton = $('addFav');
+    boton.setAttribute('aria-pressed', String(si));
+    boton.classList.toggle('is-on', si);
+    setIcon(boton, si ? 'heart-fill' : 'heart');
+  }
+
   function openAddDialog(trackId) {
     addBulk = null;
-    if (els.addTitle) els.addTitle.textContent = 'Añadir a playlist';
+    $('addListTitle').hidden = false;
     els.addPlayNext.parentElement.hidden = false;
     if (els.addDislike) {
       const label = els.addDislike.querySelector('span');
@@ -3560,10 +4320,17 @@
       // v109: una canción tuya no se descarga: se puede quitar de Liquid
       els.addDownload.hidden = !track.file && (!offline.supported || !canDownload(track));
       const label = els.addDownload.querySelector('span');
-      if (label) label.textContent = track.file ? 'Quitar de tus archivos' : isDownloaded(track) ? 'Quitar la descarga' : 'Descargar (sin conexión)';
+      if (label) label.textContent = track.file ? 'Quitar de tus archivos' : isDownloaded(track) ? 'Quitar la descarga' : descargas.items.has(track.id) ? 'Ver la descarga' : 'Descargar';
       setIcon(els.addDownload, track.file ? 'delete' : isDownloaded(track) ? 'download-done' : 'download');
     }
-    els.addTrackName.textContent = `${track.title} · ${track.artist}`;
+    const cover = $('addCover');
+    cover.hidden = false;
+    cover.src = fitSrc(track.thumb, 56);
+    els.addTitle.classList.add('track-title');
+    els.addTitle.textContent = track.title;
+    els.addTrackName.textContent = track.artist;
+    pintarFavMenu(trackId);
+    $('addFriend').hidden = !amigos.puedeMandar(track);
     renderPlaylistsWith(els.addIn, track);
     atk.decorateAdd(track);
     if (!library.local.length) {
@@ -4502,7 +5269,7 @@
   }
   // v95: con la app escondida (pantalla bloqueada) no hay fundido: Firefox frena los temporizadores de
   // fondo y la pausa tardaba (o la canción volvía en silencio, con el volumen en 0) desde la pantalla de bloqueo
-  const canSoftFade = () => settings.softPause && !IS_IOS && !dj.timer && !document.hidden;
+  const canSoftFade = () => settings.softPause && !IS_IOS && !els.audio.muted && !dj.timer && !document.hidden;
 
   // Precarga la siguiente canción ~25 s antes para que empiece sin espera
   const preloader = { audio: null, id: null };
@@ -5908,8 +6675,8 @@
   // sonar y la pantalla de bloqueo seguía con la canción anterior terminada. Ahí se reutiliza el mismo.
   // v95: Firefox (Android) tampoco cambia de reproductor con la app escondida: al pasar la canción a otro
   // reproductor en segundo plano, el sistema podía perder los controles de la pantalla de bloqueo
-  const canSwitchDeck = () => (IS_IOS
-    ? !document.hidden && navigator.userActivation?.isActive === true
+  const canSwitchDeck = () => !inalambrico.on && (IS_IOS
+    ?!document.hidden && navigator.userActivation?.isActive === true
     : !(IS_GECKO && document.hidden));
 
   // Elige el reproductor para la siguiente canción (con o sin ecualizador) y, si toca, empieza la mezcla
@@ -5944,7 +6711,7 @@
 
   function checkDjTransition() {
     const audio = els.audio;
-    if (!dj.enabled || dj.transitioning || audio.paused || state.repeat === 'one' || sleep.endOfTrack) return;
+    if (!dj.enabled || inalambrico.on || dj.transitioning || audio.paused|| state.repeat === 'one' || sleep.endOfTrack) return;
     const duration = audio.duration;
     if (!Number.isFinite(duration) || duration < 45) return;
     const fade = smartFade(duration);
@@ -7982,7 +8749,7 @@
 
   /* ---------- Color de la cabecera según la portada de la playlist ---------- */
   function coverSample(pl) {
-    if (pl.cover?.type === 'image') return { src: pl.cover.src.replace(/\.jpg$/, '-sm.jpg') };
+    if (pl.cover?.type === 'image') return { src: coverSrcOf(pl.cover) };
     if (pl.cover?.type === 'art') return pl.cover.color ? { hex: pl.cover.color } : null;
     const first = playlistTracksOf(pl)[0];
     if (!first) return null;
@@ -8181,7 +8948,7 @@
       await navigator.clipboard.writeText(url);
       showToast('Enlace copiado: pégalo donde quieras.');
     } catch {
-      window.prompt('Copia este enlace para compartir:', url);
+      mostrarParaCopiar('Copia este enlace para compartir:', url);
     }
   }
 
@@ -8599,12 +9366,12 @@
   // v96: memoria. Cada portada ocupa en RAM su tamaño real ya decodificado (320 px ≈ 400 KB) aunque se vea
   // a 40 px: en Inicio eran ~68 MB solo en imágenes. Ahora se pide la más pequeña que se ve nítida:
   // -xs (160 px), -sm (320 px) o la grande. Densidad de pantalla tope 2 (a 3× no se nota y cuesta más del doble).
-  const COVER_VARIANT = /^((?:\.\/)?covers\/.+?)(?:-sm|-xs)?\.jpg$/;
+  const COVER_VARIANT = /^((?:\.\/)?covers\/.+?)(?:-sm|-xs)?\.(?:jpg|webp)$/;
   function fitSrc(src, cssPx) {
     const match = typeof src === 'string' && COVER_VARIANT.exec(src);
     if (!match || !cssPx) return src;
     const need = cssPx * Math.min(window.devicePixelRatio || 1, 2);
-    return `${match[1]}${need <= 176 ? '-xs' : need <= 352 ? '-sm' : ''}.jpg`;
+    return `${match[1]}${need <= 176 ? '-xs' : need <= 352 ? '-sm' : ''}.webp`;
   }
 
   function photoImg(src, size, className = '') {
@@ -8620,7 +9387,7 @@
     return img;
   }
 
-  const coverSrcOf = (cover, small = true) => (cover?.type === 'image' ? (small ? cover.src.replace(/\.jpg$/, '-sm.jpg') : cover.src) : '');
+  const coverSrcOf = (cover, small = true) => (cover?.type === 'image' ? ligera(small ? pequena(cover.src) : cover.src) : '');
 
   function collectionCard(key, title, sub, image, tracks) {
     home.collections.set(key, { title, tracks });
@@ -8925,17 +9692,24 @@
       els.homePanel.replaceChildren(...homeCache.nodes);
       return;
     }
-    renderHome();
-    homeCache.sig = sig;
-    homeCache.at = Date.now();
-    homeCache.nodes = [...els.homePanel.childNodes];
+    homeCache.nodes = null;
+    renderHome(() => {
+      homeCache.sig = sig;
+      homeCache.at = Date.now();
+      homeCache.nodes = [...els.homePanel.childNodes];
+    });
   }
 
-  function renderHome() {
+  /* v128: Inicio sale por partes. Lo que se ve al abrir se pinta ya; cada sección de más abajo, en un hueco libre
+     (antes eran ~240 ms de golpe en un móvil medio, y la app no respondía hasta terminar) */
+  let homeVuelta = 0;
+  function renderHome(alAcabar) {
+    const vuelta = ++homeVuelta;
     home.collections.clear();
     const p = tasteProfile();
     const lite = settings.ultra;
-    const parts = [homeHeader(p), plus.homeStreak(), plus.homeTaste(p)];
+    const pasos = [() => homeHeader(p), () => plus.homeStreak(), () => plus.homeTaste(p)];
+    const parts = { push: (hecha) => pasos.push(() => hecha) };
     // Del 25 de diciembre al 15 de enero: Tu Año Líquido, lo primero
     const invite = resumenInvite('home');
     if (invite) parts.push(invite);
@@ -8961,36 +9735,38 @@
     setTimeout(() => amigos.pintarInicio(), 0);
 
     // Liquid ATK: lo más fresco de tus estilos, fuera de la biblioteca
-    const atkHome = atk.homeSection();
-    if (atkHome) parts.push(atkHome);
+    pasos.push(() => atk.homeSection());
 
     // Tu daylist (lo que te va a esta hora)
-    const day = daylist(p);
-    if (day && day.tracks.length >= 8) parts.push(heroCard(day));
+    pasos.push(() => {
+      const day = daylist(p);
+      return day && day.tracks.length >= 8 ? heroCard(day) : null;
+    });
 
     // Selección rápida
-    const picks = quickPicks(p);
-    if (picks.length >= 4) parts.push(quickPicksSection(picks));
+    pasos.push(() => {
+      const picks = quickPicks(p);
+      return picks.length >= 4 ? quickPicksSection(picks) : null;
+    });
 
     // Canción del día
-    const sotd = songOfTheDay();
-    if (sotd) parts.push(songOfTheDaySection(sotd));
+    pasos.push(() => {
+      const sotd = songOfTheDay();
+      return sotd ? songOfTheDaySection(sotd) : null;
+    });
 
     // Mixes del día
-    const mixes = dailyMixes(p);
-    parts.push(cardRow('Tus mixes del día', p.hasHistory
+    pasos.push(() => cardRow('Tus mixes del día', p.hasHistory
       ? 'Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.'
       : 'Escucha un poco y se adaptarán a ti. Cambian cada día.',
-    mixes.map((mix) => collectionCard(mix.key, mix.name, mix.sub, mix.cover, mix.tracks))));
+    dailyMixes(p).map((mix) => collectionCard(mix.key, mix.name, mix.sub, mix.cover, mix.tracks))));
 
     // Porque escuchaste…
     if (!lite) {
-      becauseYouListened(p).forEach((row) => {
-        parts.push(cardRow(`Porque escuchaste ${row.seed.name}`, '', row.similar.map((entry) => {
-          const tracks = spaceOut(pickTracks(entry.tracks.filter(usable), 25, `like-${entry.key}-${todayKey()}`, likeWeight(p), 25));
-          return tracks.length ? collectionCard(`like-${entry.key}`, entry.name, entry.name, tracks[0].cover, tracks) : null;
-        })));
-      });
+      pasos.push(() => becauseYouListened(p).map((row) => cardRow(`Porque escuchaste ${row.seed.name}`, '', row.similar.map((entry) => {
+        const tracks = spaceOut(pickTracks(entry.tracks.filter(usable), 25, `like-${entry.key}-${todayKey()}`, likeWeight(p), 25));
+        return tracks.length ? collectionCard(`like-${entry.key}`, entry.name, entry.name, tracks[0].cover, tracks) : null;
+      }))));
     }
 
     // Hecho para ti
@@ -8998,33 +9774,36 @@
     const add = (key, title, sub, list, image) => {
       if (list.length >= 3) made.push(collectionCard(key, title, sub, image || list[0].cover, list));
     };
-    const fresh = newRadar(p);
-    add('fresh', 'Radar de novedades', 'Lo nuevo, primero lo más tuyo', fresh);
-    add('discover', 'Descubre', 'Descubre semanal', weeklyDiscover(p));
-    add('top', 'En repetición', 'Tu último mes', onRepeat(p), coverSrcOf(autoPlaylists()[1].cover, false));
-    add('gems', 'Joyas olvidadas', 'Te encantaban y llevan semanas sin sonar', forgottenGems(p));
-    add('memory-month', 'Hace un mes', 'Lo que sonaba hace un mes', memoryTracks(30));
-    add('memory-year', 'Hace un año', 'Lo que sonaba hace un año', memoryTracks(365));
-    const recent = library.recent.map(getTrack).filter(Boolean).slice(0, HOME_MIX_SIZE);
-    add('recent', 'De nuevo', 'Escuchadas hace poco', recent, coverSrcOf(autoPlaylists()[0].cover, false));
-    if (!lite) {
-      const weekday = weekdayMix();
-      if (weekday.tracks.length >= 5) add('weekday', weekday.label, `Lo que sueles oír los ${weekday.plural}`, weekday.tracks);
-      add('year-ago', 'Hace un año', 'Lo que sonaba por estas fechas', yearAgoTracks());
-    }
-    add('unheard', 'Sin estrenar', 'Nunca las has escuchado', neverHeard());
-    parts.push(cardRow('Hecho para ti', 'Con lo que de verdad escuchas: se actualiza solo.', made));
+    pasos.push(() => { add('fresh', 'Radar de novedades', 'Lo nuevo, primero lo más tuyo', newRadar(p)); });
+    pasos.push(() => { add('discover', 'Descubre', 'Descubre semanal', weeklyDiscover(p)); });
+    pasos.push(() => {
+      add('top', 'En repetición', 'Tu último mes', onRepeat(p), coverSrcOf(autoPlaylists()[1].cover, false));
+      add('gems', 'Joyas olvidadas', 'Te encantaban y llevan semanas sin sonar', forgottenGems(p));
+      add('memory-month', 'Hace un mes', 'Lo que sonaba hace un mes', memoryTracks(30));
+      add('memory-year', 'Hace un año', 'Lo que sonaba hace un año', memoryTracks(365));
+    });
+    pasos.push(() => {
+      const recent = library.recent.map(getTrack).filter(Boolean).slice(0, HOME_MIX_SIZE);
+      add('recent', 'De nuevo', 'Escuchadas hace poco', recent, coverSrcOf(autoPlaylists()[0].cover, false));
+      if (!lite) {
+        const weekday = weekdayMix();
+        if (weekday.tracks.length >= 5) add('weekday', weekday.label, `Lo que sueles oír los ${weekday.plural}`, weekday.tracks);
+        add('year-ago', 'Hace un año', 'Lo que sonaba por estas fechas', yearAgoTracks());
+      }
+      add('unheard', 'Sin estrenar', 'Nunca las has escuchado', neverHeard());
+      return cardRow('Hecho para ti', 'Con lo que de verdad escuchas: se actualiza solo.', made);
+    });
 
     if (!lite) {
       // Artistas por descubrir
-      parts.push(cardRow('Artistas por descubrir', 'Parecidos a los que más escuchas y que aún no has puesto.',
+      pasos.push(() => cardRow('Artistas por descubrir', 'Parecidos a los que más escuchas y que aún no has puesto.',
         artistsToDiscover(p).map((entry) => artistCard(entry)), 'is-artists'));
 
       // Artistas que sigues
-      parts.push(cardRow('Artistas que sigues', '', library.follows.map(getArtist).filter(Boolean).slice(0, 12).map((entry) => artistCard(entry)), 'is-artists'));
+      pasos.push(() => cardRow('Artistas que sigues', '', library.follows.map(getArtist).filter(Boolean).slice(0, 12).map((entry) => artistCard(entry)), 'is-artists'));
 
       // Radios
-      parts.push(cardRow('Radios', 'Empiezan por un artista y siguen con otros parecidos, sin fin.', topArtists(8).map((entry) => {
+      pasos.push(() => cardRow('Radios', 'Empiezan por un artista y siguen con otros parecidos, sin fin.', topArtists(8).map((entry) => {
         const card = makeEl('button', 'artist-card is-radio');
         card.type = 'button';
         card.dataset.action = 'radio-artist';
@@ -9040,11 +9819,28 @@
     }
 
     // Explorar estilos (primero los tuyos)
-    const styles = homeSection('Explora tus estilos');
-    styles.append(exploreGrid(p));
-    parts.push(styles);
+    pasos.push(() => {
+      const styles = homeSection('Explora tus estilos');
+      styles.append(exploreGrid(p));
+      return styles;
+    });
 
-    els.homePanel.replaceChildren(...parts.filter(Boolean));
+    const hacer = () => [pasos.shift()()].flat().filter(Boolean);
+    // Repintar con la página ya bajada: de una vez, para que el contenido no salte bajo el dedo
+    const deGolpe = window.scrollY > 200 && els.homePanel.childElementCount > 0;
+    const primeras = [];
+    const inicio = performance.now();
+    while (pasos.length && (deGolpe || primeras.length < 4 || performance.now() - inicio < 8)) primeras.push(...hacer());
+    els.homePanel.replaceChildren(...primeras);
+    const seguir = (plazo) => {
+      if (vuelta !== homeVuelta || state.view !== 'home') return;
+      const tope = performance.now() + Math.min(12, Math.max(5, plazo?.timeRemaining?.() || 0));
+      do { if (pasos.length) els.homePanel.append(...hacer()); } while (pasos.length && performance.now() < tope);
+      if (pasos.length) enHueco(seguir, 400);
+      else alAcabar?.();
+    };
+    if (pasos.length) enHueco(seguir, 400);
+    else alAcabar?.();
   }
 
   // Lo que más escuchas el mismo día de la semana (últimas 8 semanas)
@@ -10455,6 +11251,67 @@
     return { push, replace, init, sheetOpened, sheetClosed, selOpened, selClosed, vigilar: (dialog) => observer?.observe(dialog, { attributes: true, attributeFilter: ['open'] }) };
   })();
 
+  /* v128: en el teléfono, las hojas se cierran arrastrándolas hacia abajo. Solo si lo que hay bajo el dedo está arriba
+     del todo (si no, el gesto es para leer) y nunca sobre algo que se arrastra (barras, la cola, el lienzo) */
+  function arrastrarHojas() {
+    const NO = 'input[type="range"], canvas, textarea, select, .queue-handle, [data-no-arrastrar], .settings, .tour';
+    const estrecha = window.matchMedia('(max-width: 860px)');
+    let g = null;
+    // Al abrir un formulario en el teléfono, el teclado no salta solo tapando media hoja
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      document.querySelectorAll('#temaTitle, #pedirTitle').forEach((h) => { h.tabIndex = -1; h.autofocus = true; });
+    }
+    const soltar = (cerrar) => {
+      const { d } = g;
+      g = null;
+      d.removeEventListener('touchmove', mover);
+      if (!d.classList.contains('is-arrastrada')) return;
+      d.classList.remove('is-arrastrada');
+      if (!cerrar) { d.style.transform = ''; return; }
+      d.style.transform = 'translateY(105%)';
+      setTimeout(() => {
+        d.style.transform = '';
+        // Igual que Esc: los formularios que cancelan al salir se enteran
+        if (d.open && d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close();
+      }, settings.motion ? 190 : 0);
+    };
+    function mover(event) {
+      if (!g || event.touches.length !== 1) return;
+      const t = event.touches[0];
+      const dy = t.clientY - g.y;
+      const dx = Math.abs(t.clientX - g.x);
+      if (!g.vale) {
+        if (dy < -4 || dx > 12) { soltar(false); return; }
+        if (dy < 9) return;
+        g.vale = true;
+        g.y = t.clientY;
+        g.d.classList.add('is-arrastrada');
+      }
+      event.preventDefault();
+      const ahora = performance.now();
+      g.v = (t.clientY - g.ultima) / Math.max(1, ahora - g.cuando);
+      g.ultima = t.clientY;
+      g.cuando = ahora;
+      g.d.style.transform = `translateY(${Math.max(0, t.clientY - g.y)}px)`;
+    }
+    document.addEventListener('touchstart', (event) => {
+      if (g) soltar(false);
+      if (!estrecha.matches || event.touches.length !== 1 || event.target.closest(NO)) return;
+      const d = event.target.closest('dialog.sheet[open]');
+      if (!d || event.target === d) return;
+      for (let el = event.target; el && el !== d.parentElement; el = el.parentElement) {
+        if (el.scrollTop > 0) return;
+        if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+      }
+      const t = event.touches[0];
+      g = { d, x: t.clientX, y: t.clientY, ultima: t.clientY, cuando: performance.now(), v: 0, vale: false };
+      d.addEventListener('touchmove', mover, { passive: false });
+    }, { passive: true });
+    const fin = () => { if (g) soltar(g.vale && (g.ultima - g.y > Math.min(150, g.d.offsetHeight * 0.3) || g.v > 0.55)); };
+    document.addEventListener('touchend', fin);
+    document.addEventListener('touchcancel', () => { if (g) soltar(false); });
+  }
+
   function showNowPlaying() {
     if (pantallaMovil()) npSheet.open();
     else els.nowPlaying.scrollIntoView({ block: 'start', behavior: settings.motion ? 'smooth' : 'auto' });
@@ -11344,7 +12201,7 @@
     // Descargada: suena desde el propio teléfono. v90: si su copia aún no está preparada, se lee primero del
     // teléfono SIN pedir nada a la red (antes se pedía a la red y se cambiaba después: gastaba datos y, con
     // poca cobertura, la canción descargada se quedaba cargando)
-    if (offline.supported && isDownloaded(track) && !offline.urls.has(cacheKey(track.src))) loadLocalFirst(track);
+    if (offline.supported && isDownloaded(track) && !offline.urls.has(cacheKey(track.src)) && !(inalambrico.on && conDireccion(track))) loadLocalFirst(track);
     else els.audio.src = audioSrc(track);
     applySpeed();
     applyVolume(els.audio);
@@ -11475,7 +12332,7 @@
     }
     // v127: tras una pausa larga, iOS ya cerró la conexión de la canción. Si está en memoria, sigue desde ahí
     if (deck.paused && colchon.pasar()) return;
-    if (current && isDownloaded(current) && !/^blob:/.test(deck.getAttribute('src') || '')) {
+    if (current && !inalambrico.on && isDownloaded(current) && !/^blob:/.test(deck.getAttribute('src') || '')) {
       const local = offline.urls.get(cacheKey(current.src));
       if (local) {
         state.silentFail = false;
@@ -11841,6 +12698,24 @@
       this.el('mp3LcdEstado').textContent = els.audio.paused ? '❚❚ PAUSA' : '▶ PLAY';
       aspectoMp3.alDia();
     },
+    // Vúmetro: dos renglones de texto, doce veces por segundo y solo mientras suena y se ve
+    vuTimer: 0,
+    bailar() {
+      if (this.vuTimer || !settings.mp3.vu || els.audio.paused) return;
+      const niveles = [0, 0];
+      this.vuTimer = setInterval(() => {
+        const vu = this.el('mp3LcdVu');
+        const parar = !settings.ultra || !settings.mp3.vu || els.audio.paused || document.hidden || !vu?.offsetWidth;
+        const ahora = performance.now();
+        vu?.replaceChildren(...niveles.map((antes, i) => {
+          const meta = parar ? 0 : clamp(gota.energia(ahora + i * 90) * (0.9 + 0.25 * Math.sin(ahora / 170 + i * 2)) * 1.25, 0.05, 1);
+          niveles[i] = meta > antes ? meta : antes * 0.78 + meta * 0.22;
+          const n = parar ? 0 : Math.round(niveles[i] * 16);
+          return makeEl('span', '', `${i ? 'D' : 'I'} ${'▮'.repeat(n)}${'▯'.repeat(16 - n)}`);
+        }));
+        if (parar) { clearInterval(this.vuTimer); this.vuTimer = 0; }
+      }, 83);
+    },
     // Al girar la rueda, la línea de «la que sigue» enseña el volumen un momento
     volumen() {
       const n = Math.round(state.volume * 10);
@@ -11854,7 +12729,14 @@
       const ok = Number.isFinite(duration) && duration > 0;
       this.letra(current);
       this.estado();
-      this.el('mp3LcdFill').style.width = `${ok ? clamp((current / duration) * 100, 0, 100) : 0}%`;
+      const fill = this.el('mp3LcdFill');
+      fill.style.width = `${ok ? clamp((current / duration) * 100, 0, 100) : 0}%`;
+      if (settings.mp3.barra === 'cinta') {
+        // El casete: una bobina se vacía, la otra se llena y las dos giran con la canción
+        fill.parentElement.style.setProperty('--va', String(ok ? clamp(current / duration, 0, 1) : 0));
+        fill.parentElement.style.setProperty('--giro', `${Math.round(current * 140) % 360}deg`);
+      }
+      this.bailar();
       this.el('mp3LcdCur').textContent = formatTime(current);
       this.el('mp3LcdTot').textContent = ok ? (settings.mp3.tiempo === 'resta' ? `−${formatTime(Math.max(0, duration - current))}` : formatTime(duration)) : (state.currentTrack?.radio ? 'VIVO' : '0:00');
     },
@@ -12843,7 +13725,7 @@ void main() {
     return origin === location.origin || eq.cors.get(origin) === true;
   }
   // v124: mientras se ve Tu Año Líquido la canción también pasa por aquí (en plano): el metal se mueve con ella
-  const wantsEq = (track) => Boolean(track) && (eqActive() || (eq.paraVer && Boolean(AudioContextClass))) && eqCanPlay(track);
+  const wantsEq = (track) => Boolean(track) && !inalambrico.on &&(eqActive() || (eq.paraVer && Boolean(AudioContextClass))) && eqCanPlay(track);
 
   function ensureEqGraph() {
     if (eq.ctx) return true;
@@ -13758,9 +14640,9 @@ void main() {
       llenarEditor(t);
       haptic(10);
     });
-    els.temaDelete.addEventListener('click', () => {
+    els.temaDelete.addEventListener('click', async () => {
       const t = temas.de(taller.id);
-      if (!t || temas.lista.length < 2 || !confirm(`¿Borrar el tema «${t.name}»? Podrás crear otro en su lugar.`)) return;
+      if (!t || temas.lista.length < 2 || !await preguntar(`¿Borrar el tema «${t.name}»? Podrás crear otro en su lugar.`, { si: 'Borrar', peligro: true, icono: 'palette' })) return;
       temas.lista = temas.lista.filter((x) => x.id !== t.id);
       temas.guardar();
       taller.guardado = true;
@@ -13953,7 +14835,8 @@ void main() {
   const artworkLoaded = new Set();
   const artworkOf = (track) => (track.hue !== null || !track.cover
     ? [{ src: new URL('icon-512.png', location.href).href, sizes: '512x512', type: 'image/png' }]
-    : [{ src: new URL(track.cover, location.href).href, sizes: '600x600', type: 'image/jpeg' }]);
+    // La pantalla de bloqueo la pinta el sistema: ahí, el JPG de siempre
+    : [{ src: new URL(/^covers\//.test(track.cover) ? track.cover.replace(/\.webp$/, '.jpg') : track.cover, location.href).href, sizes: '600x600', type: 'image/jpeg' }]);
 
   function warmArtwork(track) {
     if (!track) return Promise.resolve(false);
@@ -14486,11 +15369,12 @@ void main() {
         case 'blend-new': social.crearBlend(); break;
         case 'copy-playlist': if (pl) copyToLocal(pl); break;
         case 'clear-recent':
-          if (confirm('¿Borrar el historial de canciones escuchadas en este dispositivo?')) {
+          preguntar('¿Borrar el historial de canciones escuchadas en este dispositivo?', { si: 'Borrar', peligro: true, icono: 'clock' }).then((ok) => {
+            if (!ok) return;
             library.recent = [];
             storage.set(KEYS.recent, []);
             setView('playlists');
-          }
+          });
           break;
         default: break;
       }
@@ -14608,7 +15492,7 @@ void main() {
         await navigator.clipboard.writeText(data.url);
         showToast('Enlace copiado: pégalo donde quieras.');
       } catch {
-        window.prompt('Copia este enlace para compartir:', data.url);
+        mostrarParaCopiar('Copia este enlace para compartir:', data.url);
       }
     });
     els.shareDialog.addEventListener('click', (event) => {
@@ -14625,6 +15509,16 @@ void main() {
     els.addShare.addEventListener('click', () => {
       els.addDialog.close();
       shareTrack(addTarget);
+    });
+    $('addFriend').addEventListener('click', () => {
+      els.addDialog.close();
+      amigos.mandar(getTrack(addTarget));
+    });
+    // v128: favorita desde el menú, sin cerrarlo
+    $('addFav').addEventListener('click', () => {
+      if (!addTarget) return;
+      toggleFavorite(addTarget);
+      pintarFavMenu(addTarget);
     });
     els.addPlayNext.addEventListener('click', () => {
       els.addDialog.close();
@@ -14889,9 +15783,9 @@ void main() {
       renderList();
       showToast(count === 1 ? 'La playlist oculta vuelve a verse.' : `Las ${count} playlists ocultas vuelven a verse.`);
     });
-    els.baseQuitar.addEventListener('click', () => {
+    els.baseQuitar.addEventListener('click', async () => {
       const keys = shownPls(systemPlaylists()).map((pl) => pl.key);
-      if (confirm(`¿Quitar las ${keys.length} playlists base? Solo cambia para ti y sus canciones siguen en la Biblioteca. Estarán ${TRASH_DAYS} días en la Papelera; después vuelven con «Restablecer».`)) quitarBase(keys);
+      if (await preguntar(`¿Quitar las ${keys.length} playlists base? Solo cambia para ti y sus canciones siguen en la Biblioteca. Estarán ${TRASH_DAYS} días en la Papelera; después vuelven con «Restablecer».`, { si: 'Quitar', peligro: true, icono: 'eye-off' })) quitarBase(keys);
     });
     els.baseRestablecer.addEventListener('click', () => {
       const keys = [...systemPlaylists(), ...communityPlaylists()].filter((pl) => isHiddenPl(pl.key)).map((pl) => pl.key);
@@ -15097,6 +15991,9 @@ void main() {
 
     // Descargas
     els.clearDownloads.addEventListener('click', clearAllDownloads);
+    arrastrarHojas();
+    $('verDescargas').addEventListener('click', () => descargas.abrir());
+    descargas.conectar();
     els.autoFavToggle.addEventListener('change', () => {
       settings.autoFav = els.autoFavToggle.checked;
       saveSettings();
@@ -15104,13 +16001,7 @@ void main() {
         const missing = [...state.favorites].map(getTrack).filter((t) => t && !isDownloaded(t));
         if (missing.length && navigator.onLine) {
           showToast(`Descargando ${songsLabel(missing.length)} de tus favoritas…`);
-          (async () => {
-            for (const track of missing) {
-              if (!settings.autoFav) break;
-              await downloadTrack(track);
-            }
-            renderStorageInfo();
-          })();
+          descargas.anadir('fav', 'Favoritas', missing.filter(canDownload));
         }
       }
     });
@@ -15191,28 +16082,7 @@ void main() {
       });
     })();
 
-    // Enviar el audio a otro dispositivo: Chromecast (Remote Playback) o AirPlay (Safari)
-    (() => {
-      const button = els.castBtn;
-      const audio = () => els.audio;
-      const canCast = 'remote' in HTMLMediaElement.prototype;
-      const canAirPlay = typeof window.WebKitPlaybackTargetAvailabilityEvent !== 'undefined';
-      if (!canCast && !canAirPlay) return;
-      button.hidden = false;
-      button.addEventListener('click', async () => {
-        const deck = audio();
-        if (canAirPlay && typeof deck.webkitShowPlaybackTargetPicker === 'function') {
-          deck.webkitShowPlaybackTargetPicker();
-          return;
-        }
-        try {
-          await deck.remote.prompt();
-        } catch (error) {
-          if (error?.name === 'NotFoundError') showToast('No hay dispositivos para enviar el audio en esta red.');
-          else if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') showToast('Este navegador no puede enviar el audio a otro dispositivo.');
-        }
-      });
-    })();
+    tele.init();
 
     // «Reproduciendo desde…» lleva a esa playlist, artista o vista
     els.npContext.addEventListener('click', () => {
@@ -15833,18 +16703,16 @@ void main() {
     const COLORES = ['#ff7ad9', '#7ef9ff', '#ffe27a', '#7a5cff', '#3ddc97', '#ff9f43'];
     // Fotos de perfil: las de avatars/ son solo para esto y solo existen en este selector.
     // Sin foto elegida, la inicial con color. (Los «fondo:NN» antiguos se muestran como inicial.)
-    const FOTOS = ['01', '02', '03', '04', '05', '06', '07', '08'];
-    const OPCIONES_AVATAR = FOTOS.map((f) => `foto:${f}`);
+    // Primero las nuevas (v128)
+    const FOTOS = ['09', '10', '11', '12', '13', '14', '15', '16', '17', '01', '02', '03', '04', '05', '06', '07', '08'];
+    const OPCIONES_AVATAR = FOTOS.map(avatarDeFoto);
     // Collage de bienvenida: iconos de fondo (se pueden reutilizar; las fotos de perfil no)
     const FONDOS = ['01', '03', '05', '07', '09', '11', '12', '14'];
     function avatarHtml(avatar, nombre, clase = '') {
       const inicial = esc((nombre || sesion?.perfil?.correo || '?').trim().charAt(0).toUpperCase() || '?');
       const a = String(avatar || '');
-      const foto = /^foto:(0[1-8])$/.exec(a);
-      if (foto) {
-        const grande = clase.includes('is-grande');
-        return `<span class="cuenta-avatar ${clase}"><img src="avatars/avatar-${foto[1]}${grande ? '' : '-sm'}.jpg" alt="" decoding="async"></span>`;
-      }
+      const foto = fotoDeAvatar(a);
+      if (foto) return `<span class="cuenta-avatar ${clase}"><img src="${rutaAvatar(foto, clase.includes('is-grande'))}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>`;
       const color = a.startsWith('inicial:') ? a.slice(8) : COLORES[0];
       return `<span class="cuenta-avatar is-inicial ${clase}" style="--av:${esc(color)}">${inicial}</span>`;
     }
@@ -15899,7 +16767,7 @@ void main() {
     /* v122: la entrada. Una gota cae, toca el agua, salen ondas y de ella aparecen portadas que quedan girando.
        Solo CSS (transform y opacity): no gasta nada cuando la hoja se cierra. */
     function escenaEntrada() {
-      const fondos = seededShuffle(FONDOS, `collage-${todayKey()}`).map((id) => `wallpapers/icons/${id}.jpg`);
+      const fondos = seededShuffle(FONDOS, `collage-${todayKey()}`).map(wallIcon);
       const portadas = seededShuffle(state.libraryTracks.slice(0, 400).map((t) => t.thumb).filter(Boolean), `entrada-${todayKey()}`);
       const imagenes = [...new Set([...portadas.slice(0, 6), ...fondos])].slice(0, 6);
       return `<div class="entrada" aria-hidden="true">
@@ -16650,7 +17518,7 @@ void main() {
           } catch (e) { showToast(mensaje(e)); } finally { target.disabled = false; }
           break;
         case 'passkey-borrar':
-          if (!confirm('¿Borrar esta passkey? Ese dispositivo ya no podrá entrar sin contraseña.')) break;
+          if (!await preguntar('¿Borrar esta passkey? Ese dispositivo ya no podrá entrar sin contraseña.', { si: 'Borrar', peligro: true, icono: 'lock' })) break;
           try {
             await api(`/passkeys/${target.dataset.id}`, { metodo: 'DELETE', auth: true });
             cargarPasskeys();
@@ -18111,7 +18979,316 @@ void main() {
       return true;
     }
 
-    return { init, anadirAJam, invitado, pintar };
+    return { init, anadirAJam, invitado, pintar, disponible, WS_BASE, enJam };
+  })();
+
+  /* =========================================================
+     v128: conectar a la tele. Dos caminos, en el mismo panel:
+     - AirPlay (iPhone, iPad, Mac) y Chromecast (Chrome): la tele o el altavoz pide la canción por su dirección. Mientras
+       dura, «inalambrico.on» deja un solo reproductor y sin copias locales: antes la música se cortaba al cambiar de
+       canción porque pasaba a otro reproductor, o no llegaba a sonar porque la dirección solo existía en el teléfono.
+     - El navegador de la tele (Samsung, LG, Android TV… sin AirPlay ni Chromecast): abre tv/ y entra con un código en una
+       sala como la del Jam. Suena la tele; este teléfono sigue el ritmo en silencio y hace de mando.
+     ========================================================= */
+  const tele = (() => {
+    const CLAVE = 'liquidbrush:tele';
+    const DURA = 12 * 3600000;
+    const airplay = typeof window.WebKitPlaybackTargetAvailabilityEvent !== 'undefined';
+    const cast = !airplay && 'remote' in HTMLMediaElement.prototype;
+    let ws = null;
+    let codigo = '';
+    let conTele = false;      // hay una tele dentro de la sala
+    let esperando = 0;        // se le preguntó por dónde va: hasta que conteste no se le manda nada
+    let intentos = 0;
+    let envio = 0;
+    let enviada = '';
+    let tocado = 0;
+    let gracia = 0;
+    let dialogo = null;
+    const direccion = () => `${appBase().replace(/^https?:\/\//, '')}tv`;
+    const deLiquid = (track) => CONFIG.sources.some((s) => track?.id?.startsWith(`${s.name}:`));
+
+    /* --- AirPlay y Chromecast --- */
+    const conectado = (deck) => Boolean(airplay ? deck.webkitCurrentPlaybackTargetIsWireless : deck.remote && deck.remote.state !== 'disconnected');
+    // Deja la canción en un reproductor normal y con su dirección de internet, sin perder el segundo
+    function prepararDeck() {
+      const track = state.currentTrack;
+      const deck = els.audio;
+      if (dj.timer) finishCrossfade();
+      if (!conDireccion(track)) return;
+      const src = deck.getAttribute('src');
+      const otro = eqDecks.includes(deck);
+      if (!otro && src === track.src) return;
+      const sonaba = !deck.paused;
+      const segundo = state.pendingSeek ?? deck.currentTime;
+      const destino = otro ? plainDecks[0] : deck;
+      if (otro) {
+        destino.muted = deck.muted;
+        deckGain.set(destino, 1);
+        els.audio = destino;
+        releaseDeck(deck);
+        applyVolume(destino);
+      }
+      state.localLoading = null;
+      state.pendingSeek = segundo || null;
+      destino.src = track.src;
+      applySpeed();
+      if (sonaba) play({ quiet: true });
+    }
+    function cambio(deck) {
+      if (deck !== els.audio && !inalambrico.on) return;
+      const hay = plainDecks.some(conectado);
+      if (hay === inalambrico.on && !hay) return;
+      const antes = inalambrico.on && inalambrico.confirmado;
+      inalambrico.on = hay;
+      inalambrico.confirmado = hay;
+      if (hay) {
+        clearTimeout(gracia);
+        prepararDeck();
+        if (!antes) showToast('Conectado: la música suena en el otro dispositivo.');
+      } else if (antes) showToast('Desconectado de la tele o el altavoz.');
+      pintar();
+    }
+    // Último seguro: algunas teles no avisan de que la canción terminó y la cola se quedaba parada
+    let quieta = 0;
+    let ultimo = -1;
+    setInterval(() => {
+      if (!inalambrico.on || !state.wantsPlay) { quieta = 0; return; }
+      const a = els.audio;
+      quieta = a.duration && a.duration - a.currentTime < 1 && a.currentTime === ultimo ? quieta + 1 : 0;
+      ultimo = a.currentTime;
+      if (quieta >= 3) { quieta = 0; handleEnded(); }
+    }, 1000);
+
+    async function elegirDispositivo() {
+      const track = state.currentTrack;
+      if (!track) { showToast('Pon primero una canción y vuelve a tocar aquí.'); return; }
+      if (!conDireccion(track)) { showToast('Esta canción vive en tu dispositivo o en YouTube y no se puede enviar. Prueba con una de Liquid.'); return; }
+      inalambrico.on = true;
+      prepararDeck();
+      // Si no se elige nada, todo vuelve a ser como antes
+      clearTimeout(gracia);
+      gracia = setTimeout(() => { inalambrico.on = plainDecks.some(conectado); }, 45000);
+      const deck = els.audio;
+      if (airplay) { deck.webkitShowPlaybackTargetPicker(); return; }
+      try {
+        await deck.remote.prompt();
+      } catch (error) {
+        inalambrico.on = plainDecks.some(conectado);
+        if (error?.name === 'NotFoundError') showToast('No se encontró ningún Chromecast en tu wifi. Si tu tele no lo tiene, usa «Conectar con un código».');
+        else if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') showToast('Este navegador no puede enviar el audio. Usa «Conectar con un código».');
+      }
+    }
+
+    /* --- El navegador de la tele --- */
+    const activa = () => conTele;
+    const silencio = (si) => { const m = si || storage.get(KEYS.muted, false) === true; decks.forEach((d) => { d.muted = m; }); updateVolumeUI(); };
+    const mandar = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+    function publicar() {
+      clearTimeout(envio);
+      envio = setTimeout(() => {
+        if (!conTele || esperando) return;
+        const t = state.currentTrack;
+        const suena = Boolean(t && (!els.audio.paused || state.wantsPlay));
+        if (t && !deLiquid(t)) showToast('En la tele solo suena la música de Liquid: elige una canción de tu Biblioteca.');
+        const firma = `${t?.id}|${suena}`;
+        if (firma !== enviada) { enviada = firma; tocado = Date.now(); }
+        mandar({
+          t: 'estado', track: t && deLiquid(t) ? t.id : null, pos: Math.round((state.pendingSeek ?? els.audio.currentTime ?? 0) * 10) / 10, sonando: suena,
+          cola: state.queue.slice(state.queueIndex + 1, state.queueIndex + 31).filter((id) => deLiquid({ id }))
+        });
+      }, 150);
+    }
+    // La tele cuenta por dónde va (siguió sola con el teléfono bloqueado, o la tocaron con su mando)
+    function adoptar(m) {
+      // Se cruzó con algo que se acaba de tocar aquí: vale lo último que tocó la persona
+      if (!esperando && m.i !== state.currentTrack?.id && Date.now() - tocado < 2500) { publicar(); return; }
+      clearTimeout(esperando);
+      esperando = 0;
+      const track = getTrack(m.i);
+      if (!track) { publicar(); return; }
+      enviada = `${track.id}|${Boolean(m.s)}`;
+      const p =Math.max(0, Number(m.p) || 0);
+      if (track !== state.currentTrack) {
+        const i = state.queue.indexOf(track.id, state.queueIndex);
+        const donde = i < 0 ? state.queue.indexOf(track.id) : i;
+        if (donde < 0) { publicar(); return; }
+        state.queueIndex = donde;
+        loadTrack(track, Boolean(m.s));
+        state.pendingSeek = p || null;
+      } else {
+        if (Math.abs(els.audio.currentTime - p) > 4) seekTo(p);
+        if (m.s && els.audio.paused) play({ quiet: true });
+        else if (!m.s && !els.audio.paused) pauseByUser();
+      }
+    }
+    function dondeVa() {
+      clearTimeout(esperando);
+      esperando = setTimeout(() => { esperando = 0; publicar(); }, 4000);
+      mandar({ t: 'chat', texto: '{"tv":"donde"}' });
+    }
+    function miembros(lista, alEntrar) {
+      const hay = (lista || []).some((x) => x.invitado && x.nombre === 'Tele');
+      if (hay === conTele && !alEntrar) return;
+      const nueva = hay && !conTele;
+      conTele = hay;
+      clearTimeout(gracia);
+      if (hay) {
+        silencio(true);
+        // De vuelta con la tele sonando: manda ella; la primera vez, este teléfono
+        if (alEntrar && storage.get(CLAVE, null)?.vista) dondeVa();
+        else publicar();
+        if (nueva) {
+          storage.set(CLAVE, { ...storage.get(CLAVE, null), vista: true });
+          showToast('Tele conectada. Tu teléfono es el mando.');
+          haptic([10, 40, 14]);
+        }
+      } else if (nueva === false && !alEntrar) {
+        // Un corte de red de la tele no cuenta: se le dan 20 s para volver
+        gracia = setTimeout(() => {
+          if (conTele) return;
+          if (!els.audio.paused) pauseByUser();
+          setTimeout(() => silencio(false), 400);
+          showToast('La tele se desconectó. La música vuelve a este dispositivo.');
+          pintar();
+        }, 20000);
+      }
+      pintar();
+    }
+    async function entrar() {
+      if (ws || !codigo) return;
+      const pase = await cuenta.pase().catch(() => null);
+      if (!pase || ws || !codigo) return;
+      let s;
+      try { s = new WebSocket(`${conexion.WS_BASE}/salas/jam/${codigo}`, ['liquid', pase]); } catch { return; }
+      ws = s;
+      s.onmessage = (e) => {
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        if (m.t === 'bienvenida') { intentos = 0; miembros(m.miembros, true); }
+        else if (m.t === 'miembros') miembros(m.miembros);
+        else if (m.t === 'chat') {
+          let o;
+          try { o = JSON.parse(m.texto); } catch { return; }
+          if (o?.tv === 'voy') adoptar(o);
+          else if (o?.tv === 'next') next(true, 0);
+          else if (o?.tv === 'prev') prev();
+        }
+      };
+      s.onclose = () => {
+        if (ws !== s) return;
+        ws = null;
+        if (!codigo || document.hidden) return;
+        intentos = Math.min(intentos + 1, 6);
+        setTimeout(entrar, 1000 * 2 ** intentos);
+      };
+    }
+    async function conCodigo() {
+      if (!conexion.disponible()) { dialogo?.close(); cuenta.abrir(); showToast('Entra en tu cuenta (es gratis) para usar el teléfono como mando.'); return; }
+      try {
+        const r = await cuenta.llamar('/jam', {});
+        codigo = r.codigo;
+        storage.set(CLAVE, { codigo, t: Date.now() });
+        pintar();
+        await entrar();
+      } catch (error) { showToast(cuenta.mensajeError?.(error) || 'No se pudo crear el código. Prueba otra vez.'); }
+    }
+    function desconectar() {
+      const s = ws;
+      if (conTele) mandar({ t: 'estado', track: null, pos: 0, sonando: false, cola: [] });
+      const sonaba = conTele;
+      ws = null;
+      codigo = '';
+      conTele = false;
+      clearTimeout(esperando);
+      esperando = 0;
+      storage.set(CLAVE, null);
+      s?.close(1000, 'adiós');
+      if (sonaba && !els.audio.paused) pauseByUser();
+      setTimeout(() => silencio(false), sonaba ? 400 : 0);
+      pintar();
+    }
+
+    /* --- Panel --- */
+    function pintar() {
+      const b = els.castBtn;
+      const conectada = conTele || (inalambrico.on && inalambrico.confirmado);
+      b.classList.toggle('is-active', conectada);
+      b.setAttribute('aria-label', conectada ? 'Conectado a la tele' : 'Conectar a la tele');
+      if (!dialogo) return;
+      const cuerpo = dialogo.querySelector('.tele-cuerpo');
+      const tarjeta = (titulo, ...partes) => { const s = makeEl('section', 'tele-tarjeta'); s.append(makeEl('h3', '', titulo), ...partes); return s; };
+      const nodos = [];
+      if (airplay || cast) {
+        const boton = makeButton('btn btn-primary', 'tele-dispositivo', airplay ? 'Elegir con AirPlay' : 'Elegir Chromecast', 'cast', inalambrico.confirmado && inalambrico.on ? 'Cambiar o desconectar' : airplay ? 'Elegir con AirPlay' : 'Elegir Chromecast');
+        nodos.push(tarjeta(airplay ? 'Teles y altavoces con AirPlay' : 'Teles y altavoces con Chromecast',
+          makeEl('p', '', airplay ? 'El teléfono y la tele, en la misma wifi. En una Samsung de 2018 en adelante, enciéndelo en Ajustes → General (o Conexión) → Ajustes de Apple AirPlay.' : 'El dispositivo y la tele, en la misma wifi. La mayoría de las Samsung no tienen Chromecast: para ellas, el código de abajo.'), boton));
+      }
+      if (codigo) {
+        const c = makeEl('div', 'tele-codigo', codigo);
+        c.setAttribute('aria-label', `Código: ${codigo.split('').join(' ')}`);
+        const pasos = makeEl('ol', 'tele-pasos');
+        const dir = makeEl('b', 'tele-dir', direccion());
+        const uno = makeEl('li', '', 'En la tele, abre la app «Internet» y escribe esta dirección:');
+        uno.append(dir);
+        pasos.append(uno, makeEl('li', '', 'Escribe este código con el mando:'));
+        const st = makeEl('p', `tele-estado${conTele ? ' is-lista' : ''}`, conTele ? 'Tele conectada. Elige música aquí y suena allí.' : 'Esperando a la tele…');
+        st.setAttribute('role', 'status');
+        nodos.push(tarjeta('Con el navegador de la tele', ...(conTele ? [st] : [pasos, c, st]), makeButton('btn', 'tele-salir', 'Desconectar la tele', 'close', conTele ? 'Desconectar' : 'Cancelar')));
+      } else {
+        nodos.push(tarjeta('Cualquier tele con navegador', makeEl('p', '', 'Samsung, LG, Android TV… La tele pone el sonido y la portada en grande; tu teléfono es el mando y puedes seguir usándolo.'),
+          makeButton(`btn${airplay || cast ? '' : ' btn-primary'}`, 'tele-codigo', 'Conectar con un código', 'phone', 'Conectar con un código')));
+      }
+      cuerpo.replaceChildren(...nodos);
+    }
+    function abrir() {
+      if (!dialogo) {
+        dialogo = makeEl('dialog', 'sheet tele-sheet');
+        dialogo.setAttribute('aria-labelledby', 'teleTitulo');
+        const cuerpo = makeEl('div', 'sheet-body');
+        const cab = makeEl('div', 'dl-cab');
+        const t = makeEl('h2', 'sheet-title', 'Conectar a la tele');
+        t.id = 'teleTitulo';
+        cab.append(t, makeButton('icon-btn', 'tele-cerrar', 'Cerrar', 'close'));
+        cuerpo.append(cab, makeEl('div', 'tele-cuerpo'));
+        dialogo.append(cuerpo);
+        dialogo.addEventListener('click', (event) => {
+          const que = event.target === dialogo ? 'tele-cerrar' : event.target.closest('[data-action]')?.dataset.action;
+          if (que === 'tele-cerrar') dialogo.close();
+          else if (que === 'tele-dispositivo') elegirDispositivo();
+          else if (que === 'tele-codigo') conCodigo();
+          else if (que === 'tele-salir') desconectar();
+        });
+        document.body.append(dialogo);
+      }
+      pintar();
+      dialogo.showModal();
+    }
+
+    function init() {
+      if (LAB_MODE || !els.castBtn) return;
+      els.castBtn.hidden = false;
+      els.castBtn.addEventListener('click', abrir);
+      plainDecks.forEach((deck) => {
+        if (airplay) deck.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => cambio(deck));
+        else if (cast) ['connecting', 'connect', 'disconnect'].forEach((ev) => deck.remote.addEventListener(ev, () => { if (ev !== 'connecting') cambio(deck); }));
+      });
+      decks.forEach((deck) => ['loadstart', 'play', 'playing', 'pause', 'seeked'].forEach((ev) => deck.addEventListener(ev, () => { if (conTele && deck === els.audio) publicar(); })));
+      setInterval(() => { if (conTele && !els.audio.paused && els.audio.readyState >= 3) publicar(); }, 15000);
+      const volver = () => {
+        const g = storage.get(CLAVE, null);
+        if (!g?.codigo || Date.now() - (g.t || 0) > DURA) return;
+        codigo = g.codigo;
+        if (!ws) entrar();
+        // Escondida un rato, la app pudo estar parada mientras la tele seguía
+        else if (conTele && fuera && Date.now() - fuera > 8000) dondeVa();
+      };
+      let fuera = 0;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) fuera = Date.now(); else { volver(); fuera = 0; } });
+      window.addEventListener('online', volver);
+      setTimeout(volver, 3000);
+    }
+    return { init, abrir, activa };
   })();
 
   /* =========================================================
@@ -18132,7 +19309,18 @@ void main() {
       ['hitos', 'Hitos', 'Cuántos hitos llevas conseguidos.']
     ];
     const ui = { btn: null, badge: null, dialog: null, box: null };
-    const datos = { yo: null, privacidad: storage.get(PRIV_KEY, null), amigos: [], recibidas: [], enviadas: [], cargado: 0, error: '' };
+    // v128: lo tuyo sobre tus amigos vive en el dispositivo (ellos no lo ven)
+    const LOCAL_KEY = 'liquidbrush:amigos-local';
+    const CACHE_KEY = 'liquidbrush:amigos-cache';
+    const REACCIONES = ['❤️', '🔥', '😭', '💃', '🤯', '😂'];
+    const local = { fijos: [], apodos: {}, avisar: false, ...storage.get(LOCAL_KEY, {}) };
+    const guardarLocal = () => storage.set(LOCAL_KEY, local);
+    const datos = { yo: null, privacidad: storage.get(PRIV_KEY, null), amigos: [], recibidas: [], enviadas: [], buzon: 0, cargado: 0, error: '' };
+    let filtro = '';
+    let buzon = null;       // { recibidas, enviadas, vista }
+    let con = null;         // «Escuchar con»: { alias, nombre, cancion, puesta, hasta, timer }
+    let vivosAntes = null;  // quién sonaba la última vez (para avisar solo de los que empiezan)
+    let bannerVivo = null;  // el banner en pantalla: al repintar se reutiliza y el video no vuelve a empezar
     let pantalla = { tipo: 'lista' };
     let ultimaEscucha = '';
     let ultimaEscuchaT = 0;
@@ -18141,8 +19329,10 @@ void main() {
     // ?perfil=alias se lee al arrancar: otros enlaces (?view=…) limpian la dirección antes de que esto se atienda
     let perfilDelEnlace = (() => { try { return new URLSearchParams(location.search).get('perfil') || new URLSearchParams(location.hash.slice(1)).get('perfil') || ''; } catch { return ''; } })();
 
-    const versionOk = () => { const [a = 0, b = 0] = String(storage.get('liquidbrush:cuentas-version', null)?.v || '').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
+    const versionOk = (minima = 6) => { const [a = 0, b = 0] = String(storage.get('liquidbrush:cuentas-version', null)?.v || '').split('.').map(Number); return a > 1 || (a === 1 && b >= minima); };
     const disponible = () => signedIn() && versionOk() && !LAB_MODE;
+    // Banner, estado y buzón llegaron con el servidor 1.10
+    const nuevo = () => disponible() && versionOk(10);
     const llamar = (ruta, opciones = {}) => cuenta.llamar(ruta, opciones);
     const enlacePerfil = (alias) => `${appBase()}s/perfil#${encodeURIComponent(alias)}`;
     const errorTexto = (error) => ({
@@ -18168,10 +19358,10 @@ void main() {
     // Avatar con DOM (sin HTML): foto de las de Liquid o la inicial sobre su color
     function avatar(a, nombre, grande = false) {
       const caja = makeEl('span', `cuenta-avatar amigo-avatar${grande ? ' is-grande' : ''}`);
-      const foto = /^foto:(0[1-8])$/.exec(String(a || ''));
+      const foto = fotoDeAvatar(a);
       if (foto) {
         const img = document.createElement('img');
-        img.src = `avatars/avatar-${foto[1]}${grande ? '' : '-sm'}.jpg`;
+        img.src = rutaAvatar(foto, grande);
         img.alt = '';
         img.decoding = 'async';
         caja.append(img);
@@ -18209,7 +19399,7 @@ void main() {
         const e = ahora();
         ultimaEscucha = e.firma;
         ultimaEscuchaT = Date.now();
-        llamar('/social/escuchando', { metodo: 'PUT', cuerpo: e.c ? { ...e.c, s: e.sonando } : {} }).catch(() => { ultimaEscucha = ''; });
+        llamar('/social/escuchando', { metodo: 'PUT', cuerpo: e.c ? { ...e.c, s: e.sonando, p: Math.floor(els.audio.currentTime || 0) } : {} }).catch(() => { ultimaEscucha = ''; });
       }, forzar ? 0 : 2500);
     }
 
@@ -18256,9 +19446,13 @@ void main() {
         if (!datos.cargado) await cargarYo();
         if (datos.yo) {
           const r = await llamar('/social/amigos', { metodo: 'GET' });
-          datos.amigos = r.amigos || [];
+          datos.amigos = (r.amigos || []).map(conApodo);
           datos.recibidas = r.recibidas || [];
           datos.enviadas = r.enviadas || [];
+          datos.buzon = r.buzon || 0;
+          storage.set(CACHE_KEY, { yo: datos.yo, amigos: datos.amigos.map((a) => ({ alias: a.alias, nombre: a.suNombre || a.nombre, avatar: a.avatar, estado: a.estado || '' })) });
+          avisarDeVivos();
+          seguirCon();
         }
         datos.cargado = Date.now();
         datos.error = '';
@@ -18269,6 +19463,272 @@ void main() {
       // No se repinta mientras se escribe (se perdería lo tecleado)
       const escribiendo = ui.box?.contains(document.activeElement) && document.activeElement.matches('input');
       if (ui.dialog?.open && pantalla.tipo === 'lista' && !escribiendo) pintar();
+    }
+
+    const conApodo = (p) => (p && local.apodos[p.alias] ? { ...p, suNombre: p.nombre, nombre: local.apodos[p.alias] } : p);
+
+    // «Avísame cuando empiecen a escuchar»: solo quien no sonaba la última vez que se miró, y nunca al abrir
+    function avisarDeVivos() {
+      const vivos = new Map(datos.amigos.filter((a) => a.escuchando?.s).map((a) => [a.alias, a]));
+      if (vivosAntes && local.avisar && !con) {
+        const nuevos = [...vivos.values()].filter((a) => !vivosAntes.has(a.alias));
+        if (nuevos.length === 1) showToast(`${nuevos[0].nombre} está escuchando «${nuevos[0].escuchando.ti}».`, { label: 'Escuchar juntos', run: () => escucharCon(nuevos[0]) });
+        else if (nuevos.length > 1) showToast(`${nuevos.length} amigos acaban de darle al play.`, { label: 'Ver', run: abrir });
+      }
+      vivosAntes = new Set(vivos.keys());
+    }
+
+    /* --- Escuchar con --- lo que suena en su Liquid, en el tuyo y por el mismo segundo. Cada 12 s se mira si cambió */
+    async function escucharCon(p) {
+      if (!p?.escuchando?.s) { showToast(`${p?.nombre || 'Tu amigo'} no está escuchando nada ahora.`); return; }
+      if (plus.private) { showToast('Apaga la sesión privada para escuchar con tus amigos.'); return; }
+      dejarDeSeguir();
+      con = { alias: p.alias, nombre: p.nombre, cancion: '', puesta: '', hasta: 0, silencio: 0 };
+      con.timer = setInterval(() => cargar({ silencioso: true }), 12000);
+      ui.dialog?.close();
+      showToast(`Escuchando con ${p.nombre}: lo que ponga, suena aquí.`, { label: 'Parar', run: () => dejarDeSeguir(true) });
+      await seguirCon();
+      pintarBoton();
+    }
+
+    function dejarDeSeguir(avisar = false) {
+      if (!con) return;
+      clearInterval(con.timer);
+      if (avisar) showToast(`Ya no escuchas con ${con.nombre}.`);
+      con = null;
+      pintarBoton();
+      if (ui.dialog?.open) pintar();
+    }
+
+    async function seguirCon() {
+      const mio = con;
+      if (!mio) return;
+      // Pusiste otra cosa tú: se deja de seguir (si la suya terminó y siguió sola la cola, no cuenta)
+      if (mio.puesta && state.currentTrack?.id !== mio.puesta && Date.now() < mio.hasta) { dejarDeSeguir(true); return; }
+      const e = datos.amigos.find((a) => a.alias === mio.alias)?.escuchando;
+      if (!e?.s) {
+        // Una pausa corta no rompe nada; diez minutos en silencio, sí
+        if (!mio.silencio) mio.silencio = Date.now();
+        else if (Date.now() - mio.silencio > 600000) dejarDeSeguir(true);
+        return;
+      }
+      mio.silencio = 0;
+      if (e.i === mio.cancion) return;
+      mio.cancion = e.i;
+      const t = await resolver(e);
+      if (con !== mio) return;
+      if (!t) { showToast(`${mio.nombre} pasó a «${e.ti}», que no está en tu Liquid. Se espera a la siguiente.`); return; }
+      const segundo = typeof e.p === 'number' ? e.p + e.hace : 0;
+      playCollection([t], t.id, `Con ${mio.nombre}`);
+      if (segundo > 6) seekTo(segundo);
+      mio.puesta = t.id;
+      mio.hasta = Date.now() + Math.max(20, (parseDuration(t.duration) || 200) - segundo - 5) * 1000;
+    }
+
+    /* --- Buzón --- */
+    async function mandar(t) {
+      const c = cancionDe(t);
+      if (!c) return;
+      if (!datos.amigos.length) { showToast('Primero añade a alguien en Amigos.', { label: 'Amigos', run: abrir }); return; }
+      const d = makeEl('dialog', 'sheet mandar-sheet');
+      d.setAttribute('aria-labelledby', 'mandarTitulo');
+      const cuerpo = makeEl('form', 'sheet-body');
+      const titulo = makeEl('h2', 'sheet-title', 'Mandar a un amigo');
+      titulo.id = 'mandarTitulo';
+      const cancion = makeEl('p', 'sheet-text');
+      cancion.append(makeEl('b', 'track-title', c.ti), ` · ${c.ar}`);
+      const elegidos = new Set(datos.amigos.length === 1 ? [datos.amigos[0].alias] : []);
+      const lista = makeEl('div', 'mandar-lista');
+      const nota = document.createElement('input');
+      Object.assign(nota, { className: 'input pregunta-campo', maxLength: 140, placeholder: 'Un mensaje, si quieres' });
+      nota.setAttribute('aria-label', 'Mensaje para acompañar la canción');
+      const enviar = makeButton('btn btn-primary', 'mandar', 'Mandar la canción', '', 'Mandar');
+      enviar.type = 'submit';
+      enviar.disabled = !elegidos.size;
+      enOrden().forEach((a) => {
+        const b = makeButton('mandar-amigo', 'elegir', a.nombre, '');
+        b.setAttribute('aria-pressed', String(elegidos.has(a.alias)));
+        b.append(avatar(a.avatar, a.nombre, true), makeEl('span', 'amigo-name', a.nombre));
+        b.addEventListener('click', () => {
+          if (!elegidos.delete(a.alias)) elegidos.add(a.alias);
+          b.setAttribute('aria-pressed', String(elegidos.has(a.alias)));
+          enviar.disabled = !elegidos.size;
+        });
+        lista.append(b);
+      });
+      const pie = makeEl('div', 'sheet-actions');
+      const no = makeButton('btn btn-ghost', 'cerrar', 'Cancelar', '', 'Cancelar');
+      no.addEventListener('click', () => d.close());
+      pie.append(no, enviar);
+      cuerpo.append(titulo, cancion, lista, nota, pie);
+      cuerpo.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        enviar.disabled = true;
+        const envios = await Promise.allSettled([...elegidos].map((alias) => llamar('/social/buzon', { cuerpo: { alias, cancion: c, nota: nota.value.trim() } })));
+        const bien = envios.filter((r) => r.status === 'fulfilled').length;
+        if (!bien) { showToast(errorTexto(envios[0].reason)); enviar.disabled = false; return; }
+        d.close();
+        haptic(10);
+        buzon = null;
+        showToast(bien === 1 && elegidos.size === 1 ? `Enviada a ${datos.amigos.find((a) => elegidos.has(a.alias))?.nombre || 'tu amigo'}.` : `Enviada a ${bien} de ${elegidos.size} amigos.`);
+      });
+      d.append(cuerpo);
+      d.addEventListener('click', (event) => { if (event.target === d) d.close(); });
+      d.addEventListener('close', () => d.remove());
+      document.body.append(d);
+      d.showModal();
+    }
+
+    async function abrirBuzon() {
+      pantalla = { tipo: 'buzon' };
+      if (!ui.dialog.open) ui.dialog.showModal();
+      pintar();
+      try {
+        const r = await llamar('/social/buzon', { metodo: 'GET' });
+        buzon = { recibidas: r.recibidas.map(conApodo), enviadas: r.enviadas.map(conApodo), vista: buzon?.vista || 'recibidas' };
+        datos.buzon = 0;
+        pintarBoton();
+      } catch (error) {
+        pantalla.error = errorTexto(error);
+      }
+      if (pantalla.tipo === 'buzon') pintar();
+    }
+
+    function pintarBuzon() {
+      const nodos = [makeButton('btn btn-ghost btn-small amigos-atras', 'amigos-volver', 'Volver a tus amigos', 'back', 'Amigos')];
+      const vistas = makeEl('div', 'amigos-niveles buzon-vistas');
+      vistas.setAttribute('role', 'radiogroup');
+      vistas.setAttribute('aria-label', 'Buzón');
+      const vista = buzon?.vista || 'recibidas';
+      [['recibidas', 'Recibidas'], ['enviadas', 'Enviadas']].forEach(([v, texto]) => {
+        const b = makeButton('amigos-nivel', 'buzon-vista', texto, '', texto);
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(v === vista));
+        b.dataset.vista = v;
+        vistas.append(b);
+      });
+      nodos.push(vistas);
+      if (!buzon) nodos.push(makeEl('p', 'sheet-note', pantalla.error || 'Cargando…'));
+      else if (!buzon[vista].length) {
+        nodos.push(makeEl('p', 'sheet-note', vista === 'recibidas' ? 'Aquí llegan las canciones que te mandan tus amigos.' : 'Para mandar una canción, ábrele el menú (⋯) y toca «Mandar a un amigo».'));
+      } else {
+        const ul = makeEl('ul', 'amigos-list');
+        buzon[vista].forEach((e) => {
+          const li = makeEl('li', `amigo-item buzon-item${vista === 'recibidas' && !e.visto ? ' is-nueva' : ''}`);
+          const cab = makeEl('div', 'buzon-cab');
+          const quien = makeEl('span', 'amigo-text');
+          quien.append(makeEl('span', 'amigo-name', vista === 'recibidas' ? e.nombre : `Para ${e.nombre}`),
+            makeEl('span', 'amigo-alias', `${haceMucho(e.hace)}${vista === 'enviadas' && e.visto ? ' · Vista' : ''}`));
+          const quitar = makeButton('icon-btn', 'buzon-quitar', `Quitar «${e.cancion.ti}» del buzón`, 'close');
+          quitar.dataset.id = e.id;
+          cab.append(avatar(e.avatar, e.nombre), quien);
+          if (vista === 'enviadas' && e.reaccion) cab.append(makeEl('span', 'buzon-reaccion', e.reaccion));
+          cab.append(quitar);
+          li.append(cab);
+          if (e.nota) li.append(makeEl('p', 'buzon-nota', e.nota));
+          const suena = makeButton('amigo-now', 'buzon-escuchar', `Escuchar «${e.cancion.ti}»`, '');
+          suena.dataset.id = e.id;
+          if (e.cancion.c) suena.append(miniatura(e.cancion.c));
+          const linea = makeEl('span', 'amigo-now-text');
+          linea.append(makeEl('span', 'amigo-now-track', e.cancion.ti), makeEl('span', 'amigo-alias', e.cancion.ar));
+          suena.append(linea, svgIcon('play', 'icon amigo-now-play'));
+          li.append(suena);
+          if (vista === 'recibidas') {
+            const fila = makeEl('div', 'buzon-reacciones');
+            REACCIONES.forEach((r) => {
+              const b = makeButton('buzon-emoji', 'buzon-reaccionar', `Reaccionar con ${r}`, '', r);
+              b.dataset.id = e.id;
+              b.dataset.r = r;
+              b.setAttribute('aria-pressed', String(e.reaccion === r));
+              fila.append(b);
+            });
+            li.append(fila);
+          }
+          ul.append(li);
+        });
+        nodos.push(ul);
+      }
+      ui.box.replaceChildren(...nodos);
+    }
+
+    const haceMucho = (s) => (s < 86400 ? hace(s) : `hace ${Math.round(s / 86400)} d`);
+    function miniatura(src) {
+      return Object.assign(document.createElement('img'), { src, alt: '', width: 36, height: 36, loading: 'lazy', referrerPolicy: 'no-referrer' });
+    }
+
+    // Fijados primero; después, como los manda el servidor (quien suena, quien sonó hace menos)
+    const enOrden = () => [...datos.amigos].sort((a, b) => local.fijos.includes(b.alias) - local.fijos.includes(a.alias));
+
+    // Una playlist tuya con canciones suyas: su top, o las de los dos por turnos con lo que más pega de sus artistas
+    async function hacerLista(p, juntos) {
+      const suyas = (await Promise.all((p.gusto?.t || []).map((c) => resolver(c).catch(() => null)))).filter(Boolean);
+      let lista = suyas;
+      if (juntos) {
+        const abanico = (canciones) => {
+          const artistas = [...new Set(canciones.map(artistKeyOf).filter(Boolean))].map(getArtist).filter(Boolean);
+          return [...canciones, ...artistas.flatMap((a) => pickTracks(a.tracks, 3, `dos-${p.alias}-${a.key}-${todayKey()}`, () => 1))];
+        };
+        const A = abanico(suyas);
+        const B = abanico(escaparate().t.map((c) => getTrack(c.i)).filter(Boolean));
+        lista = Array.from({ length: Math.max(A.length, B.length) }, (_, i) => [A[i], B[i]]).flat().filter(Boolean);
+      }
+      const ids = [...new Set(lista.map((t) => t.id))].slice(0, 50);
+      if (ids.length < 2) { showToast('Todavía no hay canciones suficientes para hacer la lista.'); return; }
+      const pl = { id: newId(), name: (juntos ? `${p.nombre} y tú` : `Lo que suena con ${p.nombre}`).slice(0, 60), emoji: juntos ? 'ic:spark' : 'ic:heart', color: PLAYLIST_COLORS[hashString(p.alias) % PLAYLIST_COLORS.length], portada: '', trackIds: ids, createdAt: Date.now() };
+      library.local.push(pl);
+      saveLocalPlaylists();
+      ui.dialog.close();
+      openPlaylist(`local:${pl.id}`);
+      showToast(`Lista creada: «${pl.name}», con ${songsLabel(ids.length)}.`);
+    }
+
+    /* --- Banner --- una foto, o un video corto en bucle encima de ella */
+    function bannerDe(p) {
+      if (!p.banner?.f) return null;
+      const clave = `${p.alias}|${p.banner.f}|${p.banner.v || ''}`;
+      const base = `${CUENTA_API}/social/banner/${encodeURIComponent(p.alias)}`;
+      if (bannerVivo?.clave !== clave) {
+        const caja = makeEl('span', 'perfil-banner');
+        caja.setAttribute('aria-hidden', 'true');
+        const foto = Object.assign(document.createElement('img'), { src: `${base}/foto/${p.banner.f}`, alt: '', decoding: 'async' });
+        foto.addEventListener('error', () => caja.remove());
+        caja.append(foto);
+        const quieto = settings.motion === false || settings.ultra || navigator.connection?.saveData || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (p.banner.v && !quieto) {
+          const video = document.createElement('video');
+          Object.assign(video, { muted: true, loop: true, autoplay: true, playsInline: true, disableRemotePlayback: true, preload: 'auto' });
+          video.setAttribute('playsinline', '');
+          video.setAttribute('muted', '');
+          video.addEventListener('playing', () => caja.classList.add('is-vivo'));
+          video.addEventListener('error', () => video.remove());
+          video.src = `${base}/video/${p.banner.v}`;
+          caja.append(video);
+        }
+        bannerVivo = { clave, caja };
+      }
+      // Al cambiarlo de sitio, Safari lo pausa
+      requestAnimationFrame(() => bannerVivo?.caja.querySelector('video')?.play().catch(() => {}));
+      return bannerVivo.caja;
+    }
+
+    async function editarBanner() {
+      const { banner } = await cargarExtras();
+      banner({
+        actual: datos.yo.banner,
+        subir: async ({ foto, video }) => {
+          const poner = (parte, blob) => llamar(`/social/banner/${parte}`, { metodo: 'PUT', crudo: blob, cabeceras: { 'Content-Type': blob.type || 'application/octet-stream' } });
+          let r = await poner('foto', foto);
+          if (video) r = await poner('video', video);
+          datos.yo.banner = r.banner;
+          pintar();
+        },
+        quitar: async () => {
+          await llamar('/social/banner', { metodo: 'DELETE' });
+          datos.yo.banner = null;
+          pintar();
+        },
+        errorTexto
+      });
     }
 
     // Una canción de un amigo: la de Liquid si la tienes, la de Liquid ATK por su id o, si no, la que más se parece
@@ -18300,12 +19760,12 @@ void main() {
       if (!ui.btn) return;
       pintarInicio();
       ui.btn.hidden = !disponible();
-      const pendientes = datos.recibidas.length;
+      const pendientes = datos.recibidas.length + datos.buzon;
       const suenan = datos.amigos.filter((a) => a.escuchando?.s).length;
       ui.badge.hidden = !pendientes && !suenan;
       ui.badge.textContent = pendientes ? String(Math.min(pendientes, 99)) : '♪';
       ui.badge.classList.toggle('is-alerta', Boolean(pendientes));
-      ui.btn.setAttribute('aria-label', pendientes ? `Amigos (${pendientes} ${pendientes === 1 ? 'solicitud' : 'solicitudes'})` : suenan ? `Amigos (${suenan} escuchando ahora)` : 'Amigos');
+      ui.btn.setAttribute('aria-label', pendientes ? `Amigos (${pendientes} ${pendientes === 1 ? 'novedad' : 'novedades'})` : suenan ? `Amigos (${suenan} escuchando ahora)` : 'Amigos');
       if (ui.arriba) {
         const b = ui.arriba.lastElementChild;
         ui.arriba.hidden = ui.btn.hidden;
@@ -18321,9 +19781,20 @@ void main() {
       const abrir = makeButton('amigo-main', 'amigo-perfil', `Ver el perfil de ${p.nombre}`, '');
       abrir.dataset.alias = p.alias;
       const texto = makeEl('span', 'amigo-text');
+      const fijo = local.fijos.includes(p.alias);
       texto.append(makeEl('span', 'amigo-name', p.nombre), makeEl('span', 'amigo-alias', `@${p.alias}`));
+      if (p.estado) texto.append(makeEl('span', 'amigo-estado', p.estado));
       abrir.append(avatar(p.avatar, p.nombre), texto);
-      li.append(abrir);
+      const cabeza = makeEl('div', 'amigo-fila');
+      cabeza.append(abrir);
+      if (fijo) cabeza.append(svgIcon('pin', 'icon amigo-fijo'));
+      if (p.escuchando?.s && !acciones.length && p.alias !== datos.yo?.alias) {
+        const juntos = makeButton('icon-btn amigo-juntos', 'amigo-con', con?.alias === p.alias ? `Dejar de escuchar con ${p.nombre}` : `Escuchar con ${p.nombre}`, 'headphones');
+        juntos.dataset.alias = p.alias;
+        juntos.setAttribute('aria-pressed', String(con?.alias === p.alias));
+        cabeza.append(juntos);
+      }
+      li.append(cabeza);
       if (p.escuchando) {
         const e = p.escuchando;
         const suena = makeButton(`amigo-now${e.s ? ' is-live' : ''}`, 'amigo-escuchar', `Escuchar «${e.ti}» de ${e.ar || 'artista desconocido'}`, '');
@@ -18427,7 +19898,10 @@ void main() {
       if (typeof hitos === 'number') cifra(hitos, 'hitos');
       const foto = makeEl('span', `perfil-foto${p.escuchando?.s ? ' is-live' : ''}`);
       foto.append(avatar(p.avatar, p.nombre, true));
-      caja.append(fondo, foto, nombre, makeEl('span', 'amigo-alias', `@${p.alias}`));
+      const banner = bannerDe(p);
+      caja.classList.toggle('con-banner', Boolean(banner));
+      caja.append(banner || fondo, foto, nombre, makeEl('span', 'amigo-alias', p.suNombre ? `${p.suNombre} · @${p.alias}` : `@${p.alias}`));
+      if (p.estado) caja.append(makeEl('p', 'perfil-estado', p.estado));
       if (cifras.childNodes.length) caja.append(cifras);
       return caja;
     }
@@ -18488,7 +19962,25 @@ void main() {
         makeButton('btn btn-small', 'amigos-qr', 'Enseñar el QR de tu perfil', 'grid', 'QR'), ver,
         makeButton('icon-btn', 'amigos-ajustes', 'Privacidad y nombre', 'settings'));
       cabeza.append(botones);
+      if (nuevo()) {
+        const lapiz = makeButton('icon-btn banner-editar', 'amigos-banner', datos.yo.banner ? 'Cambiar tu banner' : 'Poner un banner (foto o video)', 'edit');
+        cabeza.append(lapiz);
+      }
       nodos.push(cabeza);
+      if (con) {
+        const barra = makeEl('div', 'amigos-tip amigos-con');
+        barra.append(svgIcon('headphones'), makeEl('span', '', `Escuchando con ${con.nombre}`), makeButton('btn btn-small', 'amigos-con-parar', `Dejar de escuchar con ${con.nombre}`, '', 'Parar'));
+        nodos.push(barra);
+      }
+      if (nuevo()) {
+        const caja = makeButton('amigos-buzon', 'amigos-buzon', datos.buzon ? `Buzón (${datos.buzon} sin abrir)` : 'Buzón', '');
+        const texto = makeEl('span', 'amigo-text');
+        texto.append(makeEl('span', 'amigo-name', 'Buzón'), makeEl('span', 'amigo-alias', datos.buzon ? `${songsLabel(datos.buzon)} para ti` : 'Canciones que os mandáis'));
+        caja.append(svgIcon('mail'), texto);
+        if (datos.buzon) caja.append(makeEl('span', 'buzon-n', String(Math.min(99, datos.buzon))));
+        caja.append(svgIcon('chevron', 'icon amigos-flecha'));
+        nodos.push(caja);
+      }
       if (ui.qr) {
         const caja = makeEl('div', 'amigos-qr');
         const codigo = makeEl('div', 'amigos-qr-codigo');
@@ -18527,7 +20019,19 @@ void main() {
         nodos.push(makeEl('p', 'sheet-note', 'Todavía nadie. Comparte tu perfil o añade a alguien por su @nombre: cuando acepte, verás lo que escucha y podréis poneros canciones.'));
       } else {
         const ul = makeEl('ul', 'amigos-list');
-        datos.amigos.forEach((p) => ul.append(filaPersona(p)));
+        const llenar = () => {
+          const busca = normalize(filtro);
+          const salen = enOrden().filter((p) => !busca || normalize(`${p.nombre} ${p.suNombre || ''} ${p.alias}`).includes(busca));
+          ul.replaceChildren(...salen.map((p) => filaPersona(p)));
+          if (!salen.length) ul.append(makeEl('li', 'sheet-note', `Ningún amigo se llama «${filtro}».`));
+        };
+        if (datos.amigos.length > 6) {
+          const buscar = Object.assign(document.createElement('input'), { className: 'input amigos-filtro', type: 'search', placeholder: 'Buscar entre tus amigos', value: filtro, autocapitalize: 'none' });
+          buscar.setAttribute('aria-label', 'Buscar entre tus amigos');
+          buscar.addEventListener('input', () => { filtro = buscar.value.trim(); llenar(); });
+          nodos.push(buscar);
+        } else filtro = '';
+        llenar();
         nodos.push(ul);
       }
       if (datos.enviadas.length) {
@@ -18545,6 +20049,22 @@ void main() {
         makeEl('p', 'sheet-note', '«Todos» es cualquiera con el enlace de tu perfil. Con la sesión privada encendida no se comparte nada.'),
         makeEl('h3', 'connect-subtitle', 'Tu nombre'), formAlias(datos.yo?.alias || '', 'Cambiar'),
         makeEl('p', 'sheet-note', 'Si lo cambias, tus amigos siguen siéndolo; el enlace viejo deja de funcionar.'));
+      if (nuevo()) {
+        const form = makeEl('form', 'amigos-estado');
+        const campo = Object.assign(document.createElement('input'), { className: 'input', name: 'estado', maxLength: 60, placeholder: 'En bucle con el disco nuevo…', value: datos.yo?.estado || '' });
+        campo.setAttribute('aria-label', 'Tu estado');
+        const ok = makeButton('btn btn-primary', 'amigos-estado', 'Guardar tu estado', '', 'Guardar');
+        ok.type = 'submit';
+        form.append(campo, ok);
+        ui.box.append(makeEl('h3', 'connect-subtitle', 'Tu estado'), form, makeEl('p', 'sheet-note', 'Una frase corta bajo tu nombre. La ve quien pueda abrir tu perfil.'));
+      }
+      const avisos = makeEl('label', 'amigos-avisos');
+      const marca = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(local.avisar) });
+      marca.addEventListener('change', () => { local.avisar = marca.checked; guardarLocal(); });
+      const texto = makeEl('span', 'amigos-modulo-text');
+      texto.append(makeEl('span', 'amigos-modulo-name', 'Avisarme cuando un amigo le dé al play'), makeEl('span', 'amigos-modulo-hint', 'Un aviso pequeño dentro de Liquid, con la app abierta.'));
+      avisos.append(texto, marca);
+      ui.box.append(makeEl('h3', 'connect-subtitle', 'Avisos'), avisos);
     }
 
     function pintarPerfil() {
@@ -18560,7 +20080,16 @@ void main() {
       nodos.push(cabeza);
       const acciones = makeEl('div', 'amigos-perfil-acciones');
       if (p.relacion === 'yo') acciones.append(makeButton('btn btn-small', 'amigos-compartir', 'Compartir tu perfil', 'share', 'Compartir'));
-      else if (p.relacion === 'amigos') acciones.append(makeEl('span', 'amigos-chip', 'Amigos'), makeButton('btn btn-small btn-ghost', 'amigo-quitar', `Dejar de ser amigo de ${p.nombre}`, '', 'Dejar de ser amigos'));
+      else if (p.relacion === 'amigos') {
+        acciones.append(makeEl('span', 'amigos-chip', 'Amigos'));
+        if (p.escuchando?.s) acciones.append(makeButton('btn btn-small btn-primary', 'amigo-con', `Escuchar con ${p.nombre}`, 'headphones', con?.alias === p.alias ? 'Parar' : 'Escuchar con'));
+        if (nuevo() && cancionDe(state.currentTrack)) acciones.append(makeButton('btn btn-small', 'amigo-mandar', `Mandarle a ${p.nombre} lo que suena`, 'mail', 'Mandar esta'));
+        const fijo = local.fijos.includes(p.alias);
+        const fijar = makeButton('icon-btn', 'amigo-fijar', fijo ? `Dejar de fijar a ${p.nombre}` : `Fijar a ${p.nombre} arriba`, 'pin');
+        fijar.setAttribute('aria-pressed', String(fijo));
+        acciones.append(fijar, makeButton('icon-btn', 'amigo-apodo', `Ponerle un apodo a ${p.nombre}`, 'edit'),
+          makeButton('icon-btn', 'amigo-quitar', `Dejar de ser amigo de ${p.nombre}`, 'close'));
+      }
       else if (p.relacion === 'enviada') acciones.append(makeEl('span', 'amigos-chip', 'Solicitud enviada'));
       else if (p.relacion === 'recibida') acciones.append(makeButton('btn btn-small btn-primary', 'amigo-aceptar', `Aceptar a ${p.nombre}`, '', 'Aceptar solicitud'));
       else if (signedIn()) acciones.append(makeButton('btn btn-small btn-primary', 'amigo-pedir', `Añadir a ${p.nombre}`, 'user-plus', 'Añadir amigo'));
@@ -18582,7 +20111,7 @@ void main() {
         algo = true;
         const ul = makeEl('ul', 'amigos-list');
         ul.append(filaPersona({ ...p, nombre: p.escuchando.s ? 'Escuchando ahora' : 'Lo último que escuchó', alias: p.alias }));
-        ul.querySelector('.amigo-main')?.remove();
+        ul.querySelector('.amigo-fila')?.remove();
         nodos.push(ul);
       }
       if (p.gusto) {
@@ -18608,6 +20137,12 @@ void main() {
             ol.append(li);
           });
           nodos.push(ol);
+          if (p.relacion !== 'yo') {
+            const listas = makeEl('div', 'amigos-perfil-listas');
+            listas.append(makeButton('btn btn-primary', 'amigo-mezcla', `Hacer una playlist con lo de ${p.nombre} y lo tuyo`, 'shuffle', 'Mezcla de los dos'),
+              makeButton('btn', 'amigo-top-lista', `Guardar las canciones de ${p.nombre} como playlist`, 'playlist-add', 'Guardar su top'));
+            nodos.push(listas);
+          }
         }
       } else if (typeof p.hitos === 'number') {
         algo = true;
@@ -18620,6 +20155,7 @@ void main() {
       if (!ui.box) return;
       if (pantalla.tipo === 'perfil') pintarPerfil();
       else if (pantalla.tipo === 'ajustes') pintarAjustes();
+      else if (pantalla.tipo === 'buzon') pintarBuzon();
       else pintarLista();
     }
 
@@ -18631,7 +20167,7 @@ void main() {
         const r = signedIn() ? await llamar(`/social/perfil/${encodeURIComponent(alias)}`, { metodo: 'GET' })
           : await fetch(`${CUENTA_API}/social/perfil/${encodeURIComponent(alias)}`).then((x) => x.json());
         if (r.ok === false) throw Object.assign(new Error(r.error), { codigo: r.error });
-        if (pantalla.alias === alias) pantalla.perfil = r.perfil;
+        if (pantalla.alias === alias) pantalla.perfil = conApodo(r.perfil);
       } catch (error) {
         if (pantalla.alias === alias) pantalla.error = error?.codigo === 'no_encontrado' ? `No hay nadie llamado @${alias} en Liquid.` : errorTexto(error);
       }
@@ -18666,7 +20202,55 @@ void main() {
           const r = await llamar('/social/amigos', { cuerpo: { alias } });
           showToast(r.relacion === 'amigos' ? '¡Ahora sois amigos!' : 'Solicitud enviada.');
           await recargar();
+        } else if (a === 'amigo-con') {
+          if (con?.alias === alias) dejarDeSeguir(true);
+          else await escucharCon(pantalla.tipo === 'perfil' ? pantalla.perfil : datos.amigos.find((x) => x.alias === alias));
+        } else if (a === 'amigos-con-parar') dejarDeSeguir(true);
+        else if (a === 'amigos-banner') await editarBanner();
+        else if (a === 'amigos-buzon') await abrirBuzon();
+        else if (a === 'buzon-vista') { if (buzon) buzon.vista = b.dataset.vista; pintar(); }
+        else if (a === 'buzon-escuchar') {
+          const e = [...buzon.recibidas, ...buzon.enviadas].find((x) => x.id === b.dataset.id);
+          if (e) await escuchar(e.cancion, e.nombre);
+        } else if (a === 'buzon-reaccionar') {
+          const e = buzon.recibidas.find((x) => x.id === b.dataset.id);
+          const antes = e.reaccion;
+          e.reaccion = antes === b.dataset.r ? '' : b.dataset.r;
+          haptic(8);
+          pintar();
+          await llamar(`/social/buzon/${e.id}`, { metodo: 'PUT', cuerpo: { reaccion: e.reaccion } }).catch((error) => { e.reaccion = antes; pintar(); throw error; });
+        } else if (a === 'buzon-quitar') {
+          await llamar(`/social/buzon/${b.dataset.id}`, { metodo: 'DELETE' });
+          ['recibidas', 'enviadas'].forEach((v) => { buzon[v] = buzon[v].filter((e) => e.id !== b.dataset.id); });
+          pintar();
+        } else if (a === 'amigo-mandar') {
+          const c = cancionDe(state.currentTrack);
+          const nota = await pedirTexto(`Mandarle «${c.ti}» a ${pantalla.perfil.nombre}`, '', { max: 140, si: 'Mandar', pista: 'Un mensaje, si quieres', vacio: true });
+          if (nota === null) return;
+          await llamar('/social/buzon', { cuerpo: { alias, cancion: c, nota } });
+          showToast(`Enviada a ${pantalla.perfil.nombre}.`);
+        } else if (a === 'amigo-fijar') {
+          local.fijos = local.fijos.includes(alias) ? local.fijos.filter((x) => x !== alias) : [...local.fijos, alias];
+          guardarLocal();
+          pintar();
+        } else if (a === 'amigo-apodo') {
+          const p = pantalla.perfil;
+          const apodo = await pedirTexto(`Apodo para ${p.suNombre || p.nombre}`, local.apodos[alias] || '', { max: 30, si: 'Guardar', pista: 'Solo lo ves tú', vacio: true });
+          if (apodo === null) return;
+          if (apodo.trim()) local.apodos[alias] = apodo.trim();
+          else delete local.apodos[alias];
+          guardarLocal();
+          const cambiar = (x) => (x.alias === alias ? conApodo({ ...x, nombre: x.suNombre || x.nombre, suNombre: undefined }) : x);
+          pantalla.perfil = cambiar(p);
+          datos.amigos = datos.amigos.map(cambiar);
+          pintar();
+        } else if (a === 'amigo-mezcla' || a === 'amigo-top-lista') {
+          b.disabled = true;
+          await hacerLista(pantalla.perfil, a === 'amigo-mezcla');
+          b.disabled = false;
         } else if (a === 'amigo-quitar') {
+          const p = datos.amigos.find((x) => x.alias === alias);
+          if (p && !await preguntar(`¿Dejar de ser amigos ${p.nombre} y tú?`, { si: 'Dejar de ser amigos', peligro: true })) return;
           b.disabled = true;
           await llamar(`/social/amigos/${encodeURIComponent(alias)}`, { metodo: 'DELETE' });
           await recargar();
@@ -18703,10 +20287,10 @@ void main() {
     async function compartir() {
       if (!datos.yo) return;
       // v119: con tarjeta (tu foto y tu nombre) y una página con miniatura para WhatsApp, Instagram…
-      const foto = /^foto:(0[1-8])$/.exec(String(datos.yo.avatar || ''));
+      const foto = fotoDeAvatar(datos.yo.avatar);
       openShareSheet({
         kind: 'Perfil', title: datos.yo.nombre || `@${datos.yo.alias}`, subtitle: `@${datos.yo.alias}`,
-        image: foto ? `avatars/avatar-${foto[1]}.jpg` : 'icon-512.png', linkTitle: `@${datos.yo.alias} en Liquid`,
+        image: foto ? rutaAvatar(foto, true) : 'icon-512.png', linkTitle: `@${datos.yo.alias} en Liquid`,
         text: 'Añádeme en Liquid y escuchemos juntos:', url: enlacePerfil(datos.yo.alias)
       });
     }
@@ -18802,8 +20386,20 @@ void main() {
         event.preventDefault();
         if (event.target.classList.contains('amigos-alias')) guardarAlias(event.target);
         else if (event.target.classList.contains('amigos-anadir')) anadir(event.target);
+        else if (event.target.classList.contains('amigos-estado')) {
+          llamar('/social/yo', { metodo: 'PUT', cuerpo: { estado: event.target.elements.estado.value.trim() } }).then((r) => {
+            datos.yo = r.perfil;
+            showToast(datos.yo.estado ? 'Estado guardado.' : 'Estado borrado.');
+          }).catch((error) => showToast(errorTexto(error)));
+        }
       });
-      window.addEventListener('liquid:cuenta', () => { datos.cargado = 0; datos.yo = null; pintarBoton(); if (signedIn()) { cargar({ silencioso: true }); atenderEnlace(); } });
+      // La lista de la última vez sale al instante (y sin conexión); lo de ahora mismo llega detrás
+      const cache = storage.get(CACHE_KEY, null);
+      if (cache?.yo && signedIn()) { datos.yo = cache.yo; datos.amigos = (cache.amigos || []).map((a) => conApodo({ ...a, escuchando: null })); }
+      window.addEventListener('liquid:cuenta', () => {
+        datos.cargado = 0;
+        if (!signedIn()) { Object.assign(datos, { yo: null, amigos: [], recibidas: [], enviadas: [], buzon: 0 }); buzon = null; vivosAntes = null; dejarDeSeguir(); storage.set(CACHE_KEY, null); }
+        pintarBoton(); if (signedIn()) { cargar({ silencioso: true }); atenderEnlace(); } });
       document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - datos.cargado > 60000) cargar({ silencioso: true }); });
       // Lo que escuchan tus amigos se refresca cada minuto con la hoja abierta y cada 3 con la app a la vista
       setInterval(() => {
@@ -18815,7 +20411,10 @@ void main() {
       setTimeout(() => { pintarBoton(); cargar({ silencioso: true }); atenderEnlace(); }, 3200);
     }
 
-    return { init, publicarEscucha, pintarBoton, pintarInicio, verPerfil, disponible, abrir };
+    return {
+      init, publicarEscucha, pintarBoton, pintarInicio, verPerfil, disponible, abrir, mandar,
+      puedeMandar: (t) => nuevo() && datos.amigos.length > 0 && Boolean(cancionDe(t))
+    };
   })();
 
   /* =========================================================
@@ -19155,7 +20754,9 @@ void main() {
     let caja = null;
     let titulo = null;
     let lista = null;
+    let letra = null;
     let pila = [];
+    const memoria = {}; // dónde se quedó cada lista: al volver a entrar, sigue ahí
     const nivel = () => pila[pila.length - 1];
     const abierto = () => pila.length > 0;
     const nombreDe = (t) => splitTitle(t.title || '').main || t.title || '';
@@ -19228,15 +20829,33 @@ void main() {
         { texto: 'Todos los ajustes', hacer: () => { cerrar(); openSettings('mp3'); } }
       ]);
     }
+    async function buscar() {
+      const texto = (await pedirTexto('Buscar en tu música', '', { si: 'Buscar', pista: 'Canción o artista' }))?.trim();
+      if (!texto) return;
+      const busca = normalize(texto);
+      if (!abierto()) abrir();
+      pila.push(canciones(`«${texto}»`, state.libraryTracks.filter((t) => normalize(`${t.title} ${t.artist}`).includes(busca)).slice(0, 300)));
+      pintar();
+    }
     function raiz() {
       return fijo('Menú', [
         ...(state.currentTrack ? [{ texto: 'Sonando', marca: '▶', hacer: () => cerrar() }] : []),
         { texto: 'Canciones', sub: String(state.libraryTracks.length), entra: () => canciones('Canciones', state.libraryTracks.slice().sort((a, b) => collator.compare(a.title, b.title))) },
+        { texto: 'Buscar', hacer: buscar },
         { texto: 'Playlists', entra: playlists },
         { texto: 'Artistas', entra: artistas },
+        ...(offline.downloaded.size ? [{ texto: 'Descargadas', sub: String(offline.downloaded.size), entra: () => canciones('Descargadas', state.libraryTracks.filter(isDownloaded)) }] : []),
         { texto: 'Favoritas', sub: String(state.favorites.size), entra: () => canciones('Favoritas', [...state.favorites].map(getTrack).filter(Boolean).reverse()) },
         { texto: 'Cola', sub: String(state.queue.length), entra: cola },
         { texto: 'Letra grande', hacer: () => { cerrar(); if (state.currentTrack) plus.openKaraoke(); else showToast('Elige una canción para ver su letra.'); } },
+        ...(state.currentTrack && getArtist(artistKeyOf(state.currentTrack)) ? [{ texto: 'Radio de esta canción', hacer: () => { cerrar(); startRadio(artistKeyOf(state.currentTrack), state.currentTrack); } }] : []),
+        { texto: 'Temporizador', marca: sleep.end || sleep.endOfTrack ? '◔' : '', entra: () => fijo('Temporizador', [
+          ...[15, 30, 45, 60].map((n) => ({ texto: `${n} min`, hacer: () => { cerrar(); setSleep(n); } })),
+          { texto: 'Al acabar la canción', hacer: () => { cerrar(); setSleep(-1); } },
+          { texto: 'Apagado', hacer: () => { cerrar(); setSleep(0); } }
+        ]) },
+        ...(amigos.disponible() ? [{ texto: 'Amigos', hacer: () => { cerrar(); amigos.abrir(); } }] : []),
+        { texto: 'Ladrillos', marca: '◆', sub: 'Juego', hacer: () => { cerrar(); aspectoMp3.jugar(); } },
         { texto: 'Aspecto', entra: aspecto },
         { texto: 'Ir a la Biblioteca', hacer: () => { cerrar(); npSheet.close(); setView('library'); } }
       ]);
@@ -19284,6 +20903,15 @@ void main() {
       if (v.sel === antes) return;
       mp3Clic();
       pintar();
+      if (Math.abs(pasos) > 1 && v.n > 40) ensenarLetra(v.fila(v.sel).texto);
+    }
+    // Girando deprisa por una lista larga: la inicial en grande, para saber por dónde va
+    let letraTimer = 0;
+    function ensenarLetra(texto) {
+      letra.textContent = (normalize(texto).match(/[\p{L}\p{N}]/u)?.[0] || '#').toUpperCase();
+      letra.hidden = false;
+      clearTimeout(letraTimer);
+      letraTimer = setTimeout(() => { letra.hidden = true; }, 480);
     }
     function entrar(i = nivel()?.sel) {
       const v = nivel();
@@ -19291,8 +20919,15 @@ void main() {
       v.sel = i;
       const f = v.fila(i);
       mp3Clic();
-      if (f.entra) pila.push(f.entra());
-      else f.hacer();
+      memoria[v.nombre] = f.texto;
+      if (f.entra) {
+        const dentro = f.entra();
+        // Solo en las listas para elegir (en las de canciones manda la que suena)
+        if (['Playlists', 'Artistas'].includes(dentro.nombre) && memoria[dentro.nombre]) {
+          for (let k = 0; k < dentro.n; k++) if (dentro.fila(k).texto === memoria[dentro.nombre]) { dentro.sel = k; break; }
+        }
+        pila.push(dentro);
+      } else f.hacer();
       pintar();
     }
     function atras() {
@@ -19324,7 +20959,10 @@ void main() {
       titulo.append(makeEl('b'), makeEl('span'));
       lista = makeEl('div', 'mp3-menu-lista');
       lista.setAttribute('role', 'presentation');
-      caja.append(titulo, lista);
+      letra = makeEl('div', 'mp3-menu-letra');
+      letra.hidden = true;
+      letra.setAttribute('aria-hidden', 'true');
+      caja.append(titulo, lista, letra);
       lcd.after(caja);
       // Si la pantallita cambia de alto (llega la letra, se gira el teléfono), caben más o menos filas
       if ('ResizeObserver' in window) new ResizeObserver(() => { if (abierto()) requestAnimationFrame(pintar); }).observe(caja);
@@ -19388,6 +21026,7 @@ void main() {
       saveSettings();
     }
     function aplicar() {
+      if (!settings.ultra) juego?.cerrar();
       if (settings.ultra) {
         MP3.vestir(document.documentElement, settings.mp3);
         mp3Lcd.aplicar();
@@ -19408,7 +21047,17 @@ void main() {
        con el menú abierto lo recorre. Arriba «Menú», a los lados anterior y siguiente, abajo reproducir y el centro es tuyo.
        Con «Botones» son las mismas teclas en fila. Va fuera de la portada: allí deslizar cambia de canción. */
     let girado = false;
+    let juego = null;
+    function jugar() {
+      const sitio = document.getElementById('mp3Lcd')?.closest('.cover-wrap');
+      if (!sitio || juego) return;
+      cargarExtras().then(({ ladrillos }) => {
+        if (juego || !settings.ultra) return;
+        juego = ladrillos({ sitio, clic: mp3Clic, nombre: () => (state.currentTrack ? splitTitle(state.currentTrack.title).main : 'Ladrillos'), alSalir: () => { juego = null; } });
+      }).catch((error) => showToast(error.message));
+    }
     function girar(d, estado) {
+      if (juego) { juego.girar(d); return; }
       estado.suma += d;
       const dir = Math.sign(estado.suma);
       const giro = settings.mp3.giro === 'volumen' && IS_IOS ? 'avanzar' : settings.mp3.giro;
@@ -19435,6 +21084,7 @@ void main() {
       estado.suma = 0;
     }
     function hacerCentro() {
+      if (juego) { juego.centro(); return; }
       if (mp3Menu.abierto()) { mp3Menu.entrar(); return; }
       const c = settings.mp3.centro;
       if (c === 'play') togglePlay();
@@ -19454,7 +21104,7 @@ void main() {
         return b;
       };
       r.append(
-        tecla('es-menu', 'Menú', '', () => { if (mp3Menu.abierto()) mp3Menu.atras(); else mp3Menu.abrir(); }),
+        tecla('es-menu', 'Menú', '', () => { if (juego) juego.cerrar(); else if (mp3Menu.abierto()) mp3Menu.atras(); else mp3Menu.abrir(); }),
         tecla('es-prev', 'Anterior', 'prev', () => prev()),
         tecla('es-next', 'Siguiente', 'next', () => next(true)),
         tecla('es-play', 'Reproducir', 'play', () => togglePlay()),
@@ -19660,10 +21310,10 @@ void main() {
       cambiar({ mios });
       pintarModelos();
     }
-    function guardarModelo() {
+    async function guardarModelo() {
       const { mios } = settings.mp3;
       if (mios.length >= MAX_MIOS) { showToast('Ya tienes 8 modelos guardados. Borra alguno para guardar otro.'); return; }
-      const nombre = prompt('Ponle nombre a tu MP3:', `Mi MP3 ${mios.length + 1}`)?.trim().slice(0, 24);
+      const nombre = (await pedirTexto('Ponle nombre a tu MP3:', `Mi MP3 ${mios.length + 1}`, { max: 24 }))?.trim().slice(0, 24);
       if (!nombre) return;
       ponerMios([...mios, { nombre, m: MP3.aspecto(settings.mp3) }]);
       showToast(`Modelo guardado: ${nombre}`);
@@ -19745,13 +21395,14 @@ void main() {
           pantalla,
           segmentos('Tipo de letra', 'fuente', [['mono', 'Terminal'], ['pixel', 'Píxel'], ['limpia', 'Limpia']]),
           segmentos('Tamaño de la letra', 'letra', [['chica', 'Chica'], ['normal', 'Normal'], ['grande', 'Grande'], ['enorme', 'Enorme']]),
-          segmentos('Barra de progreso', 'barra', [['bloques', 'Bloques'], ['lisa', 'Lisa'], ['puntos', 'Puntos']]),
+          segmentos('Barra de progreso', 'barra', [['bloques', 'Bloques'], ['lisa', 'Lisa'], ['puntos', 'Puntos'], ['cinta', 'Casete']]),
           segmentos('Tiempo', 'tiempo', [['total', 'Lo que dura'], ['resta', 'Lo que falta']]),
           interruptor('Letra de la canción', 'verso', 'El verso que suena, si la letra está sincronizada.'),
           interruptor('La que sigue', 'sigue'),
           interruptor('Álbum', 'album'),
           interruptor('Reloj', 'reloj'),
           interruptor('Número en la cola', 'pos'),
+          interruptor('Vúmetro', 'vu', 'Dos barras que bailan mientras suena la música.'),
           interruptor('Rayas de cristal', 'lineas', 'Las líneas finas de una pantalla antigua.')
         ]],
         ['carcasa', 'Carcasa', [
@@ -19820,7 +21471,7 @@ void main() {
       window.addEventListener('pagehide', guardar);
     }
 
-    return { init, pintarAjustes, cambiar, sorpresa, alDia, mostrar };
+    return { init, pintarAjustes, cambiar, sorpresa, alDia, mostrar, jugar };
   })();
 
   /* ---------- v122: ¿teléfono o PC? Se pregunta una vez en cada dispositivo ---------- */
@@ -21393,11 +23044,10 @@ void main() {
       const faltan = tracks.filter((t) => canDownload(t) && !isDownloaded(t));
       if (!faltan.length) { showToast('Ya están descargadas.'); return; }
       if (!navigator.onLine) { showToast('Sin conexión: conéctate para descargar.'); return; }
-      showToast(`Descargando ${songsLabel(faltan.length)}…`);
-      let bien = 0;
-      for (const t of faltan) if (await downloadTrack(t, { quiet: true })) bien++;
-      renderStorageInfo();
-      showToast(bien === faltan.length ? `Descargadas: ${songsLabel(bien)}. Suenan sin conexión.` : `Descargadas ${bien} de ${faltan.length}.`);
+      if (!offline.supported) { showToast('Este navegador no permite descargar canciones (en navegación privada no se puede).'); return; }
+      if (faltan.length === 1) { toggleTrackDownload(faltan[0]); return; }
+      showToast(`Descargando ${songsLabel(faltan.length)}…`, { label: 'Ver', run: () => descargas.abrir() });
+      descargas.lote(`${faltan.length} canciones elegidas`, faltan);
     },
     init() {
       const barra = makeEl('div', 'sel-barra');
@@ -22456,6 +24106,21 @@ void main() {
     return Promise.all([pieza('link', { rel: 'stylesheet', href: cineUrl('ano.min.css') }), pieza('script', { src: cineUrl('ano.min.js') })]);
   }
 
+  // v128: lo que casi nunca hace falta al abrir (editor del banner, el juego del MP3) va aparte: extras.js
+  let extrasPedidos = null;
+  function cargarExtras() {
+    if (!extrasPedidos) {
+      extrasPedidos = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = cineUrl('extras.min.js');
+        s.onload = () => resolve(window.LiquidExtras({ makeEl, makeButton, svgIcon, showToast, haptic, preguntar, storage }));
+        s.onerror = () => { s.remove(); extrasPedidos = null; reject(new Error('No se pudo cargar. Revisa la conexión.')); };
+        document.head.append(s);
+      });
+    }
+    return extrasPedidos;
+  }
+
   function abrirCine(data, { desde = 0, modesto = false } = {}) {
     const lista = data.songs.slice(0, 50).map((x) => x.track);
     resumen.data = data;
@@ -23203,14 +24868,14 @@ void main() {
     },
     async quitarUna(track) {
       if (!track?.file) return;
-      if (!confirm(`¿Quitar «${track.title}» de Liquid? Se borra la copia que Liquid guardó en este dispositivo; tu archivo original no se toca.`)) return;
+      if (!await preguntar(`¿Quitar «${track.title}» de Liquid? Se borra la copia que Liquid guardó en este dispositivo; tu archivo original no se toca.`, { si: 'Quitar', peligro: true, icono: 'folder' })) return;
       await this.quitar([track.id]);
       showToast(`Quitada «${track.title}».`);
     },
     async quitarTodas() {
       const n = this.lista.length;
       if (!n) return;
-      if (!confirm(`¿Quitar ${songsLabel(n)} de Liquid (${formatBytes(this.bytes())})? Se borran las copias que Liquid guardó en este dispositivo; tus archivos originales no se tocan.`)) return;
+      if (!await preguntar(`¿Quitar ${songsLabel(n)} de Liquid (${formatBytes(this.bytes())})? Se borran las copias que Liquid guardó en este dispositivo; tus archivos originales no se tocan.`, { si: 'Quitar', peligro: true, icono: 'folder' })) return;
       await this.quitar(this.lista.map((d) => d.id));
       showToast('Tus archivos se quitaron de Liquid.');
     },
@@ -23987,7 +25652,7 @@ void main() {
         const conClave = this.motorDe(c).clave ? ' Incluye la clave del motor: compártelo solo con gente de confianza.' : '';
         showToast(`Código copiado. En tu otro dispositivo: Copiar → Recibir con un código.${conClave}`);
       } catch {
-        prompt('Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):', codigo);
+        mostrarParaCopiar('Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):', codigo);
       }
     },
     recibir(texto) {
@@ -24027,7 +25692,7 @@ void main() {
       renderList();
     },
     async quitar(c) {
-      if (!confirm(`¿Quitar «${c.nombre || 'esta copia'}» de la lista? Las canciones que ya llegaron se quedan en Liquid.`)) return;
+      if (!await preguntar(`¿Quitar «${c.nombre || 'esta copia'}» de la lista? Las canciones que ya llegaron se quedan en Liquid.`, { si: 'Quitar', peligro: true })) return;
       if (!c.terminada) this.pedir(`/trabajos/${c.id}`, { method: 'DELETE' }, this.motorDe(c)).catch(() => {});
       this.copias = this.copias.filter((x) => x !== c);
       this.guardar();
@@ -24378,7 +26043,15 @@ void main() {
        recupera los datos de cada canción preguntando a su fuente. */
   const ATK_STORE = 'liquidbrush:atk-tracks';
   const ATK_APP = 'liquidbullet';
-  const ATK_SONG_COVERS = 52;
+  const ATK_SONG_COVERS = 74;
+  // v128: reparto parejo también aquí: de tres candidatas según el id, la que menos haya salido en esta visita
+  const iconosUsados = new Map();
+  const iconoPara = (id) => {
+    const candidatas = ['', '·', '··'].map((s) => (hashString(id + s) % ATK_SONG_COVERS) + 1);
+    const n = candidatas.reduce((a, b) => ((iconosUsados.get(b) || 0) < (iconosUsados.get(a) || 0) ? b : a));
+    iconosUsados.set(n, (iconosUsados.get(n) || 0) + 1);
+    return String(n).padStart(2, '0');
+  };
   // Solo lo del Archive con permiso o licencia abierta: sellos libres (netlabels), discos de 78 rpm,
   // Free Music Archive y la Live Music Archive (directos grabados con permiso de las bandas: mediatype etree).
   // Fuera lo «solo streaming» (no se puede reproducir fuera de su web) y lo de origen dudoso
@@ -24412,8 +26085,7 @@ void main() {
       return out.replace(/\s+/g, ' ').trim();
     },
     make(d) {
-      const n = (hashString(d.id) % ATK_SONG_COVERS) + 1;
-      const pad = String(n).padStart(2, '0');
+      const pad = iconoPara(d.id);
       // «01 Midnight Thoughts», «03 - Tema»: el número de pista con cero delante no es parte del título
       d = { ...d, title: this.text(d.title).replace(/^0\d\s*[-.)]?\s+(?=\S)/, ''), artist: this.text(d.artist), album: this.text(d.album) };
       const genre = this.text(d.genre);
@@ -24426,8 +26098,8 @@ void main() {
         duration: d.seconds ? formatTime(d.seconds) : '',
         src: d.url,
         photo: '',
-        cover: `covers/songs/song-${pad}.jpg`,
-        thumb: `covers/songs/song-${pad}-sm.jpg`,
+        cover: `covers/songs/song-${pad}.webp`,
+        thumb: `covers/songs/song-${pad}-sm.webp`,
         hue: null,
         lyrics: '',
         genre,
@@ -25821,12 +27493,12 @@ void main() {
       const id = `radio:${st.stationuuid}`;
       const known = state.trackMap.get(id);
       if (known) return known;
-      const pad = String((hashString(id) % ATK_SONG_COVERS) + 1).padStart(2, '0');
+      const pad = iconoPara(id);
       const place = [flagOf(st.countrycode), st.country].filter(Boolean).join(' ');
       const tags = String(st.tags || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 3);
       const t = {
         id, title: String(st.name || 'Emisora').trim(), artist: place || 'Radio', knownArtist: '', album: tags.join(' · '),
-        duration: '', src: st.url_resolved, photo: '', cover: `covers/songs/song-${pad}.jpg`, thumb: `covers/songs/song-${pad}-sm.jpg`,
+        duration: '', src: st.url_resolved, photo: '', cover: `covers/songs/song-${pad}.webp`, thumb: `covers/songs/song-${pad}-sm.webp`,
         logo: this.logoUrl(st), hue: null, lyrics: '', genre: '', generos: [],
         radio: true, station: this.slim(st), songKey: id
       };

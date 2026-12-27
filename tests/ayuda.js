@@ -11,3 +11,9 @@ export async function pulsar(page, selector) {
   await boton.locator('xpath=ancestor::*[.//button[contains(@class, "acc-mas")]][1]').locator('.acc-mas').click();
   await page.locator('.hoja-mas[open] .hoja-fila', { hasText: nombre }).first().click();
 }
+
+// v128: las preguntas son de Liquid (preguntar() y el panel de descargas), no del navegador: se aceptan solas
+export async function aceptarPreguntas(page) {
+  const si = page.locator('dialog[open] .pregunta-si, dialog[open] [data-dl="empezar"]');
+  await page.addLocatorHandler(si, () => si.last().click(), { noWaitAfter: true });
+}

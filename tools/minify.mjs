@@ -13,7 +13,9 @@ const FILES = [
   { src: 'styles.css', out: 'styles.min.css', loader: 'css' },
   // v124: la película de Tu Año Líquido, que se carga al abrirla
   { src: 'ano.js', out: 'ano.min.js', loader: 'js' },
-  { src: 'ano.css', out: 'ano.min.css', loader: 'css' }
+  { src: 'ano.css', out: 'ano.min.css', loader: 'css' },
+  // v128: el editor del banner y el juego del MP3, que se cargan al usarlos
+  { src: 'extras.js', out: 'extras.min.js', loader: 'js' }
 ];
 // Git en Windows puede dejar CRLF en la copia de trabajo y LF en Linux (CI): la huella se calcula sin \r
 const huella = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);

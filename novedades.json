@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "v128",
+      "date": "diciembre 2026",
+      "title": "Tele, amigos, descargas y un MP3 con juego",
+      "items": [
+        "Liquid en la tele: abre Liquid en el navegador de tu Samsung, LG o Android TV, escribe el código que te da el teléfono y la música suena allí. Tu teléfono es el mando.",
+        "AirPlay y Chromecast ya no se cortan al cambiar de canción. El botón está en Sonando: «Conectar a la tele».",
+        "Las descargas siguen mientras usas Liquid. Una burbuja te enseña por cuál va; tócala para pausar, adelantar una, ver lo que falta o liberar espacio.",
+        "Banner en tu perfil: una foto o un video corto que se mueve solo.",
+        "Buzón: manda una canción con un mensaje a tus amigos, desde el menú de cualquier canción, y reacciona a las que te lleguen.",
+        "Escuchar con: suena lo que oye tu amigo, por el mismo segundo.",
+        "En Amigos: fija arriba a quien quieras, ponle apodo, haz una mezcla de los dos, guarda su top, escribe tu estado y recibe un aviso cuando le dé al play.",
+        "El MP3 tiene menú con buscador, radio, temporizador y un juego, Ladrillos, que se juega con la rueda. En su aspecto, una cinta de casete que gira y un vúmetro.",
+        "Menús nuevos en el teléfono: se cierran deslizando hacia abajo y lo que más se usa queda a mano.",
+        "22 iconos nuevos para las canciones, repartidos por igual, y 9 para tu foto de perfil. Muchas canciones cambian de icono.",
+        "Imágenes más ligeras e Inicio por partes: Liquid abre antes."
+      ]
+    },
+    {
       "version": "v127",
       "date": "diciembre 2026",
       "title": "Liquid en iPhone, sin peros",

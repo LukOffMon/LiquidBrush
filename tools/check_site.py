@@ -76,6 +76,13 @@ def check_catalog():
     load_json(ROOT / 'tracks.json')
 
 
+def check_images():
+    for carpeta in ('covers', 'covers/songs', 'covers/propias', 'avatars', 'wallpapers/icons'):
+        faltan = [j.name for j in (ROOT / carpeta).glob('*.jpg') if not j.with_suffix('.webp').exists()]
+        if faltan:
+            errors.append(f'{carpeta}: faltan {len(faltan)} .webp, p. ej. {faltan[0]} (python3 tools/optimizar_imagenes.py)')
+
+
 def check_csp():
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
@@ -136,6 +143,7 @@ def main():
     check_lists()
     check_lab()
     check_catalog()
+    check_images()
     check_csp()
     check_versions()
     check_manifest()
