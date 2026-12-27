@@ -19674,7 +19674,7 @@ void main() {
       }
       const ids = [...new Set(lista.map((t) => t.id))].slice(0, 50);
       if (ids.length < 2) { showToast('Todavía no hay canciones suficientes para hacer la lista.'); return; }
-      const pl = { id: newId(), name: (juntos ? `${p.nombre} y tú` : `Lo que suena con ${p.nombre}`).slice(0, 60), emoji: juntos ? 'friends' : 'heart', color: PLAYLIST_COLORS[hashString(p.alias) % PLAYLIST_COLORS.length], portada: '', trackIds: ids, createdAt: Date.now() };
+      const pl = { id: newId(), name: (juntos ? `${p.nombre} y tú` : `Lo que suena con ${p.nombre}`).slice(0, 60), emoji: juntos ? 'ic:spark' : 'ic:heart', color: PLAYLIST_COLORS[hashString(p.alias) % PLAYLIST_COLORS.length], portada: '', trackIds: ids, createdAt: Date.now() };
       library.local.push(pl);
       saveLocalPlaylists();
       ui.dialog.close();
@@ -20111,7 +20111,7 @@ void main() {
         algo = true;
         const ul = makeEl('ul', 'amigos-list');
         ul.append(filaPersona({ ...p, nombre: p.escuchando.s ? 'Escuchando ahora' : 'Lo último que escuchó', alias: p.alias }));
-        ul.querySelector('.amigo-main')?.remove();
+        ul.querySelector('.amigo-fila')?.remove();
         nodos.push(ul);
       }
       if (p.gusto) {

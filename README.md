@@ -107,7 +107,7 @@ Liquid funciona como Spotify, pero con tu colección de MP3: todo se calcula en 
 - **Radio**: empieza por un artista (o por una canción, desde el +) y se renueva sola con artistas parecidos, sin fin.
 - **Buscar**: al tocar el buscador salen tus **búsquedas recientes** (con Borrar) y los estilos para explorar; los resultados muestran también artistas.
 - **A continuación**: botón **Editar** para reordenar arrastrando del asa, y abajo Aleatorio, Repetir y Temporizador.
-- **Portadas**: todas son imágenes. Hay 55 portadas de playlist (`covers/cover-NN.jpg`): `cover-27` y `cover-28` son de las automáticas (Escuchadas hace poco y Tus más escuchadas) y las otras 53 llevan una playlist de Liquid Bullet cada una (53 portadas → 53 playlists; la tabla con la portada de cada una está en [`docs/playlists-completas.md`](docs/playlists-completas.md) y en `FIXED_COVERS` de `build_catalog.py`). Para sumar una playlist hay que sumar antes su portada. Cada canción lleva uno de los 52 iconos de [`covers/songs/`](covers/songs/), repartidos al azar y por igual entre las canciones que se ven (76 o 77 por icono; las copias ocultas llevan el icono de su original). `tools/build_catalog.py` guarda el reparto en `catalog.json`: cada canción conserva su icono y las nuevas reciben el menos usado. Para sumar iconos, añade `song-53.jpg` (600 px) y `song-53-sm.jpg` (320 px): al regenerar, algunas canciones pasan a los nuevos para que todos queden parejos. Los enlaces compartidos de canciones usan ese icono como miniatura.
+- **Portadas**: todas son imágenes. Hay 55 portadas de playlist (`covers/cover-NN.jpg`): `cover-27` y `cover-28` son de las automáticas (Escuchadas hace poco y Tus más escuchadas) y las otras 53 llevan una playlist de Liquid Bullet cada una (53 portadas → 53 playlists; la tabla con la portada de cada una está en [`docs/playlists-completas.md`](docs/playlists-completas.md) y en `FIXED_COVERS` de `build_catalog.py`). Para sumar una playlist hay que sumar antes su portada. Cada canción lleva uno de los 74 iconos de [`covers/songs/`](covers/songs/), repartidos al azar y por igual entre las canciones que se ven (64 o 65 por icono; las copias ocultas llevan el icono de su original). `tools/build_catalog.py` guarda el reparto en `catalog.json`: cada canción conserva su icono y las nuevas reciben el menos usado. Para sumar iconos, añade `song-53.jpg` (600 px) y `song-53-sm.jpg` (320 px): al regenerar, algunas canciones pasan a los nuevos para que todos queden parejos. Los enlaces compartidos de canciones usan ese icono como miniatura.
 
 ## Compartir
 
@@ -205,6 +205,21 @@ Lo que **no** puede hacer ninguna web (ni Spotify): enterarse de que cerraste Ti
 ## iPhone con la pantalla bloqueada (v127)
 
 iOS congela la página en cuanto se queda en silencio con el teléfono bloqueado: si la canción siguiente o el punto al que adelantas dependen de la red en ese momento, no llegan hasta reabrir la app. Por eso, solo en iPhone/iPad, el módulo `colchon` de `app.js` baja enteras a la memoria la canción que suena y las siguientes (máximo 3, de una en una) y la app las usa al pasar de canción o al adelantar. Se apaga en **Ajustes → Sonido → Siguiente siempre lista** (gasta datos de las canciones que se salten). `stallGuard` vigila los atascos y `diagnostico` («¿Por qué no suena?») dice si la siguiente está lista. Pruebas: `tests/ios.spec.js`, que simulan la red colgada en Chromium; el bloqueo real solo se puede comprobar en un iPhone.
+
+## Conectar a la tele (v128)
+
+El botón de Sonando abre un panel con dos caminos (módulo `tele` de `app.js`):
+
+- **AirPlay y Chromecast**: el otro dispositivo pide la canción por su dirección. Mientras dura, `inalambrico.on` obliga a usar siempre el mismo `<audio>` y la dirección de R2: sin copias `blob:`, sin ecualizador y sin mezcla DJ, que son lo que cortaba la conexión.
+- **El navegador de la tele** ([`tv/`](tv/)): para las teles sin AirPlay ni Chromecast, como muchas Samsung. La tele entra como invitada, con un código de 6 letras, en una sala como la del Jam (necesita sesión en el teléfono; el Worker 1.4.0 ya vale). Suena la tele y el teléfono, en silencio, lleva la cola. Si el teléfono se bloquea, la tele sigue sola con las 30 siguientes y, al volver, el teléfono se pone donde va ella. El código dura 12 horas.
+
+`index.html` manda a `tv/` a los navegadores de tele (muchos no entienden el JavaScript de la app); con `?app` se abre la app completa. `tv/tv.js` está escrito para Chromium 63 y no se minifica: ESLint lo revisa como ES2018. Pruebas: `tests/tele.spec.js` (con el Worker en local).
+
+## Descargas, amigos y extras (v128)
+
+- `descargas` y `isla` (en `app.js`): cola de descargas propia, con panel y burbuja. iOS para las descargas con la app cerrada, o bloqueada sin música; siguen al volver.
+- Banner, estado, buzón y avatares nuevos necesitan el Worker de cuentas **1.10.0** con la migración `0006`: `cd cuentas && npm run migrar && npm run deploy`. Hasta entonces la app no los enseña.
+- [`extras.js`](extras.js) (editor del banner y el juego del MP3) se carga la primera vez que se usa.
 
 ## Actualizaciones con aviso
 
