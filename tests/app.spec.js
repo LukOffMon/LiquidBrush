@@ -2294,25 +2294,6 @@ test.describe('v95: Firefox y la pantalla de bloqueo', () => {
     });
     expect(result.paused).toBe(true);
   });
-
-  test('el marco de la portada gira con transform (no repinta el degradado) y se para con Sonando cerrada', async ({ page }) => {
-    test.skip(page.viewportSize().width > 860, 'solo en el teléfono');
-    const wav = silentWav();
-    await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav }));
-    await page.goto('./?view=library');
-    await expect(page.locator('#libCount')).not.toHaveText('0');
-    await page.evaluate(() => { document.documentElement.dataset.theme = 'chrome'; });
-    await page.locator('.track').nth(3).locator('.track-main').click();
-    await expect(page.locator('body')).toHaveClass(/is-playing/);
-    const ring = () => page.evaluate(() => {
-      const s = getComputedStyle(document.querySelector('.now-playing .cover-wrap'), '::before');
-      return { name: s.animationName, state: s.animationPlayState };
-    });
-    expect(await ring()).toEqual({ name: 'spin', state: 'paused' });
-    await page.locator('.player-track').click();
-    await expect(page.locator('body')).toHaveClass(/np-open/);
-    expect(await ring()).toEqual({ name: 'spin', state: 'running' });
-  });
 });
 
 test.describe('v96: menos memoria en imágenes', () => {

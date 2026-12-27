@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "v127",
+      "date": "diciembre 2026",
+      "title": "Liquid en iPhone, sin peros",
+      "items": [
+        "La canción siguiente empieza sola con el iPhone bloqueado. Liquid la tiene lista de antemano, aunque se vaya la red.",
+        "Adelanta, retrocede o pasa de canción desde la pantalla de bloqueo: sigue sonando sin tener que volver a abrir Liquid.",
+        "Si iOS pide un toque para empezar a sonar, vale tocar en cualquier parte de la pantalla.",
+        "Sonando tiene un diseño nuevo en el teléfono: el título con más sitio, la barra más a mano y botones más grandes.",
+        "Letra en la pantalla de bloqueo: ve el verso que suena sin abrir Liquid. Se enciende en Ajustes, en Sonido.",
+        "Los botones vibran un poco al tocarlos también en iPhone, desde iOS 17.4.",
+        "Tener lista la siguiente usa algo más de datos si saltas muchas canciones. Se apaga en Ajustes, en Sonido.",
+        "El tema Surrealista y sus dibujos animados de fondo ya no están: Liquid pesa menos. Si lo usabas, ahora tienes Gota."
+      ]
+    },
+    {
       "version": "v126",
       "date": "diciembre 2026",
       "title": "Tu Año Líquido, la película, para todos",

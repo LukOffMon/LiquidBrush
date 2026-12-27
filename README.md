@@ -2,9 +2,7 @@
 
 > Antes se llamaba LiquidBrush. El repositorio, los buckets y las claves de guardado del navegador (`liquidbrush:*`) mantienen el nombre anterior para no perder favoritas, playlists ni descargas.
 
-Reproductor web personal de estética surrealista y cromada, 100 % estático (HTML + CSS + JS) y listo para GitHub Pages. Trae tres temas de base (**Surrealista**, el de siempre, con el cromo de protagonista; **Claro** y **Oscuro**) y el **Taller de temas** para crear los tuyos (hasta 4 en total), todos con acabado Liquid Glass.
-
-El tema "Surrealista" incluye una escena animada: esfera de cromo en el horizonte, suelo de ajedrez, nubes, gotas de metal líquido, ojos que siguen el cursor y un reloj derretido cuyas agujas solo avanzan mientras suena la música.
+Reproductor web personal 100 % estático (HTML + CSS + JS) y listo para GitHub Pages. Trae cuatro temas de base (**Gota**, el de serie; **Noche**, **Claro** y **Oscuro**) y el **Taller de temas** para crear los tuyos (hasta 5 en total), todos con acabado Liquid Glass.
 
 ## Publicar en GitHub Pages
 
@@ -139,7 +137,7 @@ Lo que ofrece Liquid Lab:
 
 ## Taller de temas
 
-**Ajustes → Apariencia → Tema** muestra los temas como tarjetas: tocar una la aplica. Siempre está el **Surrealista** (fijo: no se edita ni se borra); **Claro** y **Oscuro** vienen de base y se retocan con el lápiz o se borran para dejar sitio. Máximo **4 temas** contando el Surrealista. Personalizar es opcional.
+**Ajustes → Apariencia → Tema** muestra los temas como tarjetas: tocar una la aplica. **Gota**, **Noche**, **Claro** y **Oscuro** vienen de base y todos se retocan con el lápiz o se borran para dejar sitio (siempre queda uno). Máximo **5 temas**. En la v127 se quitó el Surrealista con su escena animada; quien lo tenía puesto pasa a Gota.
 
 - Un tema son 9 datos: nombre, **fondo**, **acento**, **brillo**, **forma** (recta, suave, redonda), **letra de los títulos** (limpia, ancha, clásica, pintura), **ambiente** del fondo (liso, aura, degradado), **vidrio** y cuánto **tiñe la portada** la app. De ahí `app.js` (`paletaTema`) calcula todas las variables de color: elige el color de texto que mejor se lee sobre el fondo y acerca acento y brillo al texto si hace falta (contraste mínimo 2,6:1 y 2,2:1). El editor muestra el contraste y avisa cuando retoca un color.
 - Todo se ve **en vivo** mientras editas; Cancelar (o Esc) vuelve al tema que había.
@@ -192,7 +190,7 @@ Liquid Bullet es una PWA: se instala desde el navegador, sin tienda de apps. Ins
 
 ## Modo ultraligero
 
-**Ajustes → Rendimiento → Modo ultraligero**: la versión más rápida de la app, para teléfonos lentos o con poca batería. Quita el vidrio (desenfoques), sombras, animaciones, transiciones, el fondo y la escena surrealista, el visualizador y el color tomado de la portada, y usa las letras del sistema (no descarga ninguna tipografía). Además no pinta (ni descarga) las miniaturas de las listas, usa la portada pequeña en Sonando, no vibra, acorta Inicio y no calcula las filas fuera de pantalla (`content-visibility`). Se aplica antes de pintar la página y se recuerda; al desactivarlo vuelven tus ajustes de apariencia tal como estaban. En un móvil emulado: la carga pasa de ~9,8 s a ~2 s de trabajo y en reposo la app deja de trabajar por completo.
+**Ajustes → Rendimiento → Modo ultraligero**: la versión más rápida de la app, para teléfonos lentos o con poca batería. Quita el vidrio (desenfoques), sombras, animaciones, transiciones, el fondo, el visualizador y el color tomado de la portada, y usa las letras del sistema (no descarga ninguna tipografía). Además no pinta (ni descarga) las miniaturas de las listas, usa la portada pequeña en Sonando, no vibra, acorta Inicio y no calcula las filas fuera de pantalla (`content-visibility`). Se aplica antes de pintar la página y se recuerda; al desactivarlo vuelven tus ajustes de apariencia tal como estaban. En un móvil emulado: la carga pasa de ~9,8 s a ~2 s de trabajo y en reposo la app deja de trabajar por completo.
 
 ## Ocultar playlists
 
@@ -203,6 +201,10 @@ Abre una playlist y toca el **ojo tachado**: deja de verse en Playlists, Inicio 
 Si TikTok, Instagram o una llamada le quitan el audio, la música se pausa y Liquid Bullet lo recuerda. Vuelve a sonar sola cuando hay una señal de que se puede: en iPhone cuando iOS avisa que terminó la interrupción, en Android cuando el navegador devuelve el audio (sonidos cortos), y en todos los casos al volver a Liquid Bullet un instante o al pulsar reproducir en la pantalla de bloqueo o la notificación, sin abrir la app. No reanuda si se desconectaron los auriculares, ni tras más de 3 horas.
 
 Lo que **no** puede hacer ninguna web (ni Spotify): enterarse de que cerraste TikTok si nadie la avisa. Android e iOS no le dicen a la app interrumpida que la otra terminó; reintentar en bucle le quitaría el audio a TikTok cada pocos segundos.
+
+## iPhone con la pantalla bloqueada (v127)
+
+iOS congela la página en cuanto se queda en silencio con el teléfono bloqueado: si la canción siguiente o el punto al que adelantas dependen de la red en ese momento, no llegan hasta reabrir la app. Por eso, solo en iPhone/iPad, el módulo `colchon` de `app.js` baja enteras a la memoria la canción que suena y las siguientes (máximo 3, de una en una) y la app las usa al pasar de canción o al adelantar. Se apaga en **Ajustes → Sonido → Siguiente siempre lista** (gasta datos de las canciones que se salten). `stallGuard` vigila los atascos y `diagnostico` («¿Por qué no suena?») dice si la siguiente está lista. Pruebas: `tests/ios.spec.js`, que simulan la red colgada en Chromium; el bloqueo real solo se puede comprobar en un iPhone.
 
 ## Actualizaciones con aviso
 

@@ -200,6 +200,10 @@
 = Volumen igualado
 = Todas suenan igual de fuerte.
 = Fundido al pausar
+= Siguiente siempre lista
+= La música sigue con el teléfono bloqueado y puedes adelantar sin esperas. Las canciones que saltes también gastan datos.
+= Letra en la pantalla de bloqueo
+= El verso que suena, en lugar del artista. Solo con letras sincronizadas.
 = Velocidad
 = Ecualizador
 = Perfil
@@ -939,7 +943,7 @@
 = Toca reproducir y la letra aparecerá aquí.
 = Sin conexión: esta canción no está descargada. Las descargadas suenan sin internet.
 = El sistema no dejó reproducir con la app en segundo plano
-= El navegador bloqueó la reproducción automática. Toca reproducir para escuchar.
+= Toca la pantalla y empieza a sonar.
 = No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.
 = ¿Por qué?
 = Sin conexión: no hay canciones descargadas en esta lista.
@@ -1031,19 +1035,16 @@
 = Gota
 = radial-gradient(120% 80% at 10% -10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 60%)
 = linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 70%)
-= Surrealista
-= Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.
-= Fijo
+= Liquid estrena diseño: más limpio y ligero. Cámbialo cuando quieras en Ajustes → Apariencia.
 = Tienes 5 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.
-= Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.
+= Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca cualquiera con el lápiz.
 = LIQ1-
 = · retocamos un poco tus colores para que se lean
-= Ya tienes 4 temas. Borra uno para crear otro.
+= Ya tienes 5 temas. Borra uno para crear otro.
 = Pon una canción y vuelve a tocar «De la canción».
 = Código copiado: pásalo a quien quieras y que lo pegue en «Crear tema».
 = Selecciona y copia el código.
 = Ese código no parece un tema de Liquid (empieza por LIQ1-).
-= (pointer: fine)
 = Sin conexión: descarga canciones para escuchar este mix.
 = ¿Borrar el historial de canciones escuchadas en este dispositivo?
 = button, a, input
@@ -1066,11 +1067,13 @@
 = Toca ⋯ o el icono de brújula y elige «Abrir en Safari».
 = Toca ⋮ y elige «Abrir en Chrome» (o en tu navegador).
 = Ahí sigue los pasos de instalar.
+= Toca ⋯ (abajo a la derecha) y luego Compartir. Si ya ves el cuadrado con la flecha ↑, toca ese.
 = Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha.
 = Toca Compartir (el cuadrado con la flecha ↑), abajo en el centro.
 = Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha junto a la dirección.
 = Toca el menú ≡ (abajo a la derecha) y luego Compartir.
 = Toca Compartir (el cuadrado con la flecha ↑) en el menú del navegador.
+= Desliza (o toca «Ver más») y elige «Añadir a pantalla de inicio». Deja encendido «Abrir como app web».
 = Desliza y elige «Añadir a pantalla de inicio».
 = Pulsa «Añadir» y abre Liquid desde su icono nuevo.
 = Toca el menú ≡ (abajo a la derecha).
@@ -1490,6 +1493,14 @@
 = tus archivos, en este dispositivo
 = tu descarga, en este dispositivo
 = la biblioteca de Liquid
+= La canción siguiente
+= No hay ninguna canción después de esta.
+= Descargada: suena aunque bloquees el teléfono y sin internet.
+= Lista en la memoria: suena aunque bloquees el teléfono.
+= Se pedirá a internet al llegar. Con la pantalla bloqueada puede no empezar.
+= Enciende «Siguiente siempre lista» en Ajustes, Sonido.
+= Se está preparando.
+= Se prepara sola a los pocos segundos de sonar la actual.
 = Biblioteca de Liquid
 = Sin conexión: no se puede comprobar.
 = Sin canciones cargadas de este servidor todavía.
@@ -1688,6 +1699,7 @@
 = Elegir una carpeta con música
 = Elegir una carpeta
 = También puedes soltar canciones o carpetas en la ventana.
+= (pointer: fine)
 = Parar de añadir
 = Parar
 = Ver tus archivos en la Biblioteca
@@ -2483,7 +2495,6 @@
 ~ ¿Borrar el tema «{1}»? Podrás crear otro en su lugar.
 ~ Tema «{1}» borrado.
 ~ Tema «{1}» cargado: guárdalo si te gusta.
-~ translate({1}px, {2}px)
 ~ Audio atascado (intento {1})
 ~ «{1}» no avanza: pasamos a la siguiente.
 ~ No se pudo leer la descarga de «{1}». Quítala y vuelve a descargarla.
