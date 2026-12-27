@@ -1746,6 +1746,8 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
     await page.locator('.playlist-download').click();
     await page.locator('#descargasDialog [data-dl="empezar"]').click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:dl-pending') || '[]').length)).toBe(1);
+    // El panel, al cerrarse, quita su entrada del historial: recargar en ese mismo instante corta la recarga
+    await expect.poll(() => page.evaluate(() => Boolean(history.state?.dialog))).toBe(false);
     // Se cierra a medias: al volver a abrirla, la descarga continúa sin preguntar
     await page.reload();
     await expect(page.locator('#libCount')).not.toHaveText('0');
