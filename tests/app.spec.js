@@ -646,7 +646,8 @@ test.describe('pantalla de bloqueo', () => {
     expect(info.mini).toContain(info.title.split(' (')[0].slice(0, 8));
     expect(info.art.length).toBe(1);
     const cover = await page.evaluate((id) => document.querySelector(`.track[data-id="${CSS.escape(id)}"] .track-cover`)?.getAttribute('src') || '', info.current);
-    const base = (src) => src.split('/').pop().replace(/-(sm|xs)(?=\.)/, '');
+    // La pantalla de bloqueo recibe la copia JPG de la misma portada (v128: en la app van en WebP)
+    const base = (src) => src.split('/').pop().replace(/(-(sm|xs))?\.\w+$/, '');
     expect(base(info.art[0])).toBe(base(cover));
     expect(info.state).toBe('playing');
   });

@@ -962,11 +962,11 @@
 
   let toastTimer = null;
   // Aviso flotante; con «action» lleva un botón (p. ej. Deshacer) y dura un poco más
-  // background: avisos que nadie pidió (p. ej. un error de audio). Si hay en pantalla un aviso
-  // con botón («Deshacer»…), esperan a que termine en vez de borrarlo antes de poder tocarlo.
+  // background: avisos que nadie pidió (p. ej. un hito). Si ya hay un aviso en pantalla («Deshacer»,
+  // «Toca la pantalla…»), esperan a que termine en vez de borrarlo antes de poder leerlo.
   let toastWaiting = null;
   function showToast(message, action = null, { background = false } = {}) {
-    if (background && els.toast.classList.contains('is-visible') && els.toast.classList.contains('has-action')) {
+    if (background && els.toast.classList.contains('is-visible')) {
       toastWaiting = [message, action];
       return;
     }
@@ -2496,7 +2496,8 @@
       }
     },
     // La que suena pasa de la red a su copia en memoria. Devuelve false si no hay copia o ya sonaba desde ella
-    pasar(segundo = state.pendingSeek ?? els.audio.currentTime) {
+    // quiet: false si alguien pulsó ▶, para que un «no» del navegador se le explique
+    pasar(segundo = state.pendingSeek ?? els.audio.currentTime, quiet = true) {
       const url = this.de(state.currentTrack);
       const deck = els.audio;
       if (!url || inalambrico.on || deck.getAttribute('src') === url ||(deck.getAttribute('src') || '').startsWith('blob:')) return false;
@@ -2504,7 +2505,7 @@
       state.pendingSeek = segundo || null;
       deck.src = url;
       applySpeed();
-      if (state.wantsPlay) play({ quiet: true });
+      if (state.wantsPlay) play({ quiet });
       return true;
     },
     // La que suena está atascada y aún no hay copia: se baja ya, por delante de cualquier otra, y al llegar sigue
@@ -11286,6 +11287,11 @@
         g.vale = true;
         g.y = t.clientY;
         g.d.classList.add('is-arrastrada');
+        // Al soltarla, la animación de entrada no se repite: vuelve a su sitio desde donde está
+        if (!g.d.style.animation) {
+          g.d.style.animation = 'none';
+          g.d.addEventListener('close', (e) => { e.currentTarget.style.animation = ''; }, { once: true });
+        }
       }
       event.preventDefault();
       const ahora = performance.now();
@@ -11298,7 +11304,9 @@
       if (g) soltar(false);
       if (!estrecha.matches || event.touches.length !== 1 || event.target.closest(NO)) return;
       const d = event.target.closest('dialog.sheet[open]');
-      if (!d || event.target === d) return;
+      if (!d) return;
+      // El fondo oscuro también es «d»; su borde de arriba (la rayita), en cambio, es de donde se tira
+      if (event.target === d && event.touches[0].clientY < d.getBoundingClientRect().top) return;
       for (let el = event.target; el && el !== d.parentElement; el = el.parentElement) {
         if (el.scrollTop > 0) return;
         if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
@@ -12331,7 +12339,7 @@
       return;
     }
     // v127: tras una pausa larga, iOS ya cerró la conexión de la canción. Si está en memoria, sigue desde ahí
-    if (deck.paused && colchon.pasar()) return;
+    if (deck.paused && colchon.pasar(undefined, quiet)) return;
     if (current && !inalambrico.on && isDownloaded(current) && !/^blob:/.test(deck.getAttribute('src') || '')) {
       const local = offline.urls.get(cacheKey(current.src));
       if (local) {
