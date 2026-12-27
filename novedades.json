@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v130",
+      "date": "diciembre 2026",
+      "title": "Pausa y play en iPhone, y tu laptop con la cara de Liquid",
+      "items": [
+        "En iPhone, dar a reproducir después de una pausa sigue en el mismo segundo. Ya no hace falta cambiar de canción y volver.",
+        "En iPhone, si la canción avanza sin sonido con el ecualizador encendido, Liquid lo nota al volver y lo recupera.",
+        "Las canciones de tu laptop llevan ahora los iconos de Liquid, como el resto de la música.",
+        "El lápiz para poner tu banner y el buzón salen al abrir Liquid, sin esperar un día. Están en Amigos."
+      ]
+    },
+    {
       "version": "v129",
       "date": "diciembre 2026",
       "title": "Retoques de la v128",

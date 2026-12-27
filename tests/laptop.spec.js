@@ -62,7 +62,32 @@ test('la playlist entra sola y respeta lo que cambias tú', async ({ page }) => 
   expect(await listasDe(page)).toHaveLength(0);
 });
 
-test('las canciones aparecen mientras se descarga la playlist, sin recargar', async ({ page }) => {
+test('las canciones de la laptop llevan los iconos de Liquid, también con filas guardadas de antes', async ({ page }) => {
+  await abrir(page);
+  const fotos = () => page.evaluate(() => window.liquidEstado.tracks.filter((t) => t.id.startsWith('laptop:')).map((t) => [t.cover, t.thumb]));
+  const icono = /^covers\/songs\/song-\d+(-sm)?\.webp$/;
+  await expect.poll(async () => (await fotos()).flat().filter((u) => icono.test(u)).length, { timeout: 15000 }).toBe(4);
+  const antes = await fotos();
+  // Laptop apagada y filas de una versión anterior, con la carátula original y el pase en la dirección
+  await page.evaluate((url) => {
+    const filas = JSON.parse(localStorage.getItem('liquidbrush:laptop-filas'));
+    localStorage.setItem('liquidbrush:laptop-filas', JSON.stringify(filas.map((f) => ({ ...f, cover: `${url}/portada/${f.id}?k=pase-uno` }))));
+  }, URL_LAPTOP);
+  await page.route(`${URL_LAPTOP}/**`, (r) => r.abort());
+  await page.reload();
+  await expect.poll(fotos, { timeout: 15000 }).toEqual(antes);
+});
+
+test('si el servidor de cuentas se actualizó, se sabe al abrir (sin esperar un día)', async ({ page }) => {
+  await page.route('https://liquid-cuentas.liquidbulletofficial.workers.dev/', (r) => r.fulfill({ json: { ok: true, version: '1.10.0' }, headers: CORS }));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('liquidbrush:cuentas-version')) localStorage.setItem('liquidbrush:cuentas-version', JSON.stringify({ v: '1.9.0', t: Date.now() }));
+  });
+  await abrir(page);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:cuentas-version')).v), { timeout: 15000 }).toBe('1.10.0');
+});
+
+test('las canciones aparecen mientras se descarga la playlist, sin recargar',async ({ page }) => {
   const trabajo = { id: 't1', url: 'https://open.spotify.com/playlist/1', nombre: '', estado: 'descargando', hechas: 1, total: 20, nuevas: 0, inicio: 1, listas: [] };
   const mundo = await abrir(page, { n: 1, trabajos: [trabajo] });
   await page.evaluate(() => { window.sinRecargar = true; });

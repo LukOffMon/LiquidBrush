@@ -103,7 +103,74 @@ test('bloqueado: adelantar nada más empezar, sin copia todavía, también sigue
   expect(await indice(page)).toBe(antes);
 });
 
-test('si el navegador pide un toque para sonar, vale tocar en cualquier parte', async ({ page }) => {
+// v130. Como iOS tras una pausa: el reproductor dice que suena, pero no avanza hasta que se le vuelve a dar el audio
+const matar = (page) => page.evaluate(() => {
+  const s = [...document.querySelectorAll('audio')].find((x) => x.getAttribute('src'));
+  const t = s.currentTime;
+  let parada = s.paused;
+  const propias = ['paused', 'currentTime', 'readyState', 'play', 'src'];
+  Object.defineProperty(s, 'paused', { configurable: true, get: () => parada });
+  Object.defineProperty(s, 'currentTime', { configurable: true, get: () => t, set: () => {} });
+  Object.defineProperty(s, 'readyState', { configurable: true, get: () => 4 });
+  s.play = () => { parada = false; return Promise.resolve(); };
+  Object.defineProperty(s, 'src', { configurable: true, set(v) { propias.forEach((p) => delete s[p]); window.renovada = (window.renovada || 0) + 1; s.src = v; } });
+  return t;
+});
+const pausar = async (page) => {
+  await page.evaluate(() => window.bloqueo.pause({ action: 'pause' }));
+  await expect.poll(() => page.evaluate(() => window.sonando().parada)).toBe(true);
+};
+
+test('bloqueado: ▶ tras una pausa larga sigue en el mismo segundo aunque iOS matara el audio', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => window.bloqueo.seekto({ action: 'seekto', seekTime: 30 }));
+  await avanza(page, 30.3);
+  const antes = await indice(page);
+  await page.evaluate(() => window.bloquear(true));
+  await pausar(page);
+  const t = await matar(page);
+  await page.evaluate(() => {
+    const ahora = Date.now;
+    Date.now = () => ahora() + 10 * 60000;
+    window.bloqueo.play({ action: 'play' });
+  });
+  expect(await page.evaluate(() => window.renovada)).toBe(1); // en el propio toque, sin esperas
+  await avanza(page, t + 0.3);
+  expect((await page.evaluate(() => window.sonando())).t).toBeLessThan(t + 6);
+  expect(await indice(page)).toBe(antes);
+});
+
+test('pausa y ▶ seguidos: si se queda trabada, se recupera sola', async ({ page }) => {
+  await abrir(page);
+  await pausar(page);
+  const t = await matar(page);
+  await page.evaluate(() => window.bloqueo.play({ action: 'play' }));
+  await avanza(page, t + 0.3);
+  expect(await page.evaluate(() => window.renovada)).toBe(1);
+});
+
+test('pausa corta y sana: ▶ no vuelve a cargar la canción', async ({ page }) => {
+  await abrir(page);
+  await pausar(page);
+  await page.evaluate(() => {
+    const s = [...document.querySelectorAll('audio')].find((x) => x.getAttribute('src'));
+    window.vaciada = 0;
+    s.addEventListener('emptied', () => { window.vaciada++; });
+    window.bloqueo.play({ action: 'play' });
+  });
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate(() => [window.sonando().parada, window.vaciada])).toEqual([false, 0]);
+});
+
+test('al volver a Liquid con la canción clavada, sigue sola', async ({ page }) => {
+  await abrir(page);
+  await page.evaluate(() => window.bloquear(true));
+  const t = await matar(page);
+  await page.evaluate(() => window.bloquear(false));
+  await avanza(page, t + 0.3);
+});
+
+test('si el navegador pide un toque para sonar, vale tocar en cualquier parte',async ({ page }) => {
   await abrir(page);
   await page.evaluate(() => {
     window.bloqueo.pause({ action: 'pause' });

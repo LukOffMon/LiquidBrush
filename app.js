@@ -1145,7 +1145,6 @@
         const filas = (Array.isArray(rows) ? rows : []).map((row) => ({
           ...row,
           src: `${d.url}/musica/${String(row.src || '').split('/').map(encodeURIComponent).join('/')}?k=${k}`,
-          cover: row.portada ? `${d.url}/portada/${encodeURIComponent(row.id)}?k=${k}` : '',
           source: LAPTOP_FUENTE
         }));
         try { localStorage.setItem(this.FILAS, JSON.stringify(filas.map(({ source, ...f }) => f))); } catch { /* sin espacio */ }
@@ -1608,7 +1607,8 @@
     const album = t.album || '';
     const source = t.source || CONFIG.sources.find((s) => s.name === t.sourceName) || (t.sourceName === 'laptop' ? LAPTOP_FUENTE : CONFIG.sources[0]);
     const rawId = String(t.id ?? i + 1);
-    const coverUrl = resolveMediaUrl(t.cover, source);
+    // La laptop lleva los iconos de Liquid (applyTrackData), no la carátula del archivo; las filas guardadas antes de la v130 aún la traen
+    const coverUrl = source === LAPTOP_FUENTE ? '' : resolveMediaUrl(t.cover, source);
     const seed = `${album}|${title}`;
     let art = null;
     const getArt = () => (art ||= generateArt(seed));
@@ -1702,8 +1702,11 @@
     // Portada propia de cada canción: uno de los iconos de covers/songs/ (lo reparte build_catalog.py)
     const songFiles = library.catalog?.songCoverFiles || [];
     const songCovers = library.catalog?.songCovers || {};
+    // Las de la laptop no están en el catálogo: el icono de esa misma canción si Liquid la tiene; si no, uno fijo por canción
+    const iconoDe = new Map(state.tracks.filter((t) => songFiles[songCovers[t.id]]).map((t) => [t.songKey, songFiles[songCovers[t.id]]]));
+    const iconoLaptop = (t) => (t.id.startsWith('laptop:') ? iconoDe.get(t.songKey) || songFiles[hashString(t.songKey) % songFiles.length] : '');
     state.tracks.forEach((t) => {
-      t.photo = ligera(songFiles[songCovers[t.id]] || photoOf.get(t.id) || photoBySong.get(t.songKey) || '');
+      t.photo = ligera(songFiles[songCovers[t.id]] || iconoLaptop(t) || photoOf.get(t.id) || photoBySong.get(t.songKey) || '');
     });
     // v109: tus archivos vuelven a la lista nueva
     misArchivos.adjuntar(false);
@@ -2547,6 +2550,55 @@
       };
       ['timeupdate', 'progress', 'suspend'].forEach((tipo) => document.addEventListener(tipo, mirar, true));
       window.addEventListener('online', () => { this.fallos.clear(); this.revisar(); });
+    }
+  };
+  /* v130 (iPhone): el audio que iOS dejó muerto durante una pausa.
+     A los pocos segundos en pausa con la app escondida, iOS la congela. Al volver, el reproductor parece listo pero ▶
+     no carga, o el segundo avanza sin sonido; cambiar de canción lo arreglaba porque estrena audio. Ahora ▶ hace lo
+     mismo con la canción que estaba: vuelve a abrir su audio en el mismo segundo.
+     https://bugs.webkit.org/show_bug.cgi?id=243258 */
+  const dormida = {
+    deck: null,
+    src: '',
+    desde: 0,
+    oculta: false,
+    veces: 0,
+    reloj: 0,
+    marcar() {
+      const deck = els.audio;
+      const src = deck.getAttribute('src');
+      if (!IS_IOS || !src || !deck.paused) return;
+      if (this.deck !== deck || this.src !== src) Object.assign(this, { deck, src, desde: Date.now(), oculta: false });
+      this.oculta ||= document.hidden;
+    },
+    olvidar() { this.deck = null; },
+    toca(deck) {
+      return this.deck === deck && deck.paused && this.src === deck.getAttribute('src')
+        && Date.now() - this.desde > (this.oculta ? 5000 : 60000);
+    },
+    renovar(deck) {
+      errorLog.step('renovar');
+      this.olvidar();
+      state.pendingSeek = state.currentTrack?.radio ? null : (state.pendingSeek ?? deck.currentTime) || null;
+      deck.src = deck.getAttribute('src');
+      applySpeed();
+      if (eqDecks.includes(deck)) despertarEq();
+    },
+    // Tras ▶: si ni avanza ni llegan datos, se renueva (dos veces como mucho; después sigue el vigía de siempre)
+    vigilar(deck, track) {
+      clearTimeout(this.reloj);
+      if (!IS_IOS || inalambrico.on || !track || isEmbedTrack(track)) return;
+      const antes = state.pendingSeek ?? deck.currentTime;
+      const cargado = cargadoHasta(deck, antes);
+      this.reloj = setTimeout(() => {
+        if (els.audio !== deck || state.currentTrack !== track || !state.wantsPlay || deck.paused || state.isSeeking || state.localLoading) return;
+        if (Math.abs((state.pendingSeek ?? deck.currentTime) - antes) > 0.05) { this.veces = 0; return; }
+        if (deck.readyState < 3 && cargadoHasta(deck, antes) > cargado + 0.05) return;
+        if (this.veces >= 2 || colchon.pasar()) return;
+        this.veces++;
+        this.renovar(deck);
+        play({ quiet: true });
+      }, /^blob:/.test(deck.getAttribute('src') || '') ? 1500 : 4000);
     }
   };
   // Hasta qué segundo hay audio cargado sin huecos a partir de «desde» (si ahí no hay nada, «desde»)
@@ -12206,6 +12258,7 @@
     state.localLoading = null;
     state.sigueAnterior = false;
     state.abortos = 0;
+    dormida.veces = 0;
     // Descargada: suena desde el propio teléfono. v90: si su copia aún no está preparada, se lee primero del
     // teléfono SIN pedir nada a la red (antes se pedía a la red y se cambiaba después: gastaba datos y, con
     // poca cobertura, la canción descargada se quedaba cargando)
@@ -12348,6 +12401,8 @@
         deck.src = local;
       }
     }
+    if (!inalambrico.on && !isEmbedTrack(current) && dormida.toca(deck)) dormida.renovar(deck);
+    dormida.vigilar(deck, current);
     // La canción no cargó cuando se preparó (sin que nadie la pidiera): ahora sí, se vuelve a pedir
     if (state.silentFail) {
       state.silentFail = false;
@@ -13866,11 +13921,22 @@ void main() {
   // la canción seguía avanzando en silencio. Si al volver no arranca, se pausa de verdad y se ofrece
   // reanudar con un toque (un toque sí permite reanudarlo).
   let eqWatchTimer = 0;
+  // Apagarlo y encenderlo lo recupera (https://bugs.webkit.org/show_bug.cgi?id=291892)
+  function despertarEq() {
+    if (!eq.ctx) return;
+    errorLog.step('eq-despertar');
+    eq.ctx.suspend().catch(() => {}).then(() => eq.ctx.resume()).catch(() => {});
+  }
   function checkEqAlive(delay = 600) {
     clearTimeout(eqWatchTimer);
     eqWatchTimer = setTimeout(() => {
       if (!eq.ctx || document.hidden || !eqDecks.includes(els.audio) || els.audio.paused) return;
-      if (eq.ctx.state === 'running') return;
+      if (eq.ctx.state === 'running') {
+        // v130: iOS a veces dice que suena con el procesador parado: su reloj no avanza y no se oye nada
+        const reloj = eq.ctx.currentTime;
+        if (IS_IOS) setTimeout(() => { if (eq.ctx.state === 'running' && eq.ctx.currentTime === reloj && !document.hidden) despertarEq(); }, 500);
+        return;
+      }
       eq.ctx.resume().catch(() => {}).finally(() => {
         setTimeout(() => {
           if (!eq.ctx || eq.ctx.state === 'running' || els.audio.paused || !eqDecks.includes(els.audio)) return;
@@ -14737,6 +14803,7 @@ void main() {
     if (!session) return;
     session.addEventListener?.('statechange', () => {
       if (session.state === 'interrupted') {
+        dormida.marcar();
         if (!els.audio.paused) return;
         interruption.start();
       } else interruption.resume();
@@ -14825,12 +14892,12 @@ void main() {
         if (document.hidden || els.audio !== audio || state.currentTrack !== track || !state.wantsPlay || state.isSeeking) return;
         // En pausa después de haber sonado (auriculares fuera, una llamada) decide «interruption», no esto
         if (audio.paused) { if (state.countedId !== track.id) play({ quiet: true }); return; }
-        if (Math.abs(audio.currentTime - antes) > 0.05 || audio.readyState >= 3 || !navigator.onLine) return;
+        if (Math.abs(audio.currentTime - antes) > 0.05 || (!navigator.onLine && !/^blob:/.test(audio.getAttribute('src') || ''))) return;
         errorLog.step('volver-atascada');
-        if (colchon.pasar() || colchon.rescatar()) return;
-        state.pendingSeek = state.pendingSeek ?? audio.currentTime;
-        audio.load();
-        audio.play().catch(() => {});
+        if (colchon.pasar() || (audio.readyState < 3 && colchon.rescatar())) return;
+        // v130: también si dice que está lista (iOS la dejó muerta): se vuelve a abrir
+        dormida.renovar(audio);
+        play({ quiet: true });
       }, 1200);
     }
     return { reset, start, alVolver };
@@ -15026,7 +15093,10 @@ void main() {
         recordPlay(id);
       }
     });
+    on('playing', () => dormida.olvidar());
     on('pause', () => {
+      dormida.olvidar();
+      dormida.marcar();
       setPlayingUI(false);
       flushListening();
       resume.save(true);
@@ -15101,9 +15171,17 @@ void main() {
       if (recoverFromEqError()) return;
       // Descargada pero no cargó (sin conexión y el modo offline no la entregó): se lee del teléfono y suena
       const failedTrack = state.currentTrack;
-      if (failedTrack && isDownloaded(failedTrack) && !state.localTried && !/^blob:/.test(els.audio.getAttribute('src') || '')) {
+      // v130: iOS puede invalidar la copia preparada (blob:) mientras la app está congelada: se lee otra vez
+      const roto = els.audio.getAttribute('src');
+      const copiaRota = Boolean(failedTrack) && !state.retried && offline.urls.get(cacheKey(failedTrack.src)) === roto;
+      if (copiaRota) {
+        state.retried = true;
+        offline.urls.delete(cacheKey(failedTrack.src));
+        URL.revokeObjectURL(roto);
+      }
+      if (failedTrack && isDownloaded(failedTrack) && (copiaRota || (!state.localTried && !/^blob:/.test(roto)))) {
         state.localTried = true;
-        const at = els.audio.currentTime || 0;
+        const at = state.pendingSeek ?? els.audio.currentTime ?? 0;
         const wantsPlay = state.wantsPlay;
         localAudioUrl(failedTrack).then((url) => {
           if (state.currentTrack !== failedTrack) return;
@@ -15160,6 +15238,7 @@ void main() {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         interruption.hiddenAt = Date.now();
+        dormida.marcar();
         flushListening();
         resume.save(true);
         if (resume.queueTimer) resume.flushQueue();
@@ -18429,10 +18508,10 @@ void main() {
     let disponibleYa = versionOk(storage.get(VERSION_KEY, null)?.v);
     async function comprobarServidor() {
       const guardada = storage.get(VERSION_KEY, null);
-      // Una vez al día; cada hora mientras el servidor sea anterior a 1.6.0 (amigos llegan sin esperar)
+      // Una vez al día; en cada arranque mientras lo último que se supo sea anterior a 1.10.0 (banner y buzón salen sin esperar)
       const [ma = 0, mi = 0] = String(guardada?.v || '').split('.').map(Number);
-      const espera = ma > 1 || (ma === 1 && mi >= 6) ? 86400000 : 3600000;
-      if (guardada && Date.now() - (guardada.t || 0) < espera) return;
+      const alDia = ma > 1 || (ma === 1 && mi >= 10);
+      if (alDia && Date.now() - (guardada.t || 0) < 86400000) return;
       try {
         const r = await fetch(`${CUENTA_API}/`, { cache: 'no-store' });
         const d = await r.json();
