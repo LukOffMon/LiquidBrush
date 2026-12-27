@@ -59,36 +59,6 @@
   color-scheme: light;
 }
 
-[data-theme="chrome"] {
-  /* Surrealista: el cromo manda (grafito, plata y reflejos fríos) */
-  --bg: #0d0e12;
-  --bg-2: #22252e;
-  --surface: #14161c;
-  --surface-2: #1f2229;
-  --surface-hover: #2b2f39;
-  --text: #f2f4f9;
-  --text-muted: #aab1c3;
-  --accent: #d7dde8;
-  --accent-2: #c8d6ea;
-  --on-accent: #101217;
-  --heart: #eef2f8;
-  --border: rgba(220, 228, 240, 0.18);
-  --shadow: 0 20px 50px rgba(3, 4, 8, 0.6);
-  --glow: 0 0 22px rgba(205, 220, 255, 0.35);
-  --text-glow: 0 0 12px rgba(220, 230, 255, 0.45);
-  --player-bg: #0f1015;
-  --dyn-strength: 16%;
-  --brand-font: 'Rubik Wet Paint', 'Syne', sans-serif;
-  --title-font: 'Syne', 'Inter', sans-serif;
-  --chrome: linear-gradient(135deg, #ffffff 0%, #b8c1d1 14%, #5a6273 28%, #f1f4f9 44%, #7c8597 58%, #e6ebf3 72%, #4a5162 86%, #ffffff 100%);
-  --iridescent: linear-gradient(90deg, #e9eef6, #9aa4b6, #ffffff, #7d8799, #e9eef6);
-  --viz-a: #5d6678;
-  --viz-b: #ffffff;
-  --viz-c: #b9c3d4;
-  --viz-reflect: 1;
-  color-scheme: dark;
-}
-
 /* ---------- Fuente de la interfaz ---------- */
 /* La interfaz usa una letra callejera; canciones, artistas y letras siguen con Inter */
 :root {
@@ -162,7 +132,7 @@ body {
   font-family: var(--ui-font, var(--font));
   color: var(--text);
   /* Transparente: el color de fondo lo pone <html>; si lo pintara <body>
-     taparía las capas de fondo (.bg-glow y .surreal, con z-index negativo) */
+     taparía las capas de fondo (.bg-glow, con z-index negativo) */
   background: transparent;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
@@ -1652,12 +1622,6 @@ button.bar-row:hover {
   padding-left: 6px;
 }
 
-[data-theme="chrome"] .btn-primary {
-  background-color: #d7dde8;
-  background-image: var(--chrome);
-  background-size: 220% 220%;
-}
-
 /* ---------- Cabecera de cada vista ---------- */
 .view-head {
   display: flex;
@@ -1715,14 +1679,6 @@ button.bar-row:hover {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-[data-theme="chrome"] .view-title,
-[data-theme="chrome"] .pl-hero-name {
-  background: linear-gradient(180deg, #ffffff 0%, #e2e7f0 45%, #8a93a6 56%, #f5f7fb 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* ---------- Tarjetas de playlists ---------- */
@@ -2619,422 +2575,11 @@ body.is-playing .eq span {
   transform: translate(-50%, 0);
 }
 
-/* =========================================================
-   Tema "Cromo Surreal"
-   ========================================================= */
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-.surreal {
-  display: none;
-}
-
-/* Cielo crepuscular con horizonte */
-[data-theme="chrome"] .bg-glow {
-  background:
-    radial-gradient(70% 50% at 20% 10%, color-mix(in srgb, var(--dyn) var(--dyn-strength), transparent) 0%, transparent 70%),
-    radial-gradient(40% 30% at 85% 20%, rgba(220, 230, 245, 0.14) 0%, transparent 70%),
-    linear-gradient(180deg, #0a0b0f 0%, #171a21 26%, #3a404d 50%, #7d8696 63%, #c3cad6 70%, #eef1f6 73%, #1d2027 73.2%, #0d0e12 100%);
-}
-
-[data-theme="chrome"] .surreal {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-}
-
-/* Esfera de cromo hundiéndose en el horizonte */
-.chrome-sun {
-  position: absolute;
-  left: 58%;
-  bottom: calc(27vh - 13vmin);
-  width: 36vmin;
-  height: 36vmin;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 28%, #ffffff 0%, #f1f3fa 9%, transparent 22%),
-    radial-gradient(circle at 50% 50%, transparent 55%, rgba(255, 210, 230, 0.55) 70%, transparent 74%),
-    linear-gradient(180deg, #f7f9fd 0%, #b5bdd0 30%, #4b4f6b 48%, #1d1a30 52%, #c99ab0 66%, #f3cdbf 82%, #5a4a72 100%);
-  box-shadow: 0 0 80px rgba(246, 216, 199, 0.35), inset -12px -20px 40px rgba(10, 6, 25, 0.55);
-  animation: float-y 12s ease-in-out infinite alternate;
-}
-
-body.is-playing .chrome-sun {
-  animation: float-y 12s ease-in-out infinite alternate;
-}
-
-.chrome-sun::after {
-  content: '';
-  position: absolute;
-  inset: -22%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(246, 216, 199, 0.5) 0%, transparent 65%);
-  opacity: 0.45;
-}
-
-body.is-playing .chrome-sun::after {
-  animation: glow-pulse 2.4s ease-in-out infinite;
-}
-
-/* Nubes estilo Magritte */
-.cloud {
-  position: absolute;
-  left: 0;
-  width: 160px;
-  height: 46px;
-  border-radius: 46px;
-  background: linear-gradient(180deg, #ffffff 0%, #f1e8f7 60%, #cdbfe0 100%);
-  opacity: 0.9;
-  animation: drift 120s linear infinite;
-}
-
-.cloud::before,
-.cloud::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  background: inherit;
-}
-
-.cloud::before {
-  width: 70px;
-  height: 70px;
-  left: 24px;
-  top: -36px;
-}
-
-.cloud::after {
-  width: 92px;
-  height: 92px;
-  right: 22px;
-  top: -52px;
-}
-
-.cloud-1 { top: 13vh; transform: scale(1.1); animation-duration: 140s; animation-delay: -30s; }
-.cloud-2 { top: 30vh; transform: scale(0.75); animation-duration: 105s; animation-delay: -80s; opacity: 0.75; }
-.cloud-3 { top: 6vh; transform: scale(0.55); animation-duration: 170s; animation-delay: -120s; opacity: 0.6; }
-
-/* Suelo de ajedrez cromado en perspectiva */
-.floor {
-  position: absolute;
-  left: -60%;
-  right: -60%;
-  bottom: 0;
-  height: 100vh;
-  background:
-    linear-gradient(180deg, rgba(246, 216, 199, 0.35) 0%, transparent 30%),
-    repeating-conic-gradient(#e9edf4 0 25%, #3a3f52 0 50%) 0 0 / 90px 90px;
-  transform: perspective(100vh) rotateX(60deg);
-  transform-origin: bottom center;
-  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 35%, transparent 100%);
-  opacity: 0.85;
-}
-
-/* Escalera al cielo */
-.ladder {
-  position: absolute;
-  right: 6vw;
-  bottom: 16vh;
-  width: 54px;
-  height: 46vh;
-  transform: rotate(9deg);
-  -webkit-mask-image: linear-gradient(to top, #000 60%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 60%, transparent 100%);
-  animation: float-y 9s ease-in-out infinite alternate;
-}
-
-/* Reloj derretido: el tiempo solo avanza cuando suena la música */
-.melting-clock {
-  position: absolute;
-  left: 3vw;
-  bottom: 7vh;
-  width: clamp(150px, 18vw, 250px);
-  animation: float-y 10s ease-in-out infinite alternate;
-}
-
-.clock-hand {
-  transform-origin: 120px 72px;
-  animation: spin 12s linear infinite;
-  animation-play-state: paused;
-}
-
-.clock-hour {
-  animation-duration: 144s;
-}
-
-body.is-playing .clock-hand {
-  animation-play-state: running;
-}
-
-/* Gotas de metal líquido */
-.blob {
-  position: absolute;
-  background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.95) 0 7%, transparent 18%),
-    linear-gradient(135deg, #f5f7fb 0%, #8a93a6 28%, #2d3240 46%, #dfe5ee 60%, #6d7587 80%, #fafcff 100%);
-  background-size: 100% 100%, 220% 220%;
-  box-shadow:
-    inset -10px -14px 30px rgba(0, 0, 0, 0.45),
-    inset 10px 10px 25px rgba(255, 255, 255, 0.55),
-    0 22px 40px rgba(10, 6, 25, 0.45);
-  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
-  animation:
-    morph 14s ease-in-out infinite alternate,
-    float-y 8s ease-in-out infinite alternate;
-}
-
-.blob-1 { top: 15vh; left: 3vw; width: 92px; height: 92px; }
-.blob-2 { top: 34vh; right: 3vw; width: 96px; height: 96px; animation-duration: 18s, 11s; }
-.blob-3 { bottom: 30vh; left: 44vw; width: 70px; height: 70px; animation-duration: 12s, 7s; }
-.blob-4 { top: 9vh; left: 52vw; width: 46px; height: 46px; animation-duration: 10s, 6s; }
-
-/* Ojos flotantes que siguen el cursor */
-.eye {
-  position: absolute;
-  animation: float-y 7s ease-in-out infinite alternate;
-}
-
-.eye svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-
-.eye-1 { top: 11vh; right: 4vw; width: 84px; }
-.eye-2 { top: 56vh; right: 2vw; width: 86px; transform: rotate(-10deg); animation-duration: 9s; }
-
-.eye-blink {
-  transform-origin: 60px 35px;
-  animation: blink 7s ease-in-out infinite;
-}
-
-.eye-2 .eye-blink {
-  animation-delay: -3s;
-}
-
-.eye-wander {
-  animation: wander 9s ease-in-out infinite;
-}
-
-.eye-iris {
-  transition: transform 0.15s ease-out;
-}
-
-/* Cromo en la interfaz */
-[data-theme="chrome"] .topbar {
-  border-bottom: 0;
-  background: color-mix(in srgb, #0a0b0f 72%, transparent);
-}
-
-[data-theme="chrome"] .topbar::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 22px;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 22'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.4' stop-color='%23aeb6c6'/%3E%3Cstop offset='.7' stop-color='%234e5566'/%3E%3Cstop offset='1' stop-color='%23e3e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 0H180V4C172 4 170 6 170 10C170 16 162 16 162 10C162 6 158 4 150 4H112C104 4 102 7 102 13C102 21 92 21 92 13C92 7 90 4 82 4H46C40 4 38 6 38 8C38 12 32 12 32 8C32 6 30 4 24 4H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 180px 22px;
-}
-
-[data-theme="chrome"] .tab.is-active,
-[data-theme="chrome"] .play-btn,
-[data-theme="chrome"] .play-btn:hover:not(:disabled) {
-  background-color: #d7dde8;
-  background-image: var(--chrome);
-  background-size: 220% 220%;
-  color: var(--on-accent);
-}
-
-[data-theme="chrome"] body.is-playing .play-btn {
-  animation: sheen 6s linear infinite;
-}
-
-[data-theme="chrome"] .play-btn:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-[data-theme="chrome"] .brand-name {
-  font-size: 1.3rem;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  background: var(--chrome);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-[data-theme="chrome"] .brand-name span {
-  background: var(--iridescent);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-}
-
-[data-theme="chrome"] .np-title {
-  background: linear-gradient(180deg, #ffffff 0%, #e2e7f0 45%, #8a93a6 56%, #f5f7fb 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: -0.01em;
-}
-
-[data-theme="chrome"] .np-eyebrow {
-  background: var(--iridescent);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-[data-theme="chrome"] .now-playing,
-[data-theme="chrome"] .library {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  box-shadow: var(--shadow);
-}
-
-/* Borde de cromo (degradado enmascarado) */
-[data-theme="chrome"] .now-playing::before,
-[data-theme="chrome"] .library::before,
-[data-theme="chrome"] .lyrics::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: var(--chrome);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-
-[data-theme="chrome"] .lyrics {
-  position: relative;
-  border-color: transparent;
-}
-
-/* Marco de cromo giratorio en la carátula.
-   v95: gira un cuadrado más grande que el marco (transform, lo mueve la tarjeta gráfica) en vez de animar el
-   ángulo del degradado: eso repintaba la portada 60 veces por segundo mientras sonaba y en Firefox atascaba
-   la app. Con Sonando cerrada en el móvil, la portada no se ve y el giro se para. */
-[data-theme="chrome"] .cover-wrap {
-  padding: 5px;
-  isolation: isolate;
-  background: #8b94a7;
-}
-
-[data-theme="chrome"] .cover-wrap::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -50%;
-  background: conic-gradient(#ffffff, #8b94a7, #2d3240, #e8edf5, #b9c3d4, #6e7789, #fdfdff, #4b5263, #dfe7f3, #ffffff);
-  animation: spin 9s linear infinite;
-  animation-play-state: paused;
-  pointer-events: none;
-}
-
-[data-theme="chrome"] body.is-playing .cover-wrap::before {
-  animation-play-state: running;
-}
-
-@media (max-width: 860px) {
-  [data-theme="chrome"] body.is-playing:not(.np-open) .cover-wrap::before {
-    animation-play-state: paused;
-  }
-}
-
-.no-motion .cover-wrap::before {
-  animation: none;
-}
-
-[data-theme="chrome"] .cover {
-  border-radius: 12px;
-}
-
-[data-theme="chrome"] .player {
-  border-top: 0;
-}
-
-[data-theme="chrome"] .player::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: var(--chrome);
-}
-
-[data-theme="chrome"] .track.is-current {
-  background: linear-gradient(90deg, rgba(215, 221, 232, 0.16), rgba(185, 195, 212, 0.1) 60%, transparent);
-}
-
-[data-theme="chrome"] .track.is-current .track-title {
-  color: #ffffff;
-}
-
-[data-theme="chrome"] .mini-cover,
-[data-theme="chrome"] .track-cover {
-  box-shadow: 0 0 0 1.5px rgba(230, 235, 245, 0.55);
-}
-
-[data-theme="chrome"] .range::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, #ffffff 0%, #9aa3b5 calc(var(--fill) * 0.5), #e6ebf3 var(--fill), var(--surface-hover) var(--fill));
-}
-
-/* ---------- Animaciones de la escena ---------- */
-@keyframes float-y {
-  from { translate: 0 -10px; }
-  to { translate: 0 12px; }
-}
-
-@keyframes drift {
-  from { translate: -260px 0; }
-  to { translate: calc(100vw + 60px) 0; }
-}
-
 @keyframes morph {
   0% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
   33% { border-radius: 63% 37% 41% 59% / 58% 36% 64% 42%; }
   66% { border-radius: 36% 64% 52% 48% / 38% 61% 39% 62%; }
   100% { border-radius: 55% 45% 34% 66% / 63% 47% 53% 37%; }
-}
-
-@keyframes sheen {
-  from { background-position: 0% 50%; }
-  to { background-position: 220% 50%; }
-}
-
-@keyframes blink {
-  0%, 90%, 100% { transform: scaleY(1); }
-  94% { transform: scaleY(0.06); }
-}
-
-@keyframes wander {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-10px, 3px); }
-  50% { transform: translate(8px, -4px); }
-  75% { transform: translate(4px, 5px); }
-}
-
-@keyframes glow-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
 }
 
 /* =========================================================
@@ -3287,12 +2832,6 @@ textarea {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: var(--glow);
-}
-
-[data-theme="chrome"] .chip.is-active {
-  background-color: #d7dde8;
-  background-image: var(--chrome);
-  background-size: 220% 220%;
 }
 
 .chip-sep {
@@ -3823,47 +3362,6 @@ textarea {
     width: 44px;
     height: 44px;
   }
-}
-
-/* Escena: en móvil solo lo esencial; en escritorio, completa */
-.ladder,
-.blob-3,
-.blob-4,
-.eye-2,
-.cloud-3 {
-  display: none;
-}
-
-@media (min-width: 861px) {
-  .ladder,
-  .blob-3,
-  .blob-4,
-  .eye-2,
-  .cloud-3 {
-    display: block;
-  }
-
-  .eye-1 {
-    top: 19vh;
-    right: 11vw;
-    width: 120px;
-  }
-
-  .blob-2 {
-    width: 140px;
-    height: 140px;
-  }
-
-  [data-theme="chrome"] .brand-name {
-    font-size: 1.55rem;
-  }
-}
-
-/* Modo ligero (equipos modestos o ahorro de datos): escena quieta */
-.lite .surreal *,
-.lite .surreal *::before,
-.lite .surreal *::after {
-  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5719,9 +5217,7 @@ textarea {
     backdrop-filter: none !important;
   }
 
-  .surreal {
-    display: none !important;
-  }
+  
 }
 
 /* Colores forzados (Windows, alto contraste) */
@@ -5946,7 +5442,6 @@ textarea {
   background: var(--bg) !important;
 }
 
-.ultra .surreal,
 .ultra .bg-glow,
 .ultra .visualizer {
   display: none !important;
@@ -6759,14 +6254,6 @@ textarea {
   white-space: nowrap;
 }
 
-.tema-tag {
-  margin-top: -4px;
-  color: var(--text-muted);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .tema-edit {
   position: absolute;
   top: -6px;
@@ -6798,13 +6285,6 @@ textarea {
   border-radius: var(--m-radius, 6px);
   background: var(--m-bg, #111);
   box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.25);
-}
-
-.tema-muestra.is-cromo {
-  --m-surface: rgba(255, 255, 255, 0.16);
-  --m-accent: #eef2f8;
-  --m-glow: #aeb8c9;
-  background: linear-gradient(135deg, #ffffff 0%, #b8c1d1 16%, #4a5162 34%, #e6ebf3 52%, #6a7385 70%, #f4f6fa 86%, #3c4250 100%);
 }
 
 .tema-muestra-bar {
@@ -8432,13 +7912,6 @@ body.resumen-open {
 
 /* Títulos cromados: más luz arriba y una sombra fina que los separa del fondo
    (antes la franja oscura del degradado los dejaba borrosos sobre fondos medios) */
-[data-theme="chrome"] .view-title,
-[data-theme="chrome"] .pl-hero-name {
-  background: linear-gradient(180deg, #ffffff 0%, #eef2f8 50%, #b9c2d3 64%, #f7f9fc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(0 1px 1px rgba(4, 6, 12, 0.75)) drop-shadow(0 0 12px rgba(4, 6, 12, 0.35));
-}
 
 /* Reproductor de escritorio: los botones de la derecha ya no se aplastan;
    lo que cede es la barra de volumen */
@@ -11170,7 +10643,6 @@ body.is-radio #lyricsBtn {
   max-width: 64%;
 }
 
-
 /* =========================================================
    v97: legible como Spotify, sin perder la personalidad
    - La letra callejera queda para el logo y los titulares; los controles pequeños (pestañas, píldoras,
@@ -12150,7 +11622,7 @@ body.is-radio #lyricsBtn {
    listas numeradas grandes que se leen de un vistazo. Nada se mueve.
    ===================================================================== */
 :root.ultra,
-:root.ultra[data-theme]:not([data-theme="chrome"]):not(.x) {
+:root.ultra[data-theme][data-theme]:not(.x) {
   --bg: #0d0e0f;
   --bg-2: #121314;
   --surface: #17181a;
@@ -13435,4 +12907,42 @@ body.is-radio #lyricsBtn {
 @media (min-width: 861px) {
   .library .tabs.tabs { flex-wrap: nowrap; justify-content: safe center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .library .tabs .tab.tab { flex: none; padding-inline: clamp(9px, .95vw, 16px); white-space: nowrap; }
+}
+
+/* =========================================================
+   v127 · iPhone
+   ========================================================= */
+/* En un iPhone con muesca, la cápsula «Saltar al contenido» asomaba arriba del todo: el hueco de la cámara es
+   más alto que lo que se subía */
+.skip-link:not(:focus) { transform: translate(-50%, calc(-200% - env(safe-area-inset-top))); }
+
+@media (max-width: 860px) {
+  /* Sonando: título con más sitio, la barra antes que los botones y los tiempos debajo de ella */
+  :root:not(.ultra) .now-playing .np-eyebrow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; width: calc(100vw - 48px); max-width: none; }
+  :root:not(.ultra) .now-playing .np-info { gap: 8px; }
+  :root:not(.ultra) .now-playing .np-buttons { gap: 0; align-self: center; }
+  :root:not(.ultra) .now-playing .np-buttons .icon-btn { background: none; border-color: transparent; box-shadow: none; }
+  :root:not(.ultra) body.np-open .player-center { display: flex; flex-direction: column; gap: 14px; }
+  :root:not(.ultra) body.np-open .progress-row {
+    order: -1;
+    width: 100%;
+    display: grid;
+    grid-template: "barra barra" auto "va queda" auto / 1fr 1fr;
+    gap: 0;
+  }
+  :root:not(.ultra) body.np-open .progress-wrap { grid-area: barra; }
+  :root:not(.ultra) body.np-open #currentTime { grid-area: va; justify-self: start; text-align: left; }
+  :root:not(.ultra) body.np-open #totalTime { grid-area: queda; justify-self: end; text-align: right; }
+  :root:not(.ultra) body.np-open .controls :is(#prevBtn, #nextBtn) { width: 56px; height: 56px; background: none; border-color: transparent; box-shadow: none; }
+  :root:not(.ultra) body.np-open .controls :is(#prevBtn, #nextBtn) .icon { width: 36px; height: 36px; }
+  :root:not(.ultra) body.np-open .controls .mode-btn { background: none; border-color: transparent; box-shadow: none; }
+  :root:not(.ultra) body.np-open .controls .play-btn { width: 72px; height: 72px; }
+  :root:not(.ultra) body.np-open .player-volume .icon-btn { background: none; border-color: transparent; box-shadow: none; }
+}
+
+/* Se siente como una app: sin lupa ni menú de texto al dejar el dedo en botones y portadas */
+.is-ios :is(button, .btn, .chip, .player, .cover, .mini-cover, .track-cover, .pl-cover) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }

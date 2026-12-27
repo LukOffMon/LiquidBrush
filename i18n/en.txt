@@ -200,6 +200,10 @@ Sound
 Volume leveling
 Every song plays equally loud.
 Fade on pause
+Next song always ready
+Music keeps going with your phone locked, and you can skip ahead without waiting. Songs you skip use data too.
+Lyrics on the lock screen
+The line being sung, in place of the artist. Synced lyrics only.
 Speed
 Equalizer
 Profile
@@ -939,7 +943,7 @@ Looking for the lyrics…
 Press play and the lyrics will appear here.
 Offline: this song isn't downloaded. Downloaded songs play without internet.
 The system didn't allow playing with the app in the background
-The browser blocked autoplay. Tap play to listen.
+Tap the screen and it starts playing.
 This song couldn't load. Try again in a moment or try another one.
 Why?
 Offline: there are no downloaded songs in this list.
@@ -1031,19 +1035,16 @@ On iPhone/iPad, with the equalizer on, music may stop when you lock the screen o
 Drop
 
 
-Surreal
-Liquid has a new look: cleaner and lighter. You can switch back in Settings → Appearance.
-Fixed
+Liquid has a new look: cleaner and lighter. Change it anytime in Settings → Appearance.
 You have 5 themes, the maximum. Delete one (pencil › Delete) to create another.
-Tap one to use it. Create your own with «Create theme» or tweak Light and Dark with the pencil.
+Tap one to use it. Make your own with “Create theme”, or tweak any of them with the pencil.
 
 · we tweaked your colors a bit so they're readable
-You already have 4 themes. Delete one to create another.
+You already have 5 themes. Delete one to make another.
 Play a song and tap «From the song» again.
 Code copied: send it to anyone and have them paste it in «Create theme».
 Select and copy the code.
 That code doesn't look like a Liquid theme (it starts with LIQ1-).
-
 Offline: download songs to listen to this mix.
 Clear the history of songs played on this device?
 
@@ -1066,11 +1067,13 @@ This browser can't send audio to another device.
 Tap ⋯ or the compass icon and choose «Open in Safari».
 Tap ⋮ and choose «Open in Chrome» (or your browser).
 There, follow the install steps.
+Tap ⋯ (bottom right), then Share. If you already see the square with the ↑ arrow, tap that.
 Tap Share (the square with the ↑ arrow), top right.
 Tap Share (the square with the ↑ arrow), bottom center.
 Tap Share (the square with the ↑ arrow), top right next to the address.
 Tap the ≡ menu (bottom right) and then Share.
 Tap Share (the square with the ↑ arrow) in the browser menu.
+Scroll (or tap “View More”) and choose “Add to Home Screen”. Leave “Open as Web App” on.
 Scroll and choose «Add to Home Screen».
 Tap «Add» and open Liquid from its new icon.
 Tap the ≡ menu (bottom right).
@@ -1490,6 +1493,14 @@ external source
 your files, on this device
 your download, on this device
 the Liquid library
+The next song
+There is no song after this one.
+Downloaded: it plays with your phone locked and without internet.
+Ready in memory: it plays even if you lock your phone.
+It will load when its turn comes. With the screen locked, it may not start.
+Turn on “Next song always ready” in Settings, Sound.
+Getting it ready.
+It gets ready on its own a few seconds into the current song.
 Liquid library
 Offline: can't check.
 No songs loaded from this server yet.
@@ -1688,6 +1699,7 @@ Choose songs
 Choose a folder with music
 Choose a folder
 You can also drop songs or folders onto the window.
+
 Stop adding
 Stop
 See your files in the Library
@@ -2483,7 +2495,6 @@ Theme «{1}» saved.
 Delete the theme «{1}»? You can create another in its place.
 Theme «{1}» deleted.
 Theme «{1}» loaded: save it if you like it.
-
 Audio stuck (attempt {1})
 «{1}» isn't moving: skipping to the next one.
 Couldn't read the download of «{1}». Remove it and download it again.

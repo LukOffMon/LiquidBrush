@@ -366,6 +366,8 @@
     clearDownloads: $('clearDownloads'),
     autoFavToggle: $('autoFavToggle'),
     softPauseToggle: $('softPauseToggle'),
+    siempreListaToggle: $('siempreListaToggle'),
+    letraBloqueoToggle: $('letraBloqueoToggle'),
     normalizeToggle: $('normalizeToggle'),
     addArtist: $('addArtist'),
     addRadio: $('addRadio'),
@@ -799,6 +801,10 @@
       // Velocidad de reproducción (0.75×–1.5×) y fundido corto al pausar/reanudar
       speed: [0.75, 1, 1.1, 1.25, 1.5].includes(saved.speed) ? saved.speed : 1,
       softPause: saved.softPause !== false,
+      // v127 (iPhone): la canción que suena y la siguiente, enteras en memoria
+      siempreLista: saved.siempreLista !== false,
+      // v127: el verso que suena, en la pantalla de bloqueo (en lugar del artista). Apagado de serie
+      letraBloqueo: saved.letraBloqueo === true,
       // v97: volumen igualado entre canciones, encendido de serie
       normalize: saved.normalize !== false,
       // v122: la gota NO habla hasta que lo enciendes. Las versiones de antes la encendían solas, así que lo
@@ -899,12 +905,31 @@
     [...document.styleSheets].forEach((hoja) => { try { recorrer(hoja.cssRules); } catch { /* hoja de otro sitio */ } });
   }
 
-  // Vibración corta (Android); iOS no deja vibrar desde la web
+  // Vibración corta. En iPhone no hay navigator.vibrate, pero desde iOS 17.4 un interruptor nativo da un toque
+  // háptico al cambiar: se usa uno que no se ve (v127). Si el sistema no lo permite, no pasa nada
+  const toqueIos = (() => {
+    if (!DEVICE.apple || !('switch' in HTMLInputElement.prototype)) return null;
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    label.hidden = true;
+    label.setAttribute('aria-hidden', 'true');
+    label.append(input);
+    // Es un clic de mentira: que no lo vea el resto de la app
+    label.addEventListener('click', (event) => event.stopPropagation());
+    return () => {
+      if (!label.isConnected) document.body.append(label);
+      label.click();
+    };
+  })();
+  const puedeVibrar = () => typeof navigator.vibrate === 'function' || Boolean(toqueIos);
   function haptic(pattern = 10) {
-    if (settings.ultra) return;
-    if (settings.haptics && typeof navigator.vibrate === 'function') {
-      try { navigator.vibrate(pattern); } catch { /* sin permiso */ }
-    }
+    if (settings.ultra || !settings.haptics) return;
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+      else toqueIos?.();
+    } catch { /* sin permiso */ }
   }
 
   const getTrack = (id) => state.trackMap.get(id);
@@ -1909,7 +1934,7 @@
   const atkDead = (track) => Boolean(track?.deadAt && Date.now() - track.deadAt < 600000);
   // v100: «Solo fuentes sin anuncios» apaga las canciones que suenan con el reproductor de YouTube
   const ytBlocked = (track) => track?.atkSource === 'yt' && settings.noAds === true;
-  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) && !ytBlocked(track) : navigator.onLine || isDownloaded(track));
+  const isPlayable = (track) => (track?.atk ? settings.atk === true && navigator.onLine && !atkDead(track) && !ytBlocked(track) : navigator.onLine || isDownloaded(track) || Boolean(track && colchon.de(track)));
   const unplayableMessage = (track) => (track?.atk && settings.atk && ytBlocked(track)
     ? 'Esta canción suena con el reproductor de YouTube y tienes activado «Solo fuentes sin anuncios».'
     : track?.atk && settings.atk && atkDead(track)
@@ -2297,7 +2322,152 @@
      v90: antes eran hasta 4 copias (8–10 MB cada una) en la memoria de la página: en iPhone, junto con
      lo demás, el navegador acababa cerrando la página. */
   const LOCAL_AUDIO_MAX = 3;
-  const audioSrc = (track) => offline.urls.get(cacheKey(track.src)) || salto.url(track);
+  const audioSrc = (track) => offline.urls.get(cacheKey(track.src)) || colchon.de(track) || salto.url(track);
+
+  /* v127: la música que viene, entera en la memoria (iPhone/iPad).
+     Con la pantalla bloqueada, iOS congela la app en cuanto deja de salir sonido. Al terminar una canción (o al
+     adelantar a un punto sin cargar) había que pedir audio a la red justo en ese silencio: iOS la congelaba a media
+     carga y no seguía hasta volver a abrir Liquid. Ahora, mientras suena una, se baja entera la siguiente y también
+     la que suena: cambiar de canción o adelantar ya no necesita la red.
+     Una descarga a la vez, después de que la canción tenga de sobra, y como mucho 3 en memoria (~8 MB cada una). */
+  const colchon = {
+    TOPE: 26e6,
+    MARGEN_S: 20,
+    listas: new Map(),
+    fallos: new Map(),
+    enCurso: null,
+    puede(track) {
+      if (!IS_IOS || LAB_MODE || !settings.siempreLista || !track?.src) return false;
+      if (track.radio || track.file || isEmbedTrack(track) || !/^https?:/i.test(new URL(track.src, location.href).protocol)) return false;
+      return (this.fallos.get(track.id) || 0) < 3 && eq.cors.get(originOf(track.src)) !== false && !isDownloaded(track);
+    },
+    de(track) { return this.listas.get(track?.id) || ''; },
+    // Por orden de importancia: la siguiente, la que suena y, ya avanzada esta, la de después
+    quiere() {
+      const ahora = state.currentTrack;
+      const cola = [getTrack(state.queue[state.queueIndex + 1]), ahora];
+      if ((els.audio.currentTime || 0) > 45) cola.push(getTrack(state.queue[state.queueIndex + 2]));
+      return cola.filter((t, i) => t && cola.indexOf(t) === i);
+    },
+    // La que suena tiene audio de sobra: se puede usar la red para otra cosa sin que se corte
+    holgada() {
+      const audio = els.audio;
+      if (/^blob:/.test(audio.getAttribute('src') || '')) return true;
+      if (audio.paused || audio.readyState < 3) return false;
+      const ahora = audio.currentTime;
+      const margen = cargadoHasta(audio, ahora) - ahora;
+      // Si el teléfono nunca guarda tanto por delante, basta con que lleve un rato sonando sin cortes
+      return margen >= Math.min(this.MARGEN_S, Math.max(0, getDuration() - ahora - 1)) || (ahora > 25 && margen >= 6);
+    },
+    revisar() {
+      if (!IS_IOS || !state.currentTrack) return;
+      const quiero = this.quiere();
+      // Con sitio de sobra se conserva la anterior: «anterior» también es inmediato
+      this.limpiar(quiero.length < 3 ? [...quiero, getTrack(state.queue[state.queueIndex - 1])].filter(Boolean) : quiero);
+      if (this.enCurso) {
+        if (quiero.includes(this.enCurso.track)) return;
+        this.enCurso.control.abort();
+        this.enCurso = null;
+      }
+      if (!navigator.onLine || DEVICE.saveData || navigator.connection?.saveData || !this.holgada()) return;
+      const falta = quiero.find((t) => !this.listas.has(t.id) && this.puede(t));
+      if (falta) this.bajar(falta);
+    },
+    async bajar(track) {
+      const control = new AbortController();
+      const tarea = { track, control };
+      this.enCurso = tarea;
+      const reloj = setTimeout(() => control.abort(), DL_STALL_MS);
+      try {
+        const r = await fetch(track.src, { mode: 'cors', signal: control.signal });
+        clearTimeout(reloj);
+        const largo = Number(r.headers.get('content-length')) || 0;
+        const tipo = r.headers.get('content-type') || '';
+        if (r.status !== 200 || /text|json|html/i.test(tipo) || largo > this.TOPE) {
+          control.abort();
+          this.fallos.set(track.id, 3); // no va a cambiar: no se insiste
+          return;
+        }
+        const blob = await readAudio(r, control);
+        if (blob.size < DL_MIN_BYTES || blob.size > this.TOPE || (largo && !r.headers.get('content-encoding') && blob.size !== largo)) throw new Error('incompleta');
+        if (this.enCurso !== tarea) return;
+        const audio = /^audio\//.test(blob.type) ? blob : new Blob([blob], { type: 'audio/mpeg' });
+        this.listas.set(track.id, URL.createObjectURL(audio));
+        // Era la que suena y estaba atascada: sigue desde la memoria, en el mismo segundo
+        if (state.currentTrack === track && state.wantsPlay && !state.isSeeking && els.audio.readyState < 3
+          && (!els.audio.paused || state.countedId !== track.id)) this.pasar();
+      } catch {
+        if (this.enCurso === tarea) this.fallos.set(track.id, (this.fallos.get(track.id) || 0) + 1);
+      } finally {
+        clearTimeout(reloj);
+        if (this.enCurso === tarea) {
+          this.enCurso = null;
+          setTimeout(() => this.revisar(), 400);
+        }
+      }
+    },
+    // La que suena pasa de la red a su copia en memoria. Devuelve false si no hay copia o ya sonaba desde ella
+    pasar(segundo = state.pendingSeek ?? els.audio.currentTime) {
+      const url = this.de(state.currentTrack);
+      const deck = els.audio;
+      if (!url || deck.getAttribute('src') === url || (deck.getAttribute('src') || '').startsWith('blob:')) return false;
+      errorLog.step('memoria');
+      state.pendingSeek = segundo || null;
+      deck.src = url;
+      applySpeed();
+      if (state.wantsPlay) play({ quiet: true });
+      return true;
+    },
+    // La que suena está atascada y aún no hay copia: se baja ya, por delante de cualquier otra, y al llegar sigue
+    // sola. Devuelve true mientras esté en ello. Un solo intento: si falla, siguen los remedios de siempre
+    rescatar() {
+      const track = state.currentTrack;
+      if (this.enCurso && this.enCurso.track === track) return true;
+      if (!navigator.onLine || !this.puede(track) || this.fallos.get(track.id) || this.de(track)) return false;
+      this.enCurso?.control.abort();
+      errorLog.step('rescate');
+      this.bajar(track);
+      return true;
+    },
+    // Su copia no se pudo leer: fuera, y la canción vuelve a pedirse a la red
+    descartar(track) {
+      const url = this.de(track);
+      if (!url || els.audio.getAttribute('src') !== url) return false;
+      this.listas.delete(track.id);
+      this.fallos.set(track.id, 3);
+      URL.revokeObjectURL(url);
+      return true;
+    },
+    limpiar(quiero) {
+      const usadas = new Set(decks.map((deck) => deck.getAttribute('src')));
+      for (const [id, url] of this.listas) {
+        if (usadas.has(url) || (settings.siempreLista && quiero.some((t) => t.id === id))) continue;
+        URL.revokeObjectURL(url);
+        this.listas.delete(id);
+      }
+    },
+    init() {
+      if (!IS_IOS || LAB_MODE) return;
+      // «timeupdate» llega aunque la pantalla esté bloqueada; los temporizadores, no siempre
+      let ultimo = 0;
+      const mirar = (event) => {
+        if (event.target !== els.audio || (event.type === 'timeupdate' && Date.now() - ultimo < 2000)) return;
+        ultimo = Date.now();
+        this.revisar();
+      };
+      ['timeupdate', 'progress', 'suspend'].forEach((tipo) => document.addEventListener(tipo, mirar, true));
+      window.addEventListener('online', () => { this.fallos.clear(); this.revisar(); });
+    }
+  };
+  // Hasta qué segundo hay audio cargado sin huecos a partir de «desde» (si ahí no hay nada, «desde»)
+  function cargadoHasta(audio, desde) {
+    try {
+      for (let i = 0; i < audio.buffered.length; i++) {
+        if (audio.buffered.start(i) <= desde + 0.3 && audio.buffered.end(i) > desde) return audio.buffered.end(i);
+      }
+    } catch { /* sin datos aún */ }
+    return desde;
+  }
 
   /* v122: empezar a sonar antes. saltos.json dice cuánto ocupa la portada incrustada de cada MP3; el service worker
      entrega el archivo sin ella (sw.js, «?lq=») y puede tener preparados los primeros segundos de las que
@@ -2380,7 +2550,8 @@
   // Prepara la que suena y la siguiente: al tocarlas, ya están listas
   function warmLocalAudio() {
     if (!offline.downloaded.size && !misArchivos.hay()) return;
-    [0, 1].forEach((step) => {
+    // En iPhone también la de después: pulsar «siguiente» dos veces con la pantalla bloqueada no espera a nada
+    (IS_IOS ? [0, 1, 2] : [0, 1]).forEach((step) => {
       const track = getTrack(state.queue[state.queueIndex + step]);
       if (track && isDownloaded(track)) localAudioUrl(track);
     });
@@ -2392,14 +2563,20 @@
   const LOCAL_FIRST_WAIT_MS = 2500;
   function loadLocalFirst(track) {
     const deck = els.audio;
-    deck.removeAttribute('src');
-    deck.load();
+    // v127: en iPhone, mientras se lee, sigue sonando la anterior esas décimas: si el sonido para con la
+    // pantalla bloqueada, iOS congela la app y la canción descargada no llegaba a empezar
+    state.sigueAnterior = IS_IOS && !deck.paused && !deck.ended && Boolean(deck.getAttribute('src'));
+    if (!state.sigueAnterior) {
+      deck.removeAttribute('src');
+      deck.load();
+    }
     state.localLoading = track;
     let settled = false;
     const useUrl = (url) => {
       settled = true;
       if (state.localLoading === track) state.localLoading = null;
       if (state.currentTrack !== track || els.audio !== deck) return;
+      state.sigueAnterior = false;
       state.localTried = true;
       deck.src = url;
       applySpeed();
@@ -11162,6 +11339,8 @@
     state.silentFail = false;
     state.localTried = false;
     state.localLoading = null;
+    state.sigueAnterior = false;
+    state.abortos = 0;
     // Descargada: suena desde el propio teléfono. v90: si su copia aún no está preparada, se lee primero del
     // teléfono SIN pedir nada a la red (antes se pedía a la red y se cambiaba después: gastaba datos y, con
     // poca cobertura, la canción descargada se quedaba cargando)
@@ -11289,11 +11468,13 @@
     const current = state.currentTrack;
     // v90: se está leyendo su copia del teléfono: sonará sola en cuanto esté (en unas décimas).
     // play() sin dirección deja el reproductor «desbloqueado» por el toque (iPhone) y no hace ruido
-    if (current && state.localLoading === current && !deck.getAttribute('src')) {
+    if (current && state.localLoading === current && (state.sigueAnterior || !deck.getAttribute('src'))) {
       els.playBtn.classList.add('is-loading');
-      deck.play().catch(() => {});
+      if (!state.sigueAnterior) deck.play().catch(() => {});
       return;
     }
+    // v127: tras una pausa larga, iOS ya cerró la conexión de la canción. Si está en memoria, sigue desde ahí
+    if (deck.paused && colchon.pasar()) return;
     if (current && isDownloaded(current) && !/^blob:/.test(deck.getAttribute('src') || '')) {
       const local = offline.urls.get(cacheKey(current.src));
       if (local) {
@@ -11316,14 +11497,25 @@
       if (fadeIn) rampGain(deck, 0, 1, 260);
     } catch (error) {
       // AbortError: se cambió de canción antes de empezar a sonar; no es un fallo real.
-      if (error.name === 'AbortError') return;
+      if (error.name === 'AbortError') {
+        // v127: iOS también corta así el arranque de la canción que sí se quería (cambio de canción con la
+        // pantalla bloqueada). Si sigue siendo la misma y no suena, se vuelve a intentar
+        if (IS_IOS && state.wantsPlay && deck === els.audio && deck.paused && state.currentTrack === current && !state.localLoading && (state.abortos = (state.abortos || 0) + 1) <= 3) {
+          setTimeout(() => { if (state.wantsPlay && els.audio === deck && deck.paused && state.currentTrack === current) play({ quiet: true }); }, 250 * state.abortos);
+        }
+        return;
+      }
       // v95: el navegador no dejó sonar. Antes la app seguía «queriendo sonar» y le decía a la pantalla de
       // bloqueo que sonaba: el botón ▶/❚❚ quedaba al revés y parecía que los controles no funcionaban
       if (error.name === 'NotAllowedError' && deck === els.audio && deck.paused) {
         state.wantsPlay = false;
         setPlayingUI(false);
         syncPlaybackState(true);
-        if (document.hidden) errorLog.add('El sistema no dejó reproducir con la app en segundo plano', state.currentTrack?.id || '');
+        if (document.hidden) {
+          errorLog.add('El sistema no dejó reproducir con la app en segundo plano', state.currentTrack?.id || '');
+          // v127: cuenta como interrupción: se reintenta en un momento y, si no, suena sola al volver a Liquid
+          if (!quiet) interruption.start();
+        } else sonarAlTocar(state.currentTrack);
       }
       // Con el ecualizador, un servidor sin CORS se resuelve solo (vuelve a sonar sin ecualizar)
       if (eqDecks.includes(deck) && error.name !== 'NotAllowedError') return;
@@ -11331,13 +11523,28 @@
       if (quiet) return;
       console.error('[Liquid] No se pudo reproducir:', error);
       if (error.name === 'NotAllowedError') {
-        showToast('El navegador bloqueó la reproducción automática. Toca reproducir para escuchar.');
+        showToast('Toca la pantalla y empieza a sonar.');
       } else if (!navigator.onLine && !isDownloaded(current)) {
         showToast('Sin conexión: esta canción no está descargada.');
       } else {
         showToast('No se pudo cargar esta canción. Vuelve a intentarlo en un momento o prueba con otra.', { label: '¿Por qué?', run: () => diagnostico.abrir() });
       }
     }
+  }
+
+  // v127: el navegador pide un toque para sonar (al abrir un enlace, tras actualizar o si otra app tenía el
+  // audio): vale cualquiera, no hace falta encontrar el botón ▶. Un toque que ya hace sonar algo no se pisa
+  let alTocar = null;
+  function sonarAlTocar(track) {
+    if (alTocar) document.removeEventListener('click', alTocar);
+    const oir = () => {
+      document.removeEventListener('click', oir);
+      alTocar = null;
+      if (state.currentTrack === track && els.audio.paused && !state.wantsPlay && !state.userPaused) play({ quiet: true });
+    };
+    alTocar = oir;
+    // En la vuelta siguiente: el toque que acaba de fallar no cuenta como «el próximo»
+    setTimeout(() => { if (alTocar === oir) document.addEventListener('click', oir); }, 0);
   }
 
   function togglePlay() {
@@ -11435,6 +11642,8 @@
   }
 
   function handleEnded() {
+    // La que terminó es la anterior, que sonaba mientras se leía la descargada: esa ya viene
+    if (state.sigueAnterior) return;
     if (sleep.endOfTrack) {
       finishSleep();
       // La siguiente queda preparada (sin sonar): al pulsar reproducir o al volver a abrir sigue por ahí
@@ -11464,11 +11673,20 @@
   function seekTo(seconds) {
     if (state.currentTrack?.radio) return;
     resume.target = null;
-    if (Number.isFinite(els.audio.duration)) {
-      els.audio.currentTime = seconds;
-    } else {
-      state.pendingSeek = seconds; // se aplicará cuando lleguen los metadatos
+    // v127: adelantar a un punto que aún no llegó de la red: si la canción está en memoria, se salta ahí sin
+    // esperar (en iPhone, con la pantalla bloqueada, esa espera la dejaba cargando para siempre)
+    if (cargadoHasta(els.audio, seconds) > seconds || !colchon.pasar(seconds)) {
+      if (Number.isFinite(els.audio.duration)) {
+        els.audio.currentTime = seconds;
+      } else {
+        state.pendingSeek = seconds; // se aplicará cuando lleguen los metadatos
+      }
+      // Sin copia y con la pantalla bloqueada, el tiempo apremia: se empieza a bajar ya
+      if (IS_IOS && document.hidden && state.wantsPlay && cargadoHasta(els.audio, seconds) <= seconds && !/^blob:/.test(els.audio.getAttribute('src') || '')) colchon.rescatar();
     }
+    stallGuard.reset();
+    // La barra de la pantalla de bloqueo va ya al segundo nuevo, sin esperar a que cargue
+    updatePositionStateNow();
     updateProgressUI(seconds, getDuration());
     syncLyrics(seconds, true);
   }
@@ -12258,8 +12476,7 @@ void main() {
     let frame = 0;
     let ultimo = 0;
 
-    // En el Surrealista no: su escena (sol, nubes, suelo) lo taparía entero y la gráfica trabajaría para nada
-    const activo = () => settings.liquido !== false && !settings.ultra && document.documentElement.dataset.theme !== 'chrome';
+    const activo = () => settings.liquido !== false && !settings.ultra;
     const quieto = () => settings.motion === false || reducedMotion();
     const hex = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(', ')})`;
     const deCss = (valor, fallback) => {
@@ -12981,8 +13198,7 @@ void main() {
         a: read('--viz-a') || read('--accent') || colors.a,
         b: read('--viz-b') || read('--accent-2') || colors.b,
         c: read('--viz-c'),
-        glow: 0, // el resplandor (shadowBlur) era lo más costoso de dibujar
-        reflect: read('--viz-reflect') === '1'
+        glow: 0 // el resplandor (shadowBlur) era lo más costoso de dibujar
       };
       draw();
     }
@@ -13042,15 +13258,14 @@ void main() {
       if (!bars.length || !width || !height) return;
       const barWidth = (width - GAP * (bars.length - 1)) / bars.length;
       const radius = Math.min(3, barWidth / 2);
-      // Con reflejo, las barras ocupan la parte de arriba y se reflejan como en un suelo de cromo
-      const base = colors.reflect ? height * 0.72 : height;
+      const base = height;
 
       const gradient = ctx.createLinearGradient(0, base, 0, 0);
       gradient.addColorStop(0, colors.a);
       if (colors.c) gradient.addColorStop(0.55, colors.c);
       gradient.addColorStop(1, colors.b);
       ctx.fillStyle = gradient;
-      ctx.shadowColor = colors.reflect ? colors.b : colors.a;
+      ctx.shadowColor = colors.a;
       ctx.shadowBlur = colors.glow;
 
       const rect = (x, y, w, h, radii) => {
@@ -13067,20 +13282,6 @@ void main() {
         const barHeight = Math.max(3, value * (base - colors.glow / 2));
         rect(i * (barWidth + GAP), base - barHeight, barWidth, barHeight, [radius, radius, 0, 0]);
       });
-
-      if (!colors.reflect) return;
-      const mirror = ctx.createLinearGradient(0, base, 0, height);
-      mirror.addColorStop(0, colors.b);
-      mirror.addColorStop(1, 'transparent');
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = mirror;
-      bars.forEach((value, i) => {
-        const barHeight = Math.min(height - base - 1, Math.max(2, value * (base - colors.glow / 2) * 0.45));
-        rect(i * (barWidth + GAP), base + 1, barWidth, barHeight, [0, 0, radius, radius]);
-      });
-      ctx.restore();
     }
 
     function start() {
@@ -13110,14 +13311,12 @@ void main() {
   })();
 
   /* ---------- Temas: Taller de temas ----------
-     Tres de base: Surrealista (cromo; fijo, no se borra ni se edita), Claro y Oscuro. Como máximo 4
-     temas en total: los 3 que no son el Surrealista se editan, se borran y se crean desde cero.
+     Cuatro de base: Gota, Noche, Claro y Oscuro. Como máximo 5; todos se editan y se borran (siempre queda uno).
+     v127: el Surrealista y su escena animada se quitaron; quien lo tenía puesto pasa a Gota.
      Un tema son 9 datos (nombre, 3 colores, forma, letra de títulos, ambiente, vidrio y cuánto tiñe la
      portada); de ahí se calculan todas las variables de color con contraste garantizado. Pintarlo es
      escribir un solo <style> (nada se anima ni se recalcula mientras suena la música): no pesa nada.
      El CSS calculado se guarda para que index.html lo ponga antes de pintar (sin parpadeo). */
-  const TEMA_SURREAL = 'chrome';
-  // v115: 5 (con Gota de serie siguen quedando sitio para uno propio)
   const TEMAS_MAX = 5;
   const TEMA_FUENTES = {
     geist: { label: 'Geist', title: "'Geist', 'Inter', system-ui, sans-serif", brand: "'Geist', 'Inter', system-ui, sans-serif" },
@@ -13230,7 +13429,7 @@ void main() {
 
   function cssTema(t) {
     const p = paletaTema(t);
-    const sel = ':root[data-theme]:not([data-theme="chrome"])';
+    const sel = ':root[data-theme][data-theme]'; // dos veces: tiene que ganar a [data-theme="minimal"]
     const vars = Object.entries(p.vars).map(([k, v]) => `${k}:${v}`).join(';');
     return { base: p.claro ? 'minimal' : 'dark', css: `${sel}{${vars}}${sel} .bg-glow{background:${p.fondo}}` };
   }
@@ -13240,38 +13439,36 @@ void main() {
     borrador: null, // tema que se está editando (se ve en vivo)
     cargar() {
       const guardados = storage.get(KEYS.temas, null);
-      this.lista = (Array.isArray(guardados) ? guardados : TEMAS_DE_BASE).slice(0, TEMAS_MAX - 1).map((t) => limpiarTema(t));
+      this.poner(Array.isArray(guardados) ? guardados : TEMAS_DE_BASE);
+    },
+    // Nunca vacía: sin el Surrealista fijo, alguno tiene que quedar
+    poner(lista) {
+      this.lista = lista.slice(0, TEMAS_MAX).map((t) => limpiarTema(t));
+      if (!this.lista.length) this.lista = [limpiarTema(TEMA_GOTA)];
     },
     guardar() {
       storage.set(KEYS.temas, this.lista);
       storage.set(KEYS.temasCambio, Date.now());
     },
-    todos() {
-      return [{ id: TEMA_SURREAL, name: 'Surrealista', fijo: true }, ...this.lista];
-    },
     de(id) {
       return this.lista.find((t) => t.id === id) || null;
+    },
+    // El que se usa si el elegido ya no existe
+    deSerie() {
+      return this.de('gota') || this.de('noche') || this.lista[0];
     }
   };
 
   // Los temas viejos se traducen al de base más parecido
   const TEMAS_VIEJOS = { minimal: 'claro', yem: 'oscuro', ebano: 'oscuro' };
   function temaActivo() {
-    const id = storage.get(KEYS.theme, temas.de('gota') ? 'gota' : temas.de('noche') ? 'noche' : TEMA_SURREAL);
+    const id = storage.get(KEYS.theme, null) || temas.deSerie().id;
     return TEMAS_VIEJOS[id] || id;
   }
 
   function pintarTema(t) {
     const root = document.documentElement;
     let style = document.getElementById('lbTemaVars');
-    if (!t) {
-      root.dataset.theme = TEMA_SURREAL;
-      delete root.dataset.tfont;
-      if (style) style.textContent = '';
-      window.lbLoadFonts?.(TEMA_SURREAL, settings.font);
-      if (els.metaTheme) els.metaTheme.setAttribute('content', '#0d0e12');
-      return null;
-    }
     const { base, css } = cssTema(t);
     if (!style) {
       style = document.createElement('style');
@@ -13298,8 +13495,15 @@ void main() {
     const letra = settings.font === 'street';
     if (letra) { settings.font = 'moderna'; saveSettings(); applyLook(); }
     if (antes && (cambia || letra)) {
-      setTimeout(() => showToast('Liquid estrena diseño: más limpio y ligero. Puedes volver al anterior en Ajustes → Apariencia.'), 2500);
+      setTimeout(() => showToast('Liquid estrena diseño: más limpio y ligero. Cámbialo cuando quieras en Ajustes → Apariencia.'), 2500);
     }
+  }
+
+  // v127: el Surrealista ya no existe. Quien lo tenía puesto pasa a Gota (que vuelve a su lista si cabe)
+  function sinSurrealista() {
+    if (storage.get(KEYS.theme, null) !== 'chrome') return;
+    if (!temas.de('gota') && temas.lista.length < TEMAS_MAX) { temas.lista.unshift(limpiarTema(TEMA_GOTA)); temas.guardar(); }
+    storage.set(KEYS.theme, temas.deSerie().id);
   }
 
   // v115: una sola vez, el tema Gota (quien usaba Noche o nada pasa a Gota; Noche sigue en la lista)
@@ -13307,9 +13511,9 @@ void main() {
     const MARCA = 'liquidbrush:diseno-v115';
     if (storage.get(MARCA, false)) return;
     storage.set(MARCA, true);
-    if (!temas.de('gota')) { temas.lista.unshift(limpiarTema(TEMA_GOTA)); temas.lista = temas.lista.slice(0, TEMAS_MAX - 1); temas.guardar(); }
+    if (!temas.de('gota')) { temas.lista.unshift(limpiarTema(TEMA_GOTA)); temas.lista = temas.lista.slice(0, TEMAS_MAX); temas.guardar(); }
     const antes = storage.get(KEYS.theme, null);
-    // Solo quien seguía con el de serie (Noche) o sin elegir: un tema elegido a propósito (Surrealista, Claro, propio) se respeta
+    // Solo quien seguía con el de serie (Noche) o sin elegir: un tema elegido a propósito (Claro, propio) se respeta
     if (!antes || antes === 'noche') {
       storage.set(KEYS.theme, 'gota');
     }
@@ -13317,15 +13521,12 @@ void main() {
 
   function applyTheme(id) {
     if (TEMAS_VIEJOS[id]) id = TEMAS_VIEJOS[id];
-    let t = temas.de(id);
-    // Un tema que ya no existe (borrado en otro dispositivo): vuelve al Surrealista
-    if (!t) id = TEMA_SURREAL;
-    if (id === TEMA_SURREAL) t = null;
+    // Un tema que ya no existe (borrado en otro dispositivo, o el Surrealista de antes): el de serie
+    const t = temas.de(id) || temas.deSerie();
     const pintado = pintarTema(t);
-    storage.set(KEYS.theme, id);
+    storage.set(KEYS.theme, t.id);
     // Para index.html: el CSS listo para ponerlo antes de pintar la primera vez
-    if (pintado) storage.set(KEYS.temaCss, { id, base: pintado.base, font: t.font, css: pintado.css });
-    else { try { localStorage.removeItem(KEYS.temaCss); } catch { /* sin acceso */ } }
+    storage.set(KEYS.temaCss, { id: t.id, base: pintado.base, font: t.font, css: pintado.css });
     renderTemaStrip();
     requestAnimationFrame(() => visualizer.refreshColors());
   }
@@ -13336,20 +13537,16 @@ void main() {
     else change();
   }
 
-  // Miniatura de un tema: fondo, acento y brillo (el Surrealista, de cromo)
+  // Miniatura de un tema: fondo, acento y brillo
   function muestraTema(t) {
     const m = makeEl('span', 'tema-muestra');
     m.setAttribute('aria-hidden', 'true');
-    if (!t) {
-      m.classList.add('is-cromo');
-    } else {
-      const p = paletaTema(t);
-      m.style.setProperty('--m-bg', t.bg);
-      m.style.setProperty('--m-surface', p.vars['--surface-2']);
-      m.style.setProperty('--m-accent', p.vars['--accent']);
-      m.style.setProperty('--m-glow', p.vars['--accent-2']);
-      m.style.setProperty('--m-radius', `${Math.round(TEMA_FORMAS[t.shape] / 2.5)}px`);
-    }
+    const p = paletaTema(t);
+    m.style.setProperty('--m-bg', t.bg);
+    m.style.setProperty('--m-surface', p.vars['--surface-2']);
+    m.style.setProperty('--m-accent', p.vars['--accent']);
+    m.style.setProperty('--m-glow', p.vars['--accent-2']);
+    m.style.setProperty('--m-radius', `${Math.round(TEMA_FORMAS[t.shape] / 2.5)}px`);
     m.append(makeEl('span', 'tema-muestra-bar'), makeEl('span', 'tema-muestra-dot'), makeEl('span', 'tema-muestra-dot is-glow'));
     return m;
   }
@@ -13357,25 +13554,21 @@ void main() {
   function renderTemaStrip() {
     if (!els.temaStrip) return;
     const activo = temaActivo();
-    const cards = temas.todos().map((t) => {
+    const cards = temas.lista.map((t) => {
       const card = makeEl('div', 'tema-card');
       const pick = makeEl('button', 'tema-pick');
       pick.type = 'button';
       pick.setAttribute('role', 'radio');
       pick.setAttribute('aria-checked', String(t.id === activo));
       pick.dataset.tema = t.id;
-      pick.append(muestraTema(t.fijo ? null : t), makeEl('span', 'tema-name', t.name));
-      if (t.fijo) pick.append(makeEl('span', 'tema-tag', 'Fijo'));
-      card.append(pick);
-      if (!t.fijo) {
-        const edit = makeButton('tema-edit', 'tema-edit', `Editar «${t.name}»`, 'edit');
-        edit.dataset.tema = t.id;
-        card.append(edit);
-      }
+      pick.append(muestraTema(t), makeEl('span', 'tema-name', t.name));
+      const edit = makeButton('tema-edit', 'tema-edit', `Editar «${t.name}»`, 'edit');
+      edit.dataset.tema = t.id;
+      card.append(pick, edit);
       card.classList.toggle('is-active', t.id === activo);
       return card;
     });
-    if (temas.lista.length < TEMAS_MAX - 1) {
+    if (temas.lista.length < TEMAS_MAX) {
       const nuevo = makeEl('button', 'tema-card tema-new');
       nuevo.type = 'button';
       nuevo.dataset.tema = '+';
@@ -13384,9 +13577,9 @@ void main() {
     }
     els.temaStrip.replaceChildren(...cards);
     if (els.temaHint) {
-      els.temaHint.textContent = temas.lista.length >= TEMAS_MAX - 1
+      els.temaHint.textContent = temas.lista.length >= TEMAS_MAX
         ? 'Tienes 5 temas, el máximo. Borra uno (lápiz › Borrar) para crear otro.'
-        : 'Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca Claro y Oscuro con el lápiz.';
+        : 'Toca uno para usarlo. Crea el tuyo con «Crear tema» o retoca cualquiera con el lápiz.';
     }
   }
 
@@ -13497,15 +13690,15 @@ void main() {
   function abrirTaller(id) {
     if (!els.temaDialog) return;
     const existente = id && id !== '+' ? temas.de(id) : null;
-    if (!existente && temas.lista.length >= TEMAS_MAX - 1) {
-      showToast('Ya tienes 4 temas. Borra uno para crear otro.');
+    if (!existente && temas.lista.length >= TEMAS_MAX) {
+      showToast('Ya tienes 5 temas. Borra uno para crear otro.');
       return;
     }
     taller.id = existente ? existente.id : `t${Date.now().toString(36)}`;
     taller.nuevo = !existente;
     taller.guardado = false;
     els.temaTitle.textContent = existente ? `Editar «${existente.name}»` : 'Crear tema';
-    els.temaDelete.hidden = !existente;
+    els.temaDelete.hidden = !existente || temas.lista.length < 2; // siempre queda uno
     els.temaImport.value = '';
     els.temaSongSeed.disabled = !(state.currentTrack && colorCache.get(state.currentTrack.id));
     const actual = temas.de(temaActivo());
@@ -13560,19 +13753,19 @@ void main() {
       let t;
       if (semilla === 'song') t = temaDeCancion(actual);
       else if (semilla === 'random') t = temaAlAzar(actual);
-      else t = limpiarTema({ ...TEMAS_DE_BASE[semilla === 'light' ? 0 : 1], name: actual.name }, taller.id);
+      else t = limpiarTema({ ...TEMAS_DE_BASE.find((b) => b.id === (semilla === 'light' ? 'claro' : 'oscuro')), name: actual.name }, taller.id);
       if (!t) { showToast('Pon una canción y vuelve a tocar «De la canción».'); return; }
       llenarEditor(t);
       haptic(10);
     });
     els.temaDelete.addEventListener('click', () => {
       const t = temas.de(taller.id);
-      if (!t || !confirm(`¿Borrar el tema «${t.name}»? Podrás crear otro en su lugar.`)) return;
+      if (!t || temas.lista.length < 2 || !confirm(`¿Borrar el tema «${t.name}»? Podrás crear otro en su lugar.`)) return;
       temas.lista = temas.lista.filter((x) => x.id !== t.id);
       temas.guardar();
       taller.guardado = true;
       els.temaDialog.close();
-      applyTheme(temaActivo() === t.id ? TEMA_SURREAL : temaActivo());
+      applyTheme(temaActivo());
       showToast(`Tema «${t.name}» borrado.`);
       cuenta.sincronizar?.();
     });
@@ -13592,33 +13785,6 @@ void main() {
       llenarEditor({ ...t, id: taller.id });
       showToast(`Tema «${t.name}» cargado: guárdalo si te gusta.`);
     });
-  }
-
-  /* ---------- Escena surrealista: los ojos siguen el cursor ---------- */
-  function setupSurrealEyes() {
-    const irises = [...document.querySelectorAll('.eye-iris')];
-    if (!irises.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.matchMedia('(pointer: fine)').matches) return; // en táctil no hay cursor que seguir
-    let pointer = null;
-    let frameId = null;
-
-    const update = () => {
-      frameId = null;
-      irises.forEach((iris) => {
-        const rect = iris.closest('.eye').getBoundingClientRect();
-        if (!rect.width) return; // escena oculta en los demás temas
-        const dx = pointer.x - (rect.left + rect.width / 2);
-        const dy = pointer.y - (rect.top + rect.height / 2);
-        const distance = Math.hypot(dx, dy) || 1;
-        const reach = Math.min(1, distance / 260);
-        iris.style.transform = `translate(${(dx / distance) * 16 * reach}px, ${(dy / distance) * 9 * reach}px)`;
-      });
-    };
-
-    window.addEventListener('pointermove', (event) => {
-      pointer = { x: event.clientX, y: event.clientY };
-      if (!frameId) frameId = requestAnimationFrame(update);
-    }, { passive: true });
   }
 
   /* ---------- Interrupciones de audio (otra app con sonido, llamadas) ---------- */
@@ -13697,6 +13863,8 @@ void main() {
     // lenta eso cortaba y reiniciaba canciones que solo estaban cargando. Ahora, mientras sigan llegando datos
     // (el búfer crece), se espera; solo se actúa tras ~10 s sin avanzar y sin recibir nada.
     const STILL_TICKS = 4;
+    // v127: en iPhone con la pantalla bloqueada no hay 10 s: iOS congela antes la app que no suena
+    const paciencia = () => (IS_IOS && document.hidden ? 2 : STILL_TICKS);
     let lastTime = -1;
     let lastBuffered = -1;
     let still = 0;
@@ -13718,10 +13886,16 @@ void main() {
       if (!navigator.onLine && !isDownloaded(state.currentTrack)) return;
       const time = audio.currentTime;
       if (Math.abs(time - lastTime) > 0.05) { lastTime = time; lastBuffered = bufferedEnd(audio); still = 0; attempts = 0; return; }
+      // v127: parada justo en el final y sin avisar de que terminó (pasa con la pantalla bloqueada: «−0:00» y
+      // ahí se quedaba): cuenta como terminada
+      if (Number.isFinite(audio.duration) && audio.duration > 5 && time >= audio.duration - 0.6) {
+        if (++still >= 2) { reset(); handleEnded(); }
+        return;
+      }
       // Sigue descargando: está cargando, no atascada
       const buffered = bufferedEnd(audio);
       if (buffered > lastBuffered + 0.05) { lastBuffered = buffered; still = 0; return; }
-      if (++still < STILL_TICKS) return;
+      if (++still < paciencia()) return;
       still = 0;
       attempts++;
       errorLog.add(`Audio atascado (intento ${attempts})`, state.currentTrack?.id || '');
@@ -13732,6 +13906,7 @@ void main() {
         useLocalCopy(current, true);
         return;
       }
+      if (colchon.pasar(time) || colchon.rescatar()) return;
       if (attempts === 1) {
         try { audio.currentTime = time + 0.01; } catch { /* sin datos aún */ }
         audio.play().catch(() => {});
@@ -13750,7 +13925,25 @@ void main() {
     function start() {
       if (!timer && !LAB_MODE) timer = setInterval(tick, CHECK_MS);
     }
-    return { reset, start };
+    // v127: al volver a Liquid (iPhone) no se esperan 10 s: si debía sonar y no avanza, se arregla en el momento
+    function alVolver() {
+      const audio = els.audio;
+      const track = state.currentTrack;
+      if (!IS_IOS || !track || !state.wantsPlay || audio.ended || state.localLoading) return;
+      const antes = audio.currentTime;
+      setTimeout(() => {
+        if (document.hidden || els.audio !== audio || state.currentTrack !== track || !state.wantsPlay || state.isSeeking) return;
+        // En pausa después de haber sonado (auriculares fuera, una llamada) decide «interruption», no esto
+        if (audio.paused) { if (state.countedId !== track.id) play({ quiet: true }); return; }
+        if (Math.abs(audio.currentTime - antes) > 0.05 || audio.readyState >= 3 || !navigator.onLine) return;
+        errorLog.step('volver-atascada');
+        if (colchon.pasar() || colchon.rescatar()) return;
+        state.pendingSeek = state.pendingSeek ?? audio.currentTime;
+        audio.load();
+        audio.play().catch(() => {});
+      }, 1200);
+    }
+    return { reset, start, alVolver };
   })();
 
   // v81: pantalla de bloqueo (iOS y Android). Antes, al cambiar de canción salía el título nuevo con la
@@ -13775,12 +13968,33 @@ void main() {
     });
   }
 
+  // v127: el verso que suena, en la pantalla de bloqueo: ocupa el sitio del artista mientras se canta
+  const letraBloqueo = {
+    verso: '',
+    mirar(time) {
+      const track = state.currentTrack;
+      if (!track || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+      const lineas = settings.letraBloqueo && document.hidden && state.lyrics?.synced ? state.lyrics.lines : null;
+      let verso = '';
+      if (lineas) {
+        const ahora = time + 0.4 + lyricsOffset();
+        for (const linea of lineas) {
+          if (linea.time > ahora) break;
+          verso = linea.text || '';
+        }
+      }
+      if (verso === this.verso) return;
+      this.verso = verso;
+      setMediaMetadata(track);
+    }
+  };
+
   function setMediaMetadata(track) {
-    errorLog.step('bloqueo');
+    if (!letraBloqueo.verso) errorLog.step('bloqueo');
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
-        artist: track.artist,
+        artist: letraBloqueo.verso ? `♪ ${letraBloqueo.verso}` : track.artist,
         album: track.album,
         artwork: artworkOf(track)
       });
@@ -13791,6 +14005,7 @@ void main() {
 
   function updateMediaSession(track) {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    letraBloqueo.verso = '';
     setMediaMetadata(track);
     // Los controles se vuelven a registrar con cada canción: así «siguiente» no se queda atenuado
     applyMediaHandlers();
@@ -13838,7 +14053,7 @@ void main() {
       navigator.mediaSession.setPositionState({
         duration,
         playbackRate: els.audio.playbackRate || 1,
-        position: clamp(els.audio.currentTime, 0, duration)
+        position: clamp(state.pendingSeek ?? els.audio.currentTime, 0, duration)
       });
     } catch { /* valores fuera de rango */ }
   }
@@ -13937,6 +14152,7 @@ void main() {
       on(type, () => els.playBtn.classList.remove('is-loading'));
     });
     on('timeupdate', () => {
+      if (state.sigueAnterior) return;
       const time = els.audio.currentTime;
       trackListening(time);
       checkDjTransition();
@@ -13945,6 +14161,7 @@ void main() {
       updatePositionState();
       syncPlaybackState();
       resume.save();
+      letraBloqueo.mirar(time);
       // v80: con la app escondida (pantalla bloqueada, otra app) no se repinta nada: menos batería y
       // menos trabajo para el teléfono mientras suena en segundo plano. Al volver se pone al día.
       if (state.isSeeking || document.hidden) return;
@@ -14013,16 +14230,17 @@ void main() {
       }
       // Corte de red a mitad de canción: un reintento desde el mismo segundo
       const code = els.audio.error?.code;
-      if (navigator.onLine && !state.retried && (code === 2 || code === 4) && state.currentTrack) {
+      const deMemoria = colchon.descartar(state.currentTrack);
+      if (navigator.onLine && !state.retried && (code === 2 || code === 4 || deMemoria) && state.currentTrack) {
         state.retried = true;
-        const at = els.audio.currentTime || 0;
+        const at = state.pendingSeek ?? els.audio.currentTime ?? 0;
         const wantsPlay = state.wantsPlay;
         setTimeout(() => {
           state.pendingSeek = at;
           els.audio.src = audioSrc(state.currentTrack);
           els.audio.load();
           if (wantsPlay) play({ quiet: true });
-        }, 900);
+        }, IS_IOS && document.hidden ? 100 : 900);
         return;
       }
       const wasPlaying = document.body.classList.contains('is-playing');
@@ -14056,6 +14274,7 @@ void main() {
         if (resume.queueTimer) resume.flushQueue();
         return;
       }
+      stallGuard.alVolver();
       interruption.resume();
     });
     window.addEventListener('pagehide', () => {
@@ -14842,6 +15061,15 @@ void main() {
       settings.softPause = els.softPauseToggle.checked;
       saveSettings();
     });
+    els.siempreListaToggle.addEventListener('change', () => {
+      settings.siempreLista = els.siempreListaToggle.checked;
+      saveSettings();
+      colchon.revisar();
+    });
+    els.letraBloqueoToggle.addEventListener('change', () => {
+      settings.letraBloqueo = els.letraBloqueoToggle.checked;
+      saveSettings();
+    });
     els.normalizeToggle?.addEventListener('change', () => {
       settings.normalize = els.normalizeToggle.checked;
       saveSettings();
@@ -15068,14 +15296,18 @@ void main() {
         ];
       }
       if (IS_IOS) {
-        const share = DEVICE.browser === 'safari'
+        // v127: Safari 26 escondió Compartir dentro de ⋯. Su «OS 18_x» no sirve: Apple lo dejó congelado
+        const safari26 = DEVICE.browser === 'safari' && Number(/Version\/(\d+)/.exec(navigator.userAgent)?.[1]) >= 26;
+        const share = safari26 && DEVICE.device !== 'tablet'
+          ? 'Toca ⋯ (abajo a la derecha) y luego Compartir. Si ya ves el cuadrado con la flecha ↑, toca ese.'
+          : DEVICE.browser === 'safari'
           ? (DEVICE.device === 'tablet' ? 'Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha.' : 'Toca Compartir (el cuadrado con la flecha ↑), abajo en el centro.')
           : DEVICE.browser === 'chrome' ? 'Toca Compartir (el cuadrado con la flecha ↑), arriba a la derecha junto a la dirección.'
             : DEVICE.browser === 'firefox' ? 'Toca el menú ≡ (abajo a la derecha) y luego Compartir.'
               : 'Toca Compartir (el cuadrado con la flecha ↑) en el menú del navegador.';
         return [
           share,
-          'Desliza y elige «Añadir a pantalla de inicio».',
+          safari26 ? 'Desliza (o toca «Ver más») y elige «Añadir a pantalla de inicio». Deja encendido «Abrir como app web».' : 'Desliza y elige «Añadir a pantalla de inicio».',
           'Pulsa «Añadir» y abre Liquid desde su icono nuevo.'
         ];
       }
@@ -16791,12 +17023,13 @@ void main() {
                 taste.profile = null;
                 taste.save();
                 if (temasRemotos) {
-                  temas.lista = temasRemotos[1].slice(0, TEMAS_MAX - 1).map((t) => limpiarTema(t));
+                  temas.poner(temasRemotos[1]);
                   storage.set(KEYS.temas, temas.lista);
                   storage.set(KEYS.temasCambio, (temasRemotos[0] + BASE_MIN) * 60000);
                 }
                 if (aj.tema && aj.tema[1] !== tema) applyTheme(aj.tema[1]);
                 else if (temasRemotos) applyTheme(tema);
+                // Uno que aquí no existe (el Surrealista de un dispositivo sin actualizar): se corrige en la próxima subida
                 meta.tema = aj.tema?.[1];
                 if (laptopRemota) laptop.desdeCuenta(laptopRemota);
                 // Favoritas o playlists con canciones de Liquid ATK que llegan de otro dispositivo: se piden sus datos
@@ -19981,7 +20214,7 @@ void main() {
     els.plViewSelect.value = settings.plView;
     els.motionToggle.checked = settings.motion;
     if (els.liquidoToggle) els.liquidoToggle.checked = settings.liquido !== false;
-    const canVibrate = typeof navigator.vibrate === 'function';
+    const canVibrate = puedeVibrar();
     els.hapticsToggle.checked = settings.haptics && canVibrate;
     els.hapticsToggle.disabled = !canVibrate;
     els.hapticsHint.textContent = canVibrate
@@ -20057,10 +20290,11 @@ void main() {
     temas.cargar();
     disenoNuevo();
     disenoGota();
+    sinSurrealista();
     applyTheme(temaActivo());
   }
 
-  // Equipos modestos o "ahorro de datos": escena surrealista estática
+  // Equipos modestos o "ahorro de datos": menos adornos
   function detectLiteMode() {
     // Lo decide la detección del dispositivo (index.html): iPhone y iPad nunca entran aquí por sus núcleos
     autoLite = DEVICE.lowEnd || DEVICE.saveData || DEVICE.slowNet;
@@ -20674,6 +20908,19 @@ void main() {
         if (els.audio && els.audio.readyState < 3 && state.wantsPlay) return { estado: 'aviso', texto: `${nombre} todavía está cargando, desde ${de}.` };
         return { estado: 'ok', texto: `${nombre} está lista, desde ${de}.` };
       });
+
+      // v127: en iPhone, si la siguiente está lista para sonar con la pantalla bloqueada
+      if (IS_IOS) {
+        add('Lo que suena', 'La canción siguiente', async () => {
+          const t = getTrack(state.queue[state.queueIndex + 1]);
+          if (!t) return { estado: 'info', texto: 'No hay ninguna canción después de esta.' };
+          if (isDownloaded(t)) return { estado: 'ok', texto: 'Descargada: suena aunque bloquees el teléfono y sin internet.' };
+          if (colchon.de(t)) return { estado: 'ok', texto: 'Lista en la memoria: suena aunque bloquees el teléfono.' };
+          if (!settings.siempreLista) return { estado: 'aviso', texto: 'Se pedirá a internet al llegar. Con la pantalla bloqueada puede no empezar.', arreglo: 'Enciende «Siguiente siempre lista» en Ajustes, Sonido.' };
+          if (colchon.enCurso?.track === t) return { estado: 'ok', texto: 'Se está preparando.' };
+          return { estado: 'info', texto: 'Se prepara sola a los pocos segundos de sonar la actual.' };
+        });
+      }
 
       // Cada servidor de la biblioteca, con una canción suya
       CONFIG.sources.forEach((fuente, i) => {
@@ -27116,12 +27363,19 @@ void main() {
     applySpeed();
     els.speedSelect.value = String(settings.speed);
     els.softPauseToggle.checked = settings.softPause;
+    // v127: en iPhone la web no puede tocar el volumen: estos dos no harían nada. Y al revés, lo suyo solo sale ahí
+    els.normalizeToggle.closest('.setting').hidden = IS_IOS;
+    els.softPauseToggle.closest('.setting').hidden = IS_IOS;
+    els.siempreListaToggle.closest('.setting').hidden = !IS_IOS;
+    els.letraBloqueoToggle.closest('.setting').hidden = !('mediaSession' in navigator);
+    els.siempreListaToggle.checked = settings.siempreLista;
+    els.letraBloqueoToggle.checked = settings.letraBloqueo;
     if (els.normalizeToggle) els.normalizeToggle.checked = settings.normalize;
     els.autoFavToggle.checked = settings.autoFav;
     setupMediaSessionHandlers();
     setupAudioSession();
     stallGuard.start();
-    setupSurrealEyes();
+    colchon.init();
     i18n.montarAjuste();
     misArchivos.initSoltar();
     elegirPantalla.init();

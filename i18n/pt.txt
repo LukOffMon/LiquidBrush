@@ -200,6 +200,10 @@ Som
 Volume equalizado
 Todas tocam no mesmo volume.
 Fade ao pausar
+Próxima sempre pronta
+A música continua com o celular bloqueado e dá para avançar sem esperar. As músicas que você pular também gastam dados.
+Letra na tela de bloqueio
+O verso que está tocando, no lugar do artista. Só com letras sincronizadas.
 Velocidade
 Equalizador
 Perfil
@@ -939,7 +943,7 @@ Buscando a letra…
 Toque em tocar e a letra aparecerá aqui.
 Sem conexão: esta música não está baixada. As baixadas tocam sem internet.
 O sistema não deixou tocar com o app em segundo plano
-O navegador bloqueou a reprodução automática. Toque em tocar para ouvir.
+Toque na tela e começa a tocar.
 Não foi possível carregar esta música. Tente de novo em instantes ou tente outra.
 Por quê?
 Sem conexão: não há músicas baixadas nesta lista.
@@ -1031,19 +1035,16 @@ No iPhone/iPad, com o equalizador ligado a música pode parar ao bloquear a tela
 Gota
 
 
-Surrealista
-O Liquid estreia visual novo: mais limpo e leve. Você pode voltar ao anterior em Ajustes → Aparência.
-Fixo
+O Liquid está de cara nova: mais limpo e leve. Mude quando quiser em Ajustes → Aparência.
 Você tem 5 temas, o máximo. Apague um (lápis › Apagar) para criar outro.
-Toque em um para usar. Crie o seu com «Criar tema» ou retoque Claro e Escuro com o lápis.
+Toque em um para usar. Crie o seu com “Criar tema” ou ajuste qualquer um com o lápis.
 
 · ajustamos um pouco suas cores para que fiquem legíveis
-Você já tem 4 temas. Apague um para criar outro.
+Você já tem 5 temas. Apague um para criar outro.
 Toque uma música e toque em «Da música» de novo.
 Código copiado: passe para quem quiser e peça para colar em «Criar tema».
 Selecione e copie o código.
 Esse código não parece um tema do Liquid (começa com LIQ1-).
-
 Sem conexão: baixe músicas para ouvir este mix.
 Apagar o histórico de músicas ouvidas neste dispositivo?
 
@@ -1066,11 +1067,13 @@ Este navegador não pode enviar o áudio para outro dispositivo.
 Toque em ⋯ ou no ícone de bússola e escolha «Abrir no Safari».
 Toque em ⋮ e escolha «Abrir no Chrome» (ou no seu navegador).
 Lá, siga os passos de instalação.
+Toque em ⋯ (embaixo à direita) e depois em Compartilhar. Se já vir o quadrado com a seta ↑, toque nele.
 Toque em Compartilhar (o quadrado com a seta ↑), em cima à direita.
 Toque em Compartilhar (o quadrado com a seta ↑), embaixo no centro.
 Toque em Compartilhar (o quadrado com a seta ↑), em cima à direita junto ao endereço.
 Toque no menu ≡ (embaixo à direita) e depois em Compartilhar.
 Toque em Compartilhar (o quadrado com a seta ↑) no menu do navegador.
+Deslize (ou toque em “Ver mais”) e escolha “Adicionar à Tela de Início”. Deixe “Abrir como app web” ligado.
 Deslize e escolha «Adicionar à Tela de Início».
 Toque em «Adicionar» e abra o Liquid pelo ícone novo.
 Toque no menu ≡ (embaixo à direita).
@@ -1490,6 +1493,14 @@ fonte externa
 seus arquivos, neste dispositivo
 seu download, neste dispositivo
 a biblioteca do Liquid
+A próxima música
+Não há nenhuma música depois desta.
+Baixada: toca mesmo com o celular bloqueado e sem internet.
+Pronta na memória: toca mesmo com o celular bloqueado.
+Vai ser carregada quando chegar a vez. Com a tela bloqueada, pode não começar.
+Ligue “Próxima sempre pronta” em Ajustes, Som.
+Está sendo preparada.
+Ela se prepara sozinha poucos segundos depois de a atual começar.
 Biblioteca do Liquid
 Sem conexão: não dá para verificar.
 Ainda não há músicas carregadas deste servidor.
@@ -1688,6 +1699,7 @@ Escolher músicas
 Escolher uma pasta com música
 Escolher uma pasta
 Você também pode soltar músicas ou pastas na janela.
+
 Parar de adicionar
 Parar
 Ver seus arquivos na Biblioteca
@@ -2483,7 +2495,6 @@ Tema «{1}» salvo.
 Apagar o tema «{1}»? Você poderá criar outro no lugar.
 Tema «{1}» apagado.
 Tema «{1}» carregado: salve se gostar.
-
 Áudio travado (tentativa {1})
 «{1}» não avança: passamos para a próxima.
 Não foi possível ler o download de «{1}». Remova e baixe de novo.

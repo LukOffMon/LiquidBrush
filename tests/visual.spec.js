@@ -23,7 +23,7 @@ async function sonar(page, { lrc = '[00:00.30] Primera línea flotante\n[00:02.0
     localStorage.setItem('liquidbrush:tour', 'true');
     localStorage.setItem('liquidbrush:cuenta-ofrecida', 'true');
   });
-  // v112: el diseño nuevo ya se ofreció (si no, el Surrealista de serie pasaría a Noche)
+  // v112: el diseño nuevo ya se ofreció (si no, saldría su aviso)
   await page.addInitScript((t) => { localStorage.setItem('liquidbrush:theme', JSON.stringify(t)); localStorage.setItem('liquidbrush:diseno-v112', 'true'); }, tema);
   const wav = silentWav();
   await page.route(/r2\.dev/, (route) => (/\.(jpe?g|png|webp)/i.test(route.request().url())
@@ -71,11 +71,24 @@ test('el fondo líquido se dibuja con WebGL2 y se mueve mientras suena; en pausa
   expect(errors).toEqual([]);
 });
 
-test('con el tema Surrealista no se dibuja: su escena lo taparía', async ({ page }) => {
+test('quien tenía el tema Surrealista (ya no existe) pasa a Gota, sin escena detrás', async ({ page }) => {
   await sonar(page, { tema: 'chrome' });
-  await page.waitForTimeout(800);
-  expect(await page.evaluate(() => window.__dibujos || 0)).toBe(0);
-  await expect(page.locator('.liquid-bg')).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:theme')))).toBe('gota');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#b9a2ff');
+  await expect(page.locator('.surreal, .chrome-sun, .melting-clock')).toHaveCount(0);
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('.tema-pick', { hasText: 'Surrealista' })).toHaveCount(0);
+  await expect(page.locator('.tema-pick[aria-checked="true"]')).toContainText('Gota');
+});
+
+test('el último tema que queda no se puede borrar', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('liquidbrush:temas', JSON.stringify([{ id: 'uno', name: 'Uno', bg: '#101010', accent: '#ffffff', glow: '#ffffff' }])));
+  await page.addInitScript(() => localStorage.setItem('liquidbrush:diseno-v115', 'true'));
+  await sonar(page, { tema: 'uno' });
+  await page.evaluate(() => document.querySelector('.tema-edit').click());
+  await expect(page.locator('#temaDialog')).toBeVisible();
+  await expect(page.locator('#temaDelete')).toBeHidden();
 });
 
 test('sin WebGL2 sale el plan B en CSS con los mismos colores y la consola queda limpia', async ({ page }) => {
