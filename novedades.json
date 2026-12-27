@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "version": "v129",
+      "date": "diciembre 2026",
+      "title": "Retoques de la v128",
+      "items": [
+        "En iPhone, si el sistema pide un toque para que suene la música, Liquid te lo dice siempre. A veces se quedaba parada sin avisar.",
+        "Los menús del teléfono vuelven a su sitio con suavidad si los sueltas a medio cerrar, y también se arrastran desde el borde.",
+        "Un aviso de hito ya no tapa otro que estabas leyendo."
+      ]
+    },
+    {
       "version": "v128",
       "date": "diciembre 2026",
       "title": "Tele, amigos, descargas y un MP3 con juego",

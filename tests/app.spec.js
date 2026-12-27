@@ -646,7 +646,8 @@ test.describe('pantalla de bloqueo', () => {
     expect(info.mini).toContain(info.title.split(' (')[0].slice(0, 8));
     expect(info.art.length).toBe(1);
     const cover = await page.evaluate((id) => document.querySelector(`.track[data-id="${CSS.escape(id)}"] .track-cover`)?.getAttribute('src') || '', info.current);
-    const base = (src) => src.split('/').pop().replace(/-(sm|xs)(?=\.)/, '');
+    // La pantalla de bloqueo recibe la copia JPG de la misma portada (v128: en la app van en WebP)
+    const base = (src) => src.split('/').pop().replace(/(-(sm|xs))?\.\w+$/, '');
     expect(base(info.art[0])).toBe(base(cover));
     expect(info.state).toBe('playing');
   });
@@ -1745,6 +1746,8 @@ test.describe('v74: descargas (también en iPhone/iPad)', () => {
     await page.locator('.playlist-download').click();
     await page.locator('#descargasDialog [data-dl="empezar"]').click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:dl-pending') || '[]').length)).toBe(1);
+    // El panel, al cerrarse, quita su entrada del historial: recargar en ese mismo instante corta la recarga
+    await expect.poll(() => page.evaluate(() => Boolean(history.state?.dialog))).toBe(false);
     // Se cierra a medias: al volver a abrirla, la descarga continúa sin preguntar
     await page.reload();
     await expect(page.locator('#libCount')).not.toHaveText('0');

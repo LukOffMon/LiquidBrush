@@ -4,6 +4,8 @@ import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 
+// Sin service worker: si no, a veces pide él la canción a internet y se salta el audio de prueba
+test.use({ serviceWorkers: 'block' });
 const LOCAL = 'http://127.0.0.1:8787';
 let ADMIN = '';
 try { ADMIN = /^ADMIN=(.+)$/m.exec(readFileSync('cuentas/.dev.vars', 'utf8'))?.[1].trim() || ''; } catch { /* sin Worker local */ }
