@@ -2,7 +2,7 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-b1e1f1RnGrlWo+uquVR+iHhj0z+pmD4lRKmSwELEBN0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-P8RMteIQd3yReIZE1egCItGansslJmc7gmQYiNKUa6I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid — música que se derrite: tu reproductor web personal, gratis y sin anuncios.">
   <meta name="theme-color" content="#000000">
@@ -52,8 +52,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Las listas (musica/*.json, catalog.json) no se precargan: app.js las pide con otras
-       opciones de caché y el navegador las descargaba dos veces -->
+  <!-- Las listas (musica/*.json, catalog.json) no llevan rel=preload: app.js las pide con otras opciones de
+       caché y el navegador las descargaba dos veces. En la primera visita, el script de abajo adelanta el catálogo -->
   <link rel="dns-prefetch" href="https://pub-cb798ce2901a49a6a6363d57fbd5ee19.r2.dev">
   <link rel="dns-prefetch" href="https://pub-b05e243e7441423f9c4a25dfe8411da3.r2.dev">
   <link rel="dns-prefetch" href="https://pub-342aee3eb054410cb02224940f684884.r2.dev">
@@ -61,7 +61,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=132">
+  <link rel="stylesheet" href="styles.min.css?v=133">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -133,6 +133,14 @@
         if (settings.motion === false) root.classList.add('no-motion');
         if (settings.ultra === true) root.classList.add('ultra', 'lite', 'no-motion');
       } catch (e) { /* sin acceso a localStorage */ }
+      /* v132: en la primera visita no hay biblioteca guardada que enseñar. El catálogo (lo que más tarda) se pide ya,
+         mientras baja app.js, que lo recoge de aquí (pedirLista). Solo ese: pedirlas todas frenaba al propio app.js */
+      try {
+        if (!localStorage.getItem('liquidbrush:library-idb') && !localStorage.getItem('liquidbrush:library-cache')) {
+          window.precarga = { 'catalog.json': fetch('catalog.json', { priority: 'low' }) };
+          window.precarga['catalog.json'].catch(function () { /* app.js lo vuelve a intentar */ });
+        }
+      } catch (e) { /* sin adelanto: las pide app.js */ }
       /* Solo se descargan las letras tipográficas del tema y la fuente elegidos (antes, las seis siempre) */
       var FONT_URL = {
         inter: 'Inter:wght@400;600;700;800',
@@ -1167,6 +1175,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=135" defer></script>
+  <script src="app.min.js?v=136" defer></script>
 </body>
 </html>

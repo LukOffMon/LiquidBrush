@@ -968,6 +968,7 @@ Selecionar
 Não é o que procurava? Peça
 
 
+
 Não há músicas para tocar.
 Sem conexão: baixe a playlist para ouvir offline.
 Gêneros
@@ -1452,6 +1453,21 @@ Enviando…
 O que você pediu
 Vários
 Sem músicas
+Tocar a seguir
+Remover das Favoritas
+Salvar nas Favoritas
+Mais deste artista
+Rádio desta música
+Letra grande
+Estilos
+Avança
+Não
+Com surpresas
+Sim
+Lista toda
+Uma música
+Girar a roda
+Modos
 Sem playlists
 Sem artistas
 Fila
@@ -1465,8 +1481,10 @@ Buscar na sua música
 Música ou artista
 Menu
 Tocando
-Letra grande
-Rádio desta música
+Recentes
+Emissoras
+Rádio ao vivo
+Esta música
 Quando a música acabar
 Desligado
 Tijolos
@@ -1530,6 +1548,8 @@ Controles
 Roda
 Botões
 Nenhum
+Manter pressionado
+O centro: opções da música. Anterior e próxima: voltar e avançar. Menu: fechar o menu. Em uma lista, segure uma música para ver as opções.
 Clique ao tocar
 Uma vibração bem curta a cada passo.
 Listas
@@ -1998,7 +2018,6 @@ Japão
 Coreia do Sul
 Rádio
 As mais ouvidas do mundo
-Rádio ao vivo
 Milhares de rádios
 PAUSADO
 Remover das suas rádios
@@ -2119,7 +2138,6 @@ Colecionador de vozes
 Cem vozes
 Festival próprio
 Enciclopédia
-Estilos
 Três cores
 Paleta
 Arco-íris
@@ -2223,7 +2241,6 @@ Sessão privada: o que tocar agora não conta. Desliga ao fechar o Liquid.
 Sessão privada desligada: o que tocar volta a contar.
 Ver a fila (Q)
 No iPhone/iPad a próxima música entra direto: o iOS não deixa mixar duas músicas pela web nem iniciar outra com a tela bloqueada.
-
 Seu banner
 
 Escolher uma foto para o seu banner
@@ -2744,6 +2761,7 @@ Pedido para o Liquid · {1}
 Ele vai responder para {1} e você receberá uma confirmação com seu número de pedido.
 «{1}». Ele vai responder de {2}{3} (veja também no Spam). Quando a música chegar ao Liquid, avisamos aqui.
 Chegou «{1}», a que você pediu!
+Estilo · {1}
 
 
 Apagar “{1}”

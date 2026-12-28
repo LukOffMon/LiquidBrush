@@ -966,6 +966,7 @@
 = canciones fuera de Liquid
 = Seleccionar
 = ¿No es lo que buscabas? Pídela
+= input, canvas, textarea, select, .queue-handle, [data-no-arrastrar], .settings, .tour
 = translateY(105%)
 = dialog.sheet[open]
 = No hay canciones para reproducir.
@@ -1452,6 +1453,21 @@
 = Lo que pediste
 = Varios
 = Sin canciones
+= Poner a continuación
+= Quitar de Favoritas
+= Guardar en Favoritas
+= Más de este artista
+= Radio de esta canción
+= Letra grande
+= Estilos
+= Avanza
+= No
+= Con sorpresas
+= Sí
+= Toda la lista
+= Una canción
+= Girar la rueda
+= Modos
 = Sin playlists
 = Sin artistas
 = Cola
@@ -1465,8 +1481,10 @@
 = Canción o artista
 = Menú
 = Sonando
-= Letra grande
-= Radio de esta canción
+= Recientes
+= Emisoras
+= Radio en directo
+= Esta canción
 = Al acabar la canción
 = Apagado
 = Ladrillos
@@ -1530,6 +1548,8 @@
 = Rueda
 = Botones
 = Ninguno
+= Mantener pulsado
+= El centro: opciones de la canción. Anterior y siguiente: retroceder y avanzar. Menú: cerrar el menú. En una lista, mantén una canción para ver sus opciones.
 = Clic al tocar
 = Una vibración muy corta en cada paso.
 = Listas
@@ -1998,7 +2018,6 @@
 = Corea del Sur
 = Emisora
 = Las más escuchadas del mundo
-= Radio en directo
 = Miles de emisoras
 = EN PAUSA
 = Quitar de tus emisoras
@@ -2119,7 +2138,6 @@
 = Cien voces
 = Festival propio
 = Enciclopedia
-= Estilos
 = Tres colores
 = Paleta
 = Arcoíris
@@ -2223,9 +2241,8 @@
 = Sesión privada apagada: lo que suene vuelve a contar.
 = Ver la cola (Q)
 = En iPhone/iPad la canción siguiente entra directa: iOS no deja mezclar dos canciones desde la web ni arrancar otra con la pantalla bloqueada.
-= sin grabadora
 = Tu banner
-= image/*,video/*
+= image/*
 = Elegir una foto para tu banner
 = Elegir foto
 = Encuadre
@@ -2744,6 +2761,7 @@
 ~ Te responderá a {1} y te llegará un acuse con tu número de petición.
 ~ «{1}». Te contestará desde {2}{3} (mira también en Spam). Cuando la canción llegue a Liquid, te avisamos aquí.
 ~ ¡Llegó «{1}», la que pediste!
+~ Estilo · {1}
 ~ mp3MenuFila{1}
 ~ linear-gradient(135deg, {1} 50%, {2} 50%)
 ~ Borrar «{1}»

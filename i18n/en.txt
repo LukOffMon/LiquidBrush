@@ -968,6 +968,7 @@ Select
 Not what you were looking for? Request it
 
 
+
 No songs to play.
 Offline: download the playlist to listen offline.
 Genres
@@ -1452,6 +1453,21 @@ Sending…
 What you requested
 Various
 No songs
+Play next
+Remove from Favorites
+Save to Favorites
+More from this artist
+Radio from this song
+Big lyrics
+Styles
+Seeks
+No
+With surprises
+Yes
+Whole list
+One song
+Turning the wheel
+Modes
 No playlists
 No artists
 Queue
@@ -1465,8 +1481,10 @@ Search your music
 Song or artist
 Menu
 Now playing
-Big lyrics
-Radio from this song
+Recent
+Stations
+Live radio
+This song
 When the song ends
 Off
 Bricks
@@ -1530,6 +1548,8 @@ Controls
 Wheel
 Buttons
 None
+Press and hold
+Center: song options. Previous and next: rewind and fast-forward. Menu: close the menu. In a list, hold a song to see its options.
 Click on touch
 A very short vibration at each step.
 Lists
@@ -1998,7 +2018,6 @@ Japan
 South Korea
 Station
 The world's most listened
-Live radio
 Thousands of stations
 PAUSED
 Remove from your stations
@@ -2119,7 +2138,6 @@ Voice collector
 A hundred voices
 Your own festival
 Encyclopedia
-Styles
 Three colors
 Palette
 Rainbow
@@ -2223,7 +2241,6 @@ Private session: what plays now doesn't count. It turns off when you close Liqui
 Private session off: what plays counts again.
 See the queue (Q)
 On iPhone/iPad the next song comes in directly: iOS doesn't allow mixing two songs from the web or starting another with the screen locked.
-
 Your banner
 
 Choose a photo for your banner
@@ -2744,6 +2761,7 @@ Request for Liquid · {1}
 He'll reply to {1} and you'll get an acknowledgment with your request number.
 «{1}». He'll reply from {2}{3} (check Spam too). When the song arrives on Liquid, we'll let you know here.
 «{1}» is here, the one you requested!
+Style · {1}
 
 
 Delete “{1}”
