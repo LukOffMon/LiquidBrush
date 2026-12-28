@@ -3645,11 +3645,11 @@ textarea {
   --glass-alpha: 48%;
   --glass-alpha-soft: 34%;
   --glass-blur: 26px;
-  --glass-blur-soft: 14px;
   --glass-sat: 175%;
   --glass-edge: rgba(255, 255, 255, 0.24);
   --glass-edge-low: rgba(255, 255, 255, 0.06);
   --glass-sheen: rgba(255, 255, 255, 0.12);
+  --panel-sheen: rgba(255, 255, 255, 0.07);
   --glass-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
 }
 
@@ -3659,6 +3659,7 @@ textarea {
   --glass-edge: rgba(255, 255, 255, 0.85);
   --glass-edge-low: rgba(0, 0, 0, 0.06);
   --glass-sheen: rgba(255, 255, 255, 0.55);
+  --panel-sheen: rgba(255, 255, 255, 0.55);
   --glass-shadow: 0 18px 50px rgba(30, 30, 40, 0.14);
 }
 
@@ -3683,6 +3684,27 @@ textarea {
     var(--glass-shadow);
 }
 
+/* v136: Sonando y la Biblioteca van sobre un fondo que ya es difuso: desenfocarlo otra vez no se veía y se
+   repintaba en cada fotograma. El desenfoque real queda en lo que tapa contenido: barra, reproductor y ventanas.
+   El brillo mide lo mismo en cualquier alto (en % cubría de gris miles de píxeles y tapaba el color del tema) */
+:root:not(.lite) .now-playing,
+:root:not(.lite) .library {
+  background-image: linear-gradient(180deg, var(--panel-sheen) 0, transparent 260px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Una ventana ya tiene detrás el velo, que desenfoca la página: un segundo desenfoque encima no se nota */
+:root:not(.lite) .sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* El color de la playlist abierta: la regla de arriba lo tapaba */
+:root:not(.lite) .library.is-tinted {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--view-tint) 34%, transparent) 0, transparent 420px);
+}
+
 :root:not(.lite) .topbar {
   box-shadow: inset 0 -1px 0 var(--glass-edge-low), 0 8px 30px rgba(0, 0, 0, 0.18);
 }
@@ -3691,7 +3713,7 @@ textarea {
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 -10px 40px rgba(0, 0, 0, 0.25);
 }
 
-/* Controles y tarjetas: vidrio más fino */
+/* Controles y tarjetas: vidrio más fino, pintado (van dentro de un panel que ya es vidrio) */
 :root:not(.lite) .tabs,
 :root:not(.lite) .search input,
 :root:not(.lite) .btn:not(.btn-primary):not(.btn-ghost),
@@ -3707,8 +3729,6 @@ textarea {
 :root:not(.lite) .lyrics {
   background-color: color-mix(in srgb, var(--glass-tint) var(--glass-alpha-soft), transparent);
   background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 60%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur-soft)) saturate(160%);
   border-color: var(--glass-edge-low);
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 18px rgba(0, 0, 0, 0.16);
 }
@@ -3783,8 +3803,8 @@ textarea {
 
 /* =========================================================
    Liquid Glass 2: iconos de vidrio transparente y movimiento fluido
-   Cada botón de icono es una burbuja de vidrio: deja ver lo que hay detrás
-   (desenfocado), con un brillo arriba, un filo de luz y una sombra suave.
+   Cada botón de icono es una burbuja de vidrio: deja ver lo que hay detrás,
+   con un brillo arriba, un filo de luz y una sombra suave.
    El glifo es semitransparente, como grabado en el vidrio. Todo responde
    con un muelle suave al tocar. En modo ligero no hay desenfoque y con
    «Animaciones» apagado o reducir movimiento no hay movimiento.
@@ -3810,8 +3830,6 @@ textarea {
   background-image:
     radial-gradient(120% 85% at 30% 0%, var(--icon-sheen) 0%, transparent 52%),
     linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--icon-sheen) 30%, transparent));
-  -webkit-backdrop-filter: blur(10px) saturate(170%);
-  backdrop-filter: blur(10px) saturate(170%);
   box-shadow:
     inset 0 1px 0.5px var(--glass-edge),
     inset 0 -1px 1px rgba(0, 0, 0, 0.12),
@@ -3844,8 +3862,6 @@ textarea {
 :root:not(.lite) .track .icon-btn:not(.play-btn) {
   background-color: transparent;
   background-image: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   box-shadow: none;
 }
 
@@ -3862,8 +3878,6 @@ textarea {
   background-image:
     radial-gradient(110% 80% at 30% 8%, rgba(255, 255, 255, 0.6) 0%, transparent 48%),
     radial-gradient(90% 70% at 70% 110%, color-mix(in srgb, var(--accent-2) 70%, transparent) 0%, transparent 70%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  backdrop-filter: blur(12px) saturate(180%);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.7),
     inset 0 -3px 8px rgba(0, 0, 0, 0.2),
@@ -3923,11 +3937,11 @@ textarea {
 }
 
 /* La carátula se funde al cambiar de canción */
-:root:not(.no-motion) .cover.is-swapping { animation: cover-swap 0.7s var(--ease-fluid); }
+:root:not(.no-motion) .cover.is-swapping { animation: cover-swap 0.45s var(--ease-fluid); }
 
 @keyframes cover-swap {
-  from { opacity: 0.2; transform: scale(0.9); filter: blur(10px) saturate(1.6); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0.2; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Las hojas (diálogos) suben como una gota */
@@ -4095,8 +4109,6 @@ textarea {
   padding: 4px 9px;
   border-radius: 999px;
   background: color-mix(in srgb, #07060c 45%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #fff;
   font-size: 0.72rem;
@@ -4313,8 +4325,6 @@ textarea {
 :root:not(.lite) .search-panel {
   background-color: color-mix(in srgb, var(--glass-tint) var(--glass-alpha-soft), transparent);
   background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 60%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-soft)) saturate(160%);
-  backdrop-filter: blur(var(--glass-blur-soft)) saturate(160%);
   border-color: var(--glass-edge-low);
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 6px 18px rgba(0, 0, 0, 0.16);
 }
@@ -5996,24 +6006,6 @@ textarea {
   color: var(--text);
   text-decoration-color: currentColor;
   outline: none;
-}
-
-/* =========================================================
-   Fluidez: el vidrio (backdrop-filter) solo en las superficies grandes
-   Cada fila de la Biblioteca llevaba sus botones desenfocados, y cada tarjeta de Inicio
-   su etiqueta: cientos de desenfoques dentro de un panel que ya está desenfocado.
-   Se nota al desplazar en móviles; a la vista es prácticamente igual.
-   ========================================================= */
-:root:not(.lite) .library .icon-btn:not(.play-btn),
-:root:not(.lite) .library .pl-card,
-:root:not(.lite) .library .home-tile,
-:root:not(.lite) .library .home-card-label,
-:root:not(.lite) .library .chip:not(.is-active),
-:root:not(.lite) .library .stat-tile,
-:root:not(.lite) .library .lab-rec,
-:root:not(.lite) .library .btn:not(.btn-primary):not(.btn-ghost) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* Aviso: abierta dentro de Instagram, TikTok, Facebook… */
@@ -9185,6 +9177,12 @@ body.is-private .np-eyebrow::after {
   animation: atk-shine 6s linear 3;
 }
 
+/* v136: con una ventana encima, estos brillos descansan (cada paso volvía a desenfocar la página entera) */
+:root:has(dialog[open]) :is(.brand-name span, .view-play, .home-hero-play, .eq span),
+:root:has(dialog[open]) .cuenta-btn::after {
+  animation-play-state: paused;
+}
+
 @keyframes atk-shine {
   to { background-position: -200% 0; }
 }
@@ -11725,15 +11723,10 @@ body.is-radio #lyricsBtn {
   margin-top: 2px;
 }
 .ultra .track:active,
-.ultra .track.is-playing,
-.ultra .track.is-current {
-  background: var(--accent);
+.ultra .track:is(.is-playing, .is-current) {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
 }
-.ultra .track:active :is(.track-title, .track-artist, .track-num, .track-index),
-.ultra .track.is-playing :is(.track-title, .track-artist, .track-num, .track-index),
-.ultra .track.is-current :is(.track-title, .track-artist, .track-num, .track-index) {
-  color: var(--on-accent);
-}
+.ultra .track:is(.is-playing, .is-current) .track-title { color: var(--accent); }
 .ultra .track .atk-mark { color: var(--accent); background: transparent; }
 
 /* Inicio y artistas sin fotos: chips de texto planos */
@@ -11790,8 +11783,8 @@ body.is-radio #lyricsBtn {
 .ultra .track-text { flex: 1 1 auto; min-width: 0; width: auto !important; }
 .ultra .track { grid-template-columns: minmax(0, 1fr) auto auto !important; }
 .ultra .track-title .track-version, .ultra .track-title small { font-weight: 500; color: var(--text-muted); }
-.ultra .track.is-current .track-main *, .ultra .track.is-current .track-duration { color: var(--on-accent) !important; opacity: 1; }
-.ultra .track.is-current .icon-btn { background: rgba(0, 0, 0, .22); color: var(--on-accent); }
+.ultra .track:is(.is-playing, .is-current) :is(.track-artist, .track-duration, .track-index) { color: var(--text); opacity: 1; }
+.ultra .track.is-current .icon-btn { background: transparent; color: var(--accent); }
 /* Pantalla de Sonando en modo MP3: la pantallita manda; sin fotos ni títulos repetidos */
 .ultra .now-playing img:not(.brand-logo) { display: none !important; }
 .ultra .mp3-lcd-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
@@ -12626,7 +12619,6 @@ body.is-radio #lyricsBtn {
 }
 .mp3-tecla { position: absolute; display: grid; place-items: center; width: 27%; height: 24%; min-width: 48px; min-height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--teclas-tinta); font: 700 .84rem/1 var(--mono, monospace); cursor: pointer; }
 .mp3-tecla .icon { width: 26px; height: 26px; pointer-events: none; }
-.mp3-tecla:active { opacity: .55; }
 .ultra .mp3-tecla:focus-visible { outline: 3px solid var(--teclas-tinta); outline-offset: -3px; }
 .mp3-tecla.es-menu { top: 2%; left: 50%; translate: -50% 0; }
 .mp3-tecla.es-play { bottom: 2%; left: 50%; translate: -50% 0; }
@@ -12638,7 +12630,36 @@ body.is-radio #lyricsBtn {
 .ultra[data-mp3-mandos="teclas"] .mp3-tecla { position: static; translate: none; width: auto; min-width: 0; height: 58px; border: 1px solid var(--caja-borde); border-bottom-width: 4px; border-radius: 12px; background: var(--teclas); color: var(--teclas-tinta); }
 .ultra[data-mp3-mandos="teclas"][data-mp3-tam="chica"] .mp3-tecla { height: 48px; }
 .ultra[data-mp3-mandos="teclas"][data-mp3-tam="grande"] .mp3-tecla { height: 74px; }
-.ultra[data-mp3-mandos="teclas"] .mp3-tecla:active { border-bottom-width: 1px; opacity: 1; }
+/* El filo queda dentro del marco, fuera de la letra. */
+.ultra .mp3-lcd.mp3-lcd:not([hidden]), .ultra .mp3-menu:not([hidden]) {
+  box-shadow: inset 0 2px 4px #0004, inset 0 -1px 0 #fff6, inset 1px 0 0 #fff3 !important;
+}
+.mp3-rueda {
+  --relieve: inset 0 1px 1px #fff6, inset 0 -3px 3px #0003, 0 2px 2px var(--caja-borde);
+  --bisel: linear-gradient(165deg, #ffffff12, transparent 30%, transparent 70%, #00000010);
+}
+.ultra[data-mp3-mandos="rueda"] .mp3-rueda {
+  background: var(--bisel), radial-gradient(circle, var(--caja-borde) 25%, transparent 28%), var(--teclas);
+  box-shadow: var(--relieve) !important;
+}
+.ultra[data-mp3-mandos="rueda"] .mp3-tecla.es-centro,
+.ultra[data-mp3-mandos="teclas"] .mp3-tecla {
+  background-image: var(--bisel);
+  box-shadow: var(--relieve) !important;
+}
+.ultra[data-mp3-mandos] .mp3-rueda .mp3-tecla.pulsada {
+  box-shadow: inset 0 3px 5px #0004, inset 0 -1px 1px #fff4 !important;
+}
+.mp3-luz { display: none; }
+.ultra[data-mp3-mandos="rueda"] .mp3-luz {
+  display: block;
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 4% 13% at 100% 50%, var(--teclas-tinta), color-mix(in srgb, var(--teclas-tinta) 60%, transparent) 40%, transparent);
+}
 .ultra[data-mp3-mandos="teclas"] .es-play { order: 1; }
 .ultra[data-mp3-mandos="teclas"] .es-next { order: 2; }
 .ultra[data-mp3-mandos="teclas"] .es-centro { order: 3; }
