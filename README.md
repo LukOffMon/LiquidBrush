@@ -225,7 +225,7 @@ El botón de Sonando abre un panel con dos caminos (módulo `tele` de `app.js`):
 
 Cuando se publica una versión nueva, la app lo detecta (al abrirla, al volver a ella y cada 30 min) y muestra **«Hay una versión nueva de Liquid Bullet»** con **Actualizar**, **Luego** y **¿Qué trae?** (el detalle del parche, oculto hasta que lo pides). Actualizar guarda la canción y el segundo exacto, recarga y sigue sonando. El service worker nuevo espera a que lo pidas (no se activa solo).
 
-Las notas salen de [`novedades.json`](novedades.json): al publicar, añade arriba un bloque con `version`, `date`, `title` e `items` y ejecuta `python3 tools/bump_version.py`. También se ven en **Ajustes → Ayuda → Novedades de esta versión**.
+Las notas salen de [`novedades.json`](novedades.json): al publicar, añade arriba un bloque con `version`, `date`, `title` e `items` y ejecuta `python3 tools/bump_version.py`. También se ven en **Ajustes → Versión y actualizaciones**, donde también sale la versión instalada y se puede buscar otra a mano.
 
 **Música nueva en el parche**: cada vez que se suma música, el aviso de actualización y Novedades listan **todas las canciones nuevas** de esa versión (toca una para escucharla, o «Escuchar todas»). Va solo: `tools/build_catalog.py` apunta las canciones que no estaban en el catálogo anterior en `novedades.json` → `nuevaMusica`, y `tools/bump_version.py` las pasa a `songs` del bloque de arriba cuando su `version` es la que se publica (si no coincide, avisa y espera). Orden al sumar música: subir los MP3 y listarlos en `musica/`, `build_catalog.py`, bloque nuevo arriba en `novedades.json` con la versión siguiente y `bump_version.py`.
 

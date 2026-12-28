@@ -253,10 +253,14 @@
 = Nombre de la playlist (opcional)
 = Agregar
 = Desconectar
+= Versión y actualizaciones
+= Este dispositivo tiene Liquid
+= Actualizar ahora
+= Buscar actualizaciones
+= Novedades
 = Ayuda
 = Ver el tutorial otra vez
 = Atajos de teclado (?)
-= Novedades de esta versión
 = Ideas, mensajes o errores que encuentres: escribe a ese correo.
 = Enviar informe de errores
 = Privacidad: qué se guarda y dónde
@@ -476,15 +480,19 @@
 = Descarga lista
 = Sin conexión: solo suenan las canciones descargadas.
 = Conexión recuperada.
+= Toca «Buscar actualizaciones» para comprobarlo.
+= Buscando…
+= Tienes la última versión.
+= Hay una versión nueva lista.
+= No se pudo comprobar: revisa tu conexión.
 = Actualizando…
 = Escuchar todas
 = Música nueva
 = Cargando novedades…
-= Novedades
-= No se pudo cargar el detalle ahora. Actualiza y míralo en Ajustes → Ayuda → Novedades.
+= No se pudo cargar el detalle ahora. Actualiza y míralo en Ajustes → Versión → Novedades.
 = Sin conexión: las novedades se ven al volver a tener internet.
 = Ocultar
-= Se actualizará la próxima vez que abras Liquid.
+= Cuando quieras: Ajustes → Versión → Actualizar.
 = Cromo encapuchado
 = Ola que mira
 = Tigres de luz
@@ -1169,6 +1177,7 @@
 = Elige una contraseña distinta de la anterior.
 = Revisa el correo: parece que falta algo.
 = No hay conexión. Puedes seguir sin cuenta y entrar luego.
+= Liquid se está poniendo al día en otra pestaña. Prueba en medio minuto.
 = Estamos teniendo problemas para enviar correos. Prueba en unas horas.
 = Vuelve a entrar para seguir sincronizando. Tus datos de este dispositivo siguen aquí.
 = No pudimos comprobar que eres tú. Inténtalo de nuevo.
@@ -1246,6 +1255,7 @@
 = Este navegador es antiguo para sincronizar. Actualízalo para usar tu cuenta.
 = Sincronizado
 = sin conexión
+= tus datos ya no caben
 = Entra con tu cuenta en este teléfono para aprobar el otro dispositivo.
 = Sin conexión: inténtalo cuando vuelva.
 = No se pudo ahora. Inténtalo de nuevo.
@@ -1962,7 +1972,6 @@
 = Lo que suena esta semana
 = Más allá de Liquid
 = Buscando en más sitios…
-= Buscando…
 = No se pudo buscar
 = Todo ya está en Liquid
 = Nada por aquí
@@ -2036,8 +2045,8 @@
 = Liquid empezó a sonar en otra pestaña: aquí se pausó.
 = Instalar la app
 = Cómo se ve
-= Ayuda y privacidad
 = Más
+= Ayuda y privacidad
 = Secciones de Ajustes
 = Buscar un ajuste
 = Volver a Ajustes
@@ -2054,7 +2063,7 @@
 = Liquid y fuera de Liquid
 = Nada oculto
 = Guarda lo que escuchas
-= Tutorial, novedades y contacto
+= Tutorial, privacidad y contacto
 = Tu servidor de música
 = Tu semana, hora a hora
 = Qué días y a qué horas suena más (últimas 8 semanas).
@@ -2443,6 +2452,7 @@
 ~ Quitar la descarga de {1}
 ~ Reproducir {1}
 ~ Descargas: {1}. Abrir el panel
+~ Hay una versión nueva: {1}
 ~ Música nueva · {1} {2}
 ~ {1} canci{2}
 ~ Colaborativa con {1}
@@ -2906,6 +2916,8 @@
 ~ Quitar {1} de tus emisoras
 ~ Guardar {1} en tus emisoras
 ~ {1} ocultas
+~ {1} · Hay una versión nueva
+~ {1} · Al día
 ~ Tu momento de más música: los {1} a las {2}:00.
 ~ Bucle: empieza en {1}. Pulsa otra vez donde termine.
 ~ Bucle {1} – {2} en marcha. Pulsa otra vez para quitarlo.

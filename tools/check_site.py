@@ -100,6 +100,9 @@ def check_versions():
         worker = re.search(rf'{re.escape(name)}\?v=(\d+)', sw)
         if not page or not worker or page.group(1) != worker.group(1):
             errors.append(f'{name}: la versión ?v= de index.html y sw.js no coincide')
+    app = re.search(r"const APP_VERSION = '(v\d+)'", (ROOT / 'app.js').read_text(encoding='utf-8'))
+    if not app or f"const VERSION = '{app.group(1)}'" not in sw:
+        errors.append('app.js: APP_VERSION no coincide con VERSION de sw.js (python3 tools/bump_version.py)')
     for lista in ('SHELL', 'DATA_FILES'):
         if f'const {lista} = [' not in sw:
             continue

@@ -13,12 +13,13 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.11.0';
+const VERSION = '1.11.1';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
 const PASE_SEG = 15 * MIN;          // pase de acceso
 const SESION_SEG = 60 * DIA;        // token de renovación
+const GRACIA_SEG = MIN;             // tras renovar, lo que se espera antes de dar el token anterior por jubilado
 const CODIGO_SEG = 10 * MIN;        // validez de un código
 const INTENTOS_CODIGO = 10;        // intentos por correo y motivo en la ventana de 1 hora (pedir otro código no los repone)
 const ENVIOS_HORA = 5;              // códigos por correo y hora
@@ -228,9 +229,14 @@ async function autenticar(env, request) {
   const sesion = deB64url(datos.s);
   // El pase firmado dura 15 min: sin esta consulta, «Cerrar sesión» o cerrar un dispositivo robado
   // dejaban leer y escribir los datos hasta que caducaba
-  const viva = await env.DB.prepare('SELECT 1 FROM sesiones WHERE id = ?1 AND usuario = ?2 AND revocada IS NULL AND caduca > ?3')
-    .bind(sesion, usuario, ahora()).first();
+  const t = ahora();
+  const viva = await env.DB.prepare('SELECT vista, usada FROM sesiones WHERE id = ?1 AND usuario = ?2 AND revocada IS NULL AND caduca > ?3')
+    .bind(sesion, usuario, t).first();
   if (!viva) throw new ErrorApi('sesion_caducada', 401);
+  // El pase de la última renovación ya se usa: el dispositivo recibió y guardó el token nuevo (ver renovar)
+  if (!viva.usada && datos.e >= viva.vista + PASE_SEG && t - viva.vista >= GRACIA_SEG) {
+    await env.DB.prepare('UPDATE sesiones SET usada = 1 WHERE id = ?1 AND vista = ?2').bind(sesion, viva.vista).run();
+  }
   return { usuario, sesion };
 }
 
@@ -336,18 +342,26 @@ async function renovar(env, request) {
   if (!b.renovacion) throw new ErrorApi('sesion_caducada', 401);
   const hashViejo = await sha256(String(b.renovacion));
   const t = ahora();
-  const s = await env.DB.prepare('SELECT id, usuario, caduca, revocada FROM sesiones WHERE token_hash = ?1').bind(hashViejo).first();
+  let s = await env.DB.prepare('SELECT id, usuario, token_hash, caduca, revocada FROM sesiones WHERE token_hash = ?1').bind(hashViejo).first();
   if (!s) {
-    // ¿Un token ya rotado? Si fue hace segundos es otra pestaña; si no, posible robo → se cierra la familia
-    const previa = await env.DB.prepare('SELECT familia, vista FROM sesiones WHERE token_previo = ?1').bind(hashViejo).first();
-    if (previa && t - previa.vista < 30) throw new ErrorApi('renovado_en_otra_pestana', 409);
-    if (previa) await env.DB.prepare('UPDATE sesiones SET revocada = ?1 WHERE familia = ?2 AND revocada IS NULL').bind(t, previa.familia).run();
-    throw new ErrorApi('sesion_caducada', 401);
+    // ¿Un token ya rotado? Si fue hace segundos es otra pestaña. Si el nuevo no se llegó a usar, su respuesta se
+    // perdió por el camino (teléfono dormido, app cerrada): se da otro. Si se usó, posible robo → se cierra la familia
+    const previa = await env.DB.prepare('SELECT id, usuario, familia, token_hash, vista, usada, caduca, revocada FROM sesiones WHERE token_previo = ?1')
+      .bind(hashViejo).first();
+    if (!previa) throw new ErrorApi('sesion_caducada', 401);
+    if (!previa.revocada && t - previa.vista < 30) throw new ErrorApi('renovado_en_otra_pestana', 409);
+    if (previa.usada) {
+      await env.DB.prepare('UPDATE sesiones SET revocada = ?1 WHERE familia = ?2 AND revocada IS NULL').bind(t, previa.familia).run();
+      throw new ErrorApi('sesion_caducada', 401);
+    }
+    s = previa;
   }
   if (s.revocada || s.caduca < t) throw new ErrorApi('sesion_caducada', 401);
   const renovacion = aB64url(bytesAleatorios(32));
-  await env.DB.prepare('UPDATE sesiones SET token_previo = token_hash, token_hash = ?1, vista = ?2, caduca = ?3 WHERE id = ?4')
-    .bind(await sha256(renovacion), t, t + SESION_SEG, s.id).run();
+  // Solo si nadie renovó entre la lectura y esto: dos a la vez dejaban a una con un token que ya no valía
+  const cambio = await env.DB.prepare('UPDATE sesiones SET token_previo = ?1, token_hash = ?2, vista = ?3, caduca = ?4, usada = NULL WHERE id = ?5 AND token_hash = ?6')
+    .bind(hashViejo, await sha256(renovacion), t, t + SESION_SEG, s.id, s.token_hash).run();
+  if (!cambio.meta.changes) throw new ErrorApi('renovado_en_otra_pestana', 409);
   const pase = await firmarPase(env.FIRMA, { u: aB64url(new Uint8Array(s.usuario)), s: aB64url(new Uint8Array(s.id)), e: t + PASE_SEG });
   return json(env, request, { ok: true, sesion: { pase, renovacion, caducaPase: t + PASE_SEG, caducaSesion: t + SESION_SEG } });
 }

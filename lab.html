@@ -62,7 +62,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=134">
+  <link rel="stylesheet" href="styles.min.css?v=135">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -1102,14 +1102,22 @@
         </details>
       </section>
 
+      <section id="versionInfo" class="settings-group" aria-labelledby="setVersionTitle">
+        <h3 id="setVersionTitle" class="settings-group-title">Versión y actualizaciones</h3>
+        <p class="sheet-note">Este dispositivo tiene Liquid <b id="versionActual"></b></p>
+        <p id="versionEstado" class="sheet-note" role="status"></p>
+        <button id="versionAplicar" class="btn btn-primary" type="button" hidden>Actualizar ahora</button>
+        <button id="versionBuscar" class="btn" type="button">Buscar actualizaciones</button>
+        <details id="whatsNew" class="privacy-note">
+          <summary>Novedades</summary>
+          <div id="whatsNewBody" class="update-notes"></div>
+        </details>
+      </section>
+
       <section class="settings-group" aria-labelledby="setHelpTitle">
         <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
         <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
         <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
-        <details id="whatsNew" class="privacy-note">
-          <summary>Novedades de esta versión</summary>
-          <div id="whatsNewBody" class="update-notes"></div>
-        </details>
         <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">
           <svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg> Escribir a officiallukamon@gmail.com
         </a>
@@ -1175,6 +1183,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=137" defer></script>
+  <script src="app.min.js?v=138" defer></script>
 </body>
 </html>

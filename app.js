@@ -3644,10 +3644,12 @@
   // Actualizaciones: cuando se publica una versión nueva, sale un aviso con «Actualizar».
   // El service worker nuevo espera (no se activa solo) hasta que lo pides; entonces se guarda
   // la canción y el segundo exacto, se recarga y sigue donde ibas.
-  const updater = { registration: null, waiting: null, reloading: false, requested: false };
+  const updater = { registration: null, waiting: null, reloading: false, requested: false, pospuesta: false };
 
   function showUpdateBanner(worker) {
     updater.waiting = worker;
+    versionInfo.estado = 'nueva';
+    pintarVersion();
     if (!els.updateBanner) return;
     els.updateBanner.hidden = false;
     // Leer el ancho obliga a pintar el estado de partida: así la entrada se anima
@@ -3661,8 +3663,74 @@
     els.updateBanner.hidden = true;
   }
 
+  // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
+  const APP_VERSION = 'v134';
+  const versionInfo = { estado: '', nueva: '' };
+  const VERSION_TEXTOS = {
+    '': 'Toca «Buscar actualizaciones» para comprobarlo.',
+    buscando: 'Buscando…',
+    'al-dia': 'Tienes la última versión.',
+    nueva: 'Hay una versión nueva lista.',
+    'sin-red': 'No se pudo comprobar: revisa tu conexión.'
+  };
+  function pintarVersion() {
+    const caja = document.getElementById('versionInfo');
+    if (!caja) return;
+    const { estado, nueva } = versionInfo;
+    caja.querySelector('#versionActual').textContent = APP_VERSION;
+    caja.querySelector('#versionEstado').textContent = estado === 'nueva' && nueva ? `Hay una versión nueva: ${nueva}` : VERSION_TEXTOS[estado];
+    caja.querySelector('#versionAplicar').hidden = estado !== 'nueva';
+    caja.querySelector('#versionBuscar').disabled = estado === 'buscando';
+    v73.syncSettingsIndex();
+  }
+  const numVersion = (v) => Number(String(v || '').replace(/\D/g, '')) || 0;
+
+  // Pregunta a la web qué versión hay publicada. No depende del service worker: si este no se instala (sin
+  // espacio, red lenta, modo privado) o el aviso se perdió, el botón «Actualizar» sale igual
+  async function buscarVersion() {
+    if (LAB_MODE) return;
+    versionInfo.estado = 'buscando';
+    pintarVersion();
+    try {
+      const r = await fetch(`sw.js?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout?.(15000) });
+      const publicada = r.ok && /const VERSION = '(v\d+)'/.exec(await r.text())?.[1];
+      if (!publicada) throw new Error(`HTTP ${r.status}`);
+      versionInfo.nueva = publicada;
+      versionInfo.estado = numVersion(publicada) > numVersion(APP_VERSION) ? 'nueva' : 'al-dia';
+    } catch {
+      versionInfo.estado = updater.waiting ? 'nueva' : 'sin-red';
+    }
+    pintarVersion();
+    if (versionInfo.estado !== 'nueva') return;
+    // Se instala antes de avisar; si no se puede, el aviso sale igual y «Actualizar» baja la versión nueva
+    await updater.registration?.update().catch(() => {});
+    const instalando = updater.registration?.installing;
+    if (instalando) {
+      await new Promise((resolve) => {
+        instalando.addEventListener('statechange', resolve, { once: true });
+        setTimeout(resolve, 30000);
+      });
+    }
+    if (!updater.pospuesta) showUpdateBanner(updater.registration?.waiting || null);
+  }
+
+  // Sin worker en espera: la página y el código guardados son los viejos y recargar los volvería a abrir
+  async function recargarNueva() {
+    try {
+      const claves = (await caches.keys()).filter((k) => k.startsWith('liquidbrush-shell-'));
+      await Promise.all(claves.map(async (k) => {
+        const cache = await caches.open(k);
+        const paginas = (await cache.keys()).filter((q) => /\/(index\.html)?$/.test(new URL(q.url).pathname));
+        const nuevas = await Promise.all(paginas.map((q) => fetch(`${q.url}?t=${Date.now()}`, { cache: 'no-store' })));
+        // Todas o ninguna: sin conexión se queda la versión guardada, que funciona
+        if (nuevas.every((n) => n.ok)) await Promise.all(paginas.map((q, i) => cache.put(q, nuevas[i])));
+      }));
+    } catch { /* sin conexión o sin cachés */ }
+    location.reload();
+  }
+
   function applyUpdate() {
-    const worker = updater.waiting || updater.registration?.waiting;
+    const worker = updater.registration?.waiting || (updater.waiting?.state === 'installed' ? updater.waiting : null);
     updater.requested = true;
     state.resumeAfterReload = !els.audio.paused;
     resume.save(true);
@@ -3674,13 +3742,12 @@
       els.updateNow.textContent = 'Actualizando…';
     }
     if (!worker) {
-      // Sin worker en espera (p. ej. ya se activó en otra pestaña): basta con recargar
-      location.reload();
+      recargarNueva();
       return;
     }
     worker.postMessage({ type: 'SKIP_WAITING' });
     // Por si el navegador no avisa del cambio, se recarga igual a los 3 s
-    setTimeout(() => { if (!updater.reloading) location.reload(); }, 3000);
+    setTimeout(() => { if (!updater.reloading) recargarNueva(); }, 3000);
   }
 
   // Música que llegó con el parche (novedades.json → "songs", lo apunta tools/build_catalog.py):
@@ -3741,7 +3808,7 @@
       target.replaceChildren(...parts);
     } catch {
       target.textContent = navigator.onLine
-        ? 'No se pudo cargar el detalle ahora. Actualiza y míralo en Ajustes → Ayuda → Novedades.'
+        ? 'No se pudo cargar el detalle ahora. Actualiza y míralo en Ajustes → Versión → Novedades.'
         : 'Sin conexión: las novedades se ven al volver a tener internet.';
     }
   }
@@ -3750,21 +3817,34 @@
     if (!registration) return;
     updater.registration = registration;
     if (registration.waiting && navigator.serviceWorker.controller) showUpdateBanner(registration.waiting);
-    registration.addEventListener('updatefound', () => {
+    const seguir = () => {
       const worker = registration.installing;
       if (!worker) return;
       worker.addEventListener('statechange', () => {
         // «installed» con una versión ya activa = hay una nueva esperando
         if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(worker);
       });
-    });
-    // Busca versiones nuevas al volver a la app y cada 30 minutos
-    const check = () => { registration.update().catch(() => {}); };
+    };
+    registration.addEventListener('updatefound', seguir);
+    // v134: el navegador busca la versión nueva al abrir la página, a veces antes de llegar aquí: «updatefound»
+    // ya había pasado y el aviso no salía
+    seguir();
+    // Busca versiones nuevas al abrir, al volver a la app y cada 30 minutos
+    let ultima = 0;
+    const check = () => {
+      if (Date.now() - ultima < 60000 || !navigator.serviceWorker.controller) return;
+      ultima = Date.now();
+      buscarVersion();
+    };
+    setTimeout(check, 6000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     setInterval(check, 30 * 60000);
   }
 
   function registerServiceWorker() {
+    document.getElementById('versionBuscar')?.addEventListener('click', buscarVersion);
+    document.getElementById('versionAplicar')?.addEventListener('click', applyUpdate);
+    pintarVersion();
     if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(watchRegistration)
@@ -3773,7 +3853,7 @@
       });
 
     els.updateNow?.addEventListener('click', applyUpdate);
-    // Ajustes → Ayuda → Novedades de esta versión
+    // Ajustes → Versión y actualizaciones → Novedades
     const whatsNew = document.getElementById('whatsNew');
     whatsNew?.addEventListener('toggle', () => {
       const body = document.getElementById('whatsNewBody');
@@ -3789,7 +3869,8 @@
     });
     els.updateLater?.addEventListener('click', () => {
       hideUpdateBanner();
-      showToast('Se actualizará la próxima vez que abras Liquid.');
+      updater.pospuesta = true;
+      showToast('Cuando quieras: Ajustes → Versión → Actualizar.');
     });
 
     const hadController = Boolean(navigator.serviceWorker.controller);
@@ -3797,8 +3878,8 @@
       if (!hadController || updater.reloading) return;
       // v80: solo se recarga si la actualización se pidió en esta ventana. Antes, actualizar desde otra
       // pestaña (o desde Liquid Lab) recargaba esta a mitad de canción: «se reinicia sola»
-      // (la versión nueva se carga la próxima vez que se abra la app)
-      if (!updater.requested) return;
+      // (la versión nueva se carga la próxima vez que se abra la app, o al tocar «Actualizar» aquí)
+      if (!updater.requested) { buscarVersion(); return; }
       updater.reloading = true;
       location.reload();
     });
@@ -11778,6 +11859,7 @@
     if (added) state.favorites.add(id);
     else state.favorites.delete(id);
     storage.set(KEYS.favorites, [...state.favorites]);
+    cuenta.pronto();
     if (added && state.favorites.size === 1) protegerDatos();
 
     if (state.view === 'favorites') {
@@ -16605,27 +16687,55 @@ void main() {
       try { window.dispatchEvent(new Event('liquid:cuenta')); } catch { /* sin eventos */ }
     }
 
+    // Otra pestaña (o la app instalada) pudo renovar: su token es el bueno y el de aquí ya no vale. Seguir con el
+    // viejo parecía un robo y el servidor cerraba la sesión en todas
+    function tomarSesionGuardada() {
+      const otra = storage.get(K.sesion, null);
+      if (!sesion || !otra?.renovacion || otra.renovacion === sesion.renovacion) return false;
+      // Más vieja que la de aquí (no se pudo guardar la última), o de otra cuenta: no
+      if ((otra.caducaPase || 0) <= (sesion.caducaPase || 0) || otra.perfil?.correo !== sesion.perfil?.correo) return false;
+      sesion = otra;
+      return true;
+    }
+
+    const paseVigente = () => (sesion?.caducaPase || 0) - 60 >= Date.now() / 1000;
     let renovando = null;
     async function renovar() {
       if (renovando) return renovando;
       renovando = (async () => {
-        const r = await fetch(`${CUENTA_API}/renovar`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ renovacion: sesion.renovacion })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (r.status === 409) {
-          // Otra pestaña ya renovó: se toma su sesión
-          const otra = storage.get(K.sesion, null);
-          if (otra?.renovacion && otra.renovacion !== sesion.renovacion) { sesion = otra; return; }
+        // De una en una entre todas las pestañas. Sin candados (navegador antiguo) o con otra pestaña congelada
+        // que no lo suelta, se renueva igual
+        let dentro = false;
+        try {
+          await navigator.locks.request('liquid-renovar', { signal: AbortSignal.timeout(8000) }, () => { dentro = true; return pedirRenovacion(); });
+        } catch (e) {
+          if (dentro) throw e;
+          await pedirRenovacion();
         }
-        if (!d.ok) {
-          if (r.status === 401) cerrarLocal('caducada');
-          throw new ErrorCuenta(d.error || 'sesion_caducada');
-        }
-        sesion = { ...sesion, ...d.sesion };
-        guardarSesion();
       })();
       try { await renovando; } finally { renovando = null; }
+    }
+
+    async function pedirRenovacion() {
+      if (tomarSesionGuardada() && paseVigente()) return;
+      if (!sesion) throw new ErrorCuenta('sesion_caducada');
+      const usado = sesion.renovacion;
+      let r;
+      try {
+        r = await fetch(`${CUENTA_API}/renovar`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ renovacion: usado }),
+          signal: AbortSignal.timeout?.(20000) // con cobertura mala no se queda colgada
+        });
+      } catch { throw new ErrorCuenta('sin_conexion'); }
+      const d = await r.json().catch(() => ({}));
+      if (sesion?.renovacion !== usado) return; // mientras tanto se cerró la sesión o se entró con otra
+      if (!d.ok) {
+        if ((r.status === 409 || r.status === 401) && tomarSesionGuardada()) return;
+        if (r.status === 401 && d.error === 'sesion_caducada') cerrarLocal('caducada');
+        throw new ErrorCuenta(d.error || 'interno');
+      }
+      sesion = { ...sesion, ...d.sesion };
+      guardarSesion();
     }
 
     async function api(ruta, { metodo = 'POST', cuerpo, auth = false, crudo, cabeceras = {}, binario = false } = {}) {
@@ -16633,7 +16743,8 @@ void main() {
       for (let intento = 0; intento < 2; intento++) {
         if (auth) {
           if (!sesion) throw new ErrorCuenta('sesion_caducada');
-          if ((sesion.caducaPase || 0) - 60 < Date.now() / 1000) await renovar();
+          if (!paseVigente()) await renovar();
+          if (!sesion) throw new ErrorCuenta('sesion_caducada');
         }
         const h = { ...cabeceras };
         if (cuerpo) h['Content-Type'] = 'application/json';
@@ -16822,6 +16933,7 @@ void main() {
       clave_repetida: 'Elige una contraseña distinta de la anterior.',
       correo_invalido: 'Revisa el correo: parece que falta algo.',
       sin_conexion: 'No hay conexión. Puedes seguir sin cuenta y entrar luego.',
+      renovado_en_otra_pestana: 'Liquid se está poniendo al día en otra pestaña. Prueba en medio minuto.',
       envio_no_disponible: 'Estamos teniendo problemas para enviar correos. Prueba en unas horas.',
       sesion_caducada: 'Vuelve a entrar para seguir sincronizando. Tus datos de este dispositivo siguen aquí.',
       robot: 'No pudimos comprobar que eres tú. Inténtalo de nuevo.',
@@ -17752,7 +17864,7 @@ void main() {
 
     function metaLocal() {
       const m = storage.get(K.meta, null) || {};
-      return { sets: m.sets || {}, pl: m.pl || {}, otrosPlays: m.otrosPlays || {}, otrosLog: m.otrosLog || {}, etag: m.etag || {}, escucha: m.escucha !== false, ...(typeof m.tema === 'string' ? { tema: m.tema } : {}) };
+      return { sets: m.sets || {}, pl: m.pl || {}, otrosPlays: m.otrosPlays || {}, otrosLog: m.otrosLog || {}, etag: m.etag || {}, sinVer: m.sinVer || {}, escucha: m.escucha !== false, ...(typeof m.tema === 'string' ? { tema: m.tema } : {}) };
     }
     const guardarMeta = (m) => storage.set(K.meta, m);
 
@@ -17812,7 +17924,8 @@ void main() {
     // v125: lo copiado con «Copiar» es de este dispositivo: ni sube a la cuenta ni baja a los demás
     const esDeAqui = (id) => String(id).startsWith('copia-');
 
-    function difPlaylists(meta) {
+    // tocadas: se llena con las playlists que han cambiado aquí desde la última sincronización
+    function difPlaylists(meta, tocadas) {
       const t = minAhora();
       const vivas = new Set();
       Object.keys(meta).forEach((id) => { if (esDeAqui(id)) delete meta[id]; });
@@ -17820,7 +17933,7 @@ void main() {
         if (esDeAqui(p.id)) return;
         vivas.add(p.id);
         const h = String(hashString(huellaPl(p)));
-        if (!meta[p.id] || meta[p.id].h !== h || meta[p.id].x) meta[p.id] = { h, t };
+        if (!meta[p.id] || meta[p.id].h !== h || meta[p.id].x) { meta[p.id] = { h, t }; tocadas.add(p.id); }
       });
       Object.keys(meta).forEach((id) => { if (!vivas.has(id) && !meta[id].x) meta[id] = { x: t }; });
       return meta;
@@ -17832,7 +17945,9 @@ void main() {
         ...(p.colab?.id ? { co: p.colab.id } : {}), ...(p.blend?.id ? { bl: p.blend.id } : {}) };
     }
 
-    function mezclarPlaylists(metaPl, remotas) {
+    // A igual fecha y sin tocarla aquí, manda la de la cuenta: la de este dispositivo puede estar recortada
+    // (canciones que su lista, más vieja, aún no conoce) y al subirla se borraban en todos los demás
+    function mezclarPlaylists(metaPl, remotas, tocadas) {
       const t = minAhora();
       const porId = new Map();
       library.local.forEach((p) => { if (!esDeAqui(p.id)) porId.set(p.id, { ...plACompacta(p, metaPl), fuente: 'local' }); });
@@ -17842,18 +17957,22 @@ void main() {
         const actual = porId.get(r.i);
         const tR = r.x || r.t || 0;
         const tL = actual ? (actual.x || actual.t || 0) : -1;
-        if (!actual || tR > tL) porId.set(r.i, { ...r, fuente: 'remota' });
+        if (!actual || tR > tL || (tR === tL && !actual.x && !tocadas.has(r.i))) porId.set(r.i, { ...r, fuente: 'remota' });
       });
       return [...porId.values()].filter((p) => !(p.x && t - p.x > LAPIDA_MIN)).map(({ fuente, ...p }) => p);
     }
 
-    function aplicarPlaylists(lista, metaPl) {
+    // antes: huella de cada playlist al empezar. Lo que se cambió mientras se sincronizaba se queda como está, y
+    // al no coincidir con la huella apuntada, sube en la siguiente
+    function aplicarPlaylists(lista, metaPl, antes) {
       const locales = new Map(library.local.map((p) => [p.id, p]));
       // v97: las playlists creadas mientras se sincronizaba (no estaban al empezar) no se pierden
       const enLista = new Set(lista.map((p) => p.i));
       const nuevas = library.local.filter((p) => !enLista.has(p.id));
-      library.local = lista.filter((p) => !p.x).map((p) => {
+      const borradas = new Set([...antes.keys()].filter((id) => !locales.has(id)));
+      library.local = lista.filter((p) => !p.x && !borradas.has(p.i)).map((p) => {
         const previa = locales.get(p.i) || {};
+        if (previa.id && antes.get(p.i) !== huellaPl(previa)) return previa;
         const pl = { ...previa, id: p.i, name: p.n, emoji: iconoGuardable(p.e || previa.emoji), color: p.c || previa.color || '#8a93a6',
           portada: typeof p.f === 'string' ? portadaValida(p.f) : portadaValida(previa.portada),
           trackIds: [...new Set((p.k || []).map(aLargo).filter(Boolean))], createdAt: p.cr || previa.createdAt || Date.now(),
@@ -17955,6 +18074,15 @@ void main() {
       return false;
     }
 
+    // Una sincronización dentro de un rato; varios cambios seguidos cuentan como uno
+    let prontoTimer = 0;
+    let aplicando = false; // guardar lo que llega de la cuenta no es un cambio tuyo: no pide otra
+    function pronto(ms = 8000) {
+      if (aplicando) return;
+      clearTimeout(prontoTimer);
+      if (sesion && !LAB_MODE) prontoTimer = setTimeout(() => { if (document.visibilityState === 'visible') sincronizar({ silencioso: true }); }, ms);
+    }
+
     async function sincronizar({ reemplazar = false, silencioso = false } = {}) {
       if (!sesion) return false;
       if (sync.enCurso) return sync.enCurso;
@@ -17966,6 +18094,10 @@ void main() {
       actualizarBotones();
       sync.enCurso = (async () => {
         try {
+          // Sin la lista de canciones no se sabe cuál es cuál: aplicar lo de la cuenta vaciaría favoritas y playlists
+          for (let i = 0; i < 40 && !state.tracks.length; i++) await new Promise((r) => { setTimeout(r, 250); });
+          if (!state.tracks.length) throw new ErrorCuenta('sin_conexion');
+          tomarSesionGuardada();
           const meta = metaLocal();
           const yo = idDispositivo();
           if (reemplazar) {
@@ -17984,12 +18116,18 @@ void main() {
           await sincronizarArchivo('/datos', 'datos', meta, (remoto) => {
             const r = remoto || {};
             const sets = {};
+            const alEmpezar = {};
+            const plAlEmpezar = new Map(library.local.map((p) => [p.id, huellaPl(p)]));
             Object.entries(CONJUNTOS).forEach(([k, c]) => {
-              const local = difConjunto({ ...(meta.sets[k] || {}) }, c.leer(), c.conocida);
+              alEmpezar[k] = new Set(c.leer());
+              // Lo que llegó sin que esta lista de canciones lo conociera no está aquí, pero nadie lo quitó
+              const sinVer = new Set(meta.sinVer[k]);
+              const local = difConjunto({ ...(meta.sets[k] || {}) }, alEmpezar[k], (x) => !sinVer.has(x) && c.conocida(x));
               sets[k] = mezclarConjunto(local, r[k]);
             });
-            const metaPl = difPlaylists({ ...meta.pl });
-            const pl = mezclarPlaylists(metaPl, r.pl);
+            const tocadas = new Set();
+            const metaPl = difPlaylists({ ...meta.pl }, tocadas);
+            const pl = mezclarPlaylists(metaPl, r.pl, tocadas);
             // Reproducciones: cada dispositivo sube las suyas; el total es la suma
             const pc = { ...(r.pc || {}) };
             const mias = {};
@@ -18026,9 +18164,18 @@ void main() {
             return {
               doc,
               aplicar: () => {
-                Object.entries(CONJUNTOS).forEach(([k, c]) => c.aplicar(presentesDe(sets[k])));
+                // v134: la favorita que se marca (o se quita) mientras se sincroniza ya no se deshace
+                Object.entries(CONJUNTOS).forEach(([k, c]) => {
+                  const ahora = new Set(c.leer());
+                  const quedan = new Set(presentesDe(sets[k]));
+                  ahora.forEach((x) => { if (!alEmpezar[k].has(x)) quedan.add(x); });
+                  alEmpezar[k].forEach((x) => { if (!ahora.has(x)) quedan.delete(x); });
+                  c.aplicar([...quedan]);
+                  meta.sinVer[k] = [...quedan].filter((x) => !c.conocida(x));
+                });
                 meta.sets = sets;
-                aplicarPlaylists(pl, metaPl);
+                aplicando = true;
+                try { aplicarPlaylists(pl, metaPl, plAlEmpezar); } finally { aplicando = false; }
                 meta.pl = metaPl;
                 const otros = {};
                 Object.entries(pc).forEach(([d, mapa]) => {
@@ -18111,6 +18258,8 @@ void main() {
           sync.ultima = Math.floor(Date.now() / 1000);
           sync.estado = 'al-dia';
           sync.error = '';
+          // Con el token de otra pestaña si renovó mientras tanto: escribir encima el viejo cerraba la sesión
+          tomarSesionGuardada();
           if (sesion) { sesion.ultimaSync = sync.ultima; guardarSesion(); }
           taste.profile = null;
           updateCounts();
@@ -18119,8 +18268,9 @@ void main() {
           return true;
         } catch (e) {
           sync.estado = 'error';
-          sync.error = e?.codigo === 'sin_conexion' ? 'sin conexión' : '';
+          sync.error = e?.codigo === 'sin_conexion' ? 'sin conexión' : e?.codigo === 'demasiado_grande' ? 'tus datos ya no caben' : '';
           if (!silencioso) showToast(mensaje(e));
+          if (e?.codigo !== 'demasiado_grande') pronto(45000); // «Se reintentará solo»: ya, no a los 5 minutos
           return false;
         } finally {
           sync.enCurso = null;
@@ -18199,16 +18349,20 @@ void main() {
         elegirPantalla.despues(() => setTimeout(() => abrir('bienvenida'), 500));
       }
 
-      if (sesion) {
-        // Al abrir, al volver a la app (más de 2 min) y cada 5 min con la app abierta
-        setTimeout(() => sincronizar({ silencioso: true }), 2500);
-        document.addEventListener('visibilitychange', () => {
-          if (!sesion) return;
-          if (document.visibilityState === 'hidden') sincronizar({ silencioso: true });
-          else if (Date.now() / 1000 - sync.ultima > 120) sincronizar({ silencioso: true });
-        });
-        setInterval(() => { if (sesion && document.visibilityState === 'visible') sincronizar({ silencioso: true }); }, 5 * 60000);
-      }
+      // Al abrir, al volver a la app (más de 2 min o si falló), al recuperar la conexión y cada 5 min con la app abierta.
+      // Se prepara también sin sesión: antes, quien entraba no sincronizaba solo hasta recargar
+      if (sesion) setTimeout(() => sincronizar({ silencioso: true }), 2500);
+      document.addEventListener('visibilitychange', () => {
+        if (!sesion) return;
+        // Al salir, solo con el pase aún vivo: renovar justo cuando el teléfono se duerme perdía la respuesta
+        // con el token nuevo
+        if (document.visibilityState === 'hidden') { if (paseVigente()) sincronizar({ silencioso: true }); }
+        else if (sync.estado === 'error' || Date.now() / 1000 - sync.ultima > 120) sincronizar({ silencioso: true });
+      });
+      setInterval(() => { if (sesion && document.visibilityState === 'visible') sincronizar({ silencioso: true }); }, 5 * 60000);
+      window.addEventListener('online', () => pronto(1500));
+      // Otra pestaña renovó: se sigue con su token
+      window.addEventListener('storage', (event) => { if (event.key === K.sesion) tomarSesionGuardada(); });
       window.addEventListener('online', actualizarBotones);
       window.addEventListener('offline', actualizarBotones);
     }
@@ -18232,7 +18386,7 @@ void main() {
     }
 
     return {
-      init, abrir, sincronizar, vaPrimero, haySesion: () => Boolean(sesion),
+      init, abrir, sincronizar, pronto, vaPrimero, haySesion: () => Boolean(sesion),
       // Distingue una cuenta de otra en este navegador, sin guardar el correo
       quien: () => (sesion ? String(hashString(sesion.perfil?.correo || sesion.correo || 'cuenta')) : ''),
       nombre: () => sesion?.perfil?.nombre || '',
@@ -18245,7 +18399,7 @@ void main() {
       // v98: el pase vigente (15 min) para entrar en las salas de Connect y Jam, sin dar la contraseña
       async pase() {
         if (!sesion) return null;
-        if ((sesion.caducaPase || 0) - 60 < Date.now() / 1000) await renovar();
+        if (!paseVigente()) await renovar();
         return sesion?.pase || null;
       }
     };
@@ -18548,6 +18702,7 @@ void main() {
     function init() {
       if (LAB_MODE) return;
       onLocalPlaylistsChange = () => {
+        cuenta.pronto();
         if (!colabs().length) return;
         clearTimeout(pushTimer);
         pushTimer = setTimeout(() => subir(), 900);
@@ -28125,6 +28280,7 @@ void main() {
       ['setAtkTitle', 'busqueda', 'search', 'Búsqueda', 'Tu música'],
       ['setHiddenTitle', 'ocultas', 'eye-off', 'Contenido oculto', 'Tu música'],
       ['setLbTitle', 'historial', 'trend-up', 'ListenBrainz', 'Tu música'],
+      ['setVersionTitle', 'version', 'repeat', 'Versión y actualizaciones', 'Más'],
       ['setHelpTitle', 'ayuda', 'question', 'Ayuda y privacidad', 'Más'],
       ['setLaptopTitle', 'laptop', 'laptop', 'Tu laptop', 'Más']
     ],
@@ -28249,7 +28405,8 @@ void main() {
         busqueda: () => (settings.noAds ? 'Solo sin anuncios' : 'Liquid y fuera de Liquid'),
         ocultas: () => (soloOcultas().length ? `${soloOcultas().length} ocultas` : 'Nada oculto'),
         historial: () => 'Guarda lo que escuchas',
-        ayuda: () => 'Tutorial, novedades y contacto',
+        version: () => (versionInfo.estado === 'nueva' ? `${APP_VERSION} · Hay una versión nueva` : versionInfo.estado === 'al-dia' ? `${APP_VERSION} · Al día` : APP_VERSION),
+        ayuda: () => 'Tutorial, privacidad y contacto',
         laptop: () => 'Tu servidor de música'
       };
       this.ajustes?.forEach(({ fila, panel, estado }, id) => {

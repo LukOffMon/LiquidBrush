@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / 'index.html'
 SW = ROOT / 'sw.js'
+APP = ROOT / 'app.js'
 NOVEDADES = ROOT / 'novedades.json'
 
 
@@ -61,6 +62,10 @@ def bump(text, name):
 def main():
     # v98: la página carga las versiones minificadas; se regeneran desde app.js y styles.css
     if '--csp' not in sys.argv:
+        # v134: la app enseña su versión en Ajustes: va escrita en app.js, antes de minificar
+        nueva = int(re.search(r"const VERSION = 'v(\d+)'", SW.read_text(encoding='utf-8')).group(1)) + 1
+        app = APP.read_text(encoding='utf-8')
+        APP.write_text(re.sub(r"const APP_VERSION = 'v\d+'", f"const APP_VERSION = 'v{nueva}'", app, count=1), encoding='utf-8')
         subprocess.run(['node', str(ROOT / 'tools' / 'minify.mjs')], check=True)
     html = INDEX.read_text(encoding='utf-8')
     if '--csp' not in sys.argv:

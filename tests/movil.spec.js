@@ -56,7 +56,7 @@ test('mantener pulsado y arrastrar marca varias; un toque en la fila quita y «A
 test('Ajustes: lista y panel, buscar un ajuste y volver con «Atrás» en el teléfono', async ({ page }, info) => {
   await abrir(page);
   await page.locator('#settingsBtn').click();
-  await expect(page.locator('.aj-fila[data-ajuste]')).toHaveCount(12);
+  await expect(page.locator('.aj-fila[data-ajuste]')).toHaveCount(13);
   await page.locator('[data-ajuste="sonido"]').click();
   await expect(page.locator('#normalizeToggle')).toBeAttached();
   await expect(page.locator('.settings-group.is-abierto #setSoundTitle')).toBeVisible();

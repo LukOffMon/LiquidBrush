@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v133';
+const VERSION = 'v134';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=134',
-  'app.min.js?v=137',
+  'styles.min.css?v=135',
+  'app.min.js?v=138',
   'favicon.png',
   'logo.png',
   'manifest.webmanifest',
@@ -464,6 +464,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(dataFirst(event, request));
     return;
   }
+
+  // v134: la app pregunta qué versión hay publicada (sw.js?t=…, ./?t=…): siempre a la red y sin guardarla
+  if (url.origin === self.location.origin && request.cache === 'no-store' && /\/(sw\.js|index\.html|)$/.test(url.pathname)) return;
 
   if (url.origin === self.location.origin) {
     event.respondWith(networkFirst(request, SHELL_CACHE, true));
