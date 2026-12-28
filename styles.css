@@ -12001,8 +12001,8 @@ body.is-radio #lyricsBtn {
 .laptop-oferta-botones .btn { justify-content: center; }
 
 /* --- Modo MP3: hora, modos, verso y la siguiente --- */
-.mp3-lcd-verso { min-height: 2.6em; text-transform: none; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.mp3-lcd-verso:empty { display: none; }
+.mp3-lcd-verso { height: 2.4em; text-transform: none; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mp3-lcd-verso[hidden] { display: none; }
 .mp3-lcd-sigue { font-size: .78rem; opacity: .8; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ultra .player .icon-btn { min-width: 48px; min-height: 48px; }
 .ultra .track.is-elegida.is-elegida, .ultra .track.is-elegida.is-elegida:hover { background: var(--surface-hover); box-shadow: inset 6px 0 0 var(--accent); }
@@ -12275,6 +12275,7 @@ body.is-radio #lyricsBtn {
 
   /* Los avisos no tapan lo que suena */
   body.np-open .toast.toast { bottom: auto; top: calc(66px + env(safe-area-inset-top)); }
+  .ultra body.np-open .toast.toast { top: calc(4px + env(safe-area-inset-top)); max-width: calc(100vw - 120px); }
 
   /* La gota: pequeña, y fuera de Sonando y de los avisos */
   .gota { width: 64px; height: 64px; }
@@ -12536,7 +12537,6 @@ body.is-radio #lyricsBtn {
 .ultra .mp3-lcd-artist.mp3-lcd-artist { opacity: 1; }
 .mp3-lcd-album { overflow: hidden; font-size: .85em; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 .mp3-lcd-album:empty, .mp3-lcd-sigue:empty { display: none; }
-.mp3-lcd-verso { min-height: 1.3em; text-transform: none; }
 .ultra .mp3-lcd-sigue.mp3-lcd-sigue { font-size: .8em; opacity: 1; }
 [data-mp3-fuente="pixel"] .mp3-lcd.mp3-lcd:not([hidden]) { font-weight: 400; line-height: 1.05; letter-spacing: 0; }
 [data-mp3-fuente="pixel"] .mp3-lcd-title.mp3-lcd-title { font-weight: 400; line-height: 1; }
@@ -12959,6 +12959,10 @@ body.is-radio #lyricsBtn {
   .cuenta-sheet .cuenta-body::before, .amigos-sheet .sheet-body::before { content: ''; align-self: center; justify-self: center; width: 40px; height: 4px; flex: none; border-radius: 4px; background: color-mix(in srgb, var(--text) 28%, transparent); }
 }
 .no-motion .sheet[open] { transition: none; }
+/* Con el teclado abierto, la hoja se apoya en él */
+@media (max-width: 860px) {
+  .con-teclado .sheet.sheet.sheet:not(.settings, #tourDialog)[open] { margin-bottom: var(--teclado); max-height: calc(var(--a-la-vista) - 12px); padding-bottom: 0; }
+}
 
 .hoja-pregunta { width: min(400px, calc(100vw - 32px)); }
 .hoja-pregunta .sheet-title { font-size: 1.2rem; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
@@ -13086,8 +13090,6 @@ h2[tabindex="-1"]:focus { outline: none; }
 .perfil-hero.con-banner::after { inset: 0; background: linear-gradient(transparent 60px, color-mix(in srgb, var(--surface-2) 70%, transparent) 150px, var(--surface-2) 190px); }
 .perfil-banner { position: absolute; inset: 0 0 auto; z-index: -1; height: 190px; overflow: hidden; }
 .perfil-banner > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.perfil-banner video { opacity: 0; transition: opacity .35s; }
-.perfil-banner.is-vivo video { opacity: 1; }
 .banner-editar.banner-editar { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; background: rgba(0, 0, 0, .5); color: #fff; }
 .perfil-estado { max-width: 34ch; margin: 6px 0 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
 .amigo-fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -13143,9 +13145,7 @@ h2[tabindex="-1"]:focus { outline: none; }
 .banner-mando { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 12px; min-height: 44px; font-size: .92rem; }
 .banner-estado { margin: 0; font-size: .92rem; }
 .banner-estado:empty { display: none; }
-.banner-barra { display: block; height: 6px; overflow: hidden; border-radius: 6px; background: var(--surface-2); }
-.banner-barra i { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--va, 0)); transform-origin: left; }
-.banner-barra[hidden], .banner-mando[hidden], .banner-mandos[hidden] { display: none; }
+.banner-mandos[hidden] { display: none; }
 
 /* Modo MP3 (v128): vúmetro, casete, inicial al girar deprisa y Ladrillos */
 .mp3-lcd-vu { display: grid; gap: 1px; font-size: .74em; line-height: 1.15; letter-spacing: 0; white-space: pre; overflow: hidden; }

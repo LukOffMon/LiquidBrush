@@ -1383,7 +1383,7 @@ Compartilhar seu perfil
 Mostrar o QR do seu perfil
 Privacidade e nome
 Mudar seu banner
-Colocar um banner (foto ou vídeo)
+Colocar uma foto de banner
 Músicas que vocês mandam
 Peça para escanear com a câmera: seu perfil abre e a pessoa adiciona você com um toque.
 Nome do seu amigo
@@ -2226,19 +2226,13 @@ No iPhone/iPad a próxima música entra direto: o iOS não deixa mixar duas mús
 
 Seu banner
 
-Escolher uma foto ou vídeo para o seu banner
-Escolher foto ou vídeo
-Do vídeo são usados até 8 segundos, em loop e sem som
+Escolher uma foto para o seu banner
+Escolher foto
 Enquadramento
-Começa em
-As Live Photos chegam à web como foto parada. Para que se mova: em Fotos, abra-a, toque em ⋯ → “Salvar como Vídeo” e escolha esse vídeo aqui.
 Remover seu banner
 Salvar o banner
-Este navegador não consegue abrir esse vídeo. Tente um MP4.
+O banner é só com foto. Escolha uma imagem.
 Não foi possível abrir essa imagem. Tente outra.
-O GIF tem mais de 3 MB. Tente um mais curto ou um vídeo.
-Preparando o vídeo… Não feche esta janela.
-Este navegador não consegue cortar o vídeo e ele tem mais de 8 MB. Corte-o antes em Fotos.
 Banner removido.
 Enviando…
 Seu banner já está no seu perfil.

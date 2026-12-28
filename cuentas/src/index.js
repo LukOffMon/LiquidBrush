@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -1026,17 +1026,15 @@ async function socialPerfil(env, request, aliasTexto) {
 }
 
 /* ---------- v128: banner del perfil ----------
-   Una foto y, si se quiere, un video corto en bucle (la foto queda de portada para quien ahorra datos o movimiento).
+   Solo una foto (desde la 1.10.1; antes también podía llevar un video, que se borra al cambiarla o quitarla).
    Se mira la firma del archivo, no lo que dice el navegador: nada de HTML ni SVG. */
-const BANNER = { foto: 3 * 1024 * 1024, video: 8 * 1024 * 1024 };
+const BANNER_MAX = 3 * 1024 * 1024;
 
 function tipoDeArchivo(b) {
   const en = (i, texto) => [...texto].every((l, j) => b[i + j] === l.charCodeAt(0));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
   if (en(0, 'RIFF') && en(8, 'WEBP')) return 'image/webp';
   if (en(0, 'GIF8')) return 'image/gif';
-  if (en(4, 'ftyp')) return /^(heic|heix|mif1|avif)$/.test(String.fromCharCode(...b.slice(8, 12))) ? '' : 'video/mp4';
-  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm';
   return '';
 }
 
@@ -1052,52 +1050,36 @@ async function socialBanner(env, request, parte) {
     await env.DATOS.delete([`${carpeta}foto`, `${carpeta}video`]);
     return json(env, request, { ok: true, banner: null });
   }
-  if (request.method !== 'PUT' || !BANNER[parte]) throw new ErrorApi('metodo', 405);
+  if (request.method !== 'PUT' || parte !== 'foto') throw new ErrorApi('metodo', 405);
   await frenoIp(env, request, 'banner');
-  if (Number(request.headers.get('Content-Length') || 0) > BANNER[parte]) throw new ErrorApi('demasiado_grande', 413);
+  if (Number(request.headers.get('Content-Length') || 0) > BANNER_MAX) throw new ErrorApi('demasiado_grande', 413);
   const actual = fila.banner ? JSON.parse(fila.banner) : null;
-  if (parte === 'video' && !actual?.f) throw new ErrorApi('falta_foto', 409);
   if (await sumarContador(env, `banner:${aB64url(usuario)}:${hoy()}`, DIA) > 40) throw new ErrorApi('demasiados_intentos', 429);
-  const bytes = await leerHasta(request, BANNER[parte]);
+  const bytes = await leerHasta(request, BANNER_MAX);
   const tipo = tipoDeArchivo(new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, Math.min(16, bytes.byteLength)));
-  if (!tipo.startsWith(parte === 'foto' ? 'image/' : 'video/')) throw new ErrorApi('formato_no_valido', 415);
+  if (!tipo) throw new ErrorApi('formato_no_valido', 415);
   const version = aB64url(bytesAleatorios(9));
-  await env.DATOS.put(`${carpeta}${parte}`, bytes, { httpMetadata: { contentType: tipo }, customMetadata: { version } });
-  const banner = parte === 'foto' ? { f: version } : { ...actual, v: version };
+  await env.DATOS.put(`${carpeta}foto`, bytes, { httpMetadata: { contentType: tipo }, customMetadata: { version } });
+  const banner = { f: version };
   await guardar(banner);
-  // Foto nueva: el video de antes ya no le corresponde
-  if (parte === 'foto' && actual?.v) await env.DATOS.delete(`${carpeta}video`);
+  if (actual?.v) await env.DATOS.delete(`${carpeta}video`);
   return json(env, request, { ok: true, banner });
 }
 
-// Lo pide una etiqueta <img> o <video>, sin pase: como la foto de perfil, lo ve quien pueda abrir el perfil.
-// Safari exige respuestas por tramos (Range) para reproducir un video.
-async function socialBannerVer(env, request, aliasTexto, parte, version) {
+// Lo pide una etiqueta <img>, sin pase: como la foto de perfil, lo ve quien pueda abrir el perfil.
+async function socialBannerVer(env, request, aliasTexto, version) {
   const fila = await perfilPorAlias(env, aliasLimpio(decodeURIComponent(aliasTexto)));
   const banner = fila?.banner ? JSON.parse(fila.banner) : null;
-  if (!banner || banner[parte === 'foto' ? 'f' : 'v'] !== version) throw new ErrorApi('no_encontrado', 404);
-  const clave = `cuentas/${aB64url(new Uint8Array(fila.usuario))}/banner-${parte}`;
-  const pide = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
-  let tramo = null;
-  if (pide && (pide[1] || pide[2])) {
-    const total = (await env.DATOS.head(clave))?.size || 0;
-    const desde = pide[1] ? Number(pide[1]) : Math.max(0, total - Number(pide[2]));
-    const hasta = pide[1] && pide[2] ? Math.min(Number(pide[2]), total - 1) : total - 1;
-    if (!total || desde > hasta) return new Response(null, { status: 416, headers: cabeceras(env, request, { 'Content-Range': `bytes */${total}` }) });
-    tramo = { desde, hasta, total };
-  }
-  const obj = await env.DATOS.get(clave, tramo ? { range: { offset: tramo.desde, length: tramo.hasta - tramo.desde + 1 } } : undefined);
+  if (!banner || banner.f !== version) throw new ErrorApi('no_encontrado', 404);
+  const obj = await env.DATOS.get(`cuentas/${aB64url(new Uint8Array(fila.usuario))}/banner-foto`);
   if (!obj) throw new ErrorApi('no_encontrado', 404);
   return new Response(obj.body, {
-    status: tramo ? 206 : 200,
     headers: cabeceras(env, request, {
       'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
       'Cache-Control': 'public, max-age=2592000, immutable',
-      'Accept-Ranges': 'bytes',
-      'Content-Length': String(tramo ? tramo.hasta - tramo.desde + 1 : obj.size),
+      'Content-Length': String(obj.size),
       'Content-Security-Policy': "default-src 'none'; sandbox",
-      'Cross-Origin-Resource-Policy': 'cross-origin',
-      ...(tramo ? { 'Content-Range': `bytes ${tramo.desde}-${tramo.hasta}/${tramo.total}` } : {})
+      'Cross-Origin-Resource-Policy': 'cross-origin'
     })
   });
 }
@@ -1507,10 +1489,10 @@ export default {
       const ami = ruta.match(/^\/social\/amigos\/([^/]{1,80})(?:\/(aceptar))?$/);
       if (ami) return await socialAmigo(env, request, ami[1], ami[2] || '');
       // v128: banner y buzón
-      const ban = ruta.match(/^\/social\/banner(?:\/(foto|video))?$/);
+      const ban = ruta.match(/^\/social\/banner(?:\/(foto))?$/);
       if (ban) return await socialBanner(env, request, ban[1] || '');
-      const banVer = ruta.match(/^\/social\/banner\/([^/]{1,80})\/(foto|video)\/([\w-]{12})$/);
-      if (banVer && m === 'GET') return await socialBannerVer(env, request, banVer[1], banVer[2], banVer[3]);
+      const banVer = ruta.match(/^\/social\/banner\/([^/]{1,80})\/foto\/([\w-]{12})$/);
+      if (banVer && m === 'GET') return await socialBannerVer(env, request, banVer[1], banVer[2]);
       if (ruta === '/social/buzon' && (m === 'GET' || m === 'POST')) return await socialBuzon(env, request);
       const envio = ruta.match(/^\/social\/buzon\/([\w-]{22})$/);
       if (envio) return await socialEnvio(env, request, envio[1]);

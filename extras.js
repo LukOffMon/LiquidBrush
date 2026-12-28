@@ -1,8 +1,8 @@
 /* =========================================================
    Liquid · extras (v128)
    Lo que casi nunca hace falta al abrir la app, para que pese menos: el editor del banner del perfil y el juego del
-   modo MP3. Lo carga app.js la primera vez que se usa (cargarExtras). Nada de aquí habla con la red: la foto y el
-   video se recortan y se comprimen en el propio dispositivo, y es la app quien los sube.
+   modo MP3. Lo carga app.js la primera vez que se usa (cargarExtras). Nada de aquí habla con la red: la foto se
+   recorta y se comprime en el propio dispositivo, y es la app quien la sube.
    ========================================================= */
 window.LiquidExtras = (app) => {
   'use strict';
@@ -10,12 +10,9 @@ window.LiquidExtras = (app) => {
 
   const limitar = (n, min, max) => Math.min(max, Math.max(min, n));
 
-  /* ---------- Banner: una foto, o un video de hasta 8 segundos en bucle ---------- */
+  /* ---------- Banner: una foto ---------- */
   const ANCHO = 1000;
   const ALTO = 420;
-  const SEGUNDOS = 8;
-  const FOTO_MAX = 3 * 1024 * 1024;
-  const VIDEO_MAX = 8 * 1024 * 1024;
 
   const aBlob = (lienzo, tipo, calidad) => new Promise((resolve) => { lienzo.toBlob(resolve, tipo, calidad); });
 
@@ -30,61 +27,9 @@ window.LiquidExtras = (app) => {
     ctx.drawImage(origen, ...recorte(w, h, y), 0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 
-  function formatoDeVideo() {
-    if (typeof MediaRecorder !== 'function') return '';
-    // MP4 primero: es lo que se ve en todas partes, iPhone incluido
-    return ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-      .find((t) => MediaRecorder.isTypeSupported(t)) || '';
-  }
-
-  // Vuelve a grabar el trozo elegido, ya recortado, pequeño y sin sonido. Tarda lo que dura.
-  function grabar(video, { y, desde, dura, avance }) {
-    const tipo = formatoDeVideo();
-    const lienzo = document.createElement('canvas');
-    if (!tipo || typeof lienzo.captureStream !== 'function') return Promise.reject(new Error('sin grabadora'));
-    lienzo.width = 800;
-    lienzo.height = 336;
-    const ctx = lienzo.getContext('2d', { alpha: false });
-    return new Promise((resolve, reject) => {
-      const trozos = [];
-      let fotograma = 0;
-      let vigia = 0;
-      let grabadora = null;
-      const acabar = () => { cancelAnimationFrame(fotograma); clearTimeout(vigia); video.pause(); };
-      const mal = (error) => { acabar(); if (grabadora?.state === 'recording') grabadora.stop(); reject(error || new Error('grabar')); };
-      const pintar = () => {
-        dibujar(ctx, video, video.videoWidth, video.videoHeight, y);
-        const va = (video.currentTime - desde) / dura;
-        avance(limitar(va, 0, 1));
-        if (va >= 1 || video.ended) { acabar(); grabadora.stop(); return; }
-        fotograma = requestAnimationFrame(pintar);
-      };
-      const empezar = () => {
-        dibujar(ctx, video, video.videoWidth, video.videoHeight, y);
-        const flujo = lienzo.captureStream(30);
-        try { grabadora = new MediaRecorder(flujo, { mimeType: tipo, videoBitsPerSecond: 2200000 }); } catch (error) { mal(error); return; }
-        grabadora.ondataavailable = (e) => { if (e.data.size) trozos.push(e.data); };
-        grabadora.onerror = () => mal();
-        grabadora.onstop = () => {
-          flujo.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(trozos, { type: tipo.split(';')[0] });
-          if (blob.size > 1000) resolve(blob); else reject(new Error('vacío'));
-        };
-        grabadora.start();
-        video.play().then(() => { fotograma = requestAnimationFrame(pintar); }, mal);
-        // Con la app en segundo plano no hay fotogramas: no se queda esperando para siempre
-        vigia = setTimeout(() => mal(new Error('tardó')), (dura + 12) * 1000);
-      };
-      video.loop = false;
-      video.addEventListener('seeked', empezar, { once: true });
-      video.currentTime = desde + 0.001;
-    });
-  }
-
   function banner({ actual, subir, quitar, errorTexto }) {
-    let origen = null;   // { tipo: 'foto' | 'video' | 'gif', el, w, h, url, archivo, dura }
+    let origen = null;   // { el, w, h, url }
     let y = 0.5;
-    let desde = 0;
     let ocupado = false;
     const d = makeEl('dialog', 'sheet banner-sheet');
     d.setAttribute('aria-labelledby', 'bannerTitulo');
@@ -93,30 +38,20 @@ window.LiquidExtras = (app) => {
     titulo.id = 'bannerTitulo';
     const vista = makeEl('div', 'banner-vista');
     const elegir = makeEl('label', 'banner-elegir');
-    const archivo = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*,video/*' });
-    archivo.setAttribute('aria-label', 'Elegir una foto o un video para tu banner');
-    elegir.append(svgIcon('upload'), makeEl('b', '', 'Elegir foto o video'), makeEl('small', '', 'Del video se usan hasta 8 segundos, en bucle y sin sonido'), archivo);
+    const archivo = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    archivo.setAttribute('aria-label', 'Elegir una foto para tu banner');
+    elegir.append(svgIcon('upload'), makeEl('b', '', 'Elegir foto'), archivo);
     vista.append(elegir);
     const mandos = makeEl('div', 'banner-mandos');
     mandos.dataset.noArrastrar = '';
     mandos.hidden = true;
-    const deslizador = (texto, alMover) => {
-      const l = makeEl('label', 'banner-mando');
-      const r = Object.assign(document.createElement('input'), { type: 'range', min: '0', max: '100', value: '50' });
-      r.addEventListener('input', () => alMover(Number(r.value) / 100));
-      l.append(makeEl('span', '', texto), r);
-      l.barra = r;
-      return l;
-    };
-    const altura = deslizador('Encuadre', (v) => { y = v; colocar(); });
-    const inicio = deslizador('Empieza en', (v) => { desde = v * Math.max(0, origen.dura - 1); origen.el.currentTime = desde; });
-    mandos.append(altura, inicio);
-    const nota = makeEl('p', 'sheet-note', 'Las Live Photos llegan a la web como foto fija. Para que se mueva: en Fotos, ábrela, toca ⋯ → «Guardar como video» y elige ese video aquí.');
+    const altura = makeEl('label', 'banner-mando');
+    const barra = Object.assign(document.createElement('input'), { type: 'range', min: '0', max: '100', value: '50' });
+    barra.addEventListener('input', () => { y = Number(barra.value) / 100; colocar(); });
+    altura.append(makeEl('span', '', 'Encuadre'), barra);
+    mandos.append(altura);
     const estado = makeEl('p', 'banner-estado');
     estado.setAttribute('role', 'status');
-    const barra = makeEl('span', 'banner-barra');
-    barra.hidden = true;
-    barra.append(makeEl('i'));
     const pie = makeEl('div', 'sheet-actions');
     const cerrar = makeButton('btn btn-ghost', 'cerrar', 'Cancelar', '', 'Cancelar');
     const fuera = makeButton('btn', 'quitar', 'Quitar tu banner', '', 'Quitar');
@@ -124,7 +59,7 @@ window.LiquidExtras = (app) => {
     const guardar = makeButton('btn btn-primary', 'guardar', 'Guardar el banner', '', 'Guardar');
     guardar.disabled = true;
     pie.append(cerrar, fuera, guardar);
-    cuerpo.append(titulo, vista, mandos, nota, barra, estado, pie);
+    cuerpo.append(titulo, vista, mandos, estado, pie);
     d.append(cuerpo);
 
     const colocar = () => { if (origen) origen.el.style.objectPosition = `50% ${y * 100}%`; };
@@ -135,79 +70,41 @@ window.LiquidExtras = (app) => {
       estado.textContent = '';
       guardar.disabled = true;
       const url = URL.createObjectURL(f);
-      const video = /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
-      const el = document.createElement(video ? 'video' : 'img');
-      el.className = 'banner-previa';
+      const el = Object.assign(document.createElement('img'), { className: 'banner-previa', alt: '' });
       try {
-        if (video) {
-          Object.assign(el, { muted: true, loop: true, playsInline: true, autoplay: true });
-          el.setAttribute('playsinline', '');
-          await new Promise((resolve, reject) => { el.onloadeddata = resolve; el.onerror = () => reject(new Error('video')); el.src = url; setTimeout(() => reject(new Error('video')), 15000); el.load(); });
-          origen = { tipo: 'video', el, w: el.videoWidth, h: el.videoHeight, url, archivo: f, dura: Number.isFinite(el.duration) ? el.duration : SEGUNDOS };
-          el.play().catch(() => {});
-        } else {
-          el.alt = '';
-          await new Promise((resolve, reject) => { el.onload = resolve; el.onerror = () => reject(new Error('foto')); el.src = url; });
-          origen = { tipo: f.type === 'image/gif' ? 'gif' : 'foto', el, w: el.naturalWidth, h: el.naturalHeight, url, archivo: f };
-        }
+        if (/^video\//.test(f.type)) throw new Error('video');
+        await new Promise((resolve, reject) => { el.onload = resolve; el.onerror = () => reject(new Error('foto')); el.src = url; });
+        origen = { el, w: el.naturalWidth, h: el.naturalHeight, url };
         if (!origen.w || !origen.h) throw new Error('vacío');
-      } catch {
+      } catch (error) {
         URL.revokeObjectURL(url);
         origen = null;
-        estado.textContent = video ? 'Este navegador no puede abrir ese video. Prueba con un MP4.' : 'No se pudo abrir esa imagen. Prueba con otra.';
+        vista.classList.remove('is-lista');
+        mandos.hidden = true;
+        estado.textContent = error.message === 'video' ? 'El banner es solo con foto. Elige una imagen.' : 'No se pudo abrir esa imagen. Prueba con otra.';
         return;
       }
       y = 0.5;
-      desde = 0;
-      altura.barra.value = '50';
-      inicio.barra.value = '0';
+      barra.value = '50';
       vista.prepend(el);
       vista.classList.add('is-lista');
       colocar();
-      mandos.hidden = false;
-      altura.hidden = origen.tipo === 'gif' || origen.w / origen.h >= ANCHO / ALTO;
-      inicio.hidden = origen.tipo !== 'video' || origen.dura <= SEGUNDOS + 0.5;
+      mandos.hidden = origen.w / origen.h >= ANCHO / ALTO;
       guardar.disabled = false;
     }
 
-    async function preparar() {
+    function preparar() {
       const lienzo = document.createElement('canvas');
       lienzo.width = ANCHO;
       lienzo.height = ALTO;
-      const ctx = lienzo.getContext('2d', { alpha: false });
-      if (origen.tipo === 'gif') {
-        // Un GIF se manda tal cual para que siga animado
-        if (origen.archivo.size > FOTO_MAX) throw new Error('El GIF pesa más de 3 MB. Prueba con uno más corto o con un video.');
-        return { foto: origen.archivo };
-      }
-      if (origen.tipo === 'foto') {
-        dibujar(ctx, origen.el, origen.w, origen.h, y);
-        return { foto: await aBlob(lienzo, 'image/jpeg', 0.84) };
-      }
-      const { el } = origen;
-      const dura = limitar(origen.dura - desde, 0.5, SEGUNDOS);
-      el.pause();
-      barra.hidden = false;
-      estado.textContent = 'Preparando el video… No cierres esta hoja.';
-      let video;
-      try {
-        video = await grabar(el, { y, desde, dura, avance: (n) => barra.style.setProperty('--va', String(n)) });
-      } catch {
-        // Sin grabadora en este navegador: si el original ya es pequeño, vale tal cual
-        if (origen.archivo.size > VIDEO_MAX) throw new Error('Este navegador no puede recortar el video y pesa más de 8 MB. Recórtalo antes en Fotos.');
-        video = origen.archivo;
-      }
-      // La portada: el primer fotograma del trozo elegido
-      await new Promise((resolve) => { el.addEventListener('seeked', resolve, { once: true }); el.currentTime = desde + 0.05; setTimeout(resolve, 2500); });
-      dibujar(ctx, el, origen.w, origen.h, y);
-      return { foto: await aBlob(lienzo, 'image/jpeg', 0.8), video };
+      dibujar(lienzo.getContext('2d', { alpha: false }), origen.el, origen.w, origen.h, y);
+      return aBlob(lienzo, 'image/jpeg', 0.84);
     }
 
     const bloquear = (si) => {
       ocupado = si;
       d.classList.toggle('is-ocupado', si);
-      [guardar, cerrar, fuera, archivo, altura.barra, inicio.barra].forEach((x) => { x.disabled = si; });
-      if (!si) barra.hidden = true;
+      [guardar, cerrar, fuera, archivo, barra].forEach((x) => { x.disabled = si; });
     };
     archivo.addEventListener('change', () => { if (archivo.files[0]) cargar(archivo.files[0]); archivo.value = ''; });
     cerrar.addEventListener('click', () => d.close());
@@ -218,17 +115,15 @@ window.LiquidExtras = (app) => {
     guardar.addEventListener('click', async () => {
       bloquear(true);
       try {
-        const listo = await preparar().catch((error) => { throw Object.assign(error, { mio: true }); });
         estado.textContent = 'Subiendo…';
-        await subir(listo);
+        await subir(await preparar());
         haptic(12);
         ocupado = false;
         d.close();
         showToast('Tu banner ya está en tu perfil.');
       } catch (error) {
-        estado.textContent = error.mio ? error.message : errorTexto(error);
+        estado.textContent = errorTexto(error);
         bloquear(false);
-        origen?.el.play?.().catch(() => {});
       }
     });
     d.addEventListener('cancel', (event) => { if (ocupado) event.preventDefault(); });

@@ -150,7 +150,8 @@ test('pausa y ▶ seguidos: si se queda trabada, se recupera sola', async ({ pag
 });
 
 test('pausa corta y sana: ▶ no vuelve a cargar la canción', async ({ page }) => {
-  await abrir(page);
+  // Sin copia en memoria: pasar a ella al dar ▶ (v127) sí cambia de audio y aquí no toca
+  await abrir(page, { memoria: false });
   await pausar(page);
   await page.evaluate(() => {
     const s = [...document.querySelectorAll('audio')].find((x) => x.getAttribute('src'));

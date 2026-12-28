@@ -58,7 +58,7 @@ async function abrir(page, { ajustes = {}, version = '1.10.0', servidor = {} } =
     }
     if (ruta === '/social/amigos') return json({ amigos: s.amigos, recibidas: [], enviadas: [], buzon: s.buzon.filter((b) => !b.visto).length });
     if (ruta === '/social/buzon' && m === 'GET') { const r = json({ recibidas: s.buzon.map((b) => ({ ...b })), enviadas: [] }); s.buzon.forEach((b) => { b.visto = true; }); return r; }
-    if (/^\/social\/banner\/(foto|video)$/.test(ruta)) { s.yo.banner = ruta.endsWith('foto') ? { f: 'f'.repeat(12) } : { ...s.yo.banner, v: 'v'.repeat(12) }; return json({ banner: s.yo.banner }); }
+    if (/^\/social\/banner\/foto$/.test(ruta)) { s.yo.banner = { f: 'f'.repeat(12) }; return json({ banner: s.yo.banner }); }
     if (ruta === '/social/banner' && m === 'DELETE') { s.yo.banner = null; return json({ banner: null }); }
     if (/\/social\/banner\/.+\/foto\//.test(ruta)) return route.fulfill({ status: 200, headers: cab, contentType: 'image/jpeg', body: foto });
     if (/\/social\/perfil\//.test(ruta)) {
@@ -175,29 +175,55 @@ test('banner: una foto se recorta y se ve en el perfil; se puede quitar; estado'
   expect(s.errores).toEqual([]);
 });
 
-test('banner en video: se recorta en el dispositivo y sube con su portada', async ({ page }) => {
+test('banner: un video no vale, solo fotos', async ({ page }) => {
   const s = await abrir(page);
   await abrirAmigos(page);
   await caja(page).locator('[data-action="amigos-banner"]').click();
-  // Un video de un segundo hecho aquí mismo
-  const b64 = await page.evaluate(() => new Promise((resolve) => {
-    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 240 });
-    const x = c.getContext('2d');
-    let n = 0;
-    const t = setInterval(() => { x.fillStyle = `hsl(${n++ * 20} 80% 50%)`; x.fillRect(0, 0, 320, 240); }, 33);
-    const g = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
-    const partes = [];
-    g.ondataavailable = (e) => partes.push(e.data);
-    g.onstop = async () => { clearInterval(t); const b = new Uint8Array(await new Blob(partes).arrayBuffer()); let s2 = ''; b.forEach((v) => { s2 += String.fromCharCode(v); }); resolve(btoa(s2)); };
-    g.start();
-    setTimeout(() => g.stop(), 1000);
-  }));
-  await page.locator('.banner-elegir input').setInputFiles({ name: 'mio.webm', mimeType: 'video/webm', buffer: Buffer.from(b64, 'base64') });
-  await expect(page.locator('video.banner-previa')).toBeVisible();
-  await page.locator('.banner-sheet').getByRole('button', { name: 'Guardar el banner' }).click();
-  await expect.poll(() => s.pedidos.filter((p) => /banner\/(foto|video)/.test(p.ruta)).map((p) => p.ruta), { timeout: 25000 }).toEqual(['/social/banner/foto', '/social/banner/video']);
-  expect(s.pedidos.find((p) => p.ruta.endsWith('video')).cuerpo).toBeGreaterThan(1000);
-  await expect(page.locator('.banner-sheet')).toHaveCount(0);
+  const hoja = page.locator('.banner-sheet');
+  await expect(hoja.locator('input[type="file"]')).toHaveAttribute('accept', 'image/*');
+  await hoja.locator('input[type="file"]').setInputFiles({ name: 'mio.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2000) });
+  await expect(hoja.locator('.banner-estado')).toHaveText('El banner es solo con foto. Elige una imagen.');
+  await expect(hoja.getByRole('button', { name: 'Guardar el banner' })).toBeDisabled();
+  expect(s.pedidos.some((p) => /banner/.test(p.ruta))).toBe(false);
+  expect(s.errores).toEqual([]);
+});
+
+test('mandar a un amigo en el teléfono: la hoja queda sobre el teclado y un roce no la cierra', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Solo teléfono');
+  // El teclado de iOS y Android no cambia el tamaño de la página, solo el de lo que se ve
+  await page.addInitScript(() => {
+    const vv = Object.assign(new EventTarget(), { height: window.innerHeight, width: window.innerWidth, scale: 1, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0 });
+    Object.defineProperty(window, 'visualViewport', { value: vv });
+    window.teclado = (alto) => { vv.height = window.innerHeight - alto; vv.dispatchEvent(new Event('resize')); };
+  });
+  const s = await abrir(page);
+  await abrirAmigos(page);
+  await page.evaluate(() => document.querySelector('#amigosDialog').close());
+  await page.locator('#trackList .track [data-action="add"]').first().click();
+  await page.locator('#addFriend').click();
+  const hoja = page.locator('.mandar-sheet');
+  await hoja.locator('.mandar-amigo').first().click();
+  await hoja.locator('input').fill('Oye esto');
+  const alto = page.viewportSize().height;
+  await page.evaluate(() => window.teclado(340));
+  const borde = async () => { const c = await hoja.boundingBox(); return Math.round(c.y + c.height); };
+  await expect.poll(borde).toBe(alto - 340);
+  expect((await hoja.boundingBox()).y).toBeGreaterThanOrEqual(0);
+  await expect(hoja.getByRole('button', { name: 'Mandar la canción' })).toBeInViewport();
+  const cdp = await page.context().newCDPSession(page);
+  const arrastrar = async (y) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y }] });
+    for (const d of [40, 120, 220]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: y + d }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(400);
+  };
+  await arrastrar((await hoja.locator('.sheet-title').boundingBox()).y + 5);
+  await expect(hoja.locator('input')).toHaveValue('Oye esto');
+  // Sin teclado vuelve abajo y se sigue pudiendo cerrar arrastrando
+  await page.evaluate(() => window.teclado(0));
+  await expect.poll(borde).toBe(alto);
+  await arrastrar((await hoja.locator('.sheet-title').boundingBox()).y + 5);
+  await expect(hoja).toHaveCount(0);
   expect(s.errores).toEqual([]);
 });
 
@@ -206,6 +232,23 @@ test('con el servidor de antes, lo nuevo no se enseña y lo demás sigue', async
   await abrirAmigos(page);
   await expect(caja(page).locator('[data-action="amigos-buzon"], [data-action="amigos-banner"]')).toHaveCount(0);
   await expect(caja(page).locator('[data-action="amigo-con"]')).toBeVisible();
+  expect(s.errores).toEqual([]);
+});
+
+test('MP3: la rueda no se mueve cuando la letra pasa de una línea a dos', async ({ page }, info) => {
+  const s = await abrir(page, { ajustes: { ultra: true, mp3: { vu: true } } });
+  await page.locator('#trackList .track-main').first().click();
+  if (info.project.name === 'movil') await page.evaluate(() => document.querySelector('.player-track, #playerTrack')?.click());
+  await expect(page.locator('#mp3Lcd')).toBeVisible();
+  await page.waitForTimeout(700);
+  const con = async (text, gap = false) => {
+    await page.evaluate((l) => { Object.defineProperty(window.liquidEstado, 'lyrics', { configurable: true, get: () => ({ synced: true, lines: [l] }), set: () => {} }); }, { time: 0, text, gap });
+    await expect(page.locator('#mp3LcdVerso')).toHaveText(gap ? '' : text);
+    return (await page.locator('.mp3-rueda').boundingBox()).y;
+  };
+  const una = await con('Hola');
+  expect(await con('Una línea de letra muy larga que no cabe de ninguna manera en un solo renglón de la pantallita del aparato')).toBe(una);
+  expect(await con('', true)).toBe(una);
   expect(s.errores).toEqual([]);
 });
 
