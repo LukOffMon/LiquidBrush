@@ -1083,6 +1083,16 @@
     return adelantada.catch(() => fetch(url, opciones));
   }
 
+  // v137: con app.js ya bajado, las listas viajan mientras se monta el resto de la app (antes esperaban a que acabara)
+  function adelantarListas() {
+    const en = window.precarga ||= {};
+    [...CONFIG.sources.map((s) => s.list), CONFIG.comunidadUrl].forEach((url) => {
+      if (!url || en[url]) return;
+      en[url] = fetch(url, { cache: 'no-cache' });
+      en[url].catch(() => { /* pedirLista lo vuelve a intentar */ });
+    });
+  }
+
   async function fetchFromList(source) {
     const response = await pedirLista(source.list, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1891,6 +1901,7 @@
       });
     }
     return {
+      abrir: () => { open().catch(() => { /* quien la use lo volverá a intentar */ }); },
       get: (key) => run('readonly', (store) => store.get(key)),
       set: (key, value) => run('readwrite', (store) => store.put(value, key))
     };
@@ -1951,11 +1962,17 @@
       const [data] = await Promise.all([fetchTrackData(), loadCatalog()]);
       if (!Array.isArray(data)) throw new Error('La lista de canciones debe ser un array');
       const rows = data.map(({ source, ...rest }) => (source ? { ...rest, sourceName: source.name } : rest));
+      // v137: en la primera visita no hay copia con la que comparar: primero se enseña y la huella (~130 ms en un móvil lento), después
+      const primera = !cachedSig;
+      if (primera) {
+        await applyTrackData(rows, true);
+        await new Promise((resolve) => { enHueco(() => resolve()); });
+      }
       const fresh = JSON.stringify({ rows, catalog: library.catalog });
       const freshSig = await librarySignature(fresh);
       const unchanged = freshSig === cachedSig;
-      if (!unchanged) await applyTrackData(rows, true);
-      else openIncomingLink(true);
+      if (unchanged) openIncomingLink(true);
+      else if (!primera) await applyTrackData(rows, true);
       // Se guarda en IndexedDB; al lograrlo se borra la copia de localStorage (libera ~2 MB)
       let savedInIdb = unchanged && Boolean(cached?.sig);
       if (!savedInIdb) {
@@ -2652,7 +2669,8 @@
       this.calentar([i + 1, i + 2, i - 1].map((n) => getTrack(state.queue[n])));
     },
     init() {
-      this.cargar();
+      // v137: cuando Inicio ya se vea; sin la tabla las canciones suenan igual
+      setTimeout(() => enHueco(() => this.cargar()), 1500);
       // El dedo tarda ~0,1 s en levantarse: ese rato ya se aprovecha
       document.addEventListener('pointerdown', (event) => {
         const fila = event.target.closest?.('[data-action="play"]')?.closest('[data-id]');
@@ -3665,7 +3683,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v136';
+  const APP_VERSION = 'v137';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -14505,7 +14523,8 @@ void main() {
         '--surface-2': mixHex(t.bg, texto, claro ? 0.05 : 0.1),
         '--surface-hover': mixHex(t.bg, texto, claro ? 0.09 : 0.16),
         '--text': texto,
-        '--text-muted': mixHex(texto, t.bg, 0.4),
+        // v137: en los claros, más oscuro: el color de la portada tiñe el fondo y el gris bajaba de 4,5:1
+        '--text-muted': mixHex(texto, t.bg, claro ? 0.22 : 0.4),
         '--accent': acento,
         '--accent-2': brillo,
         '--on-accent': sobreAcento,
@@ -21829,7 +21848,7 @@ void main() {
         t.setAttribute('aria-selected', String(si));
         t.tabIndex = si ? 0 : -1;
         // Las pestañas se deslizan de lado si no caben: la elegida, siempre a la vista
-        if (si) t.parentElement.scrollLeft = t.offsetLeft - (t.parentElement.clientWidth - t.offsetWidth) / 2;
+        if (si && els.settingsDialog.open) t.parentElement.scrollLeft = t.offsetLeft - (t.parentElement.clientWidth - t.offsetWidth) / 2;
       });
       // Con una clase y no con «hidden»: el buscador de Ajustes las sigue encontrando
       caja.querySelectorAll('.mp3-seccion').forEach((s) => s.classList.toggle('is-abierta', s.dataset.seccion === id));
@@ -21965,12 +21984,17 @@ void main() {
         mp3Menu.init(lcd);
         montarMandos(wrap);
       }
-      const panel = els.ultraToggle?.closest('.settings-group');
-      if (panel) montarAjustes(panel);
+      // v137: sus ajustes se montan al abrir Ajustes o cuando la app lleve un rato quieta, no al arrancar
+      setTimeout(() => enHueco(montar), 4000);
       window.addEventListener('pagehide', guardar);
     }
 
-    return { init, pintarAjustes, cambiar, sorpresa, alDia, mostrar, jugar };
+    function montar() {
+      const panel = els.ultraToggle?.closest('.settings-group');
+      if (panel && !caja) montarAjustes(panel);
+    }
+
+    return { init, montar, pintarAjustes, cambiar, sorpresa, alDia, mostrar, jugar };
   })();
 
   /* ---------- v122: ¿teléfono o PC? Se pregunta una vez en cada dispositivo ---------- */
@@ -22354,6 +22378,7 @@ void main() {
 
   // «seccion»: abre directamente ese panel (p. ej. 'mp3'); sin ella, la lista (teléfono) o Apariencia (PC)
   function openSettings(seccion) {
+    aspectoMp3.montar();
     renderStorageInfo();
     renderHiddenSettings();
     els.ultraToggle.checked = settings.ultra;
@@ -29623,6 +29648,11 @@ void main() {
 
   function init() {
     errorLog.init();
+    // Primera visita: no hay copia de la biblioteca que enseñar mientras tanto
+    let hasLibraryCopy = false;
+    try { hasLibraryCopy = localStorage.getItem(LIBRARY_IDB_FLAG) === '1' || localStorage.getItem(KEYS.libraryCache) !== null; } catch { /* sin acceso */ }
+    bigStore.abrir();
+    if (!hasLibraryCopy) adelantarListas();
     i18n.iniciar();
     detectLiteMode();
     guardIosViewport();
@@ -29654,8 +29684,6 @@ void main() {
     navHistory.init();
     npSheet.init();
     // Mientras llega la biblioteca (primera visita), filas de esqueleto en vez de un hueco
-    let hasLibraryCopy = false;
-    try { hasLibraryCopy = localStorage.getItem(LIBRARY_IDB_FLAG) === '1' || localStorage.getItem(KEYS.libraryCache) !== null; } catch { /* sin acceso */ }
     if (!hasLibraryCopy) {
       els.trackList.replaceChildren(...Array.from({ length: 8 }, () => {
         const li = makeEl('li', 'track-skeleton');
