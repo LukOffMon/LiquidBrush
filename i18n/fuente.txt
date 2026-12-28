@@ -1312,14 +1312,13 @@
 = Desconectado de la tele o el altavoz.
 = Pon primero una canción y vuelve a tocar aquí.
 = Esta canción vive en tu dispositivo o en YouTube y no se puede enviar. Prueba con una de Liquid.
-= No se encontró ningún Chromecast en tu wifi. Si tu tele no lo tiene, usa «Conectar con un código».
-= Este navegador no puede enviar el audio. Usa «Conectar con un código».
+= No se encontró ningún Chromecast en tu wifi. Si tu tele no lo tiene, usa «Cualquier tele con navegador».
+= Este navegador no puede enviar el audio. Usa «Cualquier tele con navegador».
 = En la tele solo suena la música de Liquid: elige una canción de tu Biblioteca.
-= Tele
 = Tele conectada. Tu teléfono es el mando.
 = La tele se desconectó. La música vuelve a este dispositivo.
-= Entra en tu cuenta (es gratis) para usar el teléfono como mando.
-= No se pudo crear el código. Prueba otra vez.
+= Ese código no vale o ya caducó. Mira el que sale ahora en la tele.
+= Escribe las 6 letras y números que salen en la tele.
 = Conectado a la tele
 = Elegir con AirPlay
 = Elegir Chromecast
@@ -1328,15 +1327,16 @@
 = Teles y altavoces con Chromecast
 = El teléfono y la tele, en la misma wifi. En una Samsung de 2018 en adelante, enciéndelo en Ajustes → General (o Conexión) → Ajustes de Apple AirPlay.
 = El dispositivo y la tele, en la misma wifi. La mayoría de las Samsung no tienen Chromecast: para ellas, el código de abajo.
-= En la tele, abre la app «Internet» y escribe esta dirección:
-= Escribe este código con el mando:
 = Tele conectada. Elige música aquí y suena allí.
 = Esperando a la tele…
 = Con el navegador de la tele
 = Desconectar la tele
+= En la tele, abre el navegador («Internet») y entra en:
+= Escanea el QR de la tele con la cámara del teléfono, o escribe aquí su código:
+= Código que sale en la tele
+= Conectar con esta tele
 = Cualquier tele con navegador
 = Samsung, LG, Android TV… La tele pone el sonido y la portada en grande; tu teléfono es el mando y puedes seguir usándolo.
-= Conectar con un código
 = Nadie
 = Todos
 = Escuchando ahora
@@ -2703,7 +2703,6 @@
 ~ Entrando en el Jam {1}… Si no suena solo, toca ▶.
 ~ Ahora suena en {1}.
 ~ «{1}» va a la cola del Jam.
-~ Código: {1}
 ~ {1}s/perfil#{2}
 ~ hace {1} min
 ~ hace {1} h

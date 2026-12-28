@@ -8,44 +8,56 @@
   <meta name="theme-color" content="#000000">
   <title>Liquid en la tele</title>
   <link rel="icon" href="../favicon.png" type="image/png">
-  <link rel="stylesheet" href="tv.css">
+  <link rel="stylesheet" href="tv.css?v=2">
 </head>
 <body>
-  <main id="entrar" class="entrar">
-    <div class="guia">
-      <img src="../logo.svg" alt="" width="96" height="96">
-      <h1>Liquid en la tele</h1>
-      <ol>
-        <li>En tu teléfono, abre Liquid y entra en Sonando.</li>
-        <li>Toca <b>Conectar a la tele</b> y luego <b>Conectar con un código</b>.</li>
-        <li>Escribe aquí el código que te da.</li>
-      </ol>
+  <main id="inicio" class="inicio">
+    <section class="telefono" aria-labelledby="telTitulo">
+      <h1 id="telTitulo">Usa tu teléfono de mando</h1>
+      <div id="qr" class="qr"></div>
+      <p class="guia">Escanéalo con la cámara, o en Liquid toca <b>Conectar a la tele</b> y escribe:</p>
+      <p id="codigo" class="codigo" aria-label="Código">······</p>
       <p id="aviso" class="aviso" role="status"></p>
-    </div>
-    <div class="teclado">
-      <div id="huecos" class="huecos" aria-label="Código"></div>
-      <div id="teclas" class="teclas"></div>
-    </div>
+      <button id="nuevo" class="boton" type="button">Código nuevo</button>
+    </section>
+    <section class="musica" aria-labelledby="musTitulo">
+      <div class="cabeza">
+        <h1 id="musTitulo">O escucha aquí mismo</h1>
+        <button id="volver" class="boton es-clara" type="button" hidden>Lo que suena</button>
+      </div>
+      <div id="listas" class="listas"></div>
+      <div class="pie">
+        <button id="menos" class="boton" type="button">&#8249; Anteriores</button>
+        <span id="pagina" class="pagina"></span>
+        <button id="mas" class="boton" type="button">Más &#8250;</button>
+        <button id="sorpresa" class="boton es-clara" type="button">Sorpréndeme</button>
+      </div>
+    </section>
   </main>
   <main id="sonando" class="sonando" hidden>
     <img id="fondo" class="fondo" src="../logo.svg" alt="">
     <img id="portada" class="portada" src="../logo.svg" alt="">
     <div class="datos">
-      <p id="estado" class="estado"></p>
-      <h1 id="titulo">Elige una canción en tu teléfono</h1>
+      <p id="estado" class="estado" role="status"></p>
+      <h1 id="titulo"></h1>
       <p id="artista" class="artista"></p>
-      <div class="barra"><i id="avance"></i></div>
+      <div id="barra" class="barra"><div class="riel"><i id="avance"></i></div></div>
       <div class="tiempos"><span id="va">0:00</span><span id="dura">0:00</span></div>
       <div class="mandos">
         <button id="atras" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-        <button id="play" type="button" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path id="playForma" d="M7 4v16l13-8z"/></svg></button>
+        <button id="play" class="grande" type="button" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path id="playForma" d="M7 4v16l13-8z"/></svg></button>
         <button id="sigue" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-        <button id="salir" type="button">Desconectar</button>
+      </div>
+      <div class="mandos">
+        <button id="irInicio" class="boton" type="button">Más música y teléfono</button>
       </div>
       <p id="despues" class="despues"></p>
     </div>
   </main>
+  <!-- Muchas teles no dejan sonar nada hasta que alguien toca la página: que sea imposible no verlo -->
+  <button id="tocar" class="tocar" type="button" hidden><b>Toca aquí para que suene</b><span>La tele pide un clic antes de poner música.</span></button>
   <audio id="audio" preload="auto"></audio>
-  <script src="tv.js"></script>
+  <script src="qr.js?v=2"></script>
+  <script src="tv.js?v=2"></script>
 </body>
 </html>

@@ -4,18 +4,21 @@
 //   jam:<CÓDIGO>      Jam: quien la crea es el anfitrión; los invitados (con cuenta o, desde 1.4.0, solo
 //                     con un nombre) siguen lo que suena en su propio dispositivo, le mandan canciones a su
 //                     cola, chatean y reaccionan.
+//   tele:<CÓDIGO>     v133: la tele abre la sala y enseña el código; los teléfonos que entran son sus mandos.
 // El Worker ya comprobó la sesión: aquí llegan el usuario, su nombre y el dispositivo en cabeceras internas.
 // Solo se reenvían mensajes pequeños y conocidos; nada de esto se guarda salvo el último «estado» y el anfitrión.
 /* global WebSocketPair */
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX_MENSAJE = 4096;
-const MAX_CONEXIONES = { cuenta: 10, jam: 30 };
-const TIPOS = new Set(['estado', 'orden', 'anadir', 'ping', 'chat', 'reaccion']);
+const MAX_CONEXIONES = { cuenta: 10, jam: 30, tele: 8 };
+const TIPOS = new Set(['estado', 'orden', 'anadir', 'ping', 'chat', 'reaccion', 'tv']);
 // v102: chat y reacciones del Jam (texto corto, como mucho un mensaje por segundo y medio por persona)
 const MAX_CHAT = 280;
 const PAUSA_CHAT_MS = 1500;
 const REACCIONES = new Set(['🔥', '❤️', '😂', '🙌', '😮', '👏', '💃', '🎉']);
+// Lo que se dicen la tele y su mando: por dónde va, la pregunta, la cola se acabó, y una lista elegida en la tele
+const DE_TELE = new Set(['voy', 'donde', 'next', 'prev', 'lista']);
 // poner: «sigue tú con esta canción en este segundo» (pasar lo que suena a otro dispositivo)
 const ACCIONES = new Set(['play', 'pause', 'next', 'prev', 'seek', 'poner']);
 const idCancion = (id) => typeof id === 'string' && /^[\w:./~%-]{1,200}$/.test(id);
@@ -32,9 +35,9 @@ export class Sala extends DurableObject {
       return new Response('ok');
     }
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket', { status: 426 });
-    if (tipo === 'jam') {
+    if (tipo === 'jam' || tipo === 'tele') {
       const creada = await this.ctx.storage.get('creada');
-      // Un Jam dura como mucho 12 horas
+      // Un Jam (o la sala de una tele) dura como mucho 12 horas
       if (!creada || Date.now() - creada > 12 * 3600 * 1000) return new Response('no_encontrado', { status: 404 });
     }
     if (this.ctx.getWebSockets().length >= (MAX_CONEXIONES[tipo] || 10)) return new Response('llena', { status: 409 });
@@ -50,6 +53,7 @@ export class Sala extends DurableObject {
       anfitrion,
       invitado: request.headers.get('X-Invitado') === '1',
       tipo,
+      papel: request.headers.get('X-Papel') || '',
       chat: 0
     };
     this.ctx.acceptWebSocket(servidor);
@@ -61,7 +65,7 @@ export class Sala extends DurableObject {
 
   miembros() {
     return this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment()).filter(Boolean)
-      .map(({ id, nombre, disp, anfitrion, invitado }) => ({ id, nombre, disp, anfitrion, invitado: Boolean(invitado) }));
+      .map(({ id, nombre, disp, anfitrion, invitado, papel }) => ({ id, nombre, disp, anfitrion, invitado: Boolean(invitado), ...(papel ? { papel } : {}) }));
   }
 
   difundir(mensaje, excepto = null) {
@@ -83,6 +87,7 @@ export class Sala extends DurableObject {
     if (m.t === 'estado') {
       // En un Jam solo el anfitrión dice qué suena; en tu cuenta, cualquiera de tus dispositivos
       if (yo.tipo === 'jam' && !yo.anfitrion) return;
+      if (yo.tipo === 'tele' && yo.papel !== 'mando') return;
       const estado = {
         de: yo.id, disp: yo.disp,
         track: idCancion(m.track) ? m.track : null,
@@ -91,6 +96,14 @@ export class Sala extends DurableObject {
       };
       await this.ctx.storage.put('estado', estado);
       this.difundir({ t: 'estado', ...estado }, ws);
+      return;
+    }
+
+    if (m.t === 'tv') {
+      if (yo.tipo !== 'tele' || !DE_TELE.has(m.tv)) return;
+      const texto = JSON.stringify({ t: 'tv', tv: m.tv, i: idCancion(m.i) ? m.i : '', l: idCancion(m.l) ? m.l : '', p: Math.max(0, Number(m.p) || 0), s: Boolean(m.s) });
+      // De la tele a sus mandos, y de un mando a la tele
+      this.ctx.getWebSockets().forEach((x) => { if (x !== ws && x.deserializeAttachment()?.papel !== yo.papel) { try { x.send(texto); } catch { /* ya cerrado */ } } });
       return;
     }
 

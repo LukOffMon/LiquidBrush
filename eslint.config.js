@@ -20,9 +20,9 @@ export default [
     }
   },
   {
-    // La pantalla para teles se sirve tal cual: con ES2018 el linter avisa de lo que un navegador de tele no entiende
+    // La pantalla para teles se sirve tal cual: con ES5 el linter avisa de lo que una tele vieja no entiende
     files: ['tv/*.js'],
-    languageOptions: { ecmaVersion: 2018, sourceType: 'script', globals: { ...globals.browser } },
+    languageOptions: { ecmaVersion: 5, sourceType: 'script', globals: { ...globals.browser } },
     rules: { 'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }] }
   },
   {

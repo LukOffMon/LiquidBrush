@@ -19140,8 +19140,9 @@ void main() {
      - AirPlay (iPhone, iPad, Mac) y Chromecast (Chrome): la tele o el altavoz pide la canción por su dirección. Mientras
        dura, «inalambrico.on» deja un solo reproductor y sin copias locales: antes la música se cortaba al cambiar de
        canción porque pasaba a otro reproductor, o no llegaba a sonar porque la dirección solo existía en el teléfono.
-     - El navegador de la tele (Samsung, LG, Android TV… sin AirPlay ni Chromecast): abre tv/ y entra con un código en una
-       sala como la del Jam. Suena la tele; este teléfono sigue el ritmo en silencio y hace de mando.
+     - El navegador de la tele (Samsung, LG, Android TV… sin AirPlay ni Chromecast): abre tv/ y enseña un código y un QR
+       (v133: antes el código lo daba el teléfono, hacía falta cuenta y había que teclearlo con el mando). Se escanea
+       (?tele=CÓDIGO) o se escribe aquí. Suena la tele; este teléfono sigue el ritmo en silencio y hace de mando.
      ========================================================= */
   const tele = (() => {
     const CLAVE = 'liquidbrush:tele';
@@ -19158,6 +19159,10 @@ void main() {
     let tocado = 0;
     let gracia = 0;
     let dialogo = null;
+    let seguida = '';         // la canción que puso la tele y este teléfono acompaña
+    let esperas = 0;
+    let tecleado = (() => { const c = (new URLSearchParams(location.search).get('tele') || '').toUpperCase(); return /^[A-Z2-9]{6}$/.test(c) ? c : ''; })();
+    const porQr = Boolean(tecleado);
     const direccion = () => `${appBase().replace(/^https?:\/\//, '')}tv`;
     const deLiquid = (track) => CONFIG.sources.some((s) => track?.id?.startsWith(`${s.name}:`));
 
@@ -19228,8 +19233,8 @@ void main() {
         await deck.remote.prompt();
       } catch (error) {
         inalambrico.on = plainDecks.some(conectado);
-        if (error?.name === 'NotFoundError') showToast('No se encontró ningún Chromecast en tu wifi. Si tu tele no lo tiene, usa «Conectar con un código».');
-        else if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') showToast('Este navegador no puede enviar el audio. Usa «Conectar con un código».');
+        if (error?.name === 'NotFoundError') showToast('No se encontró ningún Chromecast en tu wifi. Si tu tele no lo tiene, usa «Cualquier tele con navegador».');
+        else if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') showToast('Este navegador no puede enviar el audio. Usa «Cualquier tele con navegador».');
       }
     }
 
@@ -19242,7 +19247,10 @@ void main() {
       envio = setTimeout(() => {
         if (!conTele || esperando) return;
         const t = state.currentTrack;
+        if (!t && !state.tracks.length) return; // la biblioteca aún no ha llegado
         const suena = Boolean(t && (!els.audio.paused || state.wantsPlay));
+        // El navegador no dejó arrancar este teléfono (aún no lo han tocado): eso no pausa la tele
+        if (t && !suena && t.id === seguida && !state.userPaused) return;
         if (t && !deLiquid(t)) showToast('En la tele solo suena la música de Liquid: elige una canción de tu Biblioteca.');
         const firma = `${t?.id}|${suena}`;
         if (firma !== enviada) { enviada = firma; tocado = Date.now(); }
@@ -19255,17 +19263,27 @@ void main() {
     // La tele cuenta por dónde va (siguió sola con el teléfono bloqueado, o la tocaron con su mando)
     function adoptar(m) {
       // Se cruzó con algo que se acaba de tocar aquí: vale lo último que tocó la persona
-      if (!esperando && m.i !== state.currentTrack?.id && Date.now() - tocado < 2500) { publicar(); return; }
+      if (!esperando && m.i !== state.currentTrack?.id && Date.now() - tocado < 600) { publicar(); return; }
       clearTimeout(esperando);
       esperando = 0;
       const track = getTrack(m.i);
-      if (!track) { publicar(); return; }
+      if (!track) {
+        // Recién abierta, la canción de la tele puede no haber llegado todavía a la biblioteca
+        if (m.i && ++esperas < 8) { esperando = setTimeout(dondeVa, 1500); return; }
+        publicar();
+        return;
+      }
+      esperas = 0;
+      seguida = m.s ? track.id : '';
       enviada = `${track.id}|${Boolean(m.s)}`;
-      const p =Math.max(0, Number(m.p) || 0);
+      const p = Math.max(0, Number(m.p) || 0);
+      const pl = m.tv === 'lista' && m.l ? getPlaylist(`sys:${m.l}`) : null;
+      if (pl) { playCollection(playlistTracksOf(pl), track.id, pl.name); return; }
       if (track !== state.currentTrack) {
         const i = state.queue.indexOf(track.id, state.queueIndex);
-        const donde = i < 0 ? state.queue.indexOf(track.id) : i;
-        if (donde < 0) { publicar(); return; }
+        let donde = i < 0 ? state.queue.indexOf(track.id) : i;
+        // Elegida en la tele y fuera de la cola de aquí: entra a continuación
+        if (donde < 0) { donde = state.queueIndex + 1; state.queue.splice(donde, 0, track.id); }
         state.queueIndex = donde;
         loadTrack(track, Boolean(m.s));
         state.pendingSeek = p || null;
@@ -19278,18 +19296,18 @@ void main() {
     function dondeVa() {
       clearTimeout(esperando);
       esperando = setTimeout(() => { esperando = 0; publicar(); }, 4000);
-      mandar({ t: 'chat', texto: '{"tv":"donde"}' });
+      mandar({ t: 'tv', tv: 'donde' });
     }
     function miembros(lista, alEntrar) {
-      const hay = (lista || []).some((x) => x.invitado && x.nombre === 'Tele');
+      const hay = (lista || []).some((x) => x.papel === 'tele');
       if (hay === conTele && !alEntrar) return;
       const nueva = hay && !conTele;
       conTele = hay;
       clearTimeout(gracia);
       if (hay) {
         silencio(true);
-        // De vuelta con la tele sonando: manda ella; la primera vez, este teléfono
-        if (alEntrar && storage.get(CLAVE, null)?.vista) dondeVa();
+        // Manda la tele si ya suena; la primera vez, si aquí hay música puesta, se la lleva este teléfono
+        if (alEntrar && (storage.get(CLAVE, null)?.vista || (els.audio.paused && !state.wantsPlay))) dondeVa();
         else publicar();
         if (nueva) {
           storage.set(CLAVE, { ...storage.get(CLAVE, null), vista: true });
@@ -19308,43 +19326,47 @@ void main() {
       }
       pintar();
     }
-    async function entrar() {
+    function entrar() {
       if (ws || !codigo) return;
-      const pase = await cuenta.pase().catch(() => null);
-      if (!pase || ws || !codigo) return;
       let s;
-      try { s = new WebSocket(`${conexion.WS_BASE}/salas/jam/${codigo}`, ['liquid', pase]); } catch { return; }
+      let dentro = false;
+      try { s = new WebSocket(`${conexion.WS_BASE}/salas/tele/${codigo}?papel=mando`, ['liquid', 'invitado']); } catch { return; }
       ws = s;
       s.onmessage = (e) => {
         let m;
         try { m = JSON.parse(e.data); } catch { return; }
-        if (m.t === 'bienvenida') { intentos = 0; miembros(m.miembros, true); }
+        if (m.t === 'bienvenida') { dentro = true; intentos = 0; miembros(m.miembros, true); }
         else if (m.t === 'miembros') miembros(m.miembros);
-        else if (m.t === 'chat') {
-          let o;
-          try { o = JSON.parse(m.texto); } catch { return; }
-          if (o?.tv === 'voy') adoptar(o);
-          else if (o?.tv === 'next') next(true, 0);
-          else if (o?.tv === 'prev') prev();
-        }
+        // Otro teléfono manda en la misma tele: este se pone igual
+        else if (m.t === 'estado' && m.track) adoptar({ i: m.track, p: m.pos, s: m.sonando });
+        else if (m.t === 'tv' && (m.tv === 'voy' || m.tv === 'lista')) adoptar(m);
+        else if (m.t === 'tv' && m.tv === 'next') next(true, 0);
+        else if (m.t === 'tv' && m.tv === 'prev') prev();
       };
       s.onclose = () => {
         if (ws !== s) return;
         ws = null;
         if (!codigo || document.hidden) return;
         intentos = Math.min(intentos + 1, 6);
+        // Con internet y sin llegar a entrar dos veces: la tele ya tiene otro código (duran 12 horas)
+        if (!dentro && intentos > 1 && navigator.onLine) {
+          const avisar = conTele || dialogo?.open;
+          desconectar();
+          if (avisar) showToast('Ese código no vale o ya caducó. Mira el que sale ahora en la tele.');
+          return;
+        }
         setTimeout(entrar, 1000 * 2 ** intentos);
       };
     }
-    async function conCodigo() {
-      if (!conexion.disponible()) { dialogo?.close(); cuenta.abrir(); showToast('Entra en tu cuenta (es gratis) para usar el teléfono como mando.'); return; }
-      try {
-        const r = await cuenta.llamar('/jam', {});
-        codigo = r.codigo;
-        storage.set(CLAVE, { codigo, t: Date.now() });
-        pintar();
-        await entrar();
-      } catch (error) { showToast(cuenta.mensajeError?.(error) || 'No se pudo crear el código. Prueba otra vez.'); }
+    function conCodigo() {
+      const c = tecleado.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-Z2-9]{6}$/.test(c)) { showToast('Escribe las 6 letras y números que salen en la tele.'); return; }
+      tecleado = '';
+      intentos = 0;
+      codigo = c;
+      storage.set(CLAVE, { codigo, t: Date.now() });
+      pintar();
+      entrar();
     }
     function desconectar() {
       const s = ws;
@@ -19378,19 +19400,23 @@ void main() {
           makeEl('p', '', airplay ? 'El teléfono y la tele, en la misma wifi. En una Samsung de 2018 en adelante, enciéndelo en Ajustes → General (o Conexión) → Ajustes de Apple AirPlay.' : 'El dispositivo y la tele, en la misma wifi. La mayoría de las Samsung no tienen Chromecast: para ellas, el código de abajo.'), boton));
       }
       if (codigo) {
-        const c = makeEl('div', 'tele-codigo', codigo);
-        c.setAttribute('aria-label', `Código: ${codigo.split('').join(' ')}`);
-        const pasos = makeEl('ol', 'tele-pasos');
-        const dir = makeEl('b', 'tele-dir', direccion());
-        const uno = makeEl('li', '', 'En la tele, abre la app «Internet» y escribe esta dirección:');
-        uno.append(dir);
-        pasos.append(uno, makeEl('li', '', 'Escribe este código con el mando:'));
         const st = makeEl('p', `tele-estado${conTele ? ' is-lista' : ''}`, conTele ? 'Tele conectada. Elige música aquí y suena allí.' : 'Esperando a la tele…');
         st.setAttribute('role', 'status');
-        nodos.push(tarjeta('Con el navegador de la tele', ...(conTele ? [st] : [pasos, c, st]), makeButton('btn', 'tele-salir', 'Desconectar la tele', 'close', conTele ? 'Desconectar' : 'Cancelar')));
+        nodos.unshift(tarjeta('Con el navegador de la tele', st, makeButton('btn', 'tele-salir', 'Desconectar la tele', 'close', conTele ? 'Desconectar' : 'Cancelar')));
       } else {
-        nodos.push(tarjeta('Cualquier tele con navegador', makeEl('p', '', 'Samsung, LG, Android TV… La tele pone el sonido y la portada en grande; tu teléfono es el mando y puedes seguir usándolo.'),
-          makeButton(`btn${airplay || cast ? '' : ' btn-primary'}`, 'tele-codigo', 'Conectar con un código', 'phone', 'Conectar con un código')));
+        const pasos = makeEl('ol', 'tele-pasos');
+        const uno = makeEl('li', '', 'En la tele, abre el navegador («Internet») y entra en:');
+        uno.append(makeEl('b', 'tele-dir', direccion()));
+        pasos.append(uno, makeEl('li', '', 'Escanea el QR de la tele con la cámara del teléfono, o escribe aquí su código:'));
+        const campo = makeEl('input', 'tele-codigo');
+        Object.assign(campo, { type: 'text', maxLength: 6, value: tecleado, placeholder: 'ABC234', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, enterKeyHint: 'go' });
+        campo.setAttribute('aria-label', 'Código que sale en la tele');
+        campo.addEventListener('input', () => { tecleado = campo.value; });
+        campo.addEventListener('keydown', (event) => { if (event.key === 'Enter') conCodigo(); });
+        const conectar = makeButton('btn btn-primary', 'tele-codigo', 'Conectar', 'phone', 'Conectar');
+        // Vino del QR: el código ya está puesto y solo falta el toque (que además deja sonar al teléfono)
+        if (porQr && tecleado) nodos.unshift(tarjeta('Conectar con esta tele', campo, conectar));
+        else nodos.push(tarjeta('Cualquier tele con navegador', makeEl('p', '', 'Samsung, LG, Android TV… La tele pone el sonido y la portada en grande; tu teléfono es el mando y puedes seguir usándolo.'), pasos, campo, conectar));
       }
       cuerpo.replaceChildren(...nodos);
     }
@@ -19439,9 +19465,14 @@ void main() {
       let fuera = 0;
       document.addEventListener('visibilitychange', () => { if (document.hidden) fuera = Date.now(); else { volver(); fuera = 0; } });
       window.addEventListener('online', volver);
-      setTimeout(volver, 3000);
+      if (porQr) {
+        const resto = new URLSearchParams(location.search);
+        resto.delete('tele');
+        try { history.replaceState(history.state, '', `${location.pathname}${resto.size ? `?${resto}` : ''}${location.hash}`); } catch { /* sin historial */ }
+        abrir();
+      } else setTimeout(volver, 3000);
     }
-    return { init, abrir, activa };
+    return { init, abrir, activa, porQr };
   })();
 
   /* =========================================================
@@ -21813,7 +21844,7 @@ void main() {
     }
 
     function init() {
-      if (LAB_MODE || storage.get(HECHA, false) === true || new URLSearchParams(location.search).has('qr')) return;
+      if (LAB_MODE || storage.get(HECHA, false) === true || tele.porQr || new URLSearchParams(location.search).has('qr')) return;
       if (settings.pantalla !== 'auto') { storage.set(HECHA, true); return; }
       preguntar();
     }

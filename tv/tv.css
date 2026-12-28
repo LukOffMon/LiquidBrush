@@ -1,46 +1,73 @@
-/* Liquid en la tele. Navegadores de 2019 en adelante: sin inset, gap en flex, aspect-ratio ni :focus-visible. */
+/* Liquid en la tele. Navegadores de 2015 en adelante: sin grid, inset, gap, variables, aspect-ratio ni :focus-visible. */
 html, body { margin: 0; height: 100%; background: #000; color: #f4f2f8; font-family: "Inter", "SamsungOne", "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
 html { font-size: 2.6vh; }
 [hidden] { display: none !important; }
-h1, p, ol { margin: 0; }
+h1, p { margin: 0; }
 button { color: inherit; font: inherit; cursor: pointer; }
 button:focus { outline: none; }
-main { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; padding: 6vh 6vw; box-sizing: border-box; }
-.guia { flex: 1; padding-right: 4vw; }
-.guia h1 { margin: 1rem 0 1.4rem; font-size: 2.4rem; letter-spacing: -.02em; }
-.guia ol { padding-left: 1.4em; color: #bdb8c8; font-size: 1.15rem; line-height: 2; }
+main { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; padding: 5vh 4vw; box-sizing: border-box; }
+
+/* Para el cursor: blancos grandes, y se nota sobre cuál está */
+.boton { height: 3.6rem; padding: 0 1.6rem; border: 0; border-radius: 1.8rem; background: #26222f; font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
+.boton.es-clara { background: #f4f2f8; color: #0b0812; }
+.boton:focus, .boton:hover, .mandos button:focus, .mandos button:hover, .lista:focus, .lista:hover { background: #a98bff; color: #0b0812; }
+.boton[disabled] { opacity: .3; }
+
+.telefono { flex: none; box-sizing: border-box; width: 25vw; margin-right: 4vw; text-align: center; }
+.telefono h1, .musica h1 { font-size: 1.6rem; letter-spacing: -.01em; }
+.qr { width: 32vh; height: 32vh; margin: 2.2vh auto; border-radius: 2vh; background: #fff; overflow: hidden; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.guia { color: #cfcad9; line-height: 1.5; }
 .guia b { color: #fff; }
-.aviso { min-height: 3em; margin-top: 1.4rem; color: #c9b6ff; font-size: 1.15rem; line-height: 1.5; }
-.teclado { width: 26rem; }
-.huecos { display: flex; justify-content: space-between; margin-bottom: 1.6rem; }
-.huecos span { width: 3.7rem; height: 4.6rem; border-radius: .9rem; background: #1b1922; font-size: 2.6rem; font-weight: 700; line-height: 4.6rem; text-align: center; }
-.huecos .es-ahora { box-shadow: inset 0 0 0 .18rem #a98bff; }
-.teclas { display: grid; grid-template-columns: repeat(8, 1fr); grid-gap: .4rem; }
-.teclas button { height: 3rem; border: 0; border-radius: .7rem; background: #131118; font-size: 1.3rem; font-weight: 600; }
-.teclas .ancha { grid-column: span 4; font-size: 1.05rem; }
-.teclas button:focus, .teclas button:hover, .mandos button:focus, .mandos button:hover { background: #a98bff; color: #0b0812; }
+.codigo { margin: 1vh -.16em 1vh 0; font-size: 3.4rem; font-weight: 800; letter-spacing: .16em; }
+.aviso { min-height: 3em; color: #c9b6ff; line-height: 1.5; }
+
+.musica { flex: 1; min-width: 0; }
+.cabeza { display: flex; align-items: center; justify-content: space-between; height: 3.6rem; margin-bottom: 1rem; }
+.listas { display: flex; flex-wrap: wrap; height: 62vh; margin: 0 -.5vw; }
+.lista { box-sizing: border-box; width: 24%; height: 30vh; margin: 0 .5% 1vh; padding: 1.2vh; border: 0; border-radius: 1.8vh; background: #17151d; text-align: center; }
+.lista img, .lista i { display: block; width: 21vh; height: 21vh; margin: 0 auto; border-radius: 1.2vh; object-fit: cover; background: #2b2636; }
+.lista span { display: block; margin-top: 1vh; font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pie { display: flex; align-items: center; margin-top: 1rem; }
+.pagina { min-width: 5rem; color: #cfcad9; text-align: center; }
+#sorpresa { margin-left: auto; }
 
 .fondo { position: absolute; top: -15%; left: -10%; width: 120%; height: 130%; object-fit: cover; opacity: .12; }
 .portada { position: relative; flex: none; width: 58vh; height: 58vh; margin-right: 5vw; border-radius: 2.4vh; object-fit: cover; background: #15131b; box-shadow: 0 3vh 9vh rgba(0, 0, 0, .6); }
 .datos { position: relative; flex: 1; min-width: 0; }
 .estado { min-height: 1.5em; color: #c9b6ff; font-size: 1.05rem; }
-.datos h1 { margin: .6rem 0; font-size: 2.7rem; line-height: 1.15; letter-spacing: -.02em; max-height: 3.45em; overflow: hidden; }
+.datos h1 { margin: .4rem 0; font-size: 2.7rem; line-height: 1.15; letter-spacing: -.02em; max-height: 2.3em; overflow: hidden; }
 .artista { color: #cfcad9; font-size: 1.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barra { height: .45rem; margin-top: 2.4rem; border-radius: 1rem; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.barra i { display: block; width: 0; height: 100%; background: #fff; }
-.tiempos { display: flex; justify-content: space-between; margin-top: .6rem; color: #cfcad9; font-variant-numeric: tabular-nums; }
-.mandos { display: flex; align-items: center; margin-top: 1.6rem; }
-.mandos button { height: 3.6rem; min-width: 3.6rem; margin-right: .8rem; padding: 0 1rem; border: 0; border-radius: 4rem; background: rgba(255, 255, 255, .13); }
-.mandos svg { display: block; width: 1.6rem; height: 1.6rem; fill: currentColor; }
-.mandos #salir { margin-left: auto; margin-right: 0; padding: 0 1.4rem; }
-.despues { margin-top: 1.6rem; color: #a8a2b5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La barra se ve fina, pero se puede tocar en una franja ancha */
+.barra { margin-top: 1rem; padding: 1.2rem 0 .8rem; cursor: pointer; }
+.riel { height: .6rem; border-radius: 1rem; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.barra:hover .riel { height: .9rem; margin: -.15rem 0; }
+.riel i { display: block; width: 0; height: 100%; background: #fff; }
+.tiempos { display: flex; justify-content: space-between; color: #cfcad9; font-variant-numeric: tabular-nums; }
+.mandos { display: flex; align-items: center; margin-top: 1.4rem; }
+.mandos button { margin-right: 1rem; border: 0; background: rgba(255, 255, 255, .13); }
+.mandos button:not(.boton) { width: 6.4rem; height: 4.6rem; border-radius: 2.3rem; }
+.mandos button.grande { width: 8.4rem; background: #f4f2f8; color: #0b0812; }
+.mandos button.grande:focus, .mandos button.grande:hover { background: #a98bff; }
+.mandos svg { display: block; width: 2.2rem; height: 2.2rem; margin: 0 auto; fill: currentColor; }
+.despues { margin-top: 1.4rem; color: #a8a2b5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tocar { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; width: 100%; height: 100%; border: 0; background: rgba(8, 6, 12, .88); }
+.tocar b { display: inline-block; padding: 1.6rem 3.4rem; border-radius: 4rem; background: #a98bff; color: #0b0812; font-size: 2.2rem; }
+.tocar span { display: block; margin-top: 1.4rem; color: #cfcad9; font-size: 1.2rem; }
+
 /* Cada dos minutos se mueve un poco, para no marcar la pantalla (a saltos: moverse siempre gasta mucho en una tele) */
 .sonando .portada, .sonando .datos { animation: deriva 960s steps(8) infinite alternate; }
 @keyframes deriva { from { transform: translate(-.8vw, -1.2vh); } to { transform: translate(.8vw, 1.2vh); } }
 @media (max-width: 760px) {
-  main { flex-direction: column; justify-content: center; overflow: auto; }
+  html, body { overflow: auto; }
+  main { position: static; min-height: 100%; flex-direction: column; justify-content: center; }
   html { font-size: 14px; }
+  .telefono, .musica, .datos { flex: none; width: 100%; margin: 0 0 2rem; }
+  .listas { height: auto; }
+  .lista { width: 48%; margin: 0 1% 1vh; }
+  .pie { flex-wrap: wrap; }
+  .pie .boton { padding: 0 1rem; }
   .portada { width: 60vw; height: 60vw; margin: 0 0 2rem; }
-  .guia { flex: none; padding: 0; }
-  .teclado, .datos { flex: none; width: 100%; }
+  .tocar { position: fixed; }
 }
