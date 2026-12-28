@@ -11374,7 +11374,7 @@
     document.addEventListener('touchcancel', () => { if (g) soltar(false); });
   }
 
-  /* v130: el teclado del teléfono no encoge la página, la tapa. Las hojas van pegadas abajo, así que se suben lo que
+  /* v131: el teclado del teléfono no encoge la página, la tapa. Las hojas van pegadas abajo, así que se suben lo que
      tape el teclado y no miden más que el trozo que queda a la vista */
   function hojasSobreTeclado() {
     const vv = window.visualViewport;
@@ -12771,6 +12771,9 @@
         const at = current + lyricsOffset();
         for (const l of state.lyrics.lines) { if (l.time <= at) linea = l.gap ? '' : l.text; else break; }
       }
+      // El hueco se guarda mientras haya letra: si cambiara con cada línea, la rueda saltaría bajo el dedo
+      const el = this.el('mp3LcdVerso');
+      if (el) el.hidden = !state.lyrics?.synced;
       if (linea !== this.verso) { this.verso = linea; this.poner('mp3LcdVerso', linea); }
     },
     estado() {

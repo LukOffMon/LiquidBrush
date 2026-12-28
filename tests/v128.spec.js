@@ -235,6 +235,23 @@ test('con el servidor de antes, lo nuevo no se enseña y lo demás sigue', async
   expect(s.errores).toEqual([]);
 });
 
+test('MP3: la rueda no se mueve cuando la letra pasa de una línea a dos', async ({ page }, info) => {
+  const s = await abrir(page, { ajustes: { ultra: true, mp3: { vu: true } } });
+  await page.locator('#trackList .track-main').first().click();
+  if (info.project.name === 'movil') await page.evaluate(() => document.querySelector('.player-track, #playerTrack')?.click());
+  await expect(page.locator('#mp3Lcd')).toBeVisible();
+  await page.waitForTimeout(700);
+  const con = async (text, gap = false) => {
+    await page.evaluate((l) => { Object.defineProperty(window.liquidEstado, 'lyrics', { configurable: true, get: () => ({ synced: true, lines: [l] }), set: () => {} }); }, { time: 0, text, gap });
+    await expect(page.locator('#mp3LcdVerso')).toHaveText(gap ? '' : text);
+    return (await page.locator('.mp3-rueda').boundingBox()).y;
+  };
+  const una = await con('Hola');
+  expect(await con('Una línea de letra muy larga que no cabe de ninguna manera en un solo renglón de la pantallita del aparato')).toBe(una);
+  expect(await con('', true)).toBe(una);
+  expect(s.errores).toEqual([]);
+});
+
 test('MP3: Ladrillos con la rueda, buscar en el menú, casete y vúmetro', async ({ page }, info) => {
   const s = await abrir(page, { ajustes: { ultra: true, mp3: { barra: 'cinta', vu: true } } });
   await page.locator('#trackList .track-main').first().click();
