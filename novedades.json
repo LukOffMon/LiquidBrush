@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v132",
+      "date": "diciembre 2026",
+      "title": "El MP3, a fondo",
+      "items": [
+        "Modo MP3: mantén pulsado el centro y salen las opciones de la canción: a la cola, favorita, radio, descargar, mandar a un amigo o añadir a una playlist.",
+        "Modo MP3: mantén anterior o siguiente para retroceder y avanzar, y Menú para cerrar el menú de una vez. En las listas, mantén una canción para ver sus opciones.",
+        "Modo MP3: el menú tiene Estilos, Recientes, Más escuchadas, tus Emisoras y Modos (aleatorio, repetir y qué hace la rueda).",
+        "Buscar pone delante lo que mejor encaja, también en el menú del MP3, que ahora aguanta erratas.",
+        "La primera vez que abres Liquid, la música aparece un poco antes.",
+        "En el teléfono, la gota se asoma al borde y ya no tapa los botones de las canciones."
+      ]
+    },
+    {
       "version": "v131",
       "date": "diciembre 2026",
       "title": "La rueda del MP3 se queda quieta",

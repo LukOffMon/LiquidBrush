@@ -12276,10 +12276,15 @@ body.is-radio #lyricsBtn {
   /* Los avisos no tapan lo que suena */
   body.np-open .toast.toast { bottom: auto; top: calc(66px + env(safe-area-inset-top)); }
   .ultra body.np-open .toast.toast { top: calc(4px + env(safe-area-inset-top)); max-width: calc(100vw - 120px); }
+  /* Con botón, a todo lo ancho y en letra chica: en un hueco estrecho salían cuatro líneas y tapaban la pantallita */
+  .ultra body.np-open .toast.toast.has-action { max-width: calc(100vw - 20px); max-height: 56px; gap: 8px; padding: 6px 6px 6px 12px; overflow: hidden; font-size: .76rem; line-height: 1.25; }
+  .ultra body.np-open .toast .toast-action { padding: 8px 10px; }
 
   /* La gota: pequeña, y fuera de Sonando y de los avisos */
   .gota { width: 64px; height: 64px; }
   .gota-toque { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  /* Asomada al borde, sale entera mientras te escucha */
+  .gota.is-escuchando:not(.is-izq) { translate: -34px 0; }
   body.np-open .gota, body:has(.toast.is-visible) .gota { opacity: 0; }
   body.np-open .gota-toque, body:has(.toast.is-visible) .gota-toque { pointer-events: none; }
 }

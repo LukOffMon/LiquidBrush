@@ -1074,8 +1074,16 @@
     return `${base}/${cleanPath}`;
   }
 
+  // v132: en la primera visita index.html ya empezó a bajar las listas mientras llegaba este archivo
+  function pedirLista(url, opciones) {
+    const adelantada = window.precarga?.[url];
+    if (!adelantada) return fetch(url, opciones);
+    delete window.precarga[url];
+    return adelantada.catch(() => fetch(url, opciones));
+  }
+
   async function fetchFromList(source) {
-    const response = await fetch(source.list, { cache: 'no-cache' });
+    const response = await pedirLista(source.list, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const rows = await response.json();
     return rows.map((row) => ({ ...row, source }));
@@ -4029,11 +4037,12 @@
 
   async function loadCatalog() {
     try {
-      const response = await fetch(CONFIG.catalogUrl);
+      // Las playlists de la comunidad (tools/comunidad.py), a la vez. Si faltan, las base salen igual
+      const comunidad = pedirLista(CONFIG.comunidadUrl).then((r) => (r.ok ? r.json() : null)).then((d) => d?.playlists || []).catch(() => library.catalog?.comunidad || []);
+      const response = await pedirLista(CONFIG.catalogUrl);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const catalog = await response.json();
-      // Las playlists de la comunidad (tools/comunidad.py). Si faltan, las base salen igual
-      catalog.comunidad = await fetch(CONFIG.comunidadUrl).then((r) => (r.ok ? r.json() : null)).then((d) => d?.playlists || []).catch(() => library.catalog?.comunidad || []);
+      catalog.comunidad = await comunidad;
       library.catalog = catalog;
     } catch (error) {
       console.warn('[Liquid] No se pudo cargar el catálogo de playlists.', error);
@@ -5756,9 +5765,10 @@
         const r = n.getBoundingClientRect();
         if (r.height && r.top > window.innerHeight / 2) abajo = Math.min(abajo, r.top - 2);
       });
-      // Lo transparente del lienzo puede salirse un poco del borde: la gota en sí no
+      // Lo transparente del lienzo puede salirse un poco del borde: la gota en sí no.
+      // v132: en el teléfono, a la derecha sí se asoma solo a medias: entera tapaba el ♥ y el ＋ de las canciones
       const margen = s * 0.14;
-      this.L = { x0: -margen, x1: window.innerWidth - s + margen, y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen) };
+      this.L = { x0: -margen, x1: window.innerWidth - s + (pantallaMovil() ? s / 2 + 4 : margen), y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen) };
       this.Lt = t;
       return this.L;
     },
@@ -8318,9 +8328,42 @@
   let lastExact = { key: '', q: '', result: null };
   // La lista de partida se rehace en cada tecla: se reconoce por vista, filtros, tamaño y extremos
   const listKeyOf = (list) => `${state.view}|${state.openPlaylist?.key || state.openPlaylist || ''}|${state.openArtist || ''}|${state.sort}|${state.filter || ''}|${state.genre || ''}|${list.length}|${list[0]?.id}|${list[list.length - 1]?.id}`;
+  // v132: con cada tecla se busca lo mismo dos veces (las tarjetas de arriba y la lista): la segunda sale de aquí.
+  // Solo vale si la lista tiene exactamente las mismas canciones y no han llegado letras nuevas
+  let ultimaBusqueda = null;
   function searchTracks(list, query) {
     const q = normalize(query);
     if (!q) return list;
+    const u = ultimaBusqueda;
+    if (u && u.q === q && u.letras === lyricsCache.size && u.list.length === list.length && u.list.every((t, i) => t === list[i])) {
+      searchMeta.lyricIds = u.lyricIds;
+      searchMeta.fuzzy = u.fuzzy;
+      return u.found.slice();
+    }
+    const found = porParecido(buscarEn(list, q), q);
+    ultimaBusqueda = { q, list: list.slice(), letras: lyricsCache.size, found, lyricIds: searchMeta.lyricIds, fuzzy: searchMeta.fuzzy };
+    return found.slice();
+  }
+
+  // Delante, lo que mejor encaja: el título o el artista tal cual, luego los que empiezan así y luego las palabras
+  // enteras («jose jose» es José José, no Jósean Log). Dentro de cada grupo se respeta el orden de la lista
+  function porParecido(found, q) {
+    if (found.length < 2) return found;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const nota = (track) => {
+      if (searchMeta.lyricIds.has(track.id)) return 0;
+      const titulo = normalize(splitTitle(track.title).main);
+      const artista = normalize(track.artist || '');
+      if (titulo === q || artista === q || artista.split(/\s*[,&]\s*/).includes(q)) return 4;
+      if (titulo.startsWith(q) || artista.startsWith(q)) return 3;
+      if (tokens.every((token) => wordsOf(track).includes(token))) return 2;
+      return 1;
+    };
+    const notas = new Map(found.map((track) => [track, nota(track)]));
+    return found.slice().sort((a, b) => notas.get(b) - notas.get(a));
+  }
+
+  function buscarEn(list, q) {
     const tokens = q.split(/\s+/).filter(Boolean);
     const key = listKeyOf(list);
     const narrow = lastExact.key === key && lastExact.result?.length && lastExact.q && q.startsWith(lastExact.q) && !/\s$/.test(lastExact.q);
@@ -12719,12 +12762,12 @@
     setShuffle(!state.shuffle ? 'on' : state.surprise ? 'off' : 'surprise');
   }
 
-  function cycleRepeat() {
+  function cycleRepeat({ quiet = false } = {}) {
     const nextIndex = (REPEAT_MODES.indexOf(state.repeat) + 1) % REPEAT_MODES.length;
     state.repeat = REPEAT_MODES[nextIndex];
     storage.set(KEYS.repeat, state.repeat);
     updateModeButtons();
-    showToast(`Repetir: ${REPEAT_LABELS[state.repeat]}`);
+    if (!quiet) showToast(`Repetir: ${REPEAT_LABELS[state.repeat]}`);
   }
 
   function updateModeButtons() {
@@ -20843,6 +20886,8 @@ void main() {
     }
   };
 
+  const MP3_LARGO = 480; // ms: a partir de aquí una tecla o una fila está «mantenida», no pulsada
+
   /* El menú: «Menú» lo abre sobre la pantallita y se recorre girando la rueda, con el dedo o con el teclado.
      Cada nivel dice cuántas filas tiene y cómo es cada una; solo se pintan las que se ven (hay miles de canciones). */
   const mp3Menu = (() => {
@@ -20879,9 +20924,62 @@ void main() {
             } };
           }
           const t = tracks[i - extra];
-          return { texto: nombreDe(t), sub: corto(t), marca: t.id === state.currentTrack?.id ? '▶' : '', hacer: () => sonar(tracks, t.id, contexto) };
+          return { texto: nombreDe(t), sub: corto(t), track: t, marca: t.id === state.currentTrack?.id ? '▶' : '', hacer: () => sonar(tracks, t.id, contexto) };
         }
       };
+    }
+    // v132: lo que se puede hacer con una canción (mantener pulsada su fila, o el centro)
+    function deCancion(t) {
+      const esta = t.id === state.currentTrack?.id;
+      const artista = getArtist(artistKeyOf(t));
+      return fijo(nombreDe(t), [
+        ...(esta ? [] : [
+          { texto: 'Poner a continuación', hacer: () => { atras(); queueTrack(t.id); } },
+          { texto: 'Al final de la cola', hacer: () => { atras(); queueTrack(t.id, true); } }
+        ]),
+        { texto: state.favorites.has(t.id) ? 'Quitar de Favoritas' : 'Guardar en Favoritas', marca: '♥', hacer: () => { atras(); toggleFavorite(t.id); } },
+        ...(artista ? [
+          { texto: 'Más de este artista', sub: String(artista.tracks.length), entra: () => canciones(artista.name, artistTracks(artista.key), `Artista · ${artista.name}`) },
+          { texto: 'Radio de esta canción', hacer: () => { cerrar(); startRadio(artista.key, t); } }
+        ] : []),
+        ...(esta ? [{ texto: 'Letra grande', hacer: () => { cerrar(); plus.openKaraoke(); } }] : []),
+        ...(offline.supported && canDownload(t) && !isDownloaded(t) ? [{ texto: 'Descargar', hacer: () => { atras(); downloadTrack(t, { quiet: false }); } }] : []),
+        ...(amigos.puedeMandar(t) ? [{ texto: 'Mandar a un amigo', hacer: () => { cerrar(); amigos.mandar(t); } }] : []),
+        ...(t.radio ? [] : [{ texto: 'Añadir a una playlist', hacer: () => { cerrar(); openAddDialog(t.id); } }])
+      ]);
+    }
+    // Con el menú cerrado, las de la que suena; con él abierto, las de la fila marcada. Dice si había algo que enseñar
+    function opciones(i = nivel()?.sel) {
+      const v = nivel();
+      const t = v ? v.n && v.fila(i).track : state.currentTrack;
+      if (!t) return false;
+      if (v) v.sel = i;
+      pila.push(deCancion(t));
+      mostrar();
+      pintar();
+      caja.focus({ preventScroll: true });
+      return true;
+    }
+    // De lo escuchado, lo que sigue en Liquid (sin emisoras)
+    const oidas = (ids) => ids.map(getTrack).filter((t) => t && !t.radio);
+    function estilos() {
+      const mapa = new Map();
+      state.libraryTracks.forEach((t) => t.generos.forEach((g) => { if (!mapa.has(g)) mapa.set(g, []); mapa.get(g).push(t); }));
+      const todos = [...mapa].sort((a, b) => collator.compare(a[0], b[0]));
+      return { nombre: 'Estilos', n: todos.length, sel: 0, top: 0, vacio: 'Sin canciones',
+        fila: (i) => ({ texto: todos[i][0], sub: String(todos[i][1].length), entra: () => canciones(todos[i][0], todos[i][1], `Estilo · ${todos[i][0]}`) }) };
+    }
+    // Las filas se rehacen al pintar: cada una dice cómo está ahora
+    function modos() {
+      const GIROS = IS_IOS ? { avanzar: 'Avanza', canciones: 'Canciones' } : { volumen: 'Volumen', avanzar: 'Avanza', canciones: 'Canciones' };
+      const claves = Object.keys(GIROS);
+      const giro = () => (claves.includes(settings.mp3.giro) ? settings.mp3.giro : 'avanzar');
+      const filas = () => [
+        { texto: 'Aleatorio', sub: !state.shuffle ? 'No' : state.surprise ? 'Con sorpresas' : 'Sí', hacer: () => setShuffle(!state.shuffle ? 'on' : state.surprise ? 'off' : 'surprise', { quiet: true }) },
+        { texto: 'Repetir', sub: { off: 'No', all: 'Toda la lista', one: 'Una canción' }[state.repeat], hacer: () => cycleRepeat({ quiet: true }) },
+        { texto: 'Girar la rueda', sub: GIROS[giro()], hacer: () => aspectoMp3.cambiar({ giro: claves[(claves.indexOf(giro()) + 1) % claves.length] }) }
+      ];
+      return { nombre: 'Modos', n: 3, sel: 0, top: 0, fila: (i) => filas()[i] };
     }
     function playlists() {
       const todas = shownPls([...localPlaylists(), ...communityPlaylists(), ...systemPlaylists()]);
@@ -20898,7 +20996,7 @@ void main() {
       return { nombre: 'Cola', n: ids.length, sel: Math.max(0, state.queueIndex), top: 0, vacio: 'La cola está vacía',
         fila: (i) => {
           const t = getTrack(ids[i]);
-          return { texto: t ? nombreDe(t) : '…', sub: t ? corto(t) : '', marca: i === state.queueIndex ? '▶' : '', hacer: () => {
+          return { texto: t ? nombreDe(t) : '…', sub: t ? corto(t) : '', track: t, marca: i === state.queueIndex ? '▶' : '', hacer: () => {
             const j = state.queue[i] === ids[i] ? i : state.queue.indexOf(ids[i]);
             if (!t || j < 0) return;
             if (j !== state.queueIndex) { state.queueIndex = j; loadTrack(t, true, dj.enabled ? 1.5 : 0); }
@@ -20927,9 +21025,9 @@ void main() {
     async function buscar() {
       const texto = (await pedirTexto('Buscar en tu música', '', { si: 'Buscar', pista: 'Canción o artista' }))?.trim();
       if (!texto) return;
-      const busca = normalize(texto);
       if (!abierto()) abrir();
-      pila.push(canciones(`«${texto}»`, state.libraryTracks.filter((t) => normalize(`${t.title} ${t.artist}`).includes(busca)).slice(0, 300)));
+      // La misma búsqueda de la Biblioteca: aguanta erratas y pone delante lo que mejor encaja
+      pila.push(canciones(`«${texto}»`, searchTracks(state.libraryTracks, texto).slice(0, 300)));
       pintar();
     }
     function raiz() {
@@ -20939,11 +21037,15 @@ void main() {
         { texto: 'Buscar', hacer: buscar },
         { texto: 'Playlists', entra: playlists },
         { texto: 'Artistas', entra: artistas },
+        { texto: 'Estilos', entra: estilos },
+        ...(library.recent.length ? [{ texto: 'Recientes', entra: () => canciones('Recientes', oidas(library.recent)) }] : []),
+        ...(Object.keys(library.plays).length ? [{ texto: 'Más escuchadas', entra: () => canciones('Más escuchadas', oidas(Object.keys(library.plays).sort((a, b) => playsOf(b) - playsOf(a)).slice(0, 100))) }] : []),
         ...(offline.downloaded.size ? [{ texto: 'Descargadas', sub: String(offline.downloaded.size), entra: () => canciones('Descargadas', state.libraryTracks.filter(isDownloaded)) }] : []),
         { texto: 'Favoritas', sub: String(state.favorites.size), entra: () => canciones('Favoritas', [...state.favorites].map(getTrack).filter(Boolean).reverse()) },
         { texto: 'Cola', sub: String(state.queue.length), entra: cola },
-        { texto: 'Letra grande', hacer: () => { cerrar(); if (state.currentTrack) plus.openKaraoke(); else showToast('Elige una canción para ver su letra.'); } },
-        ...(state.currentTrack && getArtist(artistKeyOf(state.currentTrack)) ? [{ texto: 'Radio de esta canción', hacer: () => { cerrar(); startRadio(artistKeyOf(state.currentTrack), state.currentTrack); } }] : []),
+        ...(radio.saved.favs.length ? [{ texto: 'Emisoras', sub: String(radio.saved.favs.length), entra: () => canciones('Emisoras', radio.saved.favs.map((s) => radio.track(s)), 'Radio en directo') }] : []),
+        ...(state.currentTrack ? [{ texto: 'Esta canción', entra: () => deCancion(state.currentTrack) }] : []),
+        { texto: 'Modos', entra: modos },
         { texto: 'Temporizador', marca: sleep.end || sleep.endOfTrack ? '◔' : '', entra: () => fijo('Temporizador', [
           ...[15, 30, 45, 60].map((n) => ({ texto: `${n} min`, hacer: () => { cerrar(); setSleep(n); } })),
           { texto: 'Al acabar la canción', hacer: () => { cerrar(); setSleep(-1); } },
@@ -21065,10 +21167,25 @@ void main() {
       ['touchstart', 'touchmove', 'touchend', 'dblclick'].forEach((tipo) => caja.addEventListener(tipo, (e) => e.stopPropagation(), { passive: true }));
       let y = null;
       let arrastro = false;
-      lista.addEventListener('pointerdown', (e) => { y = e.clientY; arrastro = false; });
+      // Mantener pulsada una canción enseña lo que se puede hacer con ella. El toque que suelta después no elige nada
+      let largo = 0;
+      let mantenida = false;
+      lista.addEventListener('pointerdown', (e) => {
+        y = e.clientY;
+        arrastro = false;
+        mantenida = false;
+        const f = e.target.closest('[data-i]');
+        clearTimeout(largo);
+        if (f && e.button === 0) largo = setTimeout(() => { if (!arrastro && y !== null && opciones(Number(f.dataset.i))) { mantenida = true; mp3Clic(); } }, MP3_LARGO);
+      });
+      lista.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const f = e.target.closest('[data-i]');
+        if (f && e.button === 2 && !mantenida && e.pointerType !== 'touch') opciones(Number(f.dataset.i));
+      });
       lista.addEventListener('pointermove', (e) => {
-        if (y === null) return;
-        if (!arrastro && Math.abs(y - e.clientY) > 8) { arrastro = true; try { lista.setPointerCapture(e.pointerId); } catch { /* sin captura */ } }
+        if (y === null || mantenida) return;
+        if (!arrastro && Math.abs(y - e.clientY) > 8) { arrastro = true; clearTimeout(largo); try { lista.setPointerCapture(e.pointerId); } catch { /* sin captura */ } }
         const filas = Math.trunc((y - e.clientY) / alto());
         if (!filas) return;
         y -= filas * alto();
@@ -21078,10 +21195,10 @@ void main() {
         v.sel = clamp(v.sel, v.top, Math.max(0, Math.min(v.n - 1, v.top + cabe - 1)));
         pintar();
       });
-      ['pointerup', 'pointercancel'].forEach((tipo) => window.addEventListener(tipo, () => { y = null; if (arrastro) setTimeout(() => { arrastro = false; }, 60); }));
+      ['pointerup', 'pointercancel'].forEach((tipo) => window.addEventListener(tipo, () => { y = null; clearTimeout(largo); if (arrastro) setTimeout(() => { arrastro = false; }, 60); if (mantenida) setTimeout(() => { mantenida = false; }, 60); }));
       lista.addEventListener('click', (e) => {
         const f = e.target.closest('[data-i]');
-        if (f && !arrastro) entrar(Number(f.dataset.i));
+        if (f && !arrastro && !mantenida) entrar(Number(f.dataset.i));
       });
       lista.addEventListener('wheel', (e) => { e.preventDefault(); mover(Math.sign(e.deltaY)); }, { passive: false });
       caja.addEventListener('keydown', (e) => {
@@ -21089,12 +21206,13 @@ void main() {
         if (pasos) mover(pasos);
         else if (['Enter', ' ', 'ArrowRight'].includes(e.key)) entrar();
         else if (['Escape', 'Backspace', 'ArrowLeft'].includes(e.key)) atras();
+        else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) opciones();
         else return;
         e.preventDefault();
         e.stopPropagation();
       });
     }
-    return { init, abrir, atras, mover, entrar, abierto, pintar, cuantas: () => nivel()?.n || 0 };
+    return { init, abrir, cerrar, atras, mover, entrar, opciones, abierto, pintar, cuantas: () => nivel()?.n || 0 };
   })();
 
   const aspectoMp3 = (() => {
@@ -21193,18 +21311,49 @@ void main() {
       const r = makeEl('div', 'mp3-rueda');
       r.setAttribute('role', 'group');
       r.setAttribute('aria-label', 'Mandos del modo MP3');
-      const tecla = (clase, nombre, icono, hacer) => {
+      // v132: mantener una tecla hace otra cosa, como en un reproductor de verdad. Al soltar, el clic ya no cuenta.
+      // «mantener» devuelve true si hay que repetirlo mientras siga pulsada (avanzar y retroceder)
+      let largo = 0;
+      let mantenida = false;
+      const soltar = () => { clearTimeout(largo); if (mantenida) setTimeout(() => { mantenida = false; }, 60); };
+      const tecla = (clase, nombre, icono, hacer, mantener) => {
         const b = makeButton(`mp3-tecla ${clase}`, 'mp3', nombre, icono, icono ? '' : 'Menú');
-        b.addEventListener('click', () => { if (girado) return; mp3Clic(); hacer(); alDia(); });
+        b.addEventListener('click', () => { if (girado || mantenida) return; mp3Clic(); hacer(); alDia(); });
+        if (mantener) b.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          clearTimeout(largo);
+          mantenida = false;
+          const seguir = (vez) => {
+            if (girado || juego) return;
+            const repetir = mantener(vez);
+            if (repetir === false) return;
+            mantenida = true;
+            if (vez === 0) mp3Clic();
+            if (repetir) largo = setTimeout(() => seguir(vez + 1), 250);
+          };
+          largo = setTimeout(() => seguir(0), MP3_LARGO);
+        });
         return b;
       };
+      // Cada vez más deprisa: 3 s por paso y, a los dos segundos, 10
+      const rebobinar = (dir) => (vez) => {
+        if (!state.currentTrack || !getDuration()) return false;
+        // Sin llegar al final: soltar un poco tarde no debe cambiar de canción
+        const paso = vez < 8 ? 3 : 10;
+        seekBy(dir < 0 ? -paso : Math.max(0, Math.min(paso, getDuration() - 2 - els.audio.currentTime)));
+        return true;
+      };
       r.append(
-        tecla('es-menu', 'Menú', '', () => { if (juego) juego.cerrar(); else if (mp3Menu.abierto()) mp3Menu.atras(); else mp3Menu.abrir(); }),
-        tecla('es-prev', 'Anterior', 'prev', () => prev()),
-        tecla('es-next', 'Siguiente', 'next', () => next(true)),
+        tecla('es-menu', 'Menú', '', () => { if (juego) juego.cerrar(); else if (mp3Menu.abierto()) mp3Menu.atras(); else mp3Menu.abrir(); },
+          () => { if (!mp3Menu.abierto()) return false; mp3Menu.cerrar(); }),
+        tecla('es-prev', 'Anterior', 'prev', () => prev(), rebobinar(-1)),
+        tecla('es-next', 'Siguiente', 'next', () => next(true), rebobinar(1)),
         tecla('es-play', 'Reproducir', 'play', () => togglePlay()),
-        tecla('es-centro', 'Favorita', 'heart', hacerCentro)
+        tecla('es-centro', 'Favorita', 'heart', hacerCentro, () => (mp3Menu.opciones() ? undefined : false))
       );
+      // Mantener pulsado no saca el menú del navegador
+      r.addEventListener('contextmenu', (e) => e.preventDefault());
+      ['pointerup', 'pointercancel', 'blur'].forEach((tipo) => window.addEventListener(tipo, soltar));
       const angulo = (e) => {
         const c = r.getBoundingClientRect();
         return Math.atan2(e.clientY - (c.top + c.height / 2), e.clientX - (c.left + c.width / 2));
@@ -21508,6 +21657,7 @@ void main() {
         ['mandos', 'Mandos', [
           segmentos('Mandos', 'mandos', [['rueda', 'Rueda'], ['teclas', 'Botones'], ['nada', 'Ninguno']]),
           tamano, giro, centro,
+          bloque('Mantener pulsado', 'El centro: opciones de la canción. Anterior y siguiente: retroceder y avanzar. Menú: cerrar el menú. En una lista, mantén una canción para ver sus opciones.'),
           ...(typeof navigator.vibrate === 'function' ? [interruptor('Clic al tocar', 'vibra', 'Una vibración muy corta en cada paso.')] : [])
         ]],
         ['listas', 'Listas', [
