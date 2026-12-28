@@ -37,7 +37,7 @@ Favorites
 
 
 
-Copy
+Add
 Recently played
 Section content
 Filters
@@ -145,6 +145,7 @@ The cover tints the app
 Share or import a theme
 Every theme fits in a short code. Send it to anyone: they paste it here and that's it.
 This theme's code
+Copy
 Paste a LIQ1-… code
 Theme code to import
 Use
@@ -251,7 +252,6 @@ Paste a playlist or song
 Link to download on your laptop
 Name (optional)
 Playlist name (optional)
-Add
 Disconnect
 Version and updates
 This device has Liquid
@@ -823,7 +823,8 @@ Official, shared and yours
 Your hearts
 Your stats
 Mixes made for you
-From YouTube or Spotify to this device
+Yours, on this device and offline
+Add music
 Live, from all over the world
 Create a new playlist
 New
@@ -1861,49 +1862,71 @@ It's not a ZIP.
 Incomplete ZIP.
 Damaged ZIP.
 This ZIP uses compression this browser can't open.
-Ready to copy.
+Ready to add music.
 Heads up: the engine is almost full.
-Only the first 100 songs of each Spotify list are copied.
+Only the first 100 songs of each Spotify playlist are added.
 The engine key is wrong. Fix it or delete it under “Engine”, below.
-The engine responds, but it is still the version that asks for a key. On its laptop, paste the install command again and it will be open.
-The engine is off or offline. On its laptop, open “Motor de Liquid” and try again.
-Liquid doesn’t know the engine address yet. Paste it once under “Engine”, below: no key needed.
-Looking for the engine…
+This engine asks for a key. Enter it under “Engine”, below.
+The engine is off or offline. Try again later: what you already added still plays.
+I couldn't find the engine that fetches the music. If you have one, enter its address under “Engine”, below.
 Couldn't connect. Check the address and that the engine is running.
 Connected, but the key isn't right.
 Connected, but this engine asks for a key. Enter it, or run the installer again on its laptop to leave it open.
 Your engine is an old version: it downloads songs you already have again and can't copy long lists in batches. Update it (run the installer again).
 Spotify has no keys: only the first 100 songs of each list are copied.
 Heads up: the server is almost full.
-Paste a playlist link first.
+Paste a link or type a song first.
 Your engine is out of date: it will also download what you already have, and at most one batch. Update it on your laptop.
-Copying… Keep using Liquid: the songs come in on their own.
+Adding… You can keep using Liquid: the songs come in on their own.
 Couldn't reach the engine. Check your connection or that the engine is running.
 The engine key isn't right. Check it under “Engine”.
-Copies are already running: wait for one to finish.
+Music is already coming in: wait for a playlist to finish.
 The server is out of space right now. Try again later.
 The engine key isn't right.
-This device is out of space: the copy is paused. Free up space and tap “Resume”.
+No space left on this device: it is paused. Free up space and tap “Resume”.
 your playlist
-Couldn't copy that playlist.
+That playlist couldn't be added.
 Copied playlist
 It includes the engine key: share it only with people you trust.
-Copy this code and paste it on your other device (Copy → Receive with a code):
+Copy this code and paste it on your other device (Add music → Another device):
 That code isn't from Liquid. It must start with “LQ1.”.
-the copy
+the playlist
 Couldn't reach the engine.
 this copy
-Copy a playlist
-From YouTube or Spotify to this device, no key. Plays offline and stays only here.
-Paste a YouTube or Spotify playlist link (one per line), or songs as “Artist – Title”
-Links or songs to copy
-Format: M4A, the original audio. Fast, light and plays on every phone.
-Also save the files (ZIPs of up to 100 songs) on this device
-Copy the playlist to this device
-To have a song on all your devices, add it in Settings → Your laptop, with your password.
-Your copies
-Receive on this device
-A copy you made on another device, or a Liquid package you already have.
+Where the music comes from
+A link
+YouTube, Spotify or a typed list
+My files
+Songs saved on this device
+Another device
+With a code or a .zip package
+Paste a link
+Liquid finds the songs and saves them on this device, with the playlist in order.
+Playlist link, or “Artist – Title” (one per line)
+Links or songs to add
+Also download the files themselves, as ZIP (M4A, the original audio)
+Options
+Add this music to this device
+Paste what you copied
+Paste
+Look for the engine again
+Songs or folders you already have on this device. Liquid keeps a copy; the original is not touched.
+Choose music from this device
+Choose music
+How it works and where it is saved
+You paste a playlist link
+It has to be public. You can also type the songs, one per line.
+The songs come in on their own
+You can listen meanwhile. If you close Liquid, it continues when you come back. What you already have is not downloaded again.
+It stays only in this browser
+It plays offline. It is not uploaded to your account and nobody else sees it. If you clear the browser data, it is deleted.
+Want it on all your devices?
+“Your laptop”, in Settings, does that: it keeps the music on your laptop and sends it to the others.
+Open the Your laptop settings
+Open Your laptop
+What you added
+Bring from another device
+On the other device, open Add music and tap “To another device” on the playlist. Paste the code it gives you here.
 Paste an LQ1.… code
 Code of a copy
 Receive the copy from that code
@@ -1917,8 +1940,13 @@ Key (only if your engine asks for it)
 Engine key
 Save and test the connection to the engine
 Save and test
+That link is not from YouTube or Spotify: it may not work.
+1 YouTube link
+1 Spotify link
+1 typed song
+I couldn't read what you copied. Paste it into the box yourself.
 Songs on this device
-1 couldn't be downloaded
+See what is missing and why
 Open the playlist
 Resume the copy
 Resume
@@ -1927,11 +1955,12 @@ Retry the missing ones
 Download the files as ZIP to keep them
 Send this copy to another device
 To another device
-The copy is no longer on the engine: request it again.
+The engine no longer keeps it: add it again.
 Paused: the engine key isn't right.
-Couldn't copy it.
+It couldn't be added.
 Checking which ones you already have in Liquid…
 Retrying the ones that failed…
+1 couldn't be downloaded
 Testing…
 That package is from a newer version of Liquid or it's damaged. Update Liquid and try again.
 That package is from a newer version: what this version understands gets added.
@@ -2868,23 +2897,26 @@ Adding {1} of {2}…
 {1} · {2} on this device
 Connected to engine {1} (yt-dlp {2}).
 The engine replied with an error ({1}).
-The copy “{1}” is no longer on the engine; you have {2} here.
-The copy “{1}” is no longer on the engine. Request it again.
+The engine no longer keeps “{1}”; you have {2} here.
+The engine no longer keeps “{1}”. Add it again.
 {1} you already had
 {1} couldn't be downloaded
-Copy ready: {1} in “{2}”{3}.
-Open Liquid → Copy → “Receive with a code” and paste: {1}
+Done: {1} in “{2}”{3}.
+Open Liquid → Add music → “Another device” and paste: {1}
 Copy of “{1}”
-Code copied. On your other device: Copy → Receive with a code.{1}
+Code copied. On your other device: Add music → Another device.{1}
 Receiving “{1}” on this device…
 Remove “{1}” from the list? The songs that already arrived stay in Liquid.
+{1} YouTube links
+{1} Spotify links
+{1} typed songs
 The engine keeps it {1} longer for your other devices.
-{1} on this device. The copy is no longer on the engine.
+{1} on this device. The engine no longer keeps the rest.
 Paused: this device is out of space ({1} of {2}).
 No connection to the engine: I'll continue when it's back ({1} of {2}).
-· batch {1} of {2}
+ · part {1} of {2}
 {1} of {2} on this device{3}. Requesting the next {4}…
-{1} of {2} on this device{3} · {4} ready in the engine.{5}
+{1} of {2} on this device{3}.{4}
 Bringing to this device: {1} of {2}…
 ({1} you already had)
 Done: {1} on this device{2}{3}.

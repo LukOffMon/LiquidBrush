@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v135",
+      "date": "diciembre 2026",
+      "title": "Agregar música, más claro",
+      "items": [
+        "«Copiar» ahora se llama «Agregar música» y empieza por lo importante: un enlace, tus archivos u otro dispositivo.",
+        "Al pegar, Liquid te dice qué reconoció: enlaces de YouTube, de Spotify o canciones escritas.",
+        "Explica cómo funciona y dónde se guarda: solo en este navegador, sin subir a tu cuenta.",
+        "Cada playlist enseña su portada y cuánto lleva. Si algo falla, dice qué hacer y deja reintentar.",
+        "Escribir ya no se corta cuando entran canciones."
+      ]
+    },
+    {
       "version": "v134",
       "date": "diciembre 2026",
       "title": "Tu cuenta no se va",

@@ -3664,7 +3664,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v134';
+  const APP_VERSION = 'v135';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -8640,7 +8640,7 @@
       favorites: () => ['Tus corazones', 'Favoritas'],
       stats: () => [periodInfo().label, 'Tus estadísticas'],
       lab: () => ['Mezclas a tu medida', 'Lab'],
-      copiar: () => ['De YouTube o Spotify a este dispositivo', 'Copiar'],
+      copiar: () => ['Tuya, en este dispositivo y sin conexión', 'Agregar música'],
       radio: () => [radio.total ? `${radio.total.toLocaleString(LOCALE)} emisoras en directo` : 'En directo, de todo el mundo', 'Radio']
     };
     const [eyebrow, title] = (titles[state.view] || titles.library)();
@@ -25462,7 +25462,7 @@ void main() {
   };
 
 
-  /* ---------- Copiar playlist (v111) ----------
+  /* ---------- Agregar música (v135; antes «Copiar», v111: por dentro conserva ese nombre) ----------
      Pegas una playlist de YouTube o de Spotify (o canciones «Artista – Título») y Liquid la copia a este dispositivo.
      - La baja el «motor» (playlist-mp3 en tu servidor, con yt-dlp): un navegador no puede leer el audio de YouTube.
      - v125: no pide clave ni configurar nada. Liquid busca el motor solo (conectar) y cada dispositivo se identifica
@@ -25573,7 +25573,7 @@ void main() {
 
   const copiar = {
     copias: [],
-    borrador: { texto: '', nombre: '', formato: 'm4a', zips: false, codigo: '' },
+    borrador: { modo: 'enlace', texto: '', nombre: '', formato: 'm4a', zips: false, codigo: '', abiertos: {} },
     cargada: false,
     timer: 0,
     corriendo: false,
@@ -25690,19 +25690,21 @@ void main() {
     textoMotor() {
       if (this.conexion === 'ok') {
         const s = this.salud || {};
-        return ['Listo para copiar.', s.espacio === false ? 'Ojo: el motor está casi lleno.' : '', s.spotify === false ? 'De cada lista de Spotify se copian las primeras 100 canciones.' : ''].filter(Boolean).join(' ');
+        return ['Listo para agregar música.',s.espacio === false ? 'Ojo: el motor está casi lleno.' : '', s.spotify === false ? 'De cada lista de Spotify entran las primeras 100 canciones.' : ''].filter(Boolean).join(' ');
       }
       if (this.conexion === 'mala') return 'La clave del motor no es correcta. Corrígela o bórrala en «Motor», aquí abajo.';
-      if (this.conexion === 'clave') return 'El motor responde, pero todavía es la versión que pide clave. En su laptop, vuelve a pegar el comando de instalación y quedará abierto.';
-      if (this.conexion === 'apagado') return 'El motor está apagado o sin conexión. En su laptop, abre «Motor de Liquid» y vuelve a intentarlo.';
-      if (this.conexion === 'sin') return 'Liquid aún no conoce la dirección del motor. Pégala una vez en «Motor», aquí abajo: no hace falta clave.';
-      return 'Buscando el motor…';
+      if (this.conexion === 'clave') return 'Este motor pide una clave. Escríbela en «Motor», aquí abajo.';
+      if (this.conexion === 'apagado') return 'El motor está apagado o sin conexión. Prueba más tarde: lo que ya agregaste sigue sonando.';
+      if (this.conexion === 'sin') return 'No encontré el motor que trae la música. Si tienes uno, pon su dirección en «Motor», aquí abajo.';
+      return 'Conectando…';
     },
     pintarEstadoMotor() {
       const p = els.copiarPanel?.querySelector('.copiar-conexion');
       if (!p) return;
       p.textContent = this.textoMotor();
       p.dataset.estado = this.conexion || 'buscando';
+      const otraVez = p.parentElement.querySelector('[data-copiar="reconectar"]');
+      if (otraVez) otraVez.hidden = ['', 'buscando', 'ok'].includes(this.conexion);
     },
     async probar() {
       const mio = this.propio();
@@ -25798,14 +25800,14 @@ void main() {
 
     async empezar() {
       const texto = this.borrador.texto.trim();
-      if (!texto) { showToast('Pega primero el enlace de una playlist.'); return; }
+      if (!texto) { showToast('Pega primero un enlace o escribe una canción.'); els.copiarPanel?.querySelector('[data-copiar-campo="texto"]')?.focus(); return; }
       const fmt = 'm4a';
       this.boton(true);
       if (this.conexion !== 'ok' && !await this.conectar()) {
         this.boton(false);
         showToast(this.textoMotor());
         const avanzado = els.copiarPanel?.querySelector('.copiar-motor');
-        if (avanzado && ['sin', 'mala'].includes(this.conexion)) { avanzado.open = true; avanzado.scrollIntoView({ block: 'center' }); }
+        if (avanzado && ['sin', 'mala', 'clave'].includes(this.conexion)) { avanzado.open = true; avanzado.scrollIntoView({ block: 'center' }); }
         return;
       }
       // Un motor viejo no sabe saltar lo que ya tienes ni seguir por tandas: se avisa antes de empezar
@@ -25817,9 +25819,9 @@ void main() {
         const r = await res.json().catch(() => ({}));
         if (!res.ok) { showToast(this.explicar(res.status, r)); return; }
         this.nueva(r.id, { formato: fmt, nombre: this.borrador.nombre.trim(), zips: this.borrador.zips, motor: this.motor().url, texto: texto.slice(0, 200000), tanda: this.TANDA, serie: r.id });
-        this.borrador.texto = '';
-        this.borrador.nombre = '';
-        showToast('Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.');
+        this.limpiarCampo('texto');
+        this.limpiarCampo('nombre');
+        showToast('Agregando… Puedes seguir usando Liquid: las canciones van entrando solas.');
         this.programar(600);
         renderList();
       } catch {
@@ -25836,7 +25838,7 @@ void main() {
     explicar(status, r = {}) {
       if (status === 401) return 'La clave del motor no es correcta. Revísala en «Motor».';
       if (r.error) return r.error;
-      if (status === 429) return 'Ya hay copias en marcha: espera a que termine alguna.';
+      if (status === 429) return 'Ya hay música entrando: espera a que termine alguna playlist.';
       if (status === 507) return 'El servidor no tiene espacio ahora mismo. Prueba más tarde.';
       return `El motor respondió con un error (${status}).`;
     },
@@ -25971,7 +25973,7 @@ void main() {
           c.pausa = true;
           c.local = 'lleno';
           this.guardar();
-          showToast('No queda espacio en este dispositivo: la copia está en pausa. Libera espacio y pulsa «Reanudar».');
+          showToast('No queda espacio en este dispositivo: quedó en pausa. Libera espacio y pulsa «Reanudar».');
         } else {
           c.red = true;
         }
@@ -26001,12 +26003,12 @@ void main() {
       const n = Object.keys(c.ids).length;
       const nombre = c.nombre || c.playlist?.nombre || 'tu playlist';
       if (c.local === 'caducada') {
-        showToast(n ? `La copia «${nombre}» ya no está en el motor; aquí tienes ${songsLabel(n)}.` : `La copia «${nombre}» ya no está en el motor. Pídela otra vez.`);
+        showToast(n ? `El motor ya no guarda «${nombre}»; aquí tienes ${songsLabel(n)}.` : `El motor ya no guarda «${nombre}». Agrégala otra vez.`);
       } else if (c.estado === 'error' && !n) {
-        showToast(c.error || 'No se pudo copiar esa playlist.');
+        showToast(c.error || 'No se pudo agregar esa playlist.');
       } else {
         const faltan = [c.yaTenia ? `${c.yaTenia} ya las tenías` : '', c.faltan ? `${c.faltan} no se pudieron bajar` : ''].filter(Boolean).join(', ');
-        showToast(`Copia lista: ${songsLabel(n)} en «${nombre}»${faltan ? ` (${faltan})` : ''}.`, pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
+        showToast(`Listo: ${songsLabel(n)} en «${nombre}»${faltan ? ` (${faltan})` : ''}.`, pl ? { label: 'Abrir', run: () => openPlaylist(`local:${pl.id}`) } : null);
         if (c.zips && c.estado === 'listo') this.bajarZips(c, true);
       }
     },
@@ -26074,16 +26076,16 @@ void main() {
     },
     async compartir(c) {
       const codigo = this.codigo(c);
-      const texto = `Abre Liquid → Copiar → «Recibir con un código» y pega: ${codigo}`;
+      const texto = `Abre Liquid → Agregar música → «Otro dispositivo» y pega: ${codigo}`;
       try {
         if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `Copia de «${c.nombre || 'playlist'}»`, text: texto }); return; }
       } catch (error) { if (error?.name === 'AbortError') return; }
       try {
         await navigator.clipboard.writeText(codigo);
         const conClave = this.motorDe(c).clave ? ' Incluye la clave del motor: compártelo solo con gente de confianza.' : '';
-        showToast(`Código copiado. En tu otro dispositivo: Copiar → Recibir con un código.${conClave}`);
+        showToast(`Código copiado. En tu otro dispositivo: Agregar música → Otro dispositivo.${conClave}`);
       } catch {
-        mostrarParaCopiar('Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):', codigo);
+        mostrarParaCopiar('Copia este código y pégalo en tu otro dispositivo (Agregar música → Otro dispositivo):', codigo);
       }
     },
     recibir(texto) {
@@ -26095,9 +26097,9 @@ void main() {
       if (d.k && (d.u !== m.url || d.k !== m.clave)) extra.motorClave = d.k;
       const c = this.nueva(d.t, extra);
       Object.assign(c, { pausa: false, terminada: false, cerrada: false, local: '' });
-      this.borrador.codigo = '';
+      this.limpiarCampo('codigo');
       this.guardar();
-      showToast(`Recibiendo «${d.n || 'la copia'}» en este dispositivo…`);
+      showToast(`Recibiendo «${d.n || 'la playlist'}» en este dispositivo…`);
       this.programar(200);
       renderList();
     },
@@ -26158,13 +26160,59 @@ void main() {
       const b = this.borrador;
       const m = this.propio();
 
-      const nueva = labSection('Copiar una playlist', 'De YouTube o Spotify a este dispositivo, sin clave. Suena sin conexión y se queda solo aquí.');
+      // Mientras escribes solo cambian las tarjetas: repintarlo todo quitaba el foco (y el teclado del móvil)
+      if (panel.childElementCount && document.activeElement?.matches?.('#copiarPanel :is(textarea, input:not([type="checkbox"]))')) {
+        this.pintarCopias();
+        return;
+      }
+      const conArchivos = misArchivos.soporta();
+      if (b.modo === 'archivos' && !conArchivos) b.modo = 'enlace';
+      const bloque = (modo, titulo, pista) => {
+        const s = labSection(titulo, pista);
+        s.dataset.agregar = modo;
+        s.hidden = b.modo !== modo;
+        return s;
+      };
+      // Lo que abres o cierras se queda así aunque la pestaña se repinte
+      const plegable = (clase, titulo, clave, abierto = false) => {
+        const d = makeEl('details', clase);
+        d.open = b.abiertos[clave] ?? abierto;
+        const s = makeEl('summary', '', titulo);
+        s.addEventListener('click', () => { b.abiertos[clave] = !d.open; });
+        d.append(s);
+        return d;
+      };
+      const accion = (clase, nombre, etiqueta, icono, texto) => {
+        const x = makeButton(clase, `copiar-${nombre}`, etiqueta, icono, texto);
+        x.dataset.copiar = nombre;
+        x.removeAttribute('data-action');
+        return x;
+      };
+
+      const modos = makeEl('div', 'agregar-modos');
+      modos.setAttribute('role', 'group');
+      modos.setAttribute('aria-label', 'De dónde viene la música');
+      [['enlace', 'link', 'Un enlace', 'YouTube, Spotify o una lista escrita'],
+        ...(conArchivos ? [['archivos', 'folder', 'Mis archivos', 'Canciones guardadas en este dispositivo']] : []),
+        ['codigo', 'devices', 'Otro dispositivo', 'Con un código o un paquete .zip']].forEach(([modo, icono, titulo, pista]) => {
+        const x = makeEl('button', 'agregar-modo');
+        x.type = 'button';
+        x.dataset.copiar = 'modo';
+        x.dataset.modoAgregar = modo;
+        x.setAttribute('aria-pressed', String(b.modo === modo));
+        x.append(svgIcon(icono), makeEl('strong', '', titulo), makeEl('span', '', pista));
+        modos.append(x);
+      });
+
+      const nueva = bloque('enlace', 'Pega un enlace', 'Liquid busca las canciones y las guarda en este dispositivo, con su playlist en orden.');
       const texto = makeEl('textarea', 'copiar-texto');
       texto.rows = 3;
       texto.dataset.copiarCampo = 'texto';
-      texto.placeholder = 'Pega el enlace de una playlist de YouTube o de Spotify (uno por línea), o canciones «Artista – Título»';
-      texto.setAttribute('aria-label', 'Enlaces o canciones para copiar');
+      texto.placeholder = 'Enlace de la playlist, o «Artista – Título» (uno por línea)';
+      texto.setAttribute('aria-label', 'Enlaces o canciones para agregar');
       texto.value = b.texto;
+      const detectado = makeEl('p', 'lab-hint agregar-detectado');
+      detectado.setAttribute('role', 'status');
       const nombre = makeEl('input', 'lab-search copiar-nombre');
       nombre.type = 'text';
       nombre.maxLength = 80;
@@ -26172,31 +26220,53 @@ void main() {
       nombre.placeholder = 'Nombre de la playlist (opcional)';
       nombre.setAttribute('aria-label', 'Nombre de la playlist');
       nombre.value = b.nombre;
-      const formatos = makeEl('p', 'lab-hint copiar-formato-fijo', 'Formato: M4A, el audio original. Rápido, ligero y suena en todos los teléfonos.');
       const zips = makeEl('label', 'copiar-check');
       const zipsInput = document.createElement('input');
       zipsInput.type = 'checkbox';
       zipsInput.checked = b.zips;
       zipsInput.dataset.copiarCampo = 'zips';
-      zips.append(zipsInput, makeEl('span', '', 'Guardar también los archivos (ZIP de hasta 100 canciones) en este dispositivo'));
-      const fila = makeEl('div', 'lab-create-row');
-      const empezar = makeButton('btn btn-primary', 'copiar-empezar', 'Copiar la playlist a este dispositivo', 'download', 'Copiar');
-      empezar.dataset.copiar = 'empezar';
-      empezar.removeAttribute('data-action');
-      fila.append(empezar);
+      zips.append(zipsInput, makeEl('span', '', 'Descargar también los archivos sueltos, en ZIP (M4A, el audio original)'));
+      const opciones = plegable('agregar-plegable', 'Opciones', 'opciones');
+      opciones.append(nombre, zips);
+      const fila = makeEl('div', 'lab-create-row agregar-fila');
+      fila.append(accion('btn btn-primary', 'empezar', 'Agregar esta música a este dispositivo', 'plus', 'Agregar'));
+      if (navigator.clipboard?.readText) fila.append(accion('btn', 'pegar', 'Pegar lo que copiaste', 'inbox', 'Pegar'));
+      const estado = makeEl('div', 'agregar-estado');
       const conexion = makeEl('p', 'lab-hint copiar-conexion');
       conexion.setAttribute('role', 'status');
-      fila.append(conexion);
-      nueva.append(texto, nombre, formatos, zips, fila,
-        makeEl('p', 'lab-hint', 'Para que una canción salga en todos tus dispositivos, añádela en Ajustes → Tu laptop, con tu contraseña.'));
+      const otraVez = accion('btn btn-small', 'reconectar', 'Volver a buscar el motor', 'repeat', 'Reintentar');
+      otraVez.hidden = true;
+      estado.append(conexion, otraVez);
+      nueva.append(texto, detectado, fila, estado, opciones);
 
-      const lista = labSection('Tus copias', '');
+      const propios = bloque('archivos', 'Tus archivos', 'Canciones o carpetas que ya tienes en este dispositivo. Liquid guarda una copia; el original no se toca.');
+      const filaPropios = makeEl('div', 'lab-create-row');
+      filaPropios.append(accion('btn btn-primary', 'archivos', 'Elegir música de este dispositivo', 'folder', 'Elegir música'));
+      propios.append(filaPropios);
+
+      // Qué pasa con lo que agregas: la duda de siempre, contestada sin buscarla
+      const como = plegable('lab-section agregar-plegable agregar-como', 'Cómo funciona y dónde se guarda', 'como', !this.copias.length);
+      const pasos = makeEl('ul', 'agregar-datos');
+      [['link', 'Pegas el enlace de una playlist', 'Tiene que ser pública. También vale escribir las canciones, una por línea.'],
+        ['download', 'Las canciones entran solas', 'Puedes escuchar mientras tanto. Si cierras Liquid, sigue cuando vuelvas. Lo que ya tienes no se baja otra vez.'],
+        ['lock', 'Se queda solo en este navegador', 'Suena sin conexión. No sube a tu cuenta ni la ve nadie más. Si borras los datos del navegador, se borra.'],
+        ['laptop', '¿La quieres en todos tus dispositivos?', 'Eso lo hace «Tu laptop», en Ajustes: guarda la música en tu laptop y la envía a los demás.']].forEach(([icono, titulo, pista]) => {
+        const li = makeEl('li');
+        const t = makeEl('div');
+        t.append(makeEl('strong', '', titulo), makeEl('span', '', pista));
+        if (icono === 'laptop') t.append(accion('btn btn-small btn-ghost', 'laptop', 'Abrir los ajustes de Tu laptop', '', 'Abrir Tu laptop'));
+        li.append(svgIcon(icono), t);
+        pasos.append(li);
+      });
+      como.append(pasos);
+
+      const lista = labSection('Lo que agregaste', '');
       const copias = makeEl('div', 'copiar-lista');
       copias.id = 'copiarLista';
       lista.append(copias);
       lista.hidden = !this.copias.length;
 
-      const recibir = labSection('Recibir en este dispositivo', 'Una copia que hiciste en otro dispositivo, o un paquete de Liquid que ya tienes.');
+      const recibir = bloque('codigo', 'Traer de otro dispositivo', 'En el otro dispositivo, abre Agregar música y toca «A otro dispositivo» en la playlist. Pega aquí el código que te da.');
       const filaCodigo = makeEl('div', 'lab-create-row');
       const codigo = makeEl('input', 'lab-search');
       codigo.type = 'text';
@@ -26225,8 +26295,7 @@ void main() {
       recibir.append(filaCodigo, abrirZip, archivo);
 
       // Avanzado: casi nadie lo necesita, Liquid encuentra el motor solo
-      const motor = makeEl('details', 'lab-section copiar-motor');
-      const sum = makeEl('summary', 'lab-section-title', 'Motor (avanzado)');
+      const motor = plegable('lab-section agregar-plegable copiar-motor', 'Motor (avanzado)', 'motor');
       const explica = makeEl('p', 'lab-hint', 'El motor es el programa que baja las canciones y se las pasa a Liquid. Liquid lo busca solo: escribe aquí una dirección únicamente si no lo encuentra o quieres usar otro. Se guarda solo en este dispositivo.');
       const url = makeEl('input', 'lab-search');
       url.type = 'url';
@@ -26247,12 +26316,59 @@ void main() {
       probar.removeAttribute('data-action');
       const resultado = makeEl('p', 'lab-hint copiar-salud');
       resultado.setAttribute('role', 'status');
-      motor.append(sum, explica, url, clave, probar, resultado);
+      motor.append(explica, url, clave, probar, resultado);
 
-      panel.replaceChildren(nueva, lista, recibir, motor);
+      panel.replaceChildren(modos, nueva, propios, recibir, lista, como, motor);
       this.pintarCopias();
+      this.pintarDetectado();
       this.pintarEstadoMotor();
       if (this.conexion !== 'ok') this.conectar();
+    },
+    // Lo que Liquid entiende de lo pegado, antes de tocar «Agregar»
+    detectar(texto) {
+      const lineas = String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
+      const cuenta = { youtube: 0, spotify: 0, otros: 0, canciones: 0 };
+      lineas.forEach((l) => {
+        if (/(^|[/.])(youtube\.com|youtu\.be)\//i.test(l)) cuenta.youtube++;
+        else if (/(^|[/.])spotify\.com\/|^spotify:/i.test(l)) cuenta.spotify++;
+        else if (/^https?:\/\//i.test(l)) cuenta.otros++;
+        else cuenta.canciones++;
+      });
+      if (cuenta.otros) return { texto: 'Ese enlace no es de YouTube ni de Spotify: puede que no funcione.', dudoso: true };
+      const partes = [
+        cuenta.youtube ? (cuenta.youtube === 1 ? '1 enlace de YouTube' : `${cuenta.youtube} enlaces de YouTube`) : '',
+        cuenta.spotify ? (cuenta.spotify === 1 ? '1 enlace de Spotify' : `${cuenta.spotify} enlaces de Spotify`) : '',
+        cuenta.canciones ? (cuenta.canciones === 1 ? '1 canción escrita' : `${cuenta.canciones} canciones escritas`) : ''
+      ].filter(Boolean);
+      return { texto: partes.join(' · '), dudoso: false };
+    },
+    pintarDetectado() {
+      const p = els.copiarPanel?.querySelector('.agregar-detectado');
+      if (!p) return;
+      const d = this.detectar(this.borrador.texto);
+      p.textContent = d.texto;
+      p.classList.toggle('es-dudoso', d.dudoso);
+    },
+    limpiarCampo(campo) {
+      this.borrador[campo] = '';
+      const el = els.copiarPanel?.querySelector(`[data-copiar-campo="${campo}"]`);
+      if (el) { el.value = ''; el.blur(); }
+      this.pintarDetectado();
+    },
+    async pegar() {
+      const campo = els.copiarPanel.querySelector('[data-copiar-campo="texto"]');
+      let pegado = '';
+      try { pegado = (await navigator.clipboard.readText()).trim(); } catch { /* sin permiso: se pega a mano */ }
+      if (!pegado) { showToast('No pude leer lo que copiaste. Pégalo tú en el cuadro.'); campo?.focus(); return; }
+      this.borrador.texto = [this.borrador.texto.trim(), pegado].filter(Boolean).join('\n');
+      if (campo) campo.value = this.borrador.texto;
+      this.pintarDetectado();
+    },
+    cambiarModo(modo) {
+      this.borrador.modo = modo;
+      const panel = els.copiarPanel;
+      panel.querySelectorAll('[data-agregar]').forEach((s) => { s.hidden = s.dataset.agregar !== modo; });
+      panel.querySelectorAll('[data-modo-agregar]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.modoAgregar === modo)));
     },
     pintarCopias() {
       const caja = els.copiarPanel?.querySelector('#copiarLista');
@@ -26267,9 +26383,20 @@ void main() {
       const total = c.listaTotal || c.total || 0;
       const nombre = c.nombre || c.playlist?.nombre || (c.estado === 'leyendo' || c.estado === 'en_cola' ? 'Leyendo la playlist…' : 'Playlist');
       const head = makeEl('div', 'copiar-card-head');
-      head.append(makeEl('strong', 'copiar-card-title', nombre));
+      const cover = makeEl('span', 'copiar-card-cover');
+      const thumb = Object.values(c.ids || {}).map((id) => (misArchivos.tracks.get(id) || findTrack(id))?.thumb).find(Boolean);
+      if (thumb) {
+        const img = makeEl('img');
+        img.alt = '';
+        img.src = thumb;
+        cover.append(img);
+      } else cover.append(svgIcon('note'));
+      const titulos = makeEl('div', 'copiar-card-textos');
+      titulos.append(makeEl('strong', 'copiar-card-title', nombre));
       const formato = COPIAR_NOMBRES[c.formato] || '';
-      head.append(makeEl('span', 'copiar-card-meta', [formato, total ? songsLabel(total) : ''].filter(Boolean).join(' · ')));
+      titulos.append(makeEl('span', 'copiar-card-meta', [total ? songsLabel(total) : '', formato].filter(Boolean).join(' · ')));
+      head.append(cover, titulos);
+      if (total && this.viva(c)) head.append(makeEl('span', 'copiar-card-pct', `${Math.min(100, Math.round((recibidas / total) * 100))} %`));
       card.append(head);
 
       // Progreso: la barra cuenta lo que ya está en este dispositivo; la marca clara, lo que ya bajó el motor
@@ -26297,7 +26424,7 @@ void main() {
       const fallidas = [...(c.fallidasPrevias || []), ...(c.fallidas || [])];
       if (fallidas.length) {
         const det = makeEl('details', 'copiar-fallidas');
-        det.append(makeEl('summary', '', fallidas.length === 1 ? '1 no se pudo bajar' : `${fallidas.length} no se pudieron bajar`));
+        det.append(makeEl('summary', '', 'Ver qué faltó y por qué'));
         const ul = makeEl('ul');
         fallidas.slice(0, 200).forEach((f) => ul.append(makeEl('li', '', `${f.artista ? `${f.artista} – ` : ''}${f.titulo}${f.motivo ? ` · ${f.motivo}` : ''}`)));
         det.append(ul);
@@ -26331,18 +26458,18 @@ void main() {
       return card;
     },
     textoEstado(c, recibidas, total) {
-      if (c.local === 'caducada') return recibidas ? `${songsLabel(recibidas)} en este dispositivo. La copia ya no está en el motor.` : 'La copia ya no está en el motor: pídela otra vez.';
+      if (c.local === 'caducada') return recibidas ? `${songsLabel(recibidas)} en este dispositivo. El motor ya no guarda el resto.` : 'El motor ya no la guarda: agrégala otra vez.';
       if (c.local === 'lleno') return `En pausa: no queda espacio en este dispositivo (${recibidas} de ${total}).`;
       if (c.local === 'clave') return 'En pausa: la clave del motor no es correcta.';
       if (c.red) return `Sin conexión con el motor: sigo cuando vuelva (${recibidas} de ${total || '…'}).`;
-      if (c.estado === 'error' && !recibidas) return 'No se pudo copiar.';
+      if (c.estado === 'error' && !recibidas) return 'No se pudo agregar.';
       if (c.estado === 'en_cola' || c.estado === 'leyendo') return 'Leyendo la playlist…';
       if (c.estado === 'revisando') return 'Viendo cuáles ya tienes en Liquid…';
-      const tanda = c.tanda && total > c.tanda ? ` · tanda ${Math.floor((c.previas || 0) / c.tanda) + 1} de ${Math.ceil(total / c.tanda)}` : '';
+      const tanda = c.tanda && total > c.tanda ? ` · parte ${Math.floor((c.previas || 0) / c.tanda) + 1} de ${Math.ceil(total / c.tanda)}` : '';
       if (this.hayTanda(c) && !(c.cola || []).length) return `${recibidas} de ${total} en este dispositivo${tanda}. Pidiendo las siguientes ${c.tanda}…`;
       if (!c.terminada) {
         const vuelta = c.estado === 'reintentando' ? ' Reintentando las que fallaron…' : '';
-        return `${recibidas} de ${total} en este dispositivo${tanda} · ${c.listas || 0} listas en el motor.${vuelta}`;
+        return `${recibidas} de ${total} en este dispositivo${tanda}.${vuelta}`;
       }
       if ((c.cola || []).length) return `Trayendo a este dispositivo: ${recibidas} de ${c.listas || total}…`;
       return `Lista: ${songsLabel(recibidas)} en este dispositivo${c.yaTenia ? ` (${c.yaTenia} ya las tenías)` : ''}${c.faltan ? ` · ${c.faltan === 1 ? '1 no se pudo bajar' : `${c.faltan} no se pudieron bajar`}` : ''}.`;
@@ -26355,6 +26482,7 @@ void main() {
         const panel = els.copiarPanel;
         this.guardarMotor(panel.querySelector('[data-copiar-campo="url"]').value, panel.querySelector('[data-copiar-campo="clave"]').value);
       } else this.borrador[campo] = event.target.value;
+      if (campo === 'texto') this.pintarDetectado();
     },
     async alClic(event) {
       const b = event.target.closest('[data-copiar]');
@@ -26362,6 +26490,11 @@ void main() {
       const accion = b.dataset.copiar;
       const c = b.dataset.id ? this.buscar(b.dataset.id) : null;
       switch (accion) {
+        case 'modo': this.cambiarModo(b.dataset.modoAgregar); break;
+        case 'pegar': this.pegar(); break;
+        case 'reconectar': this.conectar(); break;
+        case 'archivos': misArchivos.abrir(); break;
+        case 'laptop': openSettings('laptop'); break;
         case 'empezar': this.empezar(); break;
         case 'recibir': this.recibir(this.borrador.codigo); break;
         case 'zip': els.copiarPanel.querySelector('#copiarZip')?.click(); break;

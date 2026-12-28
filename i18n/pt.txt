@@ -37,7 +37,7 @@ Favoritas
 
 
 
-Copiar
+Adicionar
 Ouvidas recentemente
 Conteúdo da seção
 Filtros
@@ -145,6 +145,7 @@ A capa colore o app
 Compartilhar ou importar um tema
 Cada tema cabe num código curto. Passe para quem quiser: a pessoa cola aqui e pronto.
 Código deste tema
+Copiar
 Cole um código LIQ1-…
 Código de um tema para importar
 Usar
@@ -251,7 +252,6 @@ Cole uma playlist ou música
 Link para baixar no seu laptop
 Nome (opcional)
 Nome da playlist (opcional)
-Adicionar
 Desconectar
 Versão e atualizações
 Este dispositivo tem o Liquid
@@ -823,7 +823,8 @@ Oficiais, compartilhadas e suas
 Seus corações
 Suas estatísticas
 Mixes sob medida
-Do YouTube ou Spotify para este dispositivo
+Sua, neste dispositivo e offline
+Adicionar música
 Ao vivo, do mundo todo
 Criar uma playlist nova
 Nova
@@ -1861,49 +1862,71 @@ Não é um ZIP.
 ZIP incompleto.
 ZIP danificado.
 Este ZIP usa uma compressão que este navegador não consegue abrir.
-Pronto para copiar.
+Pronto para adicionar música.
 Atenção: o motor está quase cheio.
-De cada lista do Spotify são copiadas as primeiras 100 músicas.
+De cada playlist do Spotify entram as primeiras 100 músicas.
 A chave do motor não está correta. Corrija ou apague em “Motor”, aqui embaixo.
-O motor responde, mas ainda é a versão que pede chave. No laptop dele, cole de novo o comando de instalação e ele ficará aberto.
-O motor está desligado ou sem conexão. No laptop dele, abra “Motor de Liquid” e tente de novo.
-O Liquid ainda não conhece o endereço do motor. Cole uma vez em “Motor”, aqui embaixo: não precisa de chave.
-Procurando o motor…
+Este motor pede uma chave. Escreva-a em «Motor», aqui embaixo.
+O motor está desligado ou sem conexão. Tente mais tarde: o que você já adicionou continua tocando.
+Não encontrei o motor que traz a música. Se você tem um, coloque o endereço em «Motor», aqui embaixo.
 Não foi possível conectar. Confira o endereço e se o motor está ligado.
 Conectado, mas a chave não está correta.
 Conectado, mas este motor pede chave. Digite-a, ou rode de novo o instalador no laptop dele para deixá-lo aberto.
 Seu motor é uma versão antiga: baixa de novo músicas que você já tem e não copia listas longas em lotes. Atualize (execute o instalador de novo).
 Spotify sem chaves: de cada lista são copiadas as primeiras 100 músicas.
 Atenção: o servidor está quase cheio.
-Cole primeiro o link de uma playlist.
+Cole primeiro um link ou escreva uma música.
 Seu motor está desatualizado: vai baixar também o que você já tem e no máximo um lote. Atualize no seu notebook.
-Copiando… Pode continuar usando o Liquid: as músicas vão entrando sozinhas.
+Adicionando… Você pode continuar usando o Liquid: as músicas entram sozinhas.
 Não foi possível conectar ao motor. Confira sua conexão ou se o motor está ligado.
 A chave do motor não está correta. Confira em “Motor”.
-Já há cópias em andamento: espere alguma terminar.
+Já tem música entrando: espere alguma playlist terminar.
 O servidor está sem espaço agora. Tente mais tarde.
 A chave do motor não está correta.
-Não há espaço neste dispositivo: a cópia está pausada. Libere espaço e toque em “Retomar”.
+Não há espaço neste dispositivo: ficou em pausa. Libere espaço e toque em «Retomar».
 sua playlist
-Não foi possível copiar essa playlist.
+Não foi possível adicionar essa playlist.
 Playlist copiada
 Inclui a chave do motor: compartilhe só com gente de confiança.
-Copie este código e cole no outro dispositivo (Copiar → Receber com um código):
+Copie este código e cole no seu outro dispositivo (Adicionar música → Outro dispositivo):
 Esse código não é do Liquid. Deve começar com “LQ1.”.
-a cópia
+a playlist
 Não foi possível conectar ao motor.
 esta cópia
-Copiar uma playlist
-Do YouTube ou Spotify para este aparelho, sem chave. Toca offline e fica só aqui.
-Cole o link de uma playlist do YouTube ou do Spotify (um por linha), ou músicas “Artista – Título”
-Links ou músicas para copiar
-Formato: M4A, o áudio original. Rápido, leve e toca em todos os celulares.
-Salvar também os arquivos (ZIP de até 100 músicas) neste dispositivo
-Copiar a playlist para este dispositivo
-Para uma música aparecer em todos os seus aparelhos, adicione em Ajustes → Seu laptop, com a sua senha.
-Suas cópias
-Receber neste dispositivo
-Uma cópia que você fez em outro dispositivo, ou um pacote do Liquid que você já tem.
+De onde vem a música
+Um link
+YouTube, Spotify ou uma lista escrita
+Meus arquivos
+Músicas salvas neste dispositivo
+Outro dispositivo
+Com um código ou um pacote .zip
+Cole um link
+O Liquid busca as músicas e as salva neste dispositivo, com a playlist em ordem.
+Link da playlist, ou «Artista – Título» (um por linha)
+Links ou músicas para adicionar
+Baixar também os arquivos avulsos, em ZIP (M4A, o áudio original)
+Opções
+Adicionar esta música a este dispositivo
+Colar o que você copiou
+Colar
+Procurar o motor de novo
+Músicas ou pastas que você já tem neste dispositivo. O Liquid guarda uma cópia; o original não é alterado.
+Escolher música deste dispositivo
+Escolher música
+Como funciona e onde fica salvo
+Você cola o link de uma playlist
+Ela precisa ser pública. Também vale escrever as músicas, uma por linha.
+As músicas entram sozinhas
+Você pode ouvir enquanto isso. Se fechar o Liquid, continua quando você voltar. O que você já tem não é baixado de novo.
+Fica só neste navegador
+Toca offline. Não vai para a sua conta e ninguém mais vê. Se você apagar os dados do navegador, ela é apagada.
+Quer em todos os seus dispositivos?
+Isso é com «Seu laptop», nos Ajustes: guarda a música no seu laptop e envia para os outros.
+Abrir os ajustes de Seu laptop
+Abrir Seu laptop
+O que você adicionou
+Trazer de outro dispositivo
+No outro dispositivo, abra Adicionar música e toque em «Para outro dispositivo» na playlist. Cole aqui o código que aparecer.
 Cole um código LQ1.…
 Código de uma cópia
 Receber a cópia desse código
@@ -1917,8 +1940,13 @@ Chave (só se o seu motor pedir)
 Chave do motor
 Salvar e testar a conexão com o motor
 Salvar e testar
+Esse link não é do YouTube nem do Spotify: pode não funcionar.
+1 link do YouTube
+1 link do Spotify
+1 música escrita
+Não consegui ler o que você copiou. Cole você no quadro.
 Músicas neste dispositivo
-1 não pôde ser baixada
+Ver o que faltou e por quê
 Abrir a playlist
 Retomar a cópia
 Retomar
@@ -1927,11 +1955,12 @@ Tentar as que faltam
 Baixar os arquivos em ZIP para guardá-los
 Passar esta cópia para outro dispositivo
 Para outro dispositivo
-A cópia não está mais no motor: peça de novo.
+O motor não a guarda mais: adicione de novo.
 Pausada: a chave do motor não está correta.
-Não foi possível copiar.
+Não foi possível adicionar.
 Vendo quais você já tem no Liquid…
 Tentando de novo as que falharam…
+1 não pôde ser baixada
 Testando…
 Esse pacote é de uma versão mais nova do Liquid ou está danificado. Atualize o Liquid e tente de novo.
 Esse pacote é de uma versão mais nova: entra o que esta versão entende.
@@ -2868,23 +2897,26 @@ Adicionando {1} de {2}…
 {1} · {2} neste dispositivo
 Conectado ao motor {1} (yt-dlp {2}).
 O motor respondeu com um erro ({1}).
-A cópia “{1}” não está mais no motor; aqui você tem {2}.
-A cópia “{1}” não está mais no motor. Peça de novo.
+O motor não guarda mais «{1}»; aqui você tem {2}.
+O motor não guarda mais «{1}». Adicione de novo.
 {1} você já tinha
 {1} não puderam ser baixadas
-Cópia pronta: {1} em “{2}”{3}.
-Abra o Liquid → Copiar → “Receber com um código” e cole: {1}
+Pronto: {1} em «{2}»{3}.
+Abra o Liquid → Adicionar música → «Outro dispositivo» e cole: {1}
 Cópia de “{1}”
-Código copiado. No seu outro aparelho: Copiar → Receber com um código.{1}
+Código copiado. No seu outro dispositivo: Adicionar música → Outro dispositivo.{1}
 Recebendo “{1}” neste dispositivo…
 Tirar “{1}” da lista? As músicas que já chegaram ficam no Liquid.
+{1} links do YouTube
+{1} links do Spotify
+{1} músicas escritas
 O motor guarda por mais {1} para seus outros dispositivos.
-{1} neste dispositivo. A cópia não está mais no motor.
+{1} neste dispositivo. O motor não guarda mais o resto.
 Pausada: não há espaço neste dispositivo ({1} de {2}).
 Sem conexão com o motor: continuo quando voltar ({1} de {2}).
-· lote {1} de {2}
+ · parte {1} de {2}
 {1} de {2} neste dispositivo{3}. Pedindo as próximas {4}…
-{1} de {2} neste dispositivo{3} · {4} prontas no motor.{5}
+{1} de {2} neste dispositivo{3}.{4}
 Trazendo para este dispositivo: {1} de {2}…
 ({1} você já tinha)
 Pronta: {1} neste dispositivo{2}{3}.
