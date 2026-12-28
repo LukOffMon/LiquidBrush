@@ -1,4 +1,4 @@
-# Copiar playlists (v111)
+# Agregar música desde un enlace (v111; hasta la v134 se llamaba «Copiar»)
 
 La pestaña **Copiar** (junto a Lab; en el móvil, el último botón de abajo) pasa una playlist de YouTube o de Spotify a este dispositivo. Las canciones entran en «Tus archivos» con sus datos, y la playlist se arma sola en el orden original.
 
@@ -14,7 +14,7 @@ Las playlists copiadas (`copia-…`) no viajan con la cuenta: lo que copias en u
 
 ## Cómo encuentra el motor (v125)
 
-Liquid lo busca solo, en este orden: la dirección escrita en Copiar → «Motor (avanzado)», la de [`motor.json`](../motor.json) (`{ "url": "https://<laptop>.ts.net" }`, la misma para todo el mundo), la última que respondió y la laptop de «Tu laptop» de esa cuenta. Sin clave, manda una contraseña al azar propia de cada dispositivo: el motor la usa para que cada uno vea solo sus copias.
+Liquid lo busca solo, en este orden: la dirección escrita en Agregar música → «Motor (avanzado)», la de [`motor.json`](../motor.json) (`{ "url": "https://<laptop>.ts.net" }`, la misma para todo el mundo), la última que respondió y la laptop de «Tu laptop» de esa cuenta. Sin clave, manda una contraseña al azar propia de cada dispositivo: el motor la usa para que cada uno vea solo sus copias.
 
 Para eso el motor tiene que estar abierto (`MOTOR_ABIERTO=1`, lo normal al instalarlo en Windows). Abierto quiere decir que cualquiera que conozca la dirección puede pedir copias; `MOTOR_MAX_LIBRES` pone el tope de copias a la vez sin clave (6) y `MOTOR_ABIERTO=0` lo cierra.
 
@@ -50,7 +50,7 @@ Liquid (móvil o PC) ──► motor (playlist-mp3, en tu servidor) ──► Yo
 | El motor se reinicia | Reanuda los trabajos sin terminar, que se guardan en disco |
 | Una canción no está, es privada o dura más de 20 min | Se lista en «No se pudieron bajar» con su motivo. Se puede reintentar |
 | El dispositivo se queda sin espacio | La copia queda en pausa; al liberar espacio, pulsas «Reanudar» |
-| Motor apagado o que aún pide clave | Lo explica arriba, en Copiar, y vuelve a buscarlo al pulsar el botón |
+| Motor apagado o que aún pide clave | Lo explica en Agregar música, y vuelve a buscarlo al pulsar el botón |
 | El servidor está lleno o ya hay 2 copias en marcha | Aviso, y puedes probar más tarde |
 | Pasan 72 h | El motor borra la copia. Lo que ya está en el dispositivo se queda |
 | Lista muy grande | Se descarga canción a canción. Además hay paquetes .zip (hasta 100 canciones / 250 MB cada uno) si marcas «Guardar también los archivos» |
@@ -59,7 +59,7 @@ Liquid (móvil o PC) ──► motor (playlist-mp3, en tu servidor) ──► Yo
 
 ## Otro dispositivo
 
-En la tarjeta de la copia, **A otro dispositivo** genera un código `LQ1.…`. Lo pegas en el otro dispositivo, en Copiar → Recibir, y trae las mismas canciones. Si usas un motor con clave, el código la incluye: compártelo solo con gente de confianza. Mientras la copia no caduque, también puedes abrir allí un paquete .zip.
+En la tarjeta de la copia, **A otro dispositivo** genera un código `LQ1.…`. Lo pegas en el otro dispositivo, en Agregar música → «Otro dispositivo», y trae las mismas canciones. Si usas un motor con clave, el código la incluye: compártelo solo con gente de confianza. Mientras la copia no caduque, también puedes abrir allí un paquete .zip.
 
 ## El paquete (`liquid.json`)
 
@@ -84,6 +84,6 @@ Vive en el repo `CuauhtemocUca`, en `playlist-mp3/`: `liquid_motor.py`, `windows
 - **En Oracle Cloud Always Free**: `oracle/README.md` (o `oracle/crear-maquina.ps1` desde Windows).
 - **En cualquier servidor con Docker**: la sección «Motor de Liquid» de su README.
 
-Después, pon su dirección en `motor.json` (para todos) o en Copiar → «Motor (avanzado)» (solo en ese dispositivo).
+Después, pon su dirección en `motor.json` (para todos) o en Agregar música → «Motor (avanzado)» (solo en ese dispositivo).
 
 Pruebas: `tests/copiar.spec.js` (Liquid, con un motor falso) y `playlist-mp3/tests/test_motor.py` (motor, con yt-dlp y Deezer falsos).

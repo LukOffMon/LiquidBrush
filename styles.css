@@ -11322,26 +11322,16 @@ body.is-radio #lyricsBtn {
 .soltar-caja strong { font-size: 1.35rem; }
 .soltar-caja span { opacity: .8; font-family: var(--ui-font, var(--font)); }
 
-/* ---------- Copiar playlist (v111) ---------- */
+/* ---------- Agregar música (v135; antes «Copiar») ---------- */
 .tab-copiar .icon { width: 16px; height: 16px; }
 @media (max-width: 860px) { .tab-copiar { display: none; } }
 .copiar-texto { width: 100%; min-height: 84px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.92rem; line-height: 1.45; resize: vertical; outline: none; }
 .copiar-texto:focus, .copiar .lab-search:focus { border-color: var(--accent); }
 .copiar .lab-search { max-width: none; }
-.copiar-formatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.copiar-formato { position: relative; display: grid; gap: 2px; padding: 10px 12px 10px 36px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); cursor: pointer; }
-.copiar-formato input { position: absolute; left: 12px; top: 12px; margin: 0; accent-color: var(--accent); }
-.copiar-formato strong { font-size: 0.9rem; }
-.copiar-formato span { font-size: 0.76rem; color: var(--text-muted); line-height: 1.35; }
-.copiar-formato:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
-.copiar-formato:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .copiar-check { display: flex; align-items: flex-start; gap: 10px; font-size: 0.86rem; cursor: pointer; }
 .copiar-check input { margin-top: 3px; accent-color: var(--accent); }
 .copiar-lista { display: grid; gap: 10px; }
 .copiar-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); }
-.copiar-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.copiar-card-title { font-size: 1rem; overflow-wrap: anywhere; }
-.copiar-card-meta { font-size: 0.78rem; color: var(--text-muted); }
 .copiar-barra { position: relative; }
 .copiar-barra b { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: inherit; transition: width .25s ease; }
 .copiar-barra i { position: relative; }
@@ -11354,19 +11344,52 @@ body.is-radio #lyricsBtn {
 .copiar-fallidas summary { cursor: pointer; font-size: 0.82rem; color: var(--text-muted); }
 .copiar-fallidas ul { margin: 8px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; font-size: 0.8rem; color: var(--text-muted); }
 .copiar-card-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-.copiar-motor > summary { cursor: pointer; list-style: revert; }
-.copiar-motor[open] { gap: 10px; }
 .copiar-salud { min-height: 1.2em; }
 .copiar-conexion[data-estado="ok"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #4ade80; }
 .copiar-conexion:is([data-estado="mala"], [data-estado="clave"], [data-estado="apagado"], [data-estado="sin"]) { color: #ffb86b; }
 .btn.is-busy { opacity: .6; pointer-events: none; }
-.copiar-formato, .copiar-check, .copiar-card, .copiar .lab-hint, .copiar-texto { font-family: var(--ui-font, var(--font)); }
-/* Formatos: la explicación solo del elegido (en el móvil, cuatro tarjetas largas empujaban todo hacia abajo) */
-.copiar-formatos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-.copiar-formato { padding: 10px 12px 10px 34px; }
-.copiar-formato span { display: none; }
-.copiar-formato:has(input:checked) { grid-column: 1 / -1; }
-.copiar-formato:has(input:checked) span { display: block; }
+.copiar-check, .copiar-card, .copiar .lab-hint, .copiar-texto { font-family: var(--ui-font, var(--font)); }
+.agregar-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 10px; }
+.agregar-modo { display: grid; justify-items: start; align-content: start; gap: 4px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); color: var(--text); font: inherit; font-family: var(--ui-font, var(--font)); text-align: left; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.agregar-modo .icon { width: 22px; height: 22px; margin-bottom: 4px; color: var(--text-muted); }
+.agregar-modo strong { font-size: 0.95rem; line-height: 1.2; }
+.agregar-modo span { font-size: 0.78rem; line-height: 1.35; color: var(--text-muted); }
+.agregar-modo:hover { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.agregar-modo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.agregar-modo[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
+.agregar-modo[aria-pressed="true"] .icon { color: var(--accent); }
+.copiar .lab-section[hidden] { display: none; }
+.agregar-detectado:empty { display: none; }
+.agregar-detectado { color: var(--text); font-weight: 600; }
+.agregar-detectado.es-dudoso { color: #ffb86b; }
+.agregar-fila .btn { min-height: 44px; }
+.agregar-fila .btn-primary { flex: 1 1 180px; max-width: 320px; justify-content: center; }
+.agregar-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.agregar-estado .copiar-conexion { flex: 0 1 auto; }
+.agregar-plegable.lab-section { display: block; padding-block: 12px; }
+.agregar-plegable > summary { display: flex; align-items: center; min-height: 32px; font-family: var(--ui-font, var(--font)); font-size: 0.88rem; font-weight: 700; cursor: pointer; list-style: none; }
+.agregar-plegable > summary::-webkit-details-marker { display: none; }
+.agregar-plegable > summary::after { content: ""; width: 7px; height: 7px; margin: -3px 4px 0 auto; border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.agregar-plegable[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.agregar-plegable[open] > * + * { margin-top: 10px; }
+.agregar-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; font-family: var(--ui-font, var(--font)); }
+.agregar-datos li { display: flex; align-items: flex-start; gap: 12px; }
+.agregar-datos li > .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
+.agregar-datos li > div { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.agregar-datos strong { font-size: 0.9rem; line-height: 1.3; }
+.agregar-datos li > div > span { font-size: 0.82rem; line-height: 1.45; color: var(--text-muted); }
+.copiar-card-head { display: flex; align-items: center; gap: 12px; }
+.copiar-card-cover { flex: none; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--accent); }
+.copiar-card-cover img { width: 100%; height: 100%; object-fit: cover; }
+.copiar-card-textos { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.copiar-card-title { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.copiar-card-meta { font-size: 0.78rem; color: var(--text-muted); }
+.copiar-card-pct { flex: none; font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+@media (max-width: 560px) {
+  .agregar-modo { justify-items: center; padding: 12px 6px; text-align: center; }
+  .agregar-modo strong { font-size: 0.82rem; }
+  .agregar-modo span { display: none; }
+}
 /* Seis botones en la barra de abajo: que «Biblioteca» quepa entera */
 .bottom-nav:has(> .nav-btn:nth-child(6)) .nav-btn { font-size: 0.64rem; padding-inline: 0; letter-spacing: -0.01em; }
 

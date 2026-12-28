@@ -19,6 +19,8 @@ const cancion = (n, seq, extra = {}) => ({
 });
 
 const preparar = async (page, { motor = true } = {}) => {
+  // Nunca el motor de verdad: motor.json lleva su dirección (cada prueba pone el suyo encima)
+  await page.context().route('**/motor.json', (route) => route.fulfill({ json: { url: '' } }));
   await page.addInitScript(({ url, clave, motor }) => {
     try {
       localStorage.setItem('liquidbrush:tour', 'true');
@@ -88,6 +90,7 @@ test('copia una playlist: las canciones entran con sus datos y la playlist queda
   const log = await motorFalso(page);
   await abrirCopiar(page);
   await page.locator('[data-copiar-campo="texto"]').fill('https://www.youtube.com/playlist?list=PL1');
+  await page.locator('.agregar-plegable summary', { hasText: 'Opciones' }).click();
   await page.locator('[data-copiar-campo="nombre"]').fill('Mi Copia');
 
   await page.locator('[data-copiar="empezar"]').click();
@@ -97,7 +100,7 @@ test('copia una playlist: las canciones entran con sus datos y la playlist queda
   expect(log.posts[0]).toEqual({ texto: 'https://www.youtube.com/playlist?list=PL1', nombre: 'Mi Copia', formato: 'm4a', desde: 0, tanda: 100, revisar: true });
   expect([...log.auth]).toContain(`Bearer ${CLAVE}`);
   expect(log.canciones.sort()).toEqual([1, 2]);
-  await expect(page.locator('.toast').last()).toContainText('Copia lista: 2 canciones en «Mi Copia» (1 no se pudieron bajar)');
+  await expect(page.locator('.toast').last()).toContainText('Listo: 2 canciones en «Mi Copia» (1 no se pudieron bajar)');
   // Lo que faltó, con su motivo
   await tarjeta.locator('.copiar-fallidas summary').click();
   await expect(tarjeta.locator('.copiar-fallidas li')).toHaveText('Artista 3 – Tema 3 · El video es privado.');
@@ -226,6 +229,7 @@ test('un código pasa la copia a otro dispositivo, con el motor y la clave', asy
   await preparar(p2, { motor: false });
   const log2 = await motorFalso(p2, { pasos: 1 });
   await abrirCopiar(p2);
+  await p2.locator('[data-modo-agregar="codigo"]').click();
   await p2.locator('[data-copiar-campo="codigo"]').fill(`Mira: ${codigo}`);
   await p2.locator('[data-copiar="recibir"]').click();
   await expect(p2.locator('.copiar-card')).toContainText('Lista: 2 canciones', { timeout: 20000 });
@@ -365,4 +369,54 @@ test('las canciones que ya tienes no se bajan: rellenan la playlist desde tu bib
   expect(pedidas).toEqual([2]);
   await tarjeta.locator('[data-copiar="abrir"]').click();
   await expect(page.locator('#trackList .track .track-title')).toHaveText([/Bohemian Rhapsody/, 'Tema 2']);
+});
+
+// v135: «Agregar música»
+test('Agregar música: tres caminos, dice qué reconoció y dónde se guarda', async ({ page }) => {
+  await preparar(page);
+  await motorFalso(page);
+  await abrirCopiar(page);
+  await expect(page.locator('#viewHead')).toContainText('Agregar música');
+  await expect(page.locator('.agregar-como')).toHaveAttribute('open', '');
+  await expect(page.locator('.agregar-como')).toContainText('Se queda solo en este navegador');
+  await expect(page.locator('.copiar-conexion')).toContainText('Listo para agregar música');
+  await expect(page.locator('[data-copiar="reconectar"]')).toBeHidden();
+
+  // Lo pegado se reconoce al momento
+  const texto = page.locator('[data-copiar-campo="texto"]');
+  const dicho = page.locator('.agregar-detectado');
+  await texto.fill('https://www.youtube.com/playlist?list=PL1\nhttps://open.spotify.com/playlist/abc\nQueen – Bohemian Rhapsody\nABBA – Waterloo');
+  await expect(dicho).toHaveText('1 enlace de YouTube · 1 enlace de Spotify · 2 canciones escritas');
+  await texto.fill('https://ejemplo.test/lista');
+  await expect(dicho).toContainText('no es de YouTube ni de Spotify');
+
+  // Cada camino enseña lo suyo, y lo escrito no se pierde al ir y volver
+  await page.locator('[data-modo-agregar="codigo"]').click();
+  await expect(page.locator('[data-copiar-campo="codigo"]')).toBeVisible();
+  await expect(texto).toBeHidden();
+  await page.locator('[data-modo-agregar="archivos"]').click();
+  await page.locator('[data-copiar="archivos"]').click();
+  await expect(page.locator('#archivosDialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-modo-agregar="enlace"]').click();
+  await expect(texto).toHaveValue('https://ejemplo.test/lista');
+
+  // En un móvil estrecho nada se sale
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('Agregar música: mientras escribes, las canciones que entran no te quitan el cursor', async ({ page }) => {
+  await preparar(page);
+  await motorFalso(page, { pasos: 3 });
+  await abrirCopiar(page);
+  const texto = page.locator('[data-copiar-campo="texto"]');
+  await texto.fill('Artista 1 - Tema 1');
+  await page.locator('[data-copiar="empezar"]').click();
+  await expect(page.locator('.copiar-card')).toBeVisible();
+  await expect(texto).toHaveValue('');
+  await texto.fill('Otra lista');
+  await expect(page.locator('.copiar-card')).toContainText('Lista: 2 canciones', { timeout: 20000 });
+  await expect(texto).toBeFocused();
+  await expect(texto).toHaveValue('Otra lista');
 });

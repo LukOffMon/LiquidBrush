@@ -37,7 +37,7 @@
 = Stats
 = Radio
 = Lab
-= Copiar
+= Agregar
 = Escuchadas hace poco
 = Contenido de la sección
 = Filtros
@@ -145,6 +145,7 @@
 = Compartir o importar un tema
 = Cada tema cabe en un código corto. Pásaselo a quien quieras: lo pega aquí y listo.
 = Código de este tema
+= Copiar
 = Pega un código LIQ1-…
 = Código de un tema para importar
 = Usar
@@ -251,7 +252,6 @@
 = Enlace para descargar en tu laptop
 = Nombre (opcional)
 = Nombre de la playlist (opcional)
-= Agregar
 = Desconectar
 = Versión y actualizaciones
 = Este dispositivo tiene Liquid
@@ -823,7 +823,8 @@
 = Tus corazones
 = Tus estadísticas
 = Mezclas a tu medida
-= De YouTube o Spotify a este dispositivo
+= Tuya, en este dispositivo y sin conexión
+= Agregar música
 = En directo, de todo el mundo
 = Crear una playlist nueva
 = Nueva
@@ -1861,49 +1862,71 @@
 = ZIP incompleto.
 = ZIP dañado.
 = Este ZIP usa una compresión que este navegador no sabe abrir.
-= Listo para copiar.
+= Listo para agregar música.
 = Ojo: el motor está casi lleno.
-= De cada lista de Spotify se copian las primeras 100 canciones.
+= De cada lista de Spotify entran las primeras 100 canciones.
 = La clave del motor no es correcta. Corrígela o bórrala en «Motor», aquí abajo.
-= El motor responde, pero todavía es la versión que pide clave. En su laptop, vuelve a pegar el comando de instalación y quedará abierto.
-= El motor está apagado o sin conexión. En su laptop, abre «Motor de Liquid» y vuelve a intentarlo.
-= Liquid aún no conoce la dirección del motor. Pégala una vez en «Motor», aquí abajo: no hace falta clave.
-= Buscando el motor…
+= Este motor pide una clave. Escríbela en «Motor», aquí abajo.
+= El motor está apagado o sin conexión. Prueba más tarde: lo que ya agregaste sigue sonando.
+= No encontré el motor que trae la música. Si tienes uno, pon su dirección en «Motor», aquí abajo.
 = No se pudo conectar. Revisa la dirección y que el motor esté encendido.
 = Conectado, pero la clave no es correcta.
 = Conectado, pero este motor pide clave. Escríbela, o vuelve a ejecutar el instalador en su laptop para que quede abierto.
 = Tu motor es una versión vieja: vuelve a bajar canciones que ya tienes y no copia listas largas por tandas. Actualízalo (vuelve a ejecutar el instalador).
 = Spotify sin claves: de cada lista se copian las primeras 100 canciones.
 = Ojo: el servidor está casi lleno.
-= Pega primero el enlace de una playlist.
+= Pega primero un enlace o escribe una canción.
 = Tu motor está desactualizado: bajará también lo que ya tienes y como mucho una tanda. Actualízalo en tu laptop.
-= Copiando… Puedes seguir usando Liquid: las canciones van entrando solas.
+= Agregando… Puedes seguir usando Liquid: las canciones van entrando solas.
 = No se pudo conectar con el motor. Revisa tu conexión o que el motor esté encendido.
 = La clave del motor no es correcta. Revísala en «Motor».
-= Ya hay copias en marcha: espera a que termine alguna.
+= Ya hay música entrando: espera a que termine alguna playlist.
 = El servidor no tiene espacio ahora mismo. Prueba más tarde.
 = La clave del motor no es correcta.
-= No queda espacio en este dispositivo: la copia está en pausa. Libera espacio y pulsa «Reanudar».
+= No queda espacio en este dispositivo: quedó en pausa. Libera espacio y pulsa «Reanudar».
 = tu playlist
-= No se pudo copiar esa playlist.
+= No se pudo agregar esa playlist.
 = Playlist copiada
 = Incluye la clave del motor: compártelo solo con gente de confianza.
-= Copia este código y pégalo en tu otro dispositivo (Copiar → Recibir con un código):
+= Copia este código y pégalo en tu otro dispositivo (Agregar música → Otro dispositivo):
 = Ese código no es de Liquid. Debe empezar por «LQ1.».
-= la copia
+= la playlist
 = No se pudo conectar con el motor.
 = esta copia
-= Copiar una playlist
-= De YouTube o Spotify a este dispositivo, sin clave. Suena sin conexión y se queda solo aquí.
-= Pega el enlace de una playlist de YouTube o de Spotify (uno por línea), o canciones «Artista – Título»
-= Enlaces o canciones para copiar
-= Formato: M4A, el audio original. Rápido, ligero y suena en todos los teléfonos.
-= Guardar también los archivos (ZIP de hasta 100 canciones) en este dispositivo
-= Copiar la playlist a este dispositivo
-= Para que una canción salga en todos tus dispositivos, añádela en Ajustes → Tu laptop, con tu contraseña.
-= Tus copias
-= Recibir en este dispositivo
-= Una copia que hiciste en otro dispositivo, o un paquete de Liquid que ya tienes.
+= De dónde viene la música
+= Un enlace
+= YouTube, Spotify o una lista escrita
+= Mis archivos
+= Canciones guardadas en este dispositivo
+= Otro dispositivo
+= Con un código o un paquete .zip
+= Pega un enlace
+= Liquid busca las canciones y las guarda en este dispositivo, con su playlist en orden.
+= Enlace de la playlist, o «Artista – Título» (uno por línea)
+= Enlaces o canciones para agregar
+= Descargar también los archivos sueltos, en ZIP (M4A, el audio original)
+= Opciones
+= Agregar esta música a este dispositivo
+= Pegar lo que copiaste
+= Pegar
+= Volver a buscar el motor
+= Canciones o carpetas que ya tienes en este dispositivo. Liquid guarda una copia; el original no se toca.
+= Elegir música de este dispositivo
+= Elegir música
+= Cómo funciona y dónde se guarda
+= Pegas el enlace de una playlist
+= Tiene que ser pública. También vale escribir las canciones, una por línea.
+= Las canciones entran solas
+= Puedes escuchar mientras tanto. Si cierras Liquid, sigue cuando vuelvas. Lo que ya tienes no se baja otra vez.
+= Se queda solo en este navegador
+= Suena sin conexión. No sube a tu cuenta ni la ve nadie más. Si borras los datos del navegador, se borra.
+= ¿La quieres en todos tus dispositivos?
+= Eso lo hace «Tu laptop», en Ajustes: guarda la música en tu laptop y la envía a los demás.
+= Abrir los ajustes de Tu laptop
+= Abrir Tu laptop
+= Lo que agregaste
+= Traer de otro dispositivo
+= En el otro dispositivo, abre Agregar música y toca «A otro dispositivo» en la playlist. Pega aquí el código que te da.
 = Pega un código LQ1.…
 = Código de una copia
 = Recibir la copia de ese código
@@ -1917,8 +1940,13 @@
 = Clave del motor
 = Guardar y probar la conexión con el motor
 = Guardar y probar
+= Ese enlace no es de YouTube ni de Spotify: puede que no funcione.
+= 1 enlace de YouTube
+= 1 enlace de Spotify
+= 1 canción escrita
+= No pude leer lo que copiaste. Pégalo tú en el cuadro.
 = Canciones en este dispositivo
-= 1 no se pudo bajar
+= Ver qué faltó y por qué
 = Abrir la playlist
 = Reanudar la copia
 = Reanudar
@@ -1927,11 +1955,12 @@
 = Bajar los archivos en ZIP para guardarlos
 = Pasar esta copia a otro dispositivo
 = A otro dispositivo
-= La copia ya no está en el motor: pídela otra vez.
+= El motor ya no la guarda: agrégala otra vez.
 = En pausa: la clave del motor no es correcta.
-= No se pudo copiar.
+= No se pudo agregar.
 = Viendo cuáles ya tienes en Liquid…
 = Reintentando las que fallaron…
+= 1 no se pudo bajar
 = Probando…
 = Ese paquete es de una versión de Liquid más nueva o está dañado. Actualiza Liquid y vuelve a intentarlo.
 = Ese paquete es de una versión más nueva: entra lo que esta versión entiende.
@@ -2868,23 +2897,26 @@
 ~ {1} · {2} en este dispositivo
 ~ Conectado al motor {1} (yt-dlp {2}).
 ~ El motor respondió con un error ({1}).
-~ La copia «{1}» ya no está en el motor; aquí tienes {2}.
-~ La copia «{1}» ya no está en el motor. Pídela otra vez.
+~ El motor ya no guarda «{1}»; aquí tienes {2}.
+~ El motor ya no guarda «{1}». Agrégala otra vez.
 ~ {1} ya las tenías
 ~ {1} no se pudieron bajar
-~ Copia lista: {1} en «{2}»{3}.
-~ Abre Liquid → Copiar → «Recibir con un código» y pega: {1}
+~ Listo: {1} en «{2}»{3}.
+~ Abre Liquid → Agregar música → «Otro dispositivo» y pega: {1}
 ~ Copia de «{1}»
-~ Código copiado. En tu otro dispositivo: Copiar → Recibir con un código.{1}
+~ Código copiado. En tu otro dispositivo: Agregar música → Otro dispositivo.{1}
 ~ Recibiendo «{1}» en este dispositivo…
 ~ ¿Quitar «{1}» de la lista? Las canciones que ya llegaron se quedan en Liquid.
+~ {1} enlaces de YouTube
+~ {1} enlaces de Spotify
+~ {1} canciones escritas
 ~ El motor la guarda {1} más para tus otros dispositivos.
-~ {1} en este dispositivo. La copia ya no está en el motor.
+~ {1} en este dispositivo. El motor ya no guarda el resto.
 ~ En pausa: no queda espacio en este dispositivo ({1} de {2}).
 ~ Sin conexión con el motor: sigo cuando vuelva ({1} de {2}).
-~ · tanda {1} de {2}
+~ · parte {1} de {2}
 ~ {1} de {2} en este dispositivo{3}. Pidiendo las siguientes {4}…
-~ {1} de {2} en este dispositivo{3} · {4} listas en el motor.{5}
+~ {1} de {2} en este dispositivo{3}.{4}
 ~ Trayendo a este dispositivo: {1} de {2}…
 ~ ({1} ya las tenías)
 ~ Lista: {1} en este dispositivo{2}{3}.
