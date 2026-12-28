@@ -19,6 +19,8 @@ const cancion = (n, seq, extra = {}) => ({
 });
 
 const preparar = async (page, { motor = true } = {}) => {
+  // Nunca el motor de verdad: motor.json lleva su dirección (cada prueba pone el suyo encima)
+  await page.context().route('**/motor.json', (route) => route.fulfill({ json: { url: '' } }));
   await page.addInitScript(({ url, clave, motor }) => {
     try {
       localStorage.setItem('liquidbrush:tour', 'true');
