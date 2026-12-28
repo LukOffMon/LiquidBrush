@@ -11307,7 +11307,7 @@
   /* v128: en el teléfono, las hojas se cierran arrastrándolas hacia abajo. Solo si lo que hay bajo el dedo está arriba
      del todo (si no, el gesto es para leer) y nunca sobre algo que se arrastra (barras, la cola, el lienzo) */
   function arrastrarHojas() {
-    const NO = 'input[type="range"], canvas, textarea, select, .queue-handle, [data-no-arrastrar], .settings, .tour';
+    const NO = 'input, canvas, textarea, select, .queue-handle, [data-no-arrastrar], .settings, .tour';
     const estrecha = window.matchMedia('(max-width: 860px)');
     let g = null;
     // Al abrir un formulario en el teléfono, el teclado no salta solo tapando media hoja
@@ -11355,6 +11355,8 @@
     document.addEventListener('touchstart', (event) => {
       if (g) soltar(false);
       if (!estrecha.matches || event.touches.length !== 1 || event.target.closest(NO)) return;
+      // Escribiendo, un roce no debe cerrar la hoja y perder el mensaje
+      if (document.documentElement.classList.contains('con-teclado')) return;
       const d = event.target.closest('dialog.sheet[open]');
       if (!d) return;
       // El fondo oscuro también es «d»; su borde de arriba (la rayita), en cambio, es de donde se tira
@@ -11370,6 +11372,23 @@
     const fin = () => { if (g) soltar(g.vale && (g.ultima - g.y > Math.min(150, g.d.offsetHeight * 0.3) || g.v > 0.55)); };
     document.addEventListener('touchend', fin);
     document.addEventListener('touchcancel', () => { if (g) soltar(false); });
+  }
+
+  /* v130: el teclado del teléfono no encoge la página, la tapa. Las hojas van pegadas abajo, así que se suben lo que
+     tape el teclado y no miden más que el trozo que queda a la vista */
+  function hojasSobreTeclado() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const ajustar = () => {
+      const abierto = vv.scale < 1.01 && window.innerHeight - vv.height > 120;
+      root.classList.toggle('con-teclado', abierto);
+      if (!abierto) return;
+      root.style.setProperty('--teclado', `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+      root.style.setProperty('--a-la-vista', `${Math.round(vv.height)}px`);
+    };
+    vv.addEventListener('resize', ajustar);
+    vv.addEventListener('scroll', ajustar);
   }
 
   function showNowPlaying() {
@@ -16079,6 +16098,7 @@ void main() {
     // Descargas
     els.clearDownloads.addEventListener('click', clearAllDownloads);
     arrastrarHojas();
+    hojasSobreTeclado();
     $('verDescargas').addEventListener('click', () => descargas.abrir());
     descargas.conectar();
     els.autoFavToggle.addEventListener('change', () => {
@@ -19407,7 +19427,7 @@ void main() {
     let buzon = null;       // { recibidas, enviadas, vista }
     let con = null;         // «Escuchar con»: { alias, nombre, cancion, puesta, hasta, timer }
     let vivosAntes = null;  // quién sonaba la última vez (para avisar solo de los que empiezan)
-    let bannerVivo = null;  // el banner en pantalla: al repintar se reutiliza y el video no vuelve a empezar
+    let bannerVivo = null;  // el banner en pantalla: al repintar se reutiliza y no parpadea
     let pantalla = { tipo: 'lista' };
     let ultimaEscucha = '';
     let ultimaEscuchaT = 0;
@@ -19663,6 +19683,7 @@ void main() {
       d.addEventListener('click', (event) => { if (event.target === d) d.close(); });
       d.addEventListener('close', () => d.remove());
       document.body.append(d);
+      navHistory.vigilar(d);
       d.showModal();
     }
 
@@ -19769,32 +19790,18 @@ void main() {
       showToast(`Lista creada: «${pl.name}», con ${songsLabel(ids.length)}.`);
     }
 
-    /* --- Banner --- una foto, o un video corto en bucle encima de ella */
+    /* --- Banner --- */
     function bannerDe(p) {
       if (!p.banner?.f) return null;
-      const clave = `${p.alias}|${p.banner.f}|${p.banner.v || ''}`;
-      const base = `${CUENTA_API}/social/banner/${encodeURIComponent(p.alias)}`;
+      const clave = `${p.alias}|${p.banner.f}`;
       if (bannerVivo?.clave !== clave) {
         const caja = makeEl('span', 'perfil-banner');
         caja.setAttribute('aria-hidden', 'true');
-        const foto = Object.assign(document.createElement('img'), { src: `${base}/foto/${p.banner.f}`, alt: '', decoding: 'async' });
+        const foto = Object.assign(document.createElement('img'), { src: `${CUENTA_API}/social/banner/${encodeURIComponent(p.alias)}/foto/${p.banner.f}`, alt: '', decoding: 'async' });
         foto.addEventListener('error', () => caja.remove());
         caja.append(foto);
-        const quieto = settings.motion === false || settings.ultra || navigator.connection?.saveData || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (p.banner.v && !quieto) {
-          const video = document.createElement('video');
-          Object.assign(video, { muted: true, loop: true, autoplay: true, playsInline: true, disableRemotePlayback: true, preload: 'auto' });
-          video.setAttribute('playsinline', '');
-          video.setAttribute('muted', '');
-          video.addEventListener('playing', () => caja.classList.add('is-vivo'));
-          video.addEventListener('error', () => video.remove());
-          video.src = `${base}/video/${p.banner.v}`;
-          caja.append(video);
-        }
         bannerVivo = { clave, caja };
       }
-      // Al cambiarlo de sitio, Safari lo pausa
-      requestAnimationFrame(() => bannerVivo?.caja.querySelector('video')?.play().catch(() => {}));
       return bannerVivo.caja;
     }
 
@@ -19802,10 +19809,8 @@ void main() {
       const { banner } = await cargarExtras();
       banner({
         actual: datos.yo.banner,
-        subir: async ({ foto, video }) => {
-          const poner = (parte, blob) => llamar(`/social/banner/${parte}`, { metodo: 'PUT', crudo: blob, cabeceras: { 'Content-Type': blob.type || 'application/octet-stream' } });
-          let r = await poner('foto', foto);
-          if (video) r = await poner('video', video);
+        subir: async (foto) => {
+          const r = await llamar('/social/banner/foto', { metodo: 'PUT', crudo: foto, cabeceras: { 'Content-Type': foto.type } });
           datos.yo.banner = r.banner;
           pintar();
         },
@@ -20050,7 +20055,7 @@ void main() {
         makeButton('icon-btn', 'amigos-ajustes', 'Privacidad y nombre', 'settings'));
       cabeza.append(botones);
       if (nuevo()) {
-        const lapiz = makeButton('icon-btn banner-editar', 'amigos-banner', datos.yo.banner ? 'Cambiar tu banner' : 'Poner un banner (foto o video)', 'edit');
+        const lapiz = makeButton('icon-btn banner-editar', 'amigos-banner', datos.yo.banner ? 'Cambiar tu banner' : 'Poner una foto de banner', 'edit');
         cabeza.append(lapiz);
       }
       nodos.push(cabeza);

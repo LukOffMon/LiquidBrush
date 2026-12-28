@@ -1383,7 +1383,7 @@ Share your profile
 Show your profile's QR code
 Privacy and name
 Change your banner
-Add a banner (photo or video)
+Add a banner photo
 Songs you send each other
 Have them scan it with their camera: your profile opens and they add you with one tap.
 Your friend's name
@@ -2226,19 +2226,13 @@ On iPhone/iPad the next song comes in directly: iOS doesn't allow mixing two son
 
 Your banner
 
-Choose a photo or video for your banner
-Choose photo or video
-Up to 8 seconds of the video are used, looping and muted
+Choose a photo for your banner
+Choose photo
 Framing
-Starts at
-Live Photos reach the web as a still photo. To make it move: open it in Photos, tap ⋯ → “Save as Video” and choose that video here.
 Remove your banner
 Save the banner
-This browser can't open that video. Try an MP4.
+Banners are photo only. Choose an image.
 Couldn't open that image. Try another one.
-The GIF is over 3 MB. Try a shorter one or a video.
-Preparing the video… Don't close this sheet.
-This browser can't trim the video and it's over 8 MB. Trim it in Photos first.
 Banner removed.
 Uploading…
 Your banner is now on your profile.
