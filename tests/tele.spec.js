@@ -1,27 +1,17 @@
-// v128: conectar a la tele. Con el Worker de cuentas de verdad en local (cd cuentas && npx wrangler dev --local --port 8787)
-// se prueba el teléfono con la tele; sin él, esas pruebas se omiten. AirPlay va simulado (solo existe en Safari).
+// v133: conectar a la tele. La tele enseña un código y un QR, y también suena sola. Con el Worker de cuentas de verdad en
+// local (cd cuentas && npx wrangler dev --local --port 8787) se prueba el teléfono con la tele; sin él, esas pruebas se
+// omiten. AirPlay va simulado (solo existe en Safari).
 import { test, expect, devices } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { webcrypto } from 'node:crypto';
 
 // Sin service worker: si no, a veces pide él la canción a internet y se salta el audio de prueba
 test.use({ serviceWorkers: 'block' });
 const LOCAL = 'http://127.0.0.1:8787';
-let ADMIN = '';
-try { ADMIN = /^ADMIN=(.+)$/m.exec(readFileSync('cuentas/.dev.vars', 'utf8'))?.[1].trim() || ''; } catch { /* sin Worker local */ }
+const WS = LOCAL.replace(/^http/, 'ws');
 const SAMSUNG = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36';
 
+// La sala de la tele llegó con el Worker 1.11
 async function workerLocal() {
-  if (!ADMIN) return false;
-  try { return Boolean((await (await fetch(`${LOCAL}/`)).json()).version); } catch { return false; }
-}
-async function crearCuenta() {
-  const correo = `tele-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@ejemplo.test`;
-  const clave = Buffer.from(webcrypto.getRandomValues(new Uint8Array(32))).toString('base64url');
-  const h = { 'Content-Type': 'application/json', 'X-Admin': ADMIN, 'CF-Connecting-IP': `10.4.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` };
-  const alta = await (await fetch(`${LOCAL}/alta`, { method: 'POST', headers: h, body: JSON.stringify({ correo, clave, nombre: 'Ana' }) })).json();
-  const ok = await (await fetch(`${LOCAL}/alta/confirmar`, { method: 'POST', headers: h, body: JSON.stringify({ correo, codigo: alta.codigoPrueba }) })).json();
-  return { ...ok.sesion, perfil: ok.perfil, ultimaSync: 0 };
+  try { return Number((await (await fetch(`${LOCAL}/`)).json()).version.split('.')[1]) >= 11; } catch { return false; }
 }
 function wavMudo(segundos = 100, rate = 4000) {
   const data = Buffer.alloc(segundos * rate, 128);
@@ -38,118 +28,209 @@ async function rutas(context) {
     const fin = hasta ? Number(hasta) : wav.length - 1;
     return r.fulfill({ status: 206, contentType: 'audio/wav', body: wav.subarray(Number(desde), fin + 1), headers: { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${desde}-${fin}/${wav.length}` } });
   });
-  await context.route(/lrclib\.net|audius|archive\.org|jamendo|hearthis|openverse|fonts\./, (r) => r.abort());
+  await context.route(/workers\.dev|lrclib\.net|audius|archive\.org|jamendo|hearthis|openverse|fonts\./, (r) => r.abort());
 }
-const WS = LOCAL.replace(/^http/, 'ws');
-
-test('el teléfono manda y la Samsung suena: poner, pausar, saltar, seguir sola y volver', async ({ browser }, info) => {
-  test.skip(info.project.name !== 'escritorio', 'Una sola vez');
-  test.skip(!(await workerLocal()), 'Sin Worker de cuentas en local');
-  test.setTimeout(90000);
-  const sesion = await crearCuenta();
-  const c1 = await browser.newContext({ ...devices['Pixel 7'], baseURL: 'http://127.0.0.1:4173/', serviceWorkers: 'block', bypassCSP: true });
-  await c1.addInitScript(({ sesion, ws }) => {
+async function laTele(browser, baseURL, { sala = true } = {}) {
+  const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, userAgent: SAMSUNG, baseURL, serviceWorkers: 'block' });
+  if (sala) await c.addInitScript((ws) => { localStorage.setItem('liquidbrush:prueba-salas', JSON.stringify(ws)); }, WS);
+  await rutas(c);
+  const tv = await c.newPage();
+  tv.errores = [];
+  tv.on('pageerror', (e) => tv.errores.push(e.message));
+  await tv.goto('./');
+  await expect(tv).toHaveURL(/\/tv\/$/);
+  return tv;
+}
+async function elTelefono(browser, baseURL) {
+  const c = await browser.newContext({ ...devices['Pixel 7'], baseURL, serviceWorkers: 'block', bypassCSP: true });
+  await c.addInitScript((ws) => {
     ['tour', 'cuenta-ofrecida', 'pantalla-preguntada'].forEach((k) => localStorage.setItem(`liquidbrush:${k}`, 'true'));
-    if (!localStorage.getItem('liquidbrush:cuenta')) localStorage.setItem('liquidbrush:cuenta', JSON.stringify(sesion));
-    localStorage.setItem('liquidbrush:cuentas-version', JSON.stringify({ v: '1.9.0', t: Date.now() }));
     localStorage.setItem('liquidbrush:prueba-salas', JSON.stringify(ws));
-  }, { sesion, ws: WS });
-  await rutas(c1);
-  await c1.route(/workers\.dev/, async (route) => {
-    const req = route.request();
-    const u = new URL(req.url());
-    const headers = { ...req.headers() };
-    delete headers.origin;
-    try {
-      const res = await fetch(LOCAL + u.pathname + u.search, { method: req.method(), headers, body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postDataBuffer() });
-      await route.fulfill({ status: res.status, body: Buffer.from(await res.arrayBuffer()), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
-    } catch { await route.abort(); }
+  }, WS);
+  await rutas(c);
+  return c;
+}
+const enTv = (tv) => tv.evaluate(() => { const a = document.getElementById('audio'); return { suena: !a.paused, t: a.currentTime, titulo: document.getElementById('titulo').textContent }; });
+const enTel = (tel) => tel.evaluate(() => ({ titulo: window.liquidEstado.currentTrack?.title, id: window.liquidEstado.currentTrack?.id, mudo: [...document.querySelectorAll('audio')].every((a) => a.muted), suena: document.body.classList.contains('is-playing') }));
+const foto = (p, nombre) => (process.env.CAPTURAS ? p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` }) : null);
+
+test('la tele suena sola, sin teléfono: una playlist de un clic y botones grandes', async ({ browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'Una sola vez');
+  const tv = await laTele(browser, baseURL, { sala: false });
+  await expect(tv.locator('.lista')).toHaveCount(8);
+  // Sin servidor de salas se dice, y lo demás sigue funcionando
+  await expect(tv.locator('#aviso')).toContainText('Sin código por ahora');
+  // Con las flechas del mando también se llega a todo
+  await tv.locator('.lista').first().focus();
+  await tv.keyboard.press('ArrowRight');
+  await expect(tv.locator('.lista').nth(1)).toBeFocused();
+  await tv.keyboard.press('ArrowDown');
+  await expect(tv.locator('.lista').nth(5)).toBeFocused();
+  await tv.locator('#mas').click();
+  await expect(tv.locator('#pagina')).toContainText('2 /');
+  await tv.locator('.lista').nth(2).click();
+  await expect(tv.locator('#sonando')).toBeVisible();
+  await expect.poll(async () => (await enTv(tv)).t, { timeout: 10000 }).toBeGreaterThan(0.2);
+
+  // Todo lo que se toca es grande, para acertar con un cursor
+  for (const b of await tv.locator('#sonando button').all()) expect((await b.boundingBox()).height).toBeGreaterThan(90);
+  const primera = (await enTv(tv)).titulo;
+  await tv.locator('#sigue').click();
+  await expect.poll(async () => (await enTv(tv)).titulo).not.toBe(primera);
+  await tv.locator('#atras').click();
+  await expect.poll(async () => (await enTv(tv)).titulo).toBe(primera);
+  await expect.poll(async () => (await enTv(tv)).t).toBeGreaterThan(0.1);
+  const barra = await tv.locator('#barra').boundingBox();
+  await tv.mouse.click(barra.x + barra.width / 2, barra.y + barra.height / 2);
+  await expect.poll(async () => Math.round((await enTv(tv)).t)).toBeGreaterThan(45);
+  await tv.locator('#play').click();
+  await expect.poll(async () => (await enTv(tv)).suena).toBe(false);
+  await tv.locator('#play').click();
+  // Al acabar la canción pasa sola a otra
+  await tv.evaluate(() => { const a = document.getElementById('audio'); a.currentTime = a.duration - 0.4; });
+  await expect.poll(async () => (await enTv(tv)).titulo, { timeout: 10000 }).not.toBe(primera);
+  await tv.locator('#irInicio').click();
+  await expect(tv.locator('#volver')).toBeVisible();
+  expect(tv.errores).toEqual([]);
+  await tv.context().close();
+});
+
+test('si la tele no deja sonar, sale un botón enorme y al tocarlo suena', async ({ browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'Una sola vez');
+  const tv = await laTele(browser, baseURL, { sala: false });
+  await tv.evaluate(() => {
+    const de = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (window.tocada) return de.call(this);
+      return Promise.reject(new DOMException('no', 'NotAllowedError'));
+    };
+    document.getElementById('tocar').addEventListener('click', () => { window.tocada = true; }, true);
   });
+  await tv.locator('.lista').first().click();
+  await expect(tv.locator('#tocar')).toBeVisible();
+  await tv.locator('#tocar').click();
+  await expect(tv.locator('#tocar')).toBeHidden();
+  await expect.poll(async () => (await enTv(tv)).t, { timeout: 10000 }).toBeGreaterThan(0.2);
+  await tv.context().close();
+});
+
+test('por QR y sin cuenta: el teléfono manda, la Samsung suena, sigue sola y al volver se encuentran', async ({ browser, baseURL }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'Una sola vez');
+  test.skip(!(await workerLocal()), 'Sin Worker de cuentas 1.11 en local');
+  test.setTimeout(90000);
+  const tv = await laTele(browser, baseURL);
+  await expect(tv.locator('#codigo')).toHaveText(/^[A-Z2-9]{6}$/);
+  const codigo = await tv.locator('#codigo').textContent();
+  await expect(tv.locator('#qr svg')).toBeVisible();
+  await tv.waitForTimeout(800);
+  await foto(tv, 'tv-inicio');
+
+  const c1 = await elTelefono(browser, baseURL);
   const tel = await c1.newPage();
   const errores = [];
   tel.on('pageerror', (e) => errores.push(e.message));
-  await tel.goto('./?view=library');
+  // Lo que abre la cámara al leer el QR
+  await tel.goto(`./?tele=${codigo}`);
   await tel.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
-  await tel.locator('#trackList .track-main').first().click();
-  await tel.evaluate(() => document.getElementById('castBtn').click());
+  await expect(tel.locator('input.tele-codigo')).toHaveValue(codigo);
+  expect(tel.url()).not.toContain('tele=');
+  await foto(tel, 'tel-qr');
   await tel.locator('[data-action="tele-codigo"]').click();
-  const codigo = (await tel.locator('.tele-codigo').textContent()).trim();
-  expect(codigo).toMatch(/^[A-Z2-9]{6}$/);
-
-  // La Samsung abre Liquid y va sola a su pantalla; el código se escribe con el mando
-  const c2 = await browser.newContext({ viewport: { width: 1920, height: 1080 }, userAgent: SAMSUNG, baseURL: 'http://127.0.0.1:4173/', serviceWorkers: 'block' });
-  await c2.addInitScript((ws) => { localStorage.setItem('liquidbrush:prueba-salas', JSON.stringify(ws)); }, WS);
-  await rutas(c2);
-  const tv = await c2.newPage();
-  tv.on('pageerror', (e) => errores.push(`tele: ${e.message}`));
-  await tv.goto('./');
-  await expect(tv).toHaveURL(/\/tv\/$/);
-  // Con las flechas se llega a otra tecla
-  await tv.keyboard.press('ArrowRight');
-  await expect(tv.locator('#teclas button:focus')).toHaveText('B');
-  await tv.keyboard.press('ArrowDown');
-  await expect(tv.locator('#teclas button:focus')).toHaveText('K');
-  if (process.env.CAPTURAS) await tv.screenshot({ path: `${process.env.CAPTURAS}/tv-codigo.png` });
-  for (const l of codigo) await tv.locator('#teclas button', { hasText: new RegExp(`^${l}$`) }).click();
-
-  const enTv = () => tv.evaluate(() => { const a = document.getElementById('audio'); return { suena: !a.paused, t: a.currentTime, titulo: document.getElementById('titulo').textContent }; });
-  const enTel = () => tel.evaluate(() => ({ titulo: window.liquidEstado.currentTrack.title, id: window.liquidEstado.currentTrack.id, mudo: [...document.querySelectorAll('audio')].every((a) => a.muted), suena: document.body.classList.contains('is-playing') }));
   await expect(tel.locator('.tele-estado')).toContainText('Tele conectada', { timeout: 10000 });
-  await expect.poll(async () => (await enTv()).titulo, { timeout: 10000 }).toBe((await enTel()).titulo);
-  await expect.poll(async () => (await enTv()).t, { timeout: 10000 }).toBeGreaterThan(0.2);
-  expect((await enTel()).mudo).toBe(true);
-  if (process.env.CAPTURAS) { await tv.waitForTimeout(1500); await tv.screenshot({ path: `${process.env.CAPTURAS}/tv-suena.png` }); await tel.screenshot({ path: `${process.env.CAPTURAS}/tel-conectado.png` }); }
+  await expect(tv.locator('#aviso')).toContainText('Teléfono conectado');
+  await foto(tel, 'tel-conectado');
+  await tel.locator('[data-action="tele-cerrar"]').click();
+  await tel.evaluate(() => window.liquidEstado && document.querySelector('[data-view="library"]')?.click());
+  await tel.locator('#trackList .track-main').first().click();
+  await expect.poll(async () => (await enTv(tv)).titulo, { timeout: 10000 }).toBe((await enTel(tel)).titulo);
+  await expect.poll(async () => (await enTv(tv)).t, { timeout: 10000 }).toBeGreaterThan(0.2);
+  expect((await enTel(tel)).mudo).toBe(true);
+  await tv.waitForTimeout(1500);
+  await foto(tv, 'tv-suena');
 
   // Otra canción y otro segundo desde el teléfono
-  await tel.locator('[data-action="tele-cerrar"]').click();
   await tel.locator('#trackList .track-main').nth(3).click();
-  await expect.poll(async () => (await enTv()).titulo).toBe((await enTel()).titulo);
+  await expect.poll(async () => (await enTv(tv)).titulo).toBe((await enTel(tel)).titulo);
   await tel.evaluate(() => { const a = [...document.querySelectorAll('audio')].find((x) => !x.paused); a.currentTime = 60; });
-  await expect.poll(async () => (await enTv()).t).toBeGreaterThan(58);
-  // Pausa con el mando de la tele: el teléfono también para, y al revés
+  await expect.poll(async () => (await enTv(tv)).t).toBeGreaterThan(58);
+  // Pausa en la tele: el teléfono también para, y al revés
   await tv.locator('#play').click();
-  await expect.poll(async () => (await enTel()).suena).toBe(false);
+  await expect.poll(async () => (await enTel(tel)).suena).toBe(false);
+  await tv.waitForTimeout(1600);
   await tel.evaluate(() => document.getElementById('playBtn').click());
-  await expect.poll(async () => (await enTv()).suena).toBe(true);
-  // «Siguiente» en la tele la elige el teléfono, que lleva la cola
-  const antes = (await enTel()).id;
+  await expect.poll(async () => (await enTv(tv)).suena).toBe(true);
+  // Dos «Siguiente» muy seguidos en la tele: los dos cuentan y el teléfono la sigue
+  const antes = (await enTel(tel)).id;
   await tv.locator('#sigue').click();
-  await expect.poll(async () => (await enTel()).id).not.toBe(antes);
-  await expect.poll(async () => (await enTv()).titulo).toBe((await enTel()).titulo);
+  await tv.locator('#sigue').click();
+  await tv.waitForTimeout(2500);
+  expect((await enTel(tel)).id).not.toBe(antes);
+  expect((await enTv(tv)).titulo).toBe((await enTel(tel)).titulo);
+  // Una playlist elegida en la tele se abre también en el teléfono
+  await tv.locator('#irInicio').click();
+  await tv.locator('.lista').nth(1).click();
+  await expect.poll(() => tel.evaluate(() => window.liquidEstado.queueContext)).toBe(await tv.evaluate(() => fetch('../catalog.json').then((r) => r.json()).then((c) => c.playlists[1].name)));
+  await tv.waitForTimeout(2000);
+  expect((await enTv(tv)).titulo).toBe((await enTel(tel)).titulo);
 
   // El teléfono desaparece: la tele acaba la canción y sigue sola con la cola
-  const estado = await tel.evaluate(() => ({ s: { ...localStorage } }));
-  const ultima = (await enTv()).titulo;
+  const guardado = await tel.evaluate(() => localStorage.getItem('liquidbrush:tele'));
+  const ultima = (await enTv(tv)).titulo;
   await tel.close();
   await tv.evaluate(() => { const a = document.getElementById('audio'); a.currentTime = a.duration - 0.5; });
-  await expect.poll(async () => (await enTv()).titulo, { timeout: 12000 }).not.toBe(ultima);
-  await expect.poll(async () => (await enTv()).suena).toBe(true);
-  // Y al volver, el teléfono se pone donde va ella en vez de devolverla atrás
-  expect(estado.s['liquidbrush:tele']).toContain(codigo);
-  const sola = (await enTv()).titulo;
+  await expect.poll(async () => (await enTv(tv)).titulo, { timeout: 12000 }).not.toBe(ultima);
+  await expect.poll(async () => (await enTv(tv)).suena).toBe(true);
+  // Y al volver, el teléfono se pone donde va ella en vez de devolverla atrás o pararla
+  expect(guardado).toContain(codigo);
+  const sola = (await enTv(tv)).titulo;
   const otra = await c1.newPage();
   await otra.goto('./?view=library');
   await otra.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
   await expect.poll(() => otra.evaluate(() => window.liquidEstado.currentTrack?.title), { timeout: 15000 }).toBe(sola);
   await otra.waitForTimeout(2000);
-  expect((await enTv()).titulo).toBe(sola);
-  expect((await enTv()).suena).toBe(true);
-  expect(errores).toEqual([]);
+  expect((await enTv(tv)).titulo).toBe(sola);
+  expect((await enTv(tv)).suena).toBe(true);
+  expect([...errores, ...tv.errores]).toEqual([]);
   await c1.close();
-  await c2.close();
+  await tv.context().close();
 });
 
-test('un código que no existe se avisa y se puede escribir otro', async ({ browser }, info) => {
+test('escribiendo el código, con la tele ya sonando: el teléfono se une sin cortarla; uno que no vale se avisa', async ({ browser, baseURL }, info) => {
   test.skip(info.project.name !== 'escritorio', 'Una sola vez');
-  test.skip(!(await workerLocal()), 'Sin Worker de cuentas en local');
-  const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, baseURL: 'http://127.0.0.1:4173/' });
-  await c.addInitScript((ws) => { localStorage.setItem('liquidbrush:prueba-salas', JSON.stringify(ws)); }, WS);
-  const tv = await c.newPage();
-  await tv.goto('./tv/');
-  await tv.keyboard.type('zzzzzz');
-  await expect(tv.locator('#aviso')).toContainText('no vale', { timeout: 10000 });
-  await expect(tv.locator('.huecos .es-ahora')).toHaveCount(1);
-  await c.close();
+  test.skip(!(await workerLocal()), 'Sin Worker de cuentas 1.11 en local');
+  test.setTimeout(60000);
+  const tv = await laTele(browser, baseURL);
+  await expect(tv.locator('#codigo')).toHaveText(/^[A-Z2-9]{6}$/);
+  const codigo = await tv.locator('#codigo').textContent();
+  await tv.locator('#sorpresa').click();
+  await expect.poll(async () => (await enTv(tv)).t, { timeout: 10000 }).toBeGreaterThan(0.2);
+  const { titulo } = await enTv(tv);
+
+  const c1 = await elTelefono(browser, baseURL);
+  const tel = await c1.newPage();
+  await tel.goto('./?view=library');
+  await tel.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
+  await tel.evaluate(() => document.getElementById('castBtn').click());
+  await foto(tel, 'tel-codigo');
+  await tel.locator('input.tele-codigo').fill('ZZZZZZ');
+  await tel.locator('[data-action="tele-codigo"]').click();
+  await expect(tel.locator('.toast', { hasText: 'no vale' }).first()).toBeVisible({ timeout: 10000 });
+  await tel.locator('input.tele-codigo').fill(codigo.toLowerCase());
+  await tel.locator('input.tele-codigo').press('Enter');
+  await expect(tel.locator('.tele-estado')).toContainText('Tele conectada', { timeout: 10000 });
+  await expect.poll(async () => (await enTel(tel)).titulo, { timeout: 15000 }).toBe(titulo);
+  await tel.waitForTimeout(2000);
+  expect((await enTv(tv)).titulo).toBe(titulo);
+  expect((await enTv(tv)).suena).toBe(true);
+  // «Código nuevo» en la tele echa al teléfono
+  await tv.locator('#irInicio').click();
+  await tv.locator('#nuevo').click();
+  await expect(tv.locator('#codigo')).toHaveText(/^[A-Z2-9]{6}$/);
+  expect(await tv.locator('#codigo').textContent()).not.toBe(codigo);
+  await expect(tel.locator('#castBtn')).not.toHaveClass(/is-active/);
+  expect(tv.errores).toEqual([]);
+  await c1.close();
+  await tv.context().close();
 });
 
 test('AirPlay: siempre el mismo reproductor y la dirección de internet, sin ecualizador ni mezcla', async ({ page }) => {

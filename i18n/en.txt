@@ -1312,14 +1312,13 @@ Connected: the music plays on the other device.
 Disconnected from the TV or speaker.
 Play a song first, then tap here again.
 This song lives on your device or on YouTube and can't be sent. Try one from Liquid.
-No Chromecast found on your Wi-Fi. If your TV doesn't have it, use “Connect with a code”.
-This browser can't send audio. Use “Connect with a code”.
+No Chromecast found on your Wi-Fi. If your TV doesn't have it, use “Any TV with a browser”.
+This browser can't send audio. Use “Any TV with a browser”.
 Only Liquid's music plays on the TV: pick a song from your Library.
-TV
 TV connected. Your phone is the remote.
 The TV disconnected. Music is back on this device.
-Sign in to your account (it's free) to use your phone as a remote.
-Couldn't create the code. Try again.
+That code isn't valid or has expired. Check the one on the TV now.
+Type the 6 letters and numbers shown on the TV.
 Connected to TV
 Choose with AirPlay
 Choose Chromecast
@@ -1328,15 +1327,16 @@ TVs and speakers with AirPlay
 TVs and speakers with Chromecast
 Phone and TV on the same Wi-Fi. On a Samsung from 2018 or later, turn it on in Settings → General (or Connection) → Apple AirPlay Settings.
 Device and TV on the same Wi-Fi. Most Samsung TVs don't have Chromecast: for them, use the code below.
-On the TV, open the “Internet” app and type this address:
-Enter this code with the remote:
 TV connected. Pick music here and it plays there.
 Waiting for the TV…
 With the TV's browser
 Disconnect the TV
+On the TV, open the browser (“Internet”) and go to:
+Scan the TV's QR with your phone camera, or type its code here:
+Code shown on the TV
+Connect to this TV
 Any TV with a browser
 Samsung, LG, Android TV… The TV plays the sound and shows the cover big; your phone is the remote and you can keep using it.
-Connect with a code
 Nobody
 Everyone
 Listening now
@@ -2703,7 +2703,6 @@ Join my Jam on Liquid (code {1}). No account needed.
 Joining the Jam {1}… If it doesn't play by itself, tap ▶.
 Now playing on {1}.
 «{1}» goes to the Jam queue.
-Code: {1}
 
 {1} min ago
 {1} h ago

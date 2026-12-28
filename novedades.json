@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v133",
+      "date": "diciembre 2026",
+      "title": "La tele, por fin fácil",
+      "items": [
+        "Conectar a la tele, al revés y más fácil: la tele enseña un QR y un código. Escanéalo con la cámara del teléfono o escríbelo en Liquid. Ya no hace falta cuenta.",
+        "La tele también suena sola, sin teléfono: elige una playlist con un clic, o toca «Sorpréndeme».",
+        "Botones enormes en la tele, pensados para el cursor del mando, y una barra que se puede tocar para adelantar.",
+        "Si la tele no deja sonar la música hasta que la toques, ahora lo dice con un botón a toda pantalla. Si algo falla, explica qué."
+      ]
+    },
+    {
       "version": "v132",
       "date": "diciembre 2026",
       "title": "El MP3, a fondo",

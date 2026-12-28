@@ -36,7 +36,7 @@ La cuenta vive en un servidor propio de Liquid (un Worker de Cloudflare). Guarda
   - Con la **sesión privada** encendida no se comparte nada.
   - Tu **banner** y tu **estado** los ve quien pueda abrir tu perfil. La foto se recorta en tu dispositivo antes de subirla, y al quitarla se borra del servidor.
   - **Buzón**: el servidor guarda la canción, el mensaje y la reacción hasta 60 días, o hasta que se quiten. Los apodos y los amigos fijados se quedan en tu dispositivo.
-- **Connect y Jam**: las salas solo guardan lo que suena en este momento y lo último que sonó. El chat del Jam vive en la memoria de la sala y desaparece al terminar. **Conectar a la tele** con un código usa una de esas salas.
+- **Connect y Jam**: las salas solo guardan lo que suena en este momento y lo último que sonó. El chat del Jam vive en la memoria de la sala y desaparece al terminar. **Conectar a la tele** con un código o un QR usa una sala parecida, sin cuenta: quien tenga el código puede manejar esa tele hasta 12 horas, o hasta que toques «Código nuevo» en ella.
 - **ListenBrainz**: si pones tu token, Liquid manda a ListenBrainz lo que escuchas, directamente desde tu dispositivo. El token se queda en tu dispositivo. Se desconecta en Ajustes.
 
 ## Tus derechos

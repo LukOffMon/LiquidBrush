@@ -1312,14 +1312,13 @@ Conectado: a música toca no outro dispositivo.
 Desconectado da TV ou da caixa de som.
 Coloque uma música primeiro e toque aqui de novo.
 Esta música está no seu dispositivo ou no YouTube e não pode ser enviada. Tente uma do Liquid.
-Nenhum Chromecast encontrado no seu Wi-Fi. Se a sua TV não tem, use “Conectar com um código”.
-Este navegador não consegue enviar o áudio. Use “Conectar com um código”.
+Nenhum Chromecast encontrado no seu Wi-Fi. Se a sua TV não tem, use “Qualquer TV com navegador”.
+Este navegador não consegue enviar o áudio. Use “Qualquer TV com navegador”.
 Na TV só toca a música do Liquid: escolha uma da sua Biblioteca.
-TV
 TV conectada. Seu telefone é o controle.
 A TV desconectou. A música volta para este dispositivo.
-Entre na sua conta (é grátis) para usar o telefone como controle.
-Não foi possível criar o código. Tente de novo.
+Esse código não é válido ou já expirou. Veja o que aparece agora na TV.
+Digite as 6 letras e números que aparecem na TV.
 Conectado à TV
 Escolher com AirPlay
 Escolher Chromecast
@@ -1328,15 +1327,16 @@ TVs e caixas de som com AirPlay
 TVs e caixas de som com Chromecast
 O telefone e a TV no mesmo Wi-Fi. Numa Samsung de 2018 em diante, ative em Configurações → Geral (ou Conexão) → Configurações do Apple AirPlay.
 O dispositivo e a TV no mesmo Wi-Fi. A maioria das Samsung não tem Chromecast: para elas, o código abaixo.
-Na TV, abra o app “Internet” e digite este endereço:
-Digite este código com o controle:
 TV conectada. Escolha a música aqui e ela toca lá.
 Esperando a TV…
 Com o navegador da TV
 Desconectar a TV
+Na TV, abra o navegador (“Internet”) e entre em:
+Escaneie o QR da TV com a câmera do telefone, ou digite aqui o código dela:
+Código que aparece na TV
+Conectar a esta TV
 Qualquer TV com navegador
 Samsung, LG, Android TV… A TV põe o som e a capa em tamanho grande; seu telefone é o controle e você pode continuar usando.
-Conectar com um código
 Ninguém
 Todos
 Ouvindo agora
@@ -2703,7 +2703,6 @@ Entre no meu Jam no Liquid (código {1}). Não precisa de conta.
 Entrando no Jam {1}… Se não tocar sozinho, toque em ▶.
 Agora toca em {1}.
 «{1}» vai para a fila do Jam.
-Código: {1}
 
 há {1} min
 há {1} h

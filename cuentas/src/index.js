@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.10.1';
+const VERSION = '1.11.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -1149,8 +1149,32 @@ async function crearJam(env, request) {
   return json(env, request, { ok: true, codigo }, 201);
 }
 
+/* v133 (1.11.0): la tele crea su propia sala y enseña el código y un QR. No hace falta cuenta en ningún lado: quien
+   tiene el código (12 horas, 6 letras al azar, con freno por IP) puede mandar en esa tele y nada más. */
+async function crearTele(env, request) {
+  await frenoIp(env, request, 'tele');
+  const codigo = codigoJam();
+  await env.SALAS.get(env.SALAS.idFromName(`tele:${codigo}`)).fetch('https://sala/crear', { method: 'POST' });
+  return json(env, request, { ok: true, codigo }, 201);
+}
+async function entrarTele(env, request, codigo, url) {
+  const c = String(codigo || '').toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(c)) throw new ErrorApi('no_encontrado', 404);
+  await frenoIp(env, request, 'tele-entrar');
+  const cabeceras = new Headers(request.headers);
+  cabeceras.set('X-Sala-Tipo', 'tele');
+  cabeceras.set('X-Usuario', `invitado:${crypto.randomUUID()}`);
+  cabeceras.set('X-Invitado', '1');
+  const papel = url.searchParams.get('papel') === 'tele' ? 'tele' : 'mando';
+  cabeceras.set('X-Papel', papel);
+  cabeceras.set('X-Nombre', papel);
+  cabeceras.set('X-Dispositivo', nombreDispositivo(request, url.searchParams.get('disp')));
+  return env.SALAS.get(env.SALAS.idFromName(`tele:${c}`)).fetch(new Request('https://sala/entrar', { headers: cabeceras }));
+}
+
 async function entrarSala(env, request, tipo, codigo, url) {
   if (request.headers.get('Upgrade') !== 'websocket') throw new ErrorApi('websocket', 426);
+  if (tipo === 'tele') return entrarTele(env, request, codigo, url);
   const protocolos = (request.headers.get('Sec-WebSocket-Protocol') || '').split(',').map((p) => p.trim());
   if (protocolos[0] !== 'liquid' || !protocolos[1]) throw new ErrorApi('sesion_caducada', 401);
   // v102 (1.4.0): a un Jam se puede entrar sin cuenta, solo con un nombre («liquid, invitado»)
@@ -1480,7 +1504,8 @@ export default {
       if (pk && m === 'DELETE') return await passkeysLista(env, request, pk[1]);
       // v98: Liquid Connect y Jam
       if (ruta === '/jam' && m === 'POST') return await crearJam(env, request);
-      const sala = ruta.match(/^\/salas\/(cuenta|jam)(?:\/(\w+))?$/);
+      if (ruta === '/tele' && m === 'POST') return await crearTele(env, request);
+      const sala = ruta.match(/^\/salas\/(cuenta|jam|tele)(?:\/(\w+))?$/);
       if (sala && m === 'GET') return await entrarSala(env, request, sala[1], sala[2], url);
       // v106: amigos, «escuchando ahora» y perfil
       if (ruta === '/social/yo' && (m === 'GET' || m === 'PUT')) return await socialYo(env, request);

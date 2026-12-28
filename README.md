@@ -211,9 +211,9 @@ iOS congela la página en cuanto se queda en silencio con el teléfono bloqueado
 El botón de Sonando abre un panel con dos caminos (módulo `tele` de `app.js`):
 
 - **AirPlay y Chromecast**: el otro dispositivo pide la canción por su dirección. Mientras dura, `inalambrico.on` obliga a usar siempre el mismo `<audio>` y la dirección de R2: sin copias `blob:`, sin ecualizador y sin mezcla DJ, que son lo que cortaba la conexión.
-- **El navegador de la tele** ([`tv/`](tv/)): para las teles sin AirPlay ni Chromecast, como muchas Samsung. La tele entra como invitada, con un código de 6 letras, en una sala como la del Jam (necesita sesión en el teléfono; el Worker 1.4.0 ya vale). Suena la tele y el teléfono, en silencio, lleva la cola. Si el teléfono se bloquea, la tele sigue sola con las 30 siguientes y, al volver, el teléfono se pone donde va ella. El código dura 12 horas.
+- **El navegador de la tele** ([`tv/`](tv/), rehecho en la v133): para las teles sin AirPlay ni Chromecast, como muchas Samsung. La tele suena sola (playlists de un clic) y, además, abre una sala y enseña su código y un QR (`?tele=CÓDIGO`). El teléfono que entra es el mando, sin cuenta en ningún lado: en silencio, lleva la cola. Si se bloquea, la tele sigue con las 30 siguientes y, al volver, el teléfono se pone donde va ella. El código dura 12 horas; «Código nuevo» echa a los teléfonos conectados. Necesita el Worker de cuentas **1.11.0** (`POST /tele` y `/salas/tele/CÓDIGO`; sin migración: `cd cuentas && npm run deploy`). Hasta desplegarlo, la tele suena sola y avisa de que no hay código.
 
-`index.html` manda a `tv/` a los navegadores de tele (muchos no entienden el JavaScript de la app); con `?app` se abre la app completa. `tv/tv.js` está escrito para Chromium 63 y no se minifica: ESLint lo revisa como ES2018. Pruebas: `tests/tele.spec.js` (con el Worker en local).
+`index.html` manda a `tv/` a los navegadores de tele (muchos no entienden el JavaScript de la app); con `?app` se abre la app completa. `tv/*.js` está en ES5, sin `fetch`, y no se minifica: ESLint lo revisa como ES5. Al cambiarlos, sube a mano su `?v=` en `tv/index.html`. Pruebas: `tests/tele.spec.js` (las del teléfono, con el Worker en local) y `cuentas/test/tele.e2e.mjs`.
 
 ## Descargas, amigos y extras (v128)
 
