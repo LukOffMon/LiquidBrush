@@ -39,8 +39,8 @@ def replace_once(text, old, new):
 def build():
     html = INDEX.read_text(encoding='utf-8')
     html = replace_once(html, '<html lang="es" data-theme="dark">', '<html lang="es" data-theme="dark" data-mode="lab">')
-    html = replace_once(html, '<title>Liquid</title>', f'<title>{TITLE}</title>')
-    html = replace_once(html, '<meta name="description" content="Liquid — música que se derrite: tu reproductor web personal, gratis y sin anuncios.">',
+    html = replace_once(html, '<title>Liquid: música gratis y sin anuncios, con letras</title>', f'<title>{TITLE}</title>')
+    html = replace_once(html, '<meta name="description" content="Liquid (Liquid Bullet) es un reproductor de música web gratis y sin anuncios: letras palabra por palabra, playlists, radio, amigos y modo sin conexión. Sin instalar nada.">',
                         f'<meta name="description" content="{DESCRIPTION}">')
     html = replace_once(html, '<meta property="og:title" content="Liquid">', '<meta property="og:title" content="Liquid Lab">')
     html = replace_once(html, '<meta property="og:description" content="Música que se derrite: tu reproductor web personal, gratis y sin anuncios.">',

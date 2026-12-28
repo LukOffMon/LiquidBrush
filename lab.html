@@ -3,7 +3,7 @@
 <html lang="es" data-theme="dark" data-mode="lab">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-P8RMteIQd3yReIZE1egCItGansslJmc7gmQYiNKUa6I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-CtalqDQmMc8iYYvUSd4qpExBSw/A6tyHm8nmVsPB33w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid Lab: mezcla estilos, artistas y canciones y crea playlists a tu medida. Lo que guardes aparece en tu Liquid.">
   <meta name="theme-color" content="#000000">
@@ -31,7 +31,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="dark light">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, gratis y sin anuncios: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid","alternateName":["Liquid Bullet","LiquidBrush"],"sameAs":"https://github.com/LukOffMon/LiquidBrush","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, gratis y sin anuncios: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
@@ -94,6 +94,8 @@
         var connection = navigator.connection || {};
         /* iPhone y iPad informan pocos núcleos y ninguna memoria, pero mueven el vidrio sin problema */
         var lowEnd = !apple && ((memory && memory <= 2) || (cores && cores <= 4 && device !== 'desktop'));
+        /* El título largo es para los buscadores. En iPhone el icono de inicio se llama como la página: solo «Liquid» */
+        if (apple && document.documentElement.dataset.mode !== 'lab') document.title = 'Liquid';
         window.lbDevice = {
           os: os, osVersion: version, apple: apple, browser: browser, inapp: inapp,
           engine: apple ? 'webkit' : /Firefox\//.test(ua) ? 'gecko' : /Chrome\//.test(ua) ? 'blink' : /Safari\//.test(ua) ? 'webkit' : 'otro',
@@ -1116,6 +1118,7 @@
 
       <section class="settings-group" aria-labelledby="setHelpTitle">
         <h3 id="setHelpTitle" class="settings-group-title">Ayuda</h3>
+        <a class="btn" href="hola/">Qué es Liquid</a>
         <button id="tourAgain" class="btn" type="button">Ver el tutorial otra vez</button>
         <button id="shortcutsBtn" class="btn" type="button">Atajos de teclado (?)</button>
         <a class="btn" href="mailto:officiallukamon@gmail.com?subject=Liquid%3A%20ideas%2C%20contacto%20o%20errores">

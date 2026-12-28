@@ -1,5 +1,7 @@
 # Liquid Bullet
 
+**[Abrir Liquid](https://lukoffmon.github.io/LiquidBrush/)** · [Qué es](https://lukoffmon.github.io/LiquidBrush/hola/) · [What it is](https://lukoffmon.github.io/LiquidBrush/hola/en/) · [O que é](https://lukoffmon.github.io/LiquidBrush/hola/pt/)
+
 > Antes se llamaba LiquidBrush. El repositorio, los buckets y las claves de guardado del navegador (`liquidbrush:*`) mantienen el nombre anterior para no perder favoritas, playlists ni descargas.
 
 Reproductor web personal 100 % estático (HTML + CSS + JS) y listo para GitHub Pages. Trae cuatro temas de base (**Gota**, el de serie; **Noche**, **Claro** y **Oscuro**) y el **Taller de temas** para crear los tuyos (hasta 5 en total), todos con acabado Liquid Glass.

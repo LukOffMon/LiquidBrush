@@ -259,6 +259,7 @@
 = Buscar actualizaciones
 = Novedades
 = Ayuda
+= Qué es Liquid
 = Ver el tutorial otra vez
 = Atajos de teclado (?)
 = Ideas, mensajes o errores que encuentres: escribe a ese correo.

@@ -259,6 +259,7 @@ Update now
 Check for updates
 What's new
 Help
+What is Liquid?
 Watch the tutorial again
 Keyboard shortcuts (?)
 Ideas, messages or bugs you find: write to that email.
