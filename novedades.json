@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v134",
+      "date": "diciembre 2026",
+      "title": "Tu cuenta no se va",
+      "items": [
+        "La sesión ya no se cierra sola al dormir el teléfono o al tener Liquid abierto en dos sitios.",
+        "Lo que marcas o cambias en tus playlists se sincroniza a los pocos segundos. Si falla, se reintenta solo, también al volver la conexión.",
+        "Un dispositivo sin actualizar ya no quita de tu cuenta las canciones que aún no conoce.",
+        "Ajustes → Versión y actualizaciones: mira qué versión tienes, busca si hay otra y actualiza desde ahí.",
+        "El aviso «Hay una versión nueva» ya no se pierde."
+      ]
+    },
+    {
       "version": "v133",
       "date": "diciembre 2026",
       "title": "La tele, por fin fácil",

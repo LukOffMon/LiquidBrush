@@ -253,10 +253,14 @@ Nome (opcional)
 Nome da playlist (opcional)
 Adicionar
 Desconectar
+Versão e atualizações
+Este dispositivo tem o Liquid
+Atualizar agora
+Buscar atualizações
+Novidades
 Ajuda
 Ver o tutorial de novo
 Atalhos de teclado (?)
-Novidades desta versão
 Ideias, mensagens ou erros que encontrar: escreva para esse e-mail.
 Enviar relatório de erros
 Privacidade: o que é salvo e onde
@@ -476,15 +480,19 @@ Download com falhas
 Download pronto
 Sem conexão: só tocam as músicas baixadas.
 Conexão recuperada.
+Toque em “Buscar atualizações” para verificar.
+Buscando…
+Você tem a versão mais recente.
+Há uma nova versão pronta.
+Não foi possível verificar: confira sua conexão.
 Atualizando…
 Ouvir todas
 Música nova
 Carregando novidades…
-Novidades
-Não foi possível carregar os detalhes agora. Atualize e veja em Ajustes → Ajuda → Novidades.
+Não foi possível carregar os detalhes agora. Atualize e veja em Ajustes → Versão → Novidades.
 Sem conexão: as novidades aparecem quando voltar a ter internet.
 Ocultar
-Vai atualizar na próxima vez que você abrir o Liquid.
+Quando quiser: Ajustes → Versão → Atualizar.
 Cromo encapuzado
 Onda que olha
 Tigres de luz
@@ -1169,6 +1177,7 @@ Esta senha apareceu num vazamento conhecido. Escolha outra.
 Escolha uma senha diferente da anterior.
 Confira o e-mail: parece que falta algo.
 Sem conexão. Você pode continuar sem conta e entrar depois.
+O Liquid está se atualizando em outra aba. Tente em meio minuto.
 Estamos com problemas para enviar e-mails. Tente em algumas horas.
 Entre de novo para continuar sincronizando. Seus dados deste dispositivo continuam aqui.
 Não conseguimos confirmar que é você. Tente de novo.
@@ -1246,6 +1255,7 @@ Você saiu. Seus dados continuam neste dispositivo.
 Este navegador é antigo demais para sincronizar. Atualize-o para usar sua conta.
 Sincronizado
 sem conexão
+seus dados não cabem mais
 Entre com sua conta neste celular para aprovar o outro dispositivo.
 Sem conexão: tente quando voltar.
 Não deu agora. Tente de novo.
@@ -1962,7 +1972,6 @@ fora do Liquid
 O que toca nesta semana
 Além do Liquid
 Buscando em mais lugares…
-Buscando…
 Não foi possível buscar
 Tudo já está no Liquid
 Nada por aqui
@@ -2036,8 +2045,8 @@ Nenhuma rádio corresponde. Tente outro nome, um gênero ou um país.
 O Liquid começou a tocar em outra aba: aqui pausou.
 Instalar o app
 Como aparece
-Ajuda e privacidade
 Mais
+Ajuda e privacidade
 Seções de Ajustes
 Buscar um ajuste
 Voltar aos Ajustes
@@ -2054,7 +2063,7 @@ Nada salvo
 Liquid e fora do Liquid
 Nada oculto
 Guarda o que você ouve
-Tutorial, novidades e contato
+Tutorial, privacidade e contato
 Seu servidor de música
 Sua semana, hora a hora
 Em que dias e horas mais toca (últimas 8 semanas).
@@ -2443,6 +2452,7 @@ Parar o download de {1}
 Remover o download de {1}
 Tocar {1}
 Downloads: {1}. Abrir o painel
+Há uma nova versão: {1}
 Música nova · {1} {2}
 
 Colaborativa com {1}
@@ -2906,6 +2916,8 @@ Rádios com «{1}»
 Remover {1} das suas rádios
 Salvar {1} nas suas rádios
 {1} ocultas
+{1} · Há uma nova versão
+{1} · Em dia
 Seu momento de mais música: {1} às {2}:00.
 Loop: começa em {1}. Pressione de novo onde terminar.
 Loop {1} – {2} ativo. Pressione de novo para removê-lo.

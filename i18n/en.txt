@@ -253,10 +253,14 @@ Name (optional)
 Playlist name (optional)
 Add
 Disconnect
+Version and updates
+This device has Liquid
+Update now
+Check for updates
+What's new
 Help
 Watch the tutorial again
 Keyboard shortcuts (?)
-What's new in this version
 Ideas, messages or bugs you find: write to that email.
 Send error report
 Privacy: what's saved and where
@@ -476,15 +480,19 @@ Download with errors
 Download ready
 Offline: only downloaded songs play.
 Back online.
+Tap “Check for updates” to find out.
+Searching…
+You have the latest version.
+A new version is ready.
+Couldn't check: check your connection.
 Updating…
 Play all
 New music
 Loading what's new…
-What's new
-The details couldn't load right now. Update and check Settings → Help → What's new.
+Couldn't load the details right now. Update and see them in Settings → Version → What's new.
 Offline: you'll see what's new once you're back online.
 Hide
-It'll update the next time you open Liquid.
+Whenever you like: Settings → Version → Update.
 Hooded chrome
 Wave that stares
 Tigers of light
@@ -1169,6 +1177,7 @@ This password appeared in a known data breach. Choose another one.
 Choose a password different from the previous one.
 Check the email: something seems to be missing.
 No connection. You can continue without an account and sign in later.
+Liquid is catching up in another tab. Try again in half a minute.
 We're having trouble sending emails. Try again in a few hours.
 Sign in again to keep syncing. Your data on this device is still here.
 We couldn't verify it's you. Try again.
@@ -1246,6 +1255,7 @@ You signed out. Your data is still on this device.
 This browser is too old to sync. Update it to use your account.
 Synced
 offline
+your data no longer fits
 Sign in on this phone to approve the other device.
 Offline: try again when you're back.
 Couldn't do it right now. Try again.
@@ -1962,7 +1972,6 @@ outside Liquid
 What's playing this week
 Beyond Liquid
 Searching more places…
-Searching…
 Couldn't search
 Everything's already on Liquid
 Nothing here
@@ -2036,8 +2045,8 @@ No station matches. Try another name, a genre or a country.
 Liquid started playing in another tab: it paused here.
 Install the app
 How it looks
-Help and privacy
 More
+Help and privacy
 Settings sections
 Search settings
 Back to Settings
@@ -2054,7 +2063,7 @@ Nothing saved
 Liquid and beyond
 Nothing hidden
 Saves what you listen to
-Tutorial, what's new and contact
+Tutorial, privacy and contact
 Your music server
 Your week, hour by hour
 Which days and hours you listen most (last 8 weeks).
@@ -2443,6 +2452,7 @@ Stop downloading {1}
 Remove the download of {1}
 Play {1}
 Downloads: {1}. Open the panel
+There's a new version: {1}
 New music · {1} {2}
 
 Collaborative with {1}
@@ -2906,6 +2916,8 @@ Stations with «{1}»
 Remove {1} from your stations
 Save {1} to your stations
 {1} hidden
+{1} · New version available
+{1} · Up to date
 Your peak music time: {1} at {2}:00.
 Loop: starts at {1}. Press again where it should end.
 Loop {1} – {2} running. Press again to clear it.
