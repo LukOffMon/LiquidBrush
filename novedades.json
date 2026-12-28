@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v136",
+      "date": "diciembre 2026",
+      "title": "Más bonito y más fluido",
+      "items": [
+        "Liquid pinta mucho menos para verse igual: Inicio, las listas y las ventanas van más fluidos, sobre todo en computadoras modestas.",
+        "En la computadora, los paneles dejan de verse grises: ahora se nota el color de tu tema y de la portada.",
+        "Cada playlist abierta vuelve a teñir la pantalla con su color.",
+        "Modo MP3: la rueda tiene relieve, las teclas se hunden al pulsarlas y una luz sigue tu dedo al girar.",
+        "Modo MP3: el menú se desliza al entrar y al volver, y la canción que suena se marca con un tono suave."
+      ]
+    },
+    {
       "version": "v135",
       "date": "diciembre 2026",
       "title": "Agregar música, más claro",

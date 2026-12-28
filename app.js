@@ -738,7 +738,8 @@
       const oscura = luz(c.caja) < 0.03;
       const tinta = c.tinta || legible(oscura ? '#f2efe8' : mezcla(c.caja, '#ffffff', 0.94), [c.caja], 6);
       return { caja: c.caja, teclas: c.teclas, tinta, borde: c.borde || mezcla(c.caja, oscura ? '#ffffff' : '#000000', oscura ? 0.16 : 0.22),
-        letras: c.letras || legible(c.caja, [c.teclas]), gris: c.gris || legible(mezcla(tinta, c.caja, 0.3), [c.caja]), oscura };
+        // El bisel de las teclas (styles.css, --bisel) las aclara y las oscurece un poco: la letra se lee en los dos extremos
+        letras: c.letras || legible(c.caja, [mezcla(c.teclas, '#ffffff', 0.08), mezcla(c.teclas, '#000000', 0.07)]), gris: c.gris || legible(mezcla(tinta, c.caja, 0.3), [c.caja]), oscura };
     }
     function colores(m) {
       const p = pantallaDe(m);
@@ -3664,7 +3665,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v135';
+  const APP_VERSION = 'v136';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -6622,6 +6623,8 @@
       const apartada = this.el.classList.contains('is-apartada');
       const ritmo = this.arrastre ? 0 : apartada ? 120 : vivo ? 30 : !quieta ? 50 : 90;
       if (t - this.ultimo < ritmo) return;
+      // v136: tapada por una ventana no se ve, y cada movimiento suyo obligaba a desenfocar la página entera otra vez
+      if (tapado() && !this.habla && !this.escucha && !this.el.closest('dialog')) return;
       const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
       this.ultimo = t;
       this.mover(t, dt);
@@ -9037,6 +9040,8 @@
      miniatura. Esa página manda a la app con ?t=… o ?p=…. Las playlists propias viajan dentro del
      enlace (s/mix.html#n=…&t=…) porque solo existen en tu navegador. */
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Hay una ventana encima: lo que se anima detrás descansa
+  const tapado = () => Boolean(document.querySelector('dialog[open]'));
   const SHARE_MIX_LIMIT = 150;
   const shareSlug = (id) => String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const appBase = () => new URL('./', location.href.split(/[?#]/)[0]).href;
@@ -12912,17 +12917,21 @@
     vuTimer: 0,
     bailar() {
       if (this.vuTimer || !settings.mp3.vu || els.audio.paused) return;
+      const vu = this.el('mp3LcdVu');
+      if (!vu) return;
+      if (!vu.childElementCount) vu.append(makeEl('span', '', 'I'), makeEl('span', '', 'D'));
       const niveles = [0, 0];
       this.vuTimer = setInterval(() => {
-        const vu = this.el('mp3LcdVu');
-        const parar = !settings.ultra || !settings.mp3.vu || els.audio.paused || document.hidden || !vu?.offsetWidth;
+        const parar = !settings.ultra || !settings.mp3.vu || els.audio.paused || document.hidden || !vu.offsetWidth;
         const ahora = performance.now();
-        vu?.replaceChildren(...niveles.map((antes, i) => {
+        niveles.forEach((antes, i) => {
           const meta = parar ? 0 : clamp(gota.energia(ahora + i * 90) * (0.9 + 0.25 * Math.sin(ahora / 170 + i * 2)) * 1.25, 0.05, 1);
           niveles[i] = meta > antes ? meta : antes * 0.78 + meta * 0.22;
           const n = parar ? 0 : Math.round(niveles[i] * 16);
-          return makeEl('span', '', `${i ? 'D' : 'I'} ${'▮'.repeat(n)}${'▯'.repeat(16 - n)}`);
-        }));
+          const texto = `${i ? 'D' : 'I'} ${'▮'.repeat(n)}${'▯'.repeat(16 - n)}`;
+          const linea = vu.children[i].firstChild;
+          if (linea.data !== texto) linea.data = texto;
+        });
         if (parar) { clearInterval(this.vuTimer); this.vuTimer = 0; }
       }, 83);
     },
@@ -13676,7 +13685,8 @@ void main() {
       frame = 0;
       if (!capa.gl || !activo()) return;
       const mover = !quieto() && document.body.classList.contains('is-playing') && !document.hidden;
-      if (ms - ultimo >= 33) {
+      // Con una ventana encima solo se termina el cambio de color (se puede cambiar de tema desde Ajustes)
+      if (ms - ultimo >= 33 && !(mover && tapado() && ms - ahora.cambio > 1600)) {
         if (mover) t += Math.min(0.1, (ms - (ultimo || ms)) / 1000);
         ultimo = ms;
         const k = pintar();
@@ -14335,7 +14345,7 @@ void main() {
         if (settings.ultra) ctx.clearRect(0, 0, width, height);
         return;
       }
-      if (time - lastFrame < FRAME_MS) {
+      if (time - lastFrame < FRAME_MS || tapado()) {
         rafId = requestAnimationFrame(frame);
         return;
       }
@@ -21142,7 +21152,7 @@ void main() {
       if (v) v.sel = i;
       pila.push(deCancion(t));
       mostrar();
-      pintar();
+      cambiarNivel(1);
       caja.focus({ preventScroll: true });
       return true;
     }
@@ -21214,7 +21224,7 @@ void main() {
       if (!abierto()) abrir();
       // La misma búsqueda de la Biblioteca: aguanta erratas y pone delante lo que mejor encaja
       pila.push(canciones(`«${texto}»`, searchTracks(state.libraryTracks, texto).slice(0, 300)));
-      pintar();
+      cambiarNivel(1);
     }
     function raiz() {
       return fijo('Menú', [
@@ -21257,21 +21267,31 @@ void main() {
       v.top = clamp(v.top, 0, Math.max(0, v.n - cabe));
       titulo.firstChild.textContent = v.nombre;
       titulo.lastChild.textContent = v.n > cabe ? `${v.sel + 1}/${v.n}` : '';
-      const filas = [];
-      for (let i = v.top; i < Math.min(v.n, v.top + cabe); i++) {
+      // Cada posición visible conserva su fila y sus cuatro celdas.
+      const cantidad = Math.min(v.n, cabe);
+      if (lista.firstElementChild?.matches('p')) lista.firstElementChild.remove();
+      while (lista.childElementCount > cantidad) lista.lastElementChild.remove();
+      for (let j = 0; j < cantidad; j++) {
+        const i = v.top + j;
         const f = v.fila(i);
-        const el = makeEl('div', 'mp3-menu-fila');
+        let el = lista.children[j];
+        if (!el) {
+          el = makeEl('div', 'mp3-menu-fila');
+          el.setAttribute('role', 'option');
+          el.append(makeEl('i'), makeEl('b'), makeEl('span'), makeEl('em'));
+          lista.append(el);
+        }
         el.id = `mp3MenuFila${i}`;
         el.dataset.i = i;
-        el.setAttribute('role', 'option');
         el.setAttribute('aria-selected', String(i === v.sel));
         el.setAttribute('aria-setsize', v.n);
         el.setAttribute('aria-posinset', i + 1);
-        el.append(makeEl('i', '', f.marca || ''), makeEl('b', '', f.texto), makeEl('span', '', f.sub || ''), makeEl('em', '', f.entra ? '›' : ''));
-        filas.push(el);
+        el.children[0].textContent = f.marca || '';
+        el.children[1].textContent = f.texto;
+        el.children[2].textContent = f.sub || '';
+        el.children[3].textContent = f.entra ? '›' : '';
       }
-      if (!v.n) filas.push(makeEl('p', 'mp3-menu-vacio', v.vacio || 'Vacío'));
-      lista.replaceChildren(...filas);
+      if (!v.n) lista.append(makeEl('p', 'mp3-menu-vacio', v.vacio || 'Vacío'));
       lista.style.setProperty('--barra-alto', v.n > cabe ? `${Math.max(12, (cabe / v.n) * 100)}%` : '0%');
       lista.style.setProperty('--barra-pos', String(v.n > cabe ? v.top / (v.n - cabe) : 0));
       if (v.n) caja.setAttribute('aria-activedescendant', `mp3MenuFila${v.sel}`); else caja.removeAttribute('aria-activedescendant');
@@ -21285,7 +21305,14 @@ void main() {
       v.sel = clamp(v.sel + pasos, 0, v.n - 1);
       if (v.sel === antes) return;
       mp3Clic();
-      pintar();
+      const filas = lista.children;
+      if (v.sel >= v.top && v.sel < v.top + filas.length) {
+        filas[antes - v.top].setAttribute('aria-selected', 'false');
+        const activa = filas[v.sel - v.top];
+        activa.setAttribute('aria-selected', 'true');
+        caja.setAttribute('aria-activedescendant', activa.id);
+        if (v.n > filas.length) titulo.lastChild.textContent = `${v.sel + 1}/${v.n}`;
+      } else pintar();
       if (Math.abs(pasos) > 1 && v.n > 40) ensenarLetra(v.fila(v.sel).texto);
     }
     // Girando deprisa por una lista larga: la inicial en grande, para saber por dónde va
@@ -21310,12 +21337,25 @@ void main() {
           for (let k = 0; k < dentro.n; k++) if (dentro.fila(k).texto === memoria[dentro.nombre]) { dentro.sel = k; break; }
         }
         pila.push(dentro);
-      } else f.hacer();
+        cambiarNivel(1);
+      } else {
+        f.hacer();
+        pintar(); // también si volvió de nivel: lo que hizo puede cambiar los contadores de arriba
+      }
+    }
+    let deslizamiento;
+    function cambiarNivel(sentido) {
+      deslizamiento?.cancel();
       pintar();
+      if (!settings.motion || reducedMotion()) return;
+      deslizamiento = lista.animate([
+        { transform: `translateX(${sentido * 24}%)`, opacity: 0 },
+        { transform: 'translateX(0)', opacity: 1 }
+      ], { duration: 140, easing: 'ease-out' });
     }
     function atras() {
       pila.pop();
-      if (abierto()) pintar(); else cerrar();
+      if (abierto()) cambiarNivel(-1); else cerrar();
     }
     function mostrar() {
       caja.closest('.cover-wrap').classList.toggle('es-menu', abierto());
@@ -21324,10 +21364,11 @@ void main() {
     function abrir() {
       pila = [raiz()];
       mostrar();
-      pintar();
+      cambiarNivel(1);
       caja.focus({ preventScroll: true });
     }
     function cerrar() {
+      deslizamiento?.cancel();
       pila = [];
       if (caja) mostrar();
     }
@@ -21388,7 +21429,7 @@ void main() {
       });
       lista.addEventListener('wheel', (e) => { e.preventDefault(); mover(Math.sign(e.deltaY)); }, { passive: false });
       caja.addEventListener('keydown', (e) => {
-        const pasos = { ArrowDown: 1, ArrowUp: -1, PageDown: caben(), PageUp: -caben(), Home: -Infinity, End: Infinity }[e.key];
+        const pasos = { ArrowDown: 1, ArrowUp: -1, PageDown: lista.childElementCount, PageUp: -lista.childElementCount, Home: -Infinity, End: Infinity }[e.key];
         if (pasos) mover(pasos);
         else if (['Enter', ' ', 'ArrowRight'].includes(e.key)) entrar();
         else if (['Escape', 'Backspace', 'ArrowLeft'].includes(e.key)) atras();
@@ -21547,8 +21588,30 @@ void main() {
       const estado = { suma: 0, total: 0, racha: 0, antes: 0 };
       let ultimo = null;
       let recorrido = 0;
+      const luz = makeEl('span', 'mp3-luz');
+      luz.setAttribute('aria-hidden', 'true');
+      r.append(luz);
+      let pulsada;
+      let hundir;
+      const levantar = () => {
+        hundir?.cancel();
+        pulsada?.classList.remove('pulsada');
+        pulsada = null;
+      };
+      ['pointerup', 'pointercancel', 'blur'].forEach((tipo) => window.addEventListener(tipo, () => {
+        levantar();
+        luz.style.opacity = '0';
+      }));
       r.addEventListener('pointerdown', (e) => {
         girado = false;
+        levantar();
+        pulsada = e.target.closest('.mp3-tecla');
+        if (pulsada) {
+          pulsada.classList.add('pulsada');
+          if (settings.motion && !reducedMotion()) {
+            hundir = pulsada.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.96)' }], { duration: 65, fill: 'forwards' });
+          }
+        }
         if (settings.mp3.mandos !== 'rueda' || e.target.closest('.es-centro')) return;
         ultimo = angulo(e);
         recorrido = 0;
@@ -21564,8 +21627,13 @@ void main() {
           recorrido += d;
           if (Math.abs(recorrido) < 0.2) return;
           girado = true;
+          levantar();
           try { r.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
           d = recorrido;
+        }
+        if (settings.motion && !reducedMotion()) {
+          luz.style.transform = `rotate(${a}rad)`;
+          luz.style.opacity = '1';
         }
         girar(d, estado);
       });
