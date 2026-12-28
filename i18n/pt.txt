@@ -259,6 +259,7 @@ Atualizar agora
 Buscar atualizações
 Novidades
 Ajuda
+O que é o Liquid
 Ver o tutorial de novo
 Atalhos de teclado (?)
 Ideias, mensagens ou erros que encontrar: escreva para esse e-mail.
