@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v137",
+      "date": "diciembre 2026",
+      "title": "Abre antes y todo encaja",
+      "items": [
+        "La primera vez que abres Liquid en el teléfono, Inicio aparece antes.",
+        "Las letras pequeñas crecen un poco y toda la app usa los mismos tamaños, esquinas y ritmo al moverse.",
+        "En el teléfono, los botones ya no se quedan marcados después de tocarlos.",
+        "«Biblioteca» se lee entera en la barra de abajo, también en el Modo MP3."
+      ]
+    },
+    {
       "version": "v136",
       "date": "diciembre 2026",
       "title": "Más bonito y más fluido",
