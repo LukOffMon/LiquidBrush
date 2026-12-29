@@ -34,6 +34,34 @@ test('abre sin errores y carga la biblioteca', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('Biblioteca muestra accesos para uno a tres recientes y carrusel a partir de cuatro', async ({ page }) => {
+  await page.goto('./?view=library');
+  await page.waitForFunction(() => window.liquidEstado?.currentTrack);
+  const [actual, ...otras] = await page.evaluate(() => {
+    const { currentTrack, tracks } = window.liquidEstado;
+    return [currentTrack.id, ...tracks.filter((t) => t.id !== currentTrack.id).slice(0, 4).map((t) => t.id)];
+  });
+  for (const ids of [[actual], otras.slice(0, 1), otras.slice(0, 3), otras]) {
+    await page.evaluate((lista) => localStorage.setItem('liquidbrush:recent', JSON.stringify(lista)), ids);
+    await page.goto('./?view=library');
+    await page.waitForFunction(() => window.liquidEstado?.currentTrack);
+    const fila = page.locator('#recentRow');
+    if (ids[0] === actual) {
+      await expect(fila).toBeHidden();
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:recent')))).toEqual(ids);
+      continue;
+    }
+    const botones = fila.locator('button[data-action="recent-play"]');
+    await expect(botones).toHaveCount(ids.length);
+    if (ids.length < 4) {
+      await expect(fila.locator('.recent-scroller')).toHaveCount(0);
+      await expect(botones.first()).toHaveCSS('height', '44px');
+    } else {
+      await expect(fila.locator('.recent-scroller')).toBeVisible();
+    }
+  }
+});
+
 test('la búsqueda acepta erratas y varias palabras', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('#libCount')).not.toHaveText('0');
@@ -197,6 +225,23 @@ test('los botones de reproducir de la playlist y del reproductor cambian a la ve
   await viewPlay.click();
   await expect(page.locator('#playBtn use')).toHaveAttribute('href', '#i-pause');
   await expect(viewPlay.locator('use')).toHaveAttribute('href', '#i-pause');
+});
+
+test('pausar y reanudar enseguida: el segundo toque sigue la canción, aunque la pausa aún se esté apagando', async ({ page }) => {
+  const wav = silentWav();
+  await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav }));
+  await page.goto('./?view=library');
+  await page.locator('.track .track-main').first().click();
+  await expect(page.locator('body')).toHaveClass(/is-playing/);
+  // Dos toques en la misma vuelta: siempre caen dentro del fundido de 180 ms
+  await page.locator('#playBtn').evaluate((b) => { b.click(); b.click(); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('body')).toHaveClass(/is-playing/);
+  await expect(page.locator('#playBtn use')).toHaveAttribute('href', '#i-pause');
+  // Y un toque suelto sigue pausando
+  await page.locator('#playBtn').evaluate((b) => b.click());
+  await page.waitForTimeout(400);
+  await expect(page.locator('body')).not.toHaveClass(/is-playing/);
 });
 });
 
@@ -964,6 +1009,37 @@ test.describe('v66: 15 ideas', () => {
     return pl;
   }
 
+  test('a 412 × 840 se ven la invitación completa y la primera canción sin desplazar', async ({ page }) => {
+    test.skip(!isPhone(page), 'medidas del teléfono');
+    await page.setViewportSize({ width: 412, height: 840 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00'));
+    const pl = await conHistorial(page);
+    await page.goto('./?cine=0');
+    await expect(page.locator('#homePanel > .home-quick:first-child .home-tile')).toHaveCount(8);
+    const resumen = page.locator('.home-quick + button.home-hello[data-value="stats"]');
+    await expect(resumen).toHaveCSS('height', '44px');
+    await expect(resumen.locator('.home-streak')).toContainText('6 días seguidos');
+    const invitacion = page.locator('.rz-invite.is-live');
+    await expect(invitacion.locator('.rz-invite-btn')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const caja = await invitacion.boundingBox();
+    expect(caja.height).toBeGreaterThanOrEqual(76);
+    expect(caja.height).toBeLessThanOrEqual(88);
+    expect(caja.y).toBeLessThan(840 * 0.7);
+    expect(caja.y + caja.height).toBeLessThanOrEqual((await page.locator('.player').boundingBox()).y);
+    await resumen.click();
+    await expect(page.locator('#statsPanel')).toBeVisible();
+    await page.locator('.tab[data-view="playlists"]').click();
+    await page.locator('#playlistGrid .pl-card-system', { hasText: pl.name }).first().click();
+    await expect(page.locator('.pl-progress-text')).toBeVisible();
+    const primera = page.locator('#trackList .track').first();
+    await expect(primera).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    const fila = await primera.boundingBox();
+    expect(fila.y + fila.height).toBeLessThanOrEqual((await page.locator('.player').boundingBox()).y);
+  });
+
   test('Inicio: racha con historial; sin historial se eligen gustos', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
@@ -1001,6 +1077,23 @@ test.describe('v66: 15 ideas', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Sonando conserva la duración de la mezcla al apagar y volver a activar el DJ', async ({ page }) => {
+    await page.goto('./?view=library');
+    await page.waitForFunction(() => window.liquidEstado?.currentTrack);
+    if (isPhone(page)) await page.locator('.player-track').click();
+    const mezcla = page.locator('#djFade');
+    const boton = page.locator('.np-tools .switch');
+    await expect(mezcla).toBeHidden();
+    await boton.click();
+    await mezcla.selectOption('9');
+    await boton.click();
+    await expect(mezcla).toBeDisabled();
+    await expect(mezcla).toBeHidden();
+    await boton.click();
+    await expect(mezcla).toBeVisible();
+    await expect(mezcla).toHaveValue('9');
+  });
+
   test('Sonando: Luego, sin «historia», bucle, sesión privada, letra grande y modo coche', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -1015,6 +1108,7 @@ test.describe('v66: 15 ideas', () => {
     // «Luego» enseña la siguiente de la cola y la pestaña lleva la carátula
     await expect(page.locator('.np-next')).toBeVisible();
     await expect(page.locator('.np-next-name')).not.toBeEmpty();
+    if (!isPhone(page)) await expect(page.locator('.np-next + .np-tools')).toBeVisible();
     expect(await page.evaluate(() => document.querySelector('link[rel="icon"]').getAttribute('href'))).toMatch(/covers\//);
     // v82: la tarjeta «Tu historia con esta canción» (y sus notas) ya no sale
     await expect(page.locator('.np-story, .story-note')).toHaveCount(0);
@@ -1311,7 +1405,7 @@ test.describe('v68: Liquid ATK', () => {
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await expect(page.locator('.atk-home .home-card').first()).toBeVisible();
-    await expect(page.locator('.atk-home .home-card-label').first()).toContainText('ATK');
+    await expect(page.locator('.atk-home .home-card-title').first()).toContainText('ATK');
     await page.locator('.atk-home .home-card').first().click();
     await expect(page.locator('#miniTitle')).toContainText('Tendencia');
     await page.goto('./lab.html');
@@ -1885,6 +1979,33 @@ test.describe('v77: descargas con CORS activo', () => {
     await expect.poll(tipo, { timeout: 30000 }).not.toBe('opaque');
     expect(await guardadas(page)).toBe(1);
   });
+});
+
+test('Stats conserva la octava métrica, las comparaciones y los periodos vacíos', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00'));
+  const id = JSON.parse(readFileSync(new URL('../catalog.json', import.meta.url), 'utf8')).playlists[0].trackIds[0];
+  await page.addInitScript((cancion) => {
+    const log = {
+      '2026-05-02': { s: { [cancion]: 120 }, p: { [cancion]: 1 } },
+      '2026-06-02': { s: { [cancion]: 120, 'atk:au:prueba': 60 }, p: { [cancion]: 1, 'atk:au:prueba': 1 } }
+    };
+    localStorage.setItem('liquidbrush:listen', JSON.stringify(log));
+  }, id);
+  await page.goto('./?view=stats');
+  const cifras = page.locator('.stat-tiles .stat-tile');
+  await expect(cifras).toHaveCount(8);
+  await expect(page.locator('.stat-total .stat-value')).toHaveText('3 min');
+  await expect(page.locator('.stat-total .stat-delta')).toContainText('50 % más');
+  await expect(cifras.last()).toContainText('fuera de Liquid');
+  const anterior = page.locator('[data-action="stats-prev"]');
+  await anterior.click();
+  await expect(cifras).toHaveCount(7);
+  await expect(page.locator('.stat-tiles .stat-delta')).toHaveCount(0);
+  await anterior.click();
+  await expect(cifras).toHaveCount(0);
+  await expect(page.locator('#statsPanel')).toContainText('No hay registros');
+  await page.locator('[data-action="stats-next"]').click();
+  await expect(page.locator('.stat-total .stat-value')).toHaveText('2 min');
 });
 
 test.describe('v78: Stats a fondo y 108 hitos', () => {

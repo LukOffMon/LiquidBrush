@@ -150,7 +150,9 @@ test('la gota no tapa los botones de las canciones', async ({ page }, info) => {
   await expect(page.locator('.gota-toque')).toBeAttached();
   const g = await page.locator('.gota-toque').boundingBox();
   const b = await page.locator('#trackList .track [data-action="add"]').first().boundingBox();
-  // El centro del botón queda libre, y de la gota se puede tocar un buen trozo
-  expect(g.x).toBeGreaterThan(b.x + b.width / 2);
-  expect(page.viewportSize().width - g.x).toBeGreaterThan(14);
+  // v140: descansa entera en la cabecera, sin pisar la cuenta ni la lista
+  const cuenta = await page.locator('#cuentaBtn').boundingBox();
+  expect(g.x + g.width).toBeLessThanOrEqual(cuenta.x);
+  expect(g.y).toBeGreaterThanOrEqual(0);
+  expect(g.y + g.height).toBeLessThan(b.y);
 });

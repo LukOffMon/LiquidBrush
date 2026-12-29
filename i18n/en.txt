@@ -846,7 +846,6 @@ Sort the library
 More options
 Back to Playlists
 This playlist no longer exists.
-
 Collaborative
 Saved to your account
 Unpin
@@ -893,14 +892,15 @@ No songs for this radio.
 Offline: download songs to listen to the radio.
 Following
 Happy early hours
+See your stats
 Quick picks
-Tap one and keep going with a radio from it.
+Pick a song to start a radio.
 Your daylist · changes through the day
 Path
 Pick two songs and travel from one to the other, style by style.
 Your daily mixes
-One for each «family» of artists you listen to: half familiar, half similar ones to discover.
-Listen for a bit and they'll adapt to you. They change every day.
+Half familiar, half new to you.
+They adapt to what you listen to.
 Release radar
 What's new, yours first
 Discover
@@ -916,12 +916,11 @@ What was playing around this time
 Never played
 You've never listened to them
 Made for you
-Built from what you really listen to: it updates itself.
 Artists to discover
-Similar to the ones you play most, that you haven't played yet.
+Similar to your favorites.
 Artists you follow
 Radios
-They start with an artist and keep going with similar ones, endlessly.
+One artist and others like them.
 And similar artists
 Explore your styles
 No artist matches the search.
@@ -1601,7 +1600,7 @@ Nothing is playing.
 The song that's playing isn't in this list.
 Go to it
 Song of the day
-A different one every day, from those you haven't heard yet. Tap it and keep going with a radio.
+One new song, then its radio.
 No listens to export yet.
 There's nothing else in the queue.
 You need at least two songs coming up.
@@ -1816,13 +1815,14 @@ Card downloaded: post it to your Stories or Status.
 
 
 Couldn't load. Check your connection.
+Until January 15
 It's here · only until January 15
 Your songs, artists, genres and what they say about you. About 3 minutes, with music.
+Watch it
 Watch it now
 It's melting…
 Come back anytime
 Watch it again
-Watch it
 
 
 
@@ -2120,8 +2120,7 @@ Like
 Nothing playing
 Pick a song on Liquid
 A–B loop
-See your stats
-Play something today so you don't lose it
+· Play something today to keep it
 What do you like?
 3 artists
 1 more
@@ -2631,8 +2630,8 @@ You unfollowed {1}.
 You follow {1}: they show up first in Artists and on Home.
 {1} play{2}
 Daily mix {1}
-This week: {1} · mostly {2}
 This week: {1}
+· mostly {1}
 {1}, by {2}: start radio
 Because you listened to {1}
 What you usually hear on {1}
@@ -2965,14 +2964,14 @@ Up next, {1}
 
 Pause or resume: {1}
 Since {1}…
-{1} days in a row with music
-{1} days in a row with music · today, {2}
+{1} days in a row
 Today so far: {1}
 Pick {1} and your mixes start to feel like you from today.
 You've heard {1} of {2} songs
 You've heard {1} of {2}
 
 {1} hour{2} of music
+{1} days in a row with music
 {1} different songs
 {1} different artists
 {1} favorite{2}
