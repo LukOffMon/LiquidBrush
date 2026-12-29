@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "v142",
+      "date": "diciembre 2026",
+      "title": "Pestañas en su sitio",
+      "items": [
+        "En la computadora, las pestañas de la Biblioteca caben enteras también en pantallas anchas."
+      ]
+    },
+    {
       "version": "v141",
       "date": "diciembre 2026",
       "title": "La canción se ve",

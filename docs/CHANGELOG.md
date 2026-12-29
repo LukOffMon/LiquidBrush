@@ -2,6 +2,12 @@
 
 Los cambios que nota quien escucha están en `novedades.json`, que es lo que enseña la app. Aquí va lo técnico.
 
+## v142
+
+- Menos margen en las pestañas de PC: a 1600 y 1920 px sobraban hasta 28 px y la fila se deslizaba.
+- En Inicio, el nombre de una lista bajo «Mix diario» se marca con `translate="no"`, como en el resto de la app.
+- La prueba del menisco ya no depende de los núcleos del equipo.
+
 ## v141
 
 - Nuevo `partitura.js`: análisis de cada canción en un Worker, con pruebas en `tests/partitura.spec.js`.

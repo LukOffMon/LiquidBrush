@@ -16,8 +16,11 @@ test('PC: las pestañas caben enteras, también en el modo MP3', async ({ page }
   test.skip(info.project.name !== 'escritorio', 'en el teléfono se deslizan');
   for (const ultra of [false, true]) {
     await abrir(page, './?view=library', { ultra });
-    const sobra = await page.locator('.tabs').evaluate((t) => t.scrollWidth - t.clientWidth);
-    expect(sobra, ultra ? 'modo MP3' : 'normal').toBeLessThanOrEqual(0);
+    for (const width of [1440, 1600, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sobra = await page.locator('.tabs').evaluate((t) => t.scrollWidth - t.clientWidth);
+      expect(sobra, `${ultra ? 'modo MP3' : 'normal'} a ${width}`).toBeLessThanOrEqual(0);
+    }
   }
 });
 
@@ -51,6 +54,8 @@ test('la gota no se queda parada encima de un botón', async ({ page }, info) =>
 });
 
 test('el menisco: al soltar la barra sale una cola hacia el lado del que vienes, y no con menos movimiento', async ({ page }) => {
+  // En un teléfono de 4 núcleos o menos (como el servidor del CI) no hay adornos: aquí se prueba uno que sí los lleva
+  await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }));
   await abrir(page, './?view=library');
   const mover = () => page.evaluate(() => {
     const barra = document.getElementById('progress');

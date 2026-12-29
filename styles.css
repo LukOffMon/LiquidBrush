@@ -12762,7 +12762,8 @@ body.is-radio #lyricsBtn {
 /* v122 · PC: las nueve pestañas en una sola fila («Copiar» caía sola a la segunda) */
 @media (min-width: 861px) {
   .library .tabs.tabs { flex-wrap: nowrap; justify-content: safe center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  .library .tabs .tab.tab { flex: none; padding-inline: clamp(9px, .95vw, 16px); white-space: nowrap; }
+  /* Con holgura: la fila mide 876 px como mucho y cada sistema dibuja la letra con un ancho algo distinto */
+  .library .tabs .tab.tab { flex: none; padding-inline: clamp(6px, .6vw, 11px); white-space: nowrap; }
 }
 
 /* =========================================================
