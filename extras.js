@@ -281,5 +281,286 @@ window.LiquidExtras = (app) => {
     return { girar: (d) => mover(j.pala + d * 34), centro, cerrar, estado: () => ({ puntos: j.puntos, vidas: j.vidas, espera: j.espera, pala: j.pala }) };
   }
 
-  return { banner, ladrillos };
+  /* ---------- Camino: de una canción a otra (v138) ----------
+     Dos canciones y, entre ellas, una ruta que cambia de estilo poco a poco. Cada estilo de Liquid es una estación;
+     dos estaciones están cerca si sus canciones comparten géneros. Se busca la ruta con los pasos más suaves
+     (Dijkstra; un salto sin géneros en común cuesta más que varios pasos cortos) y en cada parada se elige la canción
+     que mejor une la anterior con lo que viene. */
+  const parecido = (a, b) => {
+    let punto = 0;
+    let na = 0;
+    let nb = 0;
+    a.forEach((v, k) => { na += v * v; punto += v * (b.get(k) || 0); });
+    b.forEach((v) => { nb += v * v; });
+    return na && nb ? punto / Math.sqrt(na * nb) : 0;
+  };
+  const vector = (lista) => {
+    const v = new Map();
+    lista.forEach((t) => t.generos.forEach((g) => v.set(g, (v.get(g) || 0) + 1 / t.generos.length)));
+    return v;
+  };
+
+  function estaciones(canciones) {
+    const mapa = new Map();
+    canciones.forEach((t) => {
+      if (!t.genre || !t.generos.length) return;
+      if (!mapa.has(t.genre)) mapa.set(t.genre, { nombre: t.genre, canciones: [] });
+      mapa.get(t.genre).canciones.push(t);
+    });
+    mapa.forEach((e) => { e.v = vector(e.canciones); });
+    return mapa;
+  }
+
+  // La estación de una canción: su estilo o, si no lo tiene (tus archivos, por ejemplo), el que más se le parece
+  function estacionDe(track, mapa) {
+    if (mapa.has(track.genre)) return track.genre;
+    const v = vector([track]);
+    let mejor = null;
+    let nota = 0;
+    mapa.forEach((e) => { const p = parecido(v, e.v); if (p > nota) { nota = p; mejor = e.nombre; } });
+    return mejor;
+  }
+
+  function rutaDeEstilos(mapa, desde, hasta) {
+    const coste = new Map([[desde, 0]]);
+    const previo = new Map();
+    const pendientes = new Set(mapa.keys());
+    while (pendientes.size) {
+      let u = null;
+      pendientes.forEach((k) => { if (coste.has(k) && (u === null || coste.get(k) < coste.get(u))) u = k; });
+      if (u === null || u === hasta) break;
+      pendientes.delete(u);
+      pendientes.forEach((k) => {
+        // Sin nada en común ≈ 9; con un poco ≈ 4; casi iguales ≈ 0
+        const paso = coste.get(u) + 1 / (parecido(mapa.get(u).v, mapa.get(k).v) + 0.1) - 0.86;
+        if (paso < (coste.get(k) ?? Infinity)) { coste.set(k, paso); previo.set(k, u); }
+      });
+    }
+    const ruta = [hasta];
+    while (ruta[0] !== desde && previo.has(ruta[0])) ruta.unshift(previo.get(ruta[0]));
+    return ruta;
+  }
+
+  function crearCamino(a, b, n) {
+    const mapa = estaciones(app.canciones());
+    const desde = estacionDe(a, mapa);
+    const hasta = estacionDe(b, mapa);
+    if (!desde || !hasta) return null;
+    let ruta = rutaDeEstilos(mapa, desde, hasta);
+    // Más estaciones que huecos: unas cuantas repartidas, siempre con la salida y la llegada
+    if (ruta.length > n - 1) ruta = Array.from({ length: n - 1 }, (_, i) => ruta[Math.round((i * (ruta.length - 1)) / (n - 2))]);
+    const usadas = new Set([a.songKey, b.songKey]);
+    const artistas = new Map();
+    const contar = (t) => app.artistas(t).forEach((k) => artistas.set(k, (artistas.get(k) || 0) + 1));
+    [a, b].forEach(contar);
+    const meta = vector([b]);
+    const pasos = [a];
+    const parada = [desde];
+    for (let i = 1; i < n - 1; i++) {
+      const avance = i / (n - 1);
+      const donde = Math.min(ruta.length - 1, Math.floor(avance * ruta.length));
+      const sigue = mapa.get(ruta[Math.min(ruta.length - 1, donde + 1)]).v;
+      const antes = vector([pasos[pasos.length - 1]]);
+      let mejor = null;
+      let nota = -Infinity;
+      mapa.get(ruta[donde]).canciones.forEach((c) => {
+        if (usadas.has(c.songKey) || !app.sePuede(c)) return;
+        const v = vector([c]);
+        const p = parecido(v, antes) + parecido(v, sigue) * 0.8 + parecido(v, meta) * avance
+          + app.gusto(c) * 0.25 + app.descanso(c) * 0.3 + Math.random() * 0.35
+          - app.artistas(c).reduce((s, k) => s + (artistas.get(k) || 0), 0) * 1.5;
+        if (p > nota) { nota = p; mejor = c; }
+      });
+      if (!mejor) continue;
+      usadas.add(mejor.songKey);
+      contar(mejor);
+      pasos.push(mejor);
+      parada.push(ruta[donde]);
+    }
+    return { pasos: [...pasos, b], parada: [...parada, hasta], ruta };
+  }
+
+  // Por qué va ahí: lo que comparte con la anterior
+  function motivo({ pasos, parada }, i) {
+    if (i === 0) return 'Sales de aquí';
+    if (i === pasos.length - 1) return 'Has llegado';
+    if (parada[i] === parada[i - 1]) return `Sigue en ${parada[i]}`;
+    const comun = pasos[i].generos.find((g) => pasos[i - 1].generos.includes(g));
+    return comun ? `Pasa a ${parada[i]} por ${comun}` : `Entra en ${parada[i]}`;
+  }
+
+  const FILA = 68;
+  const viaje = { a: null, b: null, n: 12, ruta: null };
+
+  // «sugerida»: la que suena, solo para no empezar en blanco. Con una ruta ya hecha, se vuelve a esa ruta
+  function camino(desde = null, sugerida = null) {
+    if (desde ? desde.id !== viaje.a?.id : !viaje.a) Object.assign(viaje, { a: desde || sugerida, b: null, ruta: null });
+    let eligiendo = '';
+    const d = makeEl('dialog', 'sheet camino-sheet');
+    d.setAttribute('aria-labelledby', 'caminoTitulo');
+    const cuerpo = makeEl('div', 'sheet-body');
+    const titulo = makeEl('h2', 'sheet-title', 'Camino');
+    titulo.id = 'caminoTitulo';
+    const extremos = makeEl('div', 'camino-extremos');
+    const buscador = makeEl('div', 'camino-buscador');
+    const campo = Object.assign(document.createElement('input'), { type: 'search', placeholder: 'Busca una canción o un artista', autocomplete: 'off' });
+    campo.setAttribute('aria-label', 'Busca una canción o un artista');
+    const opciones = makeEl('div', 'camino-opciones');
+    buscador.append(campo, opciones);
+    const largo = makeEl('div', 'camino-largo');
+    largo.setAttribute('role', 'group');
+    largo.setAttribute('aria-label', 'Cuántas canciones');
+    const mapa = makeEl('div', 'camino-mapa');
+    const estado = makeEl('p', 'camino-estado');
+    estado.setAttribute('role', 'status');
+    const pie = makeEl('div', 'sheet-actions');
+    const cerrar = makeButton('btn btn-ghost', 'cerrar', 'Cerrar', '', 'Cerrar');
+    const otra = makeButton('btn', 'otra', 'Otra ruta', 'dice', 'Otra ruta');
+    const guardar = makeButton('btn', 'guardar', 'Guardar', 'playlist-add', 'Guardar');
+    const poner = makeButton('btn btn-primary', 'poner', 'Reproducir', 'play', 'Reproducir');
+    pie.append(cerrar, otra, guardar, poner);
+    cuerpo.append(titulo, makeEl('p', 'sheet-text', 'Elige dos canciones. Liquid te lleva de una a otra cambiando de estilo poco a poco.'),
+      extremos, buscador, largo, mapa, estado, pie);
+    d.append(cuerpo);
+
+    // Títulos y artistas son de la música: no se traducen
+    const ficha = (track) => {
+      const caja = makeEl('span', 'camino-texto');
+      caja.append(makeEl('b', '', app.titulo(track)), makeEl('span', '', track.knownArtist || track.artist));
+      [...caja.children].forEach((x) => x.setAttribute('translate', 'no'));
+      return caja;
+    };
+
+    function pintarExtremos() {
+      extremos.replaceChildren(...[['a', 'Sales de'], ['b', 'Llegas a']].map(([cual, rotulo]) => {
+        const track = viaje[cual];
+        const boton = makeEl('button', `camino-extremo${eligiendo === cual ? ' is-active' : ''}`);
+        boton.type = 'button';
+        boton.dataset.cual = cual;
+        boton.setAttribute('aria-expanded', String(eligiendo === cual));
+        const lado = makeEl('span', 'camino-lado');
+        lado.append(makeEl('small', '', rotulo), track ? ficha(track) : makeEl('b', '', 'Elige una canción'));
+        const hueco = makeEl('span', 'camino-hueco');
+        hueco.append(svgIcon('plus'));
+        boton.append(track ? app.portada(track, 48) : hueco, lado);
+        return boton;
+      }));
+    }
+
+    // Sin escribir nada: canciones que te gustan, cada una de un estilo y ninguna del de salida
+    function sugeridas() {
+      const vistos = new Set([viaje.a?.genre, viaje.b?.genre]);
+      return app.canciones().filter((t) => t.genre && t.generos.length && app.sePuede(t))
+        .map((t) => [t, app.gusto(t) + Math.random() * 0.6]).sort((x, y) => y[1] - x[1])
+        .filter(([t]) => !vistos.has(t.genre) && vistos.add(t.genre)).map(([t]) => t);
+    }
+
+    function pintarOpciones() {
+      const q = campo.value.trim();
+      const otraPunta = viaje[eligiendo === 'a' ? 'b' : 'a'];
+      const lista = (q ? app.buscar(q).filter((t) => t.generos.length && app.sePuede(t)) : sugeridas())
+        .filter((t) => t.songKey !== otraPunta?.songKey).slice(0, 6);
+      opciones.replaceChildren(...lista.map((t) => {
+        const fila = makeEl('button', 'camino-opcion');
+        fila.type = 'button';
+        fila.append(app.portada(t, 40), ficha(t));
+        fila.addEventListener('click', () => {
+          viaje[eligiendo] = t;
+          haptic(8);
+          elegir(!viaje.a ? 'a' : !viaje.b ? 'b' : '');
+          trazar();
+        });
+        return fila;
+      }));
+      if (!lista.length) opciones.append(makeEl('p', 'sheet-note', 'No hay canciones con ese nombre en Liquid.'));
+    }
+
+    function elegir(cual) {
+      eligiendo = cual;
+      buscador.hidden = !cual;
+      campo.value = '';
+      pintarExtremos();
+      if (!cual) { extremos.lastElementChild.focus({ preventScroll: true }); return; }
+      pintarOpciones();
+      // En el teléfono el teclado taparía las sugerencias: ahí se abre al tocar el campo
+      if (matchMedia('(hover: hover)').matches) campo.focus();
+      else extremos.querySelector(`[data-cual="${cual}"]`).focus({ preventScroll: true });
+    }
+
+    function pintarMapa() {
+      const c = eligiendo ? null : viaje.ruta;
+      [otra, guardar, poner, largo, mapa].forEach((x) => { x.hidden = !c; });
+      if (!c) { mapa.replaceChildren(); return; }
+      largo.replaceChildren(...[8, 12, 20].map((n) => {
+        const chip = makeEl('button', `chip${viaje.n === n ? ' is-active' : ''}`, `${n} canciones`);
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(viaje.n === n));
+        chip.addEventListener('click', () => { viaje.n = n; trazar(); largo.querySelector('.is-active')?.focus({ preventScroll: true }); });
+        return chip;
+      }));
+      const x = (i) => 40 + Math.sin(i * 0.95) * 16;
+      const y = (i) => i * FILA + FILA / 2;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'camino-linea');
+      svg.setAttribute('width', '80');
+      svg.setAttribute('height', String(c.pasos.length * FILA));
+      svg.setAttribute('aria-hidden', 'true');
+      const trazo = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      trazo.setAttribute('d', c.pasos.map((_, i) => (i ? `C ${x(i - 1)} ${y(i) - FILA / 2} ${x(i)} ${y(i) - FILA / 2} ${x(i)} ${y(i)}` : `M ${x(0)} ${y(0)}`)).join(' '));
+      trazo.setAttribute('pathLength', '1');
+      svg.append(trazo);
+      const lista = makeEl('ol', 'camino-pasos');
+      c.pasos.forEach((t, i) => {
+        const li = makeEl('li', `camino-paso${t.id === app.suena()?.id ? ' is-current' : ''}`);
+        li.style.setProperty('--x', `${x(i) - 22}px`);
+        li.style.setProperty('--i', i);
+        const boton = makeEl('button', 'camino-ir');
+        boton.type = 'button';
+        const lado = ficha(t);
+        const extremo = !i || i === c.pasos.length - 1;
+        lado.append(makeEl('small', extremo || c.parada[i] !== c.parada[i - 1] ? 'es-cambio' : '', motivo(c, i)));
+        boton.append(app.portada(t, 44), lado);
+        boton.addEventListener('click', () => reproducir(t));
+        li.append(boton);
+        lista.append(li);
+      });
+      mapa.replaceChildren(svg, lista);
+      estado.textContent = `${c.pasos.length} canciones · ${app.duracion(c.pasos)}`;
+    }
+
+    function trazar() {
+      viaje.ruta = viaje.a && viaje.b ? crearCamino(viaje.a, viaje.b, viaje.n) : null;
+      estado.textContent = viaje.a && viaje.b && !viaje.ruta ? 'Liquid no sabe el estilo de una de las dos. Prueba con otra canción.' : '';
+      pintarMapa();
+    }
+    const nombre = () => `${app.titulo(viaje.a)} → ${app.titulo(viaje.b)}`;
+    function reproducir(primera) {
+      haptic(12);
+      d.close();
+      app.poner(viaje.ruta.pasos, primera, `Camino · ${nombre()}`);
+    }
+
+    extremos.addEventListener('click', (event) => {
+      const cual = event.target.closest('[data-cual]')?.dataset.cual;
+      if (!cual) return;
+      elegir(eligiendo === cual && viaje.ruta ? '' : cual);
+      estado.textContent = '';
+      pintarMapa();
+    });
+    let espera = 0;
+    campo.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pintarOpciones, 140); });
+    otra.addEventListener('click', () => { haptic(8); trazar(); });
+    guardar.addEventListener('click', () => { d.close(); app.guardar(`Camino: ${nombre()}`, viaje.ruta.pasos); });
+    poner.addEventListener('click', () => reproducir(viaje.ruta.pasos[0]));
+    cerrar.addEventListener('click', () => d.close());
+    d.addEventListener('click', (event) => { if (event.target === d) d.close(); });
+    d.addEventListener('close', () => { clearTimeout(espera); d.remove(); });
+    document.body.append(d);
+    app.vigilar(d);
+    d.showModal();
+    elegir(!viaje.a ? 'a' : !viaje.b ? 'b' : '');
+    pintarMapa();
+  }
+
+  return { banner, ladrillos, camino, crearCamino };
 };

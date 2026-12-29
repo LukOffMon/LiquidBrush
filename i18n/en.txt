@@ -90,6 +90,7 @@ Favorite
 Download
 Go to artist
 Start radio
+Path to another song
 Send to a friend
 Not for me (don't recommend)
 ＋ New playlist
@@ -354,7 +355,6 @@ Jelly
 Garden
 Cassette
 Stereo
-
 
 
 Accept
@@ -872,7 +872,6 @@ Without an account, this playlist lives only in this browser: if you clear the c
 1 song you don't have yet
 Pinned
 Show
-
 Shared playlist
 Link copied: paste it anywhere.
 Copy this link to share:
@@ -897,6 +896,8 @@ Happy early hours
 Quick picks
 Tap one and keep going with a radio from it.
 Your daylist · changes through the day
+Path
+Pick two songs and travel from one to the other, style by style.
 Your daily mixes
 One for each «family» of artists you listen to: half familiar, half similar ones to discover.
 Listen for a bit and they'll adapt to you. They change every day.
@@ -978,7 +979,6 @@ Select
 Not what you were looking for? Request it
 
 
-
 No songs to play.
 Offline: download the playlist to listen offline.
 Genres
@@ -986,8 +986,8 @@ On Liquid
 Played
 You haven't listened to it yet
 Remove from favorites
-Playing from Favorites
-Playing from your Library
+From Favorites
+From your Library
 That song is already playing.
 Done
 There's nothing else in the queue. Add songs with ＋ › «Play next».
@@ -1714,7 +1714,6 @@ Fixed
 Default shortcuts restored.
 Couldn't copy in this browser.
 Tap the songs
-
 None
 All
 A selection for you
@@ -1728,7 +1727,6 @@ Add to queue
 Add to favorites
 Remove from this playlist
 Select several
-
 Tap: length / time remaining
 
 Go to the playing song (C)
@@ -1850,7 +1848,6 @@ Choose songs
 Choose a folder with music
 Choose a folder
 You can also drop songs or folders onto the window.
-
 Stop adding
 See your files in the Library
 See them in the Library
@@ -2295,6 +2292,17 @@ Your banner is now on your profile.
 Bricks: move the paddle with the wheel, your finger or the arrows. Menu to exit.
 NEW RECORD!
 CENTER: AGAIN
+You start here
+You made it
+Search for a song or an artist
+How many songs
+Another route
+Pick two songs. Liquid takes you from one to the other, changing style little by little.
+From
+To
+Pick a song
+No songs with that name in Liquid.
+Liquid doesn't know the style of one of them. Try another song.
 When you like something, you stay. One artist marked your year like no one else.
 If it doesn't show up within a minute, check Spam or Promotions
 and mark it as
@@ -2650,7 +2658,6 @@ Liquid doesn't have «{1}»: searching further…
 Nothing on Liquid for «{1}» yet
 {1} result{2} similar to «{4}» (no exact matches)
 {1} result{2} for «{3}»
-
 Outside Liquid · {1}
 Not available right now · {1}
 Already on Liquid: {1} · {2}
@@ -2991,6 +2998,11 @@ See all {1} milestones
 Achieved · {1}
 To achieve · {1}
 Milestone achieved: {1} ({2}).
-
 Your device: {1}. The app adapts to it by itself.
 LEVEL {1} · CENTER: SERVE
+Stays in {1}
+Moves to {1} through {2}
+Enters {1}
+{1} songs · {2}
+Path · {1}
+Path: {1}

@@ -90,6 +90,7 @@ Favorita
 Baixar
 Ir para o artista
 Iniciar rádio
+Caminho até outra música
 Mandar para um amigo
 Não gosto (não recomendar)
 ＋ Nova playlist
@@ -354,7 +355,6 @@ Gelatina
 Jardim
 Cassete
 Estéreo
-
 
 
 Aceitar
@@ -872,7 +872,6 @@ Sem conta, esta playlist vive só neste navegador: se apagar o cache ou os dados
 1 música que você ainda não tem
 Fixada
 Mostrar
-
 Playlist compartilhada
 Link copiado: cole onde quiser.
 Copie este link para compartilhar:
@@ -897,6 +896,8 @@ Feliz madrugada
 Seleção rápida
 Toque em uma e continue com uma rádio a partir dela.
 Sua daylist · muda com o dia
+Caminho
+Escolha duas músicas e viaje de uma à outra, estilo por estilo.
 Seus mixes do dia
 Um para cada «família» de artistas que você ouve: metade conhecidas, metade parecidas para descobrir.
 Ouça um pouco e eles vão se adaptar a você. Mudam todo dia.
@@ -978,7 +979,6 @@ Selecionar
 Não é o que procurava? Peça
 
 
-
 Não há músicas para tocar.
 Sem conexão: baixe a playlist para ouvir offline.
 Gêneros
@@ -986,8 +986,8 @@ No Liquid
 Ouvida
 Você ainda não a ouviu
 Remover dos favoritos
-Tocando de Favoritas
-Tocando da sua Biblioteca
+De Favoritas
+Da sua Biblioteca
 Essa música já está tocando.
 Pronto
 Não há mais nada na fila. Adicione músicas com ＋ › «Tocar a seguir».
@@ -1714,7 +1714,6 @@ Fixos
 Atalhos padrão restaurados.
 Não foi possível copiar neste navegador.
 Toque nas músicas
-
 Nenhuma
 Todas
 Uma seleção para você
@@ -1728,7 +1727,6 @@ Adicionar à fila
 Adicionar às favoritas
 Remover desta playlist
 Selecionar várias
-
 Tocar: duração / tempo restante
 
 Ir para a música que está tocando (C)
@@ -1850,7 +1848,6 @@ Escolher músicas
 Escolher uma pasta com música
 Escolher uma pasta
 Você também pode soltar músicas ou pastas na janela.
-
 Parar de adicionar
 Ver seus arquivos na Biblioteca
 Ver na Biblioteca
@@ -2295,6 +2292,17 @@ Seu banner já está no seu perfil.
 Tijolos: mova a raquete com a roda, o dedo ou as setas. Menu para sair.
 RECORDE!
 CENTRO: DE NOVO
+Você sai daqui
+Você chegou
+Busque uma música ou um artista
+Quantas músicas
+Outra rota
+Escolha duas músicas. O Liquid leva você de uma à outra, mudando de estilo aos poucos.
+Sai de
+Chega a
+Escolha uma música
+Não há músicas com esse nome no Liquid.
+O Liquid não sabe o estilo de uma das duas. Tente outra música.
 Quando algo te pega, você fica. Um artista marcou seu ano como ninguém.
 Se não aparecer em um minuto, confira Spam ou Promoções
 e marque como
@@ -2650,7 +2658,6 @@ O Liquid não tem «{1}»: buscando mais além…
 Nada no Liquid para «{1}» ainda
 {1} resultado{2} parecido{3} com «{4}» (sem correspondências exatas)
 {1} resultado{2} para «{3}»
-
 Fora do Liquid · {1}
 Não disponível agora · {1}
 Já está no Liquid: {1} · {2}
@@ -2991,6 +2998,11 @@ Ver os {1} marcos
 Conquistados · {1}
 Por conquistar · {1}
 Marco conquistado: {1} ({2}).
-
 Seu dispositivo: {1}. O app se adapta sozinho a ele.
 NÍVEL {1} · CENTRO: SACAR
+Continua em {1}
+Passa para {1} por {2}
+Entra em {1}
+{1} músicas · {2}
+Caminho · {1}
+Caminho: {1}

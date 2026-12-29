@@ -90,6 +90,7 @@
 = Descargar
 = Ir al artista
 = Iniciar radio
+= Camino a otra canción
 = Mandar a un amigo
 = No me gusta (no recomendar)
 = ＋ Nueva playlist
@@ -355,7 +356,6 @@
 = Casete
 = Estéreo
 = pt-BR
-= (pointer: coarse)
 = dialog[open]
 = Aceptar
 = Content-Type
@@ -872,7 +872,6 @@
 = 1 canción que aún no tienes
 = Fijada
 = Mostrar
-= (prefers-reduced-motion: reduce)
 = Playlist compartida
 = Enlace copiado: pégalo donde quieras.
 = Copia este enlace para compartir:
@@ -897,6 +896,8 @@
 = Selección rápida
 = Toca una y sigue con una radio a partir de ella.
 = Tu daylist · cambia con el día
+= Camino
+= Elige dos canciones y viaja de una a otra, estilo a estilo.
 = Tus mixes del día
 = Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.
 = Escucha un poco y se adaptarán a ti. Cambian cada día.
@@ -977,7 +978,6 @@
 = Seleccionar
 = ¿No es lo que buscabas? Pídela
 = input, canvas, textarea, select, .queue-handle, [data-no-arrastrar], .settings, .tour
-= translateY(105%)
 = dialog.sheet[open]
 = No hay canciones para reproducir.
 = Sin conexión: descarga la playlist para escucharla offline.
@@ -986,8 +986,8 @@
 = Escuchada
 = Aún no la has escuchado
 = Quitar de favoritos
-= Reproduciendo desde Favoritas
-= Reproduciendo desde tu Biblioteca
+= Desde Favoritas
+= Desde tu Biblioteca
 = Esa canción ya está sonando.
 = Listo
 = No hay nada más en la cola. Añade canciones con ＋ › «Reproducir a continuación».
@@ -1714,7 +1714,6 @@
 = Atajos de siempre restaurados.
 = No se pudo copiar en este navegador.
 = Toca las canciones
-= scale(1.12)
 = Ninguna
 = Todas
 = Una selección para ti
@@ -1728,7 +1727,6 @@
 = Añadir a favoritas
 = Quitar de esta playlist
 = Seleccionar varias
-= (hover: hover) and (pointer: fine)
 = Tocar: duración / tiempo restante
 = input, textarea, select
 = Ir a la canción que suena (C)
@@ -1850,7 +1848,6 @@
 = Elegir una carpeta con música
 = Elegir una carpeta
 = También puedes soltar canciones o carpetas en la ventana.
-= (pointer: fine)
 = Parar de añadir
 = Ver tus archivos en la Biblioteca
 = Verlas en la Biblioteca
@@ -2295,6 +2292,17 @@
 = Ladrillos: mueve la pala con la rueda, el dedo o las flechas. Menú para salir.
 = ¡RÉCORD!
 = CENTRO: OTRA
+= Sales de aquí
+= Has llegado
+= Busca una canción o un artista
+= Cuántas canciones
+= Otra ruta
+= Elige dos canciones. Liquid te lleva de una a otra cambiando de estilo poco a poco.
+= Sales de
+= Llegas a
+= Elige una canción
+= No hay canciones con ese nombre en Liquid.
+= Liquid no sabe el estilo de una de las dos. Prueba con otra canción.
 = Cuando algo te gusta, te quedas. Un artista marcó tu año como nadie.
 = Si no aparece en un minuto, revisa Spam o Promociones
 = y márcalo como
@@ -2650,7 +2658,6 @@
 ~ Nada en Liquid para «{1}» todavía
 ~ {1} resultado{2} parecido{3} a «{4}» (sin coincidencias exactas)
 ~ {1} resultado{2} para «{3}»
-~ translateY({1}px)
 ~ Fuera de Liquid · {1}
 ~ No disponible ahora · {1}
 ~ Ya está en Liquid: {1} · {2}
@@ -2991,6 +2998,11 @@
 ~ Conseguidos · {1}
 ~ Por conseguir · {1}
 ~ Hito conseguido: {1} ({2}).
-~ translateX({1}px)
 ~ Tu dispositivo: {1}. La app se adapta sola a él.
 ~ NIVEL {1} · CENTRO: SACAR
+~ Sigue en {1}
+~ Pasa a {1} por {2}
+~ Entra en {1}
+~ {1} canciones · {2}
+~ Camino · {1}
+~ Camino: {1}

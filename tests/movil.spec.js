@@ -94,6 +94,12 @@ test('el modo MP3 se personaliza y se recuerda; la rueda manda', async ({ page }
 
 const sonandoMp3 = async (page, info, mp3 = {}) => {
   await abrir(page, { ajustes: { ultra: true, mp3 } });
+  // Con audio que suena: si falla, Liquid salta a la siguiente y las pruebas de la rueda dependían de la prisa del equipo
+  const wav = Buffer.alloc(44 + 200 * 4000, 128);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(4000, 24); wav.writeUInt32LE(4000, 28);
+  wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+  await page.route(/r2\.dev/, (r) => r.fulfill({ contentType: 'audio/wav', body: wav, headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.locator('#trackList .track .track-main').nth(1).click();
   await page.waitForFunction(() => window.liquidEstado.currentTrack);
   if (info.project.name === 'movil') await page.locator('.player-track').click();
