@@ -846,7 +846,6 @@
 = Más opciones
 = Volver a Playlists
 = Esta playlist ya no existe.
-= var(--accent)
 = Colaborativa
 = Guardada en tu cuenta
 = Dejar de fijar
@@ -893,14 +892,15 @@
 = Sin conexión: descarga canciones para escuchar la radio.
 = Siguiendo
 = Feliz madrugada
+= Ver tus estadísticas
 = Selección rápida
-= Toca una y sigue con una radio a partir de ella.
+= Elige una canción para iniciar una radio.
 = Tu daylist · cambia con el día
 = Camino
 = Elige dos canciones y viaja de una a otra, estilo a estilo.
 = Tus mixes del día
-= Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.
-= Escucha un poco y se adaptarán a ti. Cambian cada día.
+= Mitad conocidas, mitad por descubrir.
+= Se adaptan a lo que escuchas.
 = Radar de novedades
 = Lo nuevo, primero lo más tuyo
 = Descubre
@@ -916,12 +916,11 @@
 = Sin estrenar
 = Nunca las has escuchado
 = Hecho para ti
-= Con lo que de verdad escuchas: se actualiza solo.
 = Artistas por descubrir
-= Parecidos a los que más escuchas y que aún no has puesto.
+= Parecidos a tus favoritos.
 = Artistas que sigues
 = Radios
-= Empiezan por un artista y siguen con otros parecidos, sin fin.
+= Un artista y otros parecidos.
 = Y artistas parecidos
 = Explora tus estilos
 = Ningún artista coincide con la búsqueda.
@@ -1601,7 +1600,7 @@
 = La canción que suena no está en esta lista.
 = Ir a ella
 = Canción del día
-= Una distinta cada día, de las que aún no has escuchado. Tócala y sigue con una radio.
+= Una canción nueva y después, su radio.
 = Aún no hay escuchas que exportar.
 = No hay nada más en la cola.
 = Hacen falta al menos dos canciones por delante.
@@ -1816,13 +1815,14 @@
 = WEBGL_debug_renderer_info
 = WEBGL_lose_context
 = No se pudo cargar. Revisa la conexión.
+= Hasta el 15 de enero
 = Ya está aquí · solo hasta el 15 de enero
 = Tus canciones, artistas, géneros y lo que dicen de ti. Unos 3 minutos, con música.
+= Verlo
 = Verlo ahora
 = Se está derritiendo…
 = Vuelve cuando quieras
 = Volver a verlo
-= Verlo
 = ALBUM ARTIST
 = ©nam
 = ©ART
@@ -2120,8 +2120,7 @@
 = Nada sonando
 = Elige una canción en Liquid
 = Bucle A–B
-= Ver tus estadísticas
-= Pon algo hoy para no perderla
+= · Pon algo hoy para no perderla
 = ¿Qué te gusta?
 = 3 artistas
 = 1 más
@@ -2631,8 +2630,8 @@
 ~ Sigues a {1}: sale primero en Artistas y en Inicio.
 ~ {1} escucha{2}
 ~ Mix diario {1}
-~ Esta semana: {1} · sobre todo {2}
 ~ Esta semana: {1}
+~ · sobre todo {1}
 ~ {1}, de {2}: empezar radio
 ~ Porque escuchaste {1}
 ~ Lo que sueles oír los {1}
@@ -2965,14 +2964,14 @@
 ~ url("{1}")
 ~ Pausar o seguir: {1}
 ~ Desde {1}…
-~ {1} días seguidos con música
-~ {1} días seguidos con música · hoy, {2}
+~ {1} días seguidos
 ~ Llevas hoy: {1}
 ~ Elige {1} y tus mixes empiezan a parecerse a ti desde hoy.
 ~ Has escuchado {1} de {2} canciones
 ~ Has escuchado {1} de {2}
 ~ {1} reproducci{2}
 ~ {1} hora{2} de música
+~ {1} días seguidos con música
 ~ {1} canciones distintas
 ~ {1} artistas distintos
 ~ {1} favorita{2}

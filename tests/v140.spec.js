@@ -21,14 +21,14 @@ test('PC: las pestañas caben enteras, también en el modo MP3', async ({ page }
   }
 });
 
-test('en las portadas de Inicio, la etiqueta no pisa el botón de reproducir', async ({ page }) => {
+test('Inicio: el nombre de cada mezcla va debajo de la portada y no se repite', async ({ page }) => {
   await abrir(page, './');
   await page.locator('.home-card').first().waitFor();
-  const choques = await page.locator('.home-card-art').evaluateAll((l) => l.filter((art) => {
-    const [a, b] = ['.home-card-label', '.home-card-play'].map((s) => art.querySelector(s)?.getBoundingClientRect());
-    return a && b && a.width && b.width && a.right > b.left;
-  }).length);
-  expect(choques).toBe(0);
+  const textos = await page.locator('.home-card').evaluateAll((l) => l.map((c) => ['.home-card-title', '.home-card-sub'].map((s) => c.querySelector(s)?.textContent.trim())));
+  textos.forEach(([titulo, sub]) => {
+    expect(titulo).toBeTruthy();
+    expect(sub).not.toBe(titulo);
+  });
 });
 
 test('la gota no se queda parada encima de un botón', async ({ page }, info) => {

@@ -846,7 +846,6 @@ Ordenar a biblioteca
 Mais opções
 Voltar para Playlists
 Esta playlist não existe mais.
-
 Colaborativa
 Salva na sua conta
 Desafixar
@@ -893,14 +892,15 @@ Não há músicas para esta rádio.
 Sem conexão: baixe músicas para ouvir a rádio.
 Seguindo
 Feliz madrugada
+Ver suas estatísticas
 Seleção rápida
-Toque em uma e continue com uma rádio a partir dela.
+Escolha uma música para começar uma rádio.
 Sua daylist · muda com o dia
 Caminho
 Escolha duas músicas e viaje de uma à outra, estilo por estilo.
 Seus mixes do dia
-Um para cada «família» de artistas que você ouve: metade conhecidas, metade parecidas para descobrir.
-Ouça um pouco e eles vão se adaptar a você. Mudam todo dia.
+Metade conhecidas, metade para descobrir.
+Elas se adaptam ao que você ouve.
 Radar de novidades
 O que é novo, primeiro o mais seu
 Descubra
@@ -916,12 +916,11 @@ O que tocava nesta época
 Nunca tocadas
 Você nunca as ouviu
 Feito para você
-Com o que você realmente ouve: atualiza sozinho.
 Artistas para descobrir
-Parecidos com os que você mais ouve e que ainda não pôs.
+Parecidos com os seus favoritos.
 Artistas que você segue
 Rádios
-Começam por um artista e seguem com outros parecidos, sem fim.
+Um artista e outros parecidos.
 E artistas parecidos
 Explore seus estilos
 Nenhum artista corresponde à busca.
@@ -1601,7 +1600,7 @@ Nada está tocando.
 A música que está tocando não está nesta lista.
 Ir para ela
 Música do dia
-Uma diferente a cada dia, das que você ainda não ouviu. Toque nela e siga com uma rádio.
+Uma música nova e, depois, a rádio dela.
 Ainda não há escutas para exportar.
 Não há mais nada na fila.
 São necessárias pelo menos duas músicas pela frente.
@@ -1816,13 +1815,14 @@ Cartão baixado: poste nos seus Stories ou Status.
 
 
 Não foi possível carregar. Verifique a conexão.
+Até 15 de janeiro
 Já chegou · só até 15 de janeiro
 Suas músicas, artistas, gêneros e o que eles dizem sobre você. Cerca de 3 minutos, com música.
+Ver
 Ver agora
 Está derretendo…
 Volte quando quiser
 Ver de novo
-Ver
 
 
 
@@ -2120,8 +2120,7 @@ Curtir
 Nada tocando
 Escolha uma música no Liquid
 Loop A–B
-Ver suas estatísticas
-Toque algo hoje para não perder
+· Ouça algo hoje para não perdê-la
 Do que você gosta?
 3 artistas
 mais 1
@@ -2631,8 +2630,8 @@ Você deixou de seguir {1}.
 Você segue {1}: aparece primeiro em Artistas e no Início.
 {1} escuta{2}
 Mix diário {1}
-Esta semana: {1} · principalmente {2}
 Esta semana: {1}
+· principalmente {1}
 {1}, de {2}: iniciar rádio
 Porque você ouviu {1}
 O que você costuma ouvir {1}
@@ -2965,14 +2964,14 @@ Depois, {1}
 
 Pausar ou continuar: {1}
 Desde {1}…
-{1} dias seguidos com música
-{1} dias seguidos com música · hoje, {2}
+{1} dias seguidos
 Hoje até agora: {1}
 Escolha {1} e seus mixes começam a se parecer com você a partir de hoje.
 Você ouviu {1} de {2} músicas
 Você ouviu {1} de {2}
 
 {1} hora{2} de música
+{1} dias seguidos com música
 {1} músicas diferentes
 {1} artistas diferentes
 {1} favorita{2}

@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v140",
+      "date": "diciembre 2026",
+      "title": "Primero, la música",
+      "items": [
+        "Inicio empieza por tus playlists. Tu semana, tu racha y Tu Año Líquido van justo debajo, en menos espacio.",
+        "Menos adornos: los botones pequeños ya no llevan círculo y las portadas se ven enteras, sin caja ni texto encima.",
+        "Al abrir una playlist en el teléfono ya se ven sus canciones, y en la computadora «Luego» está más a mano.",
+        "Al mover la canción con la barra, el punto deja una colita líquida que se recoge.",
+        "En el teléfono, la gota descansa arriba, junto a tu cuenta. En la computadora ya no se para encima de los botones.",
+        "Modo MP3: aleatorio, barra y repetir van en una sola fila, y las pestañas se leen enteras en la computadora."
+      ]
+    },
+    {
       "version": "v139",
       "date": "diciembre 2026",
       "title": "Pausar y seguir, a la primera",

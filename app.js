@@ -3684,7 +3684,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v139';
+  const APP_VERSION = 'v140';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -6580,7 +6580,7 @@
     // ¿Hay un control debajo de ese sitio? Mira el centro y las cuatro esquinas
     tapa({ x, y }) {
       return [[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].some(([i, j]) => document.elementsFromPoint(x + this.tam * i, y + this.tam * j)
-        .some((e) => e.matches('.icon-btn, .btn, .chip, .tab, .play-btn, .home-card-play, .artist-name, .home-card-title, .pl-card-name, input, select')));
+        .some((e) => e.matches('.icon-btn, .btn, .chip, .tab, .play-btn, .home-card-play, .home-hero-play, .sotd-play, .artist-name, .home-card-title, .pl-card-name, input, select')));
     },
     // Movimiento: arrastrada (muelle al dedo), soltada (inercia y frenado), paseando o quieta en su sitio
     mover(t, dt) {
@@ -6923,6 +6923,7 @@
     els.djBtn.classList.toggle('is-active', enabled);
     els.djBtn.setAttribute('aria-pressed', String(enabled));
     els.djFade.disabled = !enabled;
+    els.djFade.closest('.dj-fade').hidden = !enabled;
     if (!enabled && dj.timer) finishCrossfade();
     if (announce) showToast(enabled ? `Transiciones DJ activadas (mezcla de ${dj.fade} s)` : 'Transiciones DJ desactivadas');
   }
@@ -7562,15 +7563,21 @@
     const topSong = topOf(current.trackPlays.size ? current.trackPlays : current.tracks, 1)[0];
     const topGenre = topOf(current.genres, 1)[0];
 
-    // Tu periodo en una frase
-    const story = makeEl('p', 'stats-story');
+    const story = makeEl('div', 'stat-tile stats-story');
+    const total = makeEl('p', 'stat-total');
     const before = previous?.seconds || 0;
     const change = before > 0 ? Math.round(((current.seconds - before) / before) * 100) : null;
     const when = range === 'all' ? 'Desde que usas Liquid' : `${info.label.charAt(0).toUpperCase()}${info.label.slice(1)}`;
-    story.append(`${when}: `, makeEl('b', '', minutesLabel(current.seconds)), ' de música');
-    const unit = range === 'year' ? 'año' : 'mes';
-    if (change !== null && change) story.append(`, un ${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que ${prevInfo.partial ? `en los mismos días del ${unit} anterior` : `el ${unit} anterior`}`);
-    story.append('.');
+    total.append(makeEl('span', 'stat-period', `${when}: `), makeEl('b', 'stat-value', minutesLabel(current.seconds)), ' de música');
+    if (change) {
+      const unit = range === 'year' ? 'año' : 'mes';
+      total.append(makeEl('span', `stat-delta ${change > 0 ? 'is-up' : 'is-down'}`,
+        `, un ${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que ${prevInfo.partial ? `en los mismos días del ${unit} anterior` : `el ${unit} anterior`}`));
+    } else if (change === 0) {
+      total.append(' ', deltaBadge(current.seconds, before));
+    }
+    total.append('.');
+    story.append(total);
     if (topArtist) story.append(' Tu artista: ', makeEl('b', '', topArtist[0]), '.');
     const topSongTrack = topSong && getTrack(topSong[0]);
     if (topSongTrack) story.append(' Tu canción: ', makeEl('b', '', splitTitle(topSongTrack.title).main), '.');
@@ -7578,7 +7585,7 @@
 
     const tiles = makeEl('div', 'stat-tiles');
     tiles.append(
-      statTileDelta(minutesLabel(current.seconds), 'escuchados', current.seconds, previous?.seconds),
+      story,
       statTileDelta(String(current.plays), 'reproducciones', current.plays, previous?.plays),
       statTileDelta(String(current.tracks.size), 'canciones distintas', current.tracks.size, previous?.tracks.size),
       statTileDelta(String(current.artists.size), 'artistas', current.artists.size, previous?.artists.size),
@@ -7742,7 +7749,7 @@
     grid.append(...[timeline, hours, weekdays, v73.heatCard(), listenerProfile(current), genres, artists, discoveries, trend, records, songs, plus.hitosCard()].filter(Boolean));
     const csv = makeButton('btn btn-ghost stats-csv', 'export-csv', 'Descargar todo tu historial de escucha (CSV, para Excel o Google Sheets)', 'download', 'Descargar mi historial (CSV)');
     csv.addEventListener('click', exportListeningCsv);
-    panel.replaceChildren(...[chips, invite, story, tiles, grid, csv].filter(Boolean));
+    panel.replaceChildren(...[chips, tiles, invite, grid, csv].filter(Boolean));
     if (!signedIn()) panel.append(makeEl('p', 'pl-note', 'Sin sesión, tus estadísticas se guardan solo en este dispositivo y se pierden si borras los datos del sitio. Para no perderlas, basta con iniciar sesión.'));
   }
 
@@ -8816,14 +8823,18 @@
     const header = makeEl('div', 'pl-hero');
     header.dataset.key = pl.key;
     header.dataset.dlKey = pl.key;
-    header.style.setProperty('--pl-color', pl.color || 'var(--accent)');
-    tintFromCover(pl, header);
+    tintFromCover(pl);
     const text = makeEl('div', 'pl-hero-text');
     const meta = makeEl('span', 'playlist-meta');
     meta.dataset.base = `${songsLabel(tracks.length)} · ${formatTotal(total)}`;
     meta.textContent = meta.dataset.base;
     const kindLabel = pl.colab ? 'Colaborativa' : pl.blend ? 'Blend' : pl.kind === 'local' && signedIn() ? 'Guardada en tu cuenta' : KIND_LABELS[pl.kind];
-    text.append(makeEl('span', `pl-kind pl-kind-${pl.kind}${pl.colab ? ' pl-kind-colab' : pl.blend ? ' pl-kind-blend' : ''}`, kindLabel), makeEl('h2', 'pl-hero-name', pl.name));
+    const kind = makeEl('span', `pl-kind pl-kind-${pl.kind}${pl.colab ? ' pl-kind-colab' : pl.blend ? ' pl-kind-blend' : ''}`, kindLabel);
+    const nav = makeEl('div', 'pl-nav');
+    nav.append(back);
+    if (pantallaMovil()) nav.append(kind);
+    else text.append(kind);
+    text.append(makeEl('h2', 'pl-hero-name', pl.name));
     if (pl.description) text.append(makeEl('p', 'pl-hero-desc', pl.description));
     text.append(meta);
     const progress = plus.playlistProgress(pl, tracks);
@@ -8866,7 +8877,7 @@
     // v138: en la PC también: eran hasta once botones seguidos, varios sin nombre
     plegarAcciones(actions, ['play-view', 'shuffle-view', 'download-playlist', 'share-playlist',
       ...(pantallaMovil() ? [] : ['play-unheard', 'pin-playlist', 'colab-invite', 'blend-invite'])], pl.name, true);
-    wrap.append(back, header, actions);
+    wrap.append(nav, header, actions);
 
     const enLaptop = laptop.pendientes(pl);
     if (enLaptop) wrap.append(laptop.aviso(`${enLaptop === 1 ? '1 canción está' : `${enLaptop} canciones están`} en tu laptop.`));
@@ -8996,12 +9007,11 @@
     }
   }
 
-  function tintFromCover(pl, hero) {
+  function tintFromCover(pl) {
     const sample = coverSample(pl);
     const key = pl.key;
     const apply = (color) => {
       if (state.openPlaylist !== key) return;
-      if (color) hero.style.setProperty('--pl-color', color);
       setViewTint(color || pl.color || '');
     };
     if (!sample) return apply(pl.color || '');
@@ -9030,16 +9040,18 @@
     setViewTint(pl.color || '');
   }
 
-  /* ---------- Escuchadas hace poco (fila de portadas) ---------- */
   function renderRecentRow() {
     const show = state.view === 'library' && !normalize(state.query) && !settings.ultra;
     const tracks = show ? library.recent.map(getTrack).filter(Boolean).slice(0, 12) : [];
-    els.recentRow.hidden = !tracks.length;
-    if (!tracks.length) {
+    const unicaActual = tracks.length === 1 && tracks[0].id === state.currentTrack?.id;
+    els.recentRow.hidden = !tracks.length || unicaActual;
+    if (els.recentRow.hidden) {
       els.recentRow.replaceChildren();
       return;
     }
-    const scroller = makeEl('div', 'recent-scroller');
+    const compacta = tracks.length <= 3;
+    const size = compacta ? 44 : 88;
+    const scroller = makeEl('div', compacta ? 'recent-shortcuts' : 'recent-scroller');
     tracks.forEach((track) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -9049,10 +9061,10 @@
       card.setAttribute('aria-label', `Reproducir ${track.title} de ${track.artist}`);
       if (state.currentTrack?.id === track.id) card.classList.add('is-current');
       const img = document.createElement('img');
-      img.src = fitSrc(track.thumb, 112);
+      img.src = fitSrc(track.thumb, size);
       img.alt = '';
-      img.width = 112;
-      img.height = 112;
+      img.width = size;
+      img.height = size;
       img.loading = 'lazy';
       img.decoding = 'async';
       img.addEventListener('error', () => { img.src = PLACEHOLDER_COVER; }, { once: true });
@@ -9630,11 +9642,15 @@
     markPlayable(card, `home:${key}`, title);
     card.setAttribute('aria-label', `Reproducir ${title}`);
     const art = makeEl('span', 'home-card-art');
-    // Se ven a ~175 px en el móvil y ~210 px en el escritorio (fitSrc elige la portada según eso)
-    art.append(photoImg(image, pantallaMovil() ? 176 : 216), makeEl('span', 'home-card-label', title));
+    art.append(photoImg(image, pantallaMovil() ? 176 : 216));
     const play = makeEl('span', 'home-card-play');
     play.replaceChildren(svgIcon('play'));
     art.append(play);
+    // El nombre va debajo de la portada, no encima; si el texto ya lo dice («Descubre» · «Descubre semanal»), los artistas
+    if (!normalize(sub).includes(normalize(title))) {
+      card.append(art, makeEl('span', 'home-card-title', title), makeEl('span', 'home-card-sub', sub));
+      return card;
+    }
     const names = [...new Set(tracks.map((t) => mainArtist(t)).filter(Boolean))].slice(0, 3).join(', ');
     const subEl = makeEl('span', 'home-card-sub', names || songsLabel(tracks.length));
     // Nombres de artistas: son de la música, no se traducen
@@ -9795,19 +9811,21 @@
   }
 
   function homeHeader(p) {
-    // El saludo ya está en la cabecera: aquí, un resumen de tu semana (lleva a Stats)
-    const head = makeEl('div', 'home-hello');
-    if (p.weekSeconds < 60) return null;
-    {
+    const racha = plus.homeStreak();
+    if (p.weekSeconds < 60 && !racha) return null;
+    const head = makeEl('button', 'home-hello');
+    head.type = 'button';
+    head.dataset.action = 'go-view';
+    head.dataset.value = 'stats';
+    head.append(makeEl('span', 'sr-only', 'Ver tus estadísticas'));
+    if (p.weekSeconds >= 60) {
       const top = p.momentum[0] && getArtist(p.momentum[0]);
-      const go = makeEl('button', 'home-week');
-      go.type = 'button';
-      go.dataset.action = 'go-view';
-      go.dataset.value = 'stats';
-      const semana = formatTotal(p.weekSeconds);
-      go.textContent = top ? `Esta semana: ${semana} · sobre todo ${top.name}` : `Esta semana: ${semana}`;
-      head.append(go);
+      const semana = makeEl('span', 'home-week', `Esta semana: ${formatTotal(p.weekSeconds)}`);
+      if (top) semana.append(makeEl('span', 'sr-only', ` · sobre todo ${top.name}`));
+      head.append(semana);
     }
+    if (racha) head.append(racha);
+    head.title = 'Ver tus estadísticas';
     return head;
   }
 
@@ -9855,7 +9873,7 @@
   }
 
   function quickPicksSection(picks) {
-    const section = homeSection('Selección rápida', 'Toca una y sigue con una radio a partir de ella.');
+    const section = homeSection('Selección rápida', 'Elige una canción para iniciar una radio.');
     const grid = makeEl('div', 'qp-grid');
     picks.forEach((track) => {
       const item = makeEl('button', 'qp-item');
@@ -9954,18 +9972,8 @@
     home.collections.clear();
     const p = tasteProfile();
     const lite = settings.ultra;
-    // Tu semana y tu racha, juntas en una fila
-    const cabecera = () => {
-      const racha = plus.homeStreak();
-      const head = homeHeader(p) || (racha && makeEl('div', 'home-hello'));
-      if (racha) head.append(racha);
-      return head;
-    };
-    const pasos = [cabecera, () => plus.homeTaste(p)];
+    const pasos = [];
     const parts = { push: (hecha) => pasos.push(() => hecha) };
-    // Del 25 de diciembre al 15 de enero: Tu Año Líquido, lo primero
-    const invite = resumenInvite('home');
-    if (invite) parts.push(invite);
 
     // Accesos rápidos
     const quick = makeEl('div', 'home-quick');
@@ -9978,7 +9986,11 @@
       quick.append(fav);
     }
     quickTiles().forEach((tile) => quick.append(quickTile(tile)));
-    parts.push(quick);
+    if (quick.childElementCount) parts.push(quick);
+    pasos.push(() => homeHeader(p));
+    const invite = resumenInvite('home');
+    if (invite) parts.push(invite);
+    pasos.push(() => plus.homeTaste(p));
 
     // Amigos que están escuchando ahora (lo llena el módulo de amigos; sin sesión queda vacío)
     const amigosVivos = makeEl('section', 'home-section home-amigos');
@@ -10013,8 +10025,8 @@
 
     // Mixes del día
     pasos.push(() => cardRow('Tus mixes del día', p.hasHistory
-      ? 'Uno por cada «familia» de artistas que escuchas: mitad conocidas, mitad parecidas por descubrir.'
-      : 'Escucha un poco y se adaptarán a ti. Cambian cada día.',
+      ? 'Mitad conocidas, mitad por descubrir.'
+      : 'Se adaptan a lo que escuchas.',
     dailyMixes(p).map((mix) => collectionCard(mix.key, mix.name, mix.sub, mix.cover, mix.tracks))));
 
     // Porque escuchaste…
@@ -10047,19 +10059,19 @@
         add('year-ago', 'Hace un año', 'Lo que sonaba por estas fechas', yearAgoTracks());
       }
       add('unheard', 'Sin estrenar', 'Nunca las has escuchado', neverHeard());
-      return cardRow('Hecho para ti', 'Con lo que de verdad escuchas: se actualiza solo.', made);
+      return cardRow('Hecho para ti', '', made);
     });
 
     if (!lite) {
       // Artistas por descubrir
-      pasos.push(() => cardRow('Artistas por descubrir', 'Parecidos a los que más escuchas y que aún no has puesto.',
+      pasos.push(() => cardRow('Artistas por descubrir', 'Parecidos a tus favoritos.',
         artistsToDiscover(p).map((entry) => artistCard(entry)), 'is-artists'));
 
       // Artistas que sigues
       pasos.push(() => cardRow('Artistas que sigues', '', library.follows.map(getArtist).filter(Boolean).slice(0, 12).map((entry) => artistCard(entry)), 'is-artists'));
 
       // Radios
-      pasos.push(() => cardRow('Radios', 'Empiezan por un artista y siguen con otros parecidos, sin fin.', topArtists(8).map((entry) => {
+      pasos.push(() => cardRow('Radios', 'Un artista y otros parecidos.', topArtists(8).map((entry) => {
         const card = makeEl('button', 'artist-card is-radio');
         card.type = 'button';
         card.dataset.action = 'radio-artist';
@@ -12498,6 +12510,7 @@
     // La que sale conserva su volumen igualado mientras se mezcla con la nueva
     if (state.currentTrack) loud.deckLevel.set(els.audio, loud.gain(state.currentTrack));
     state.currentTrack = track;
+    if (state.view === 'library' && library.recent.length === 1) renderRecentRow();
     state.pendingSeek = null;
     state.countedId = null;
     resume.target = null;
@@ -12631,6 +12644,8 @@
       softFade.timer = null;
       deckGain.set(els.audio, 1);
       applyVolume(els.audio);
+      // Cambió el ecualizador justo mientras se apagaba: se para de verdad para poder pasar al otro reproductor
+      if (!els.audio.paused && !embedDecks.includes(els.audio) && eqDecks.includes(els.audio) !== Boolean(wantsEq(state.currentTrack))) els.audio.pause();
       // No llegó a pararse, así que no habrá aviso de «suena»: el botón se pone al día aquí
       if (!els.audio.paused) setPlayingUI(true);
     }
@@ -16133,6 +16148,7 @@ void main() {
       settings.ultra = els.ultraToggle.checked;
       saveSettings();
       applyLook();
+      plus.placeNext();
       visualizer.start();
       if (state.currentTrack) {
         updateDynamicColor(state.currentTrack);
@@ -16310,16 +16326,6 @@ void main() {
       }
       press = null;
     }, true);
-
-    // Rebote al tocar botones
-    document.addEventListener('click', (event) => {
-      if (!settings.motion) return;
-      const button = event.target.closest('.icon-btn, .btn, .tab, .chip, .nav-btn, .recent-card');
-      if (!button || button.disabled) return;
-      // v138: con la API de animaciones. Reiniciar una clase obligaba a recalcular la página entera en cada toque
-      button.animate?.({ transform: ['scale(1)', 'scale(.86)', 'scale(1.07)', 'scale(1)'], offset: [0, 0.35, 0.7, 1] },
-        { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    });
 
     // Sonido: velocidad y fundido al pausar
     els.speedSelect.addEventListener('change', () => setSpeed(Number(els.speedSelect.value)));
@@ -22797,7 +22803,7 @@ void main() {
   }
 
   function songOfTheDaySection(track) {
-    const section = homeSection('Canción del día', 'Una distinta cada día, de las que aún no has escuchado. Tócala y sigue con una radio.');
+    const section = homeSection('Canción del día', 'Una canción nueva y después, su radio.');
     const item = makeEl('button', 'sotd');
     item.type = 'button';
     item.dataset.action = 'home-pick';
@@ -24861,9 +24867,11 @@ void main() {
     if (season !== null) {
       if (resumenData(season).empty) return null;
       card.classList.add('is-live');
-      card.append(makeEl('span', 'rz-invite-kicker', 'Ya está aquí · solo hasta el 15 de enero'), makeEl('span', 'rz-invite-title', `Tu Año Líquido ${season}`),
-        makeEl('span', 'rz-invite-sub', 'Tus canciones, artistas, géneros y lo que dicen de ti. Unos 3 minutos, con música.'));
-      const go = makeButton('rz-invite-btn', 'resumen', `Ver tu Año Líquido ${season}`, 'gift', 'Verlo ahora');
+      const compacta = where === 'home';
+      card.append(makeEl('span', 'rz-invite-kicker', compacta ? 'Hasta el 15 de enero' : 'Ya está aquí · solo hasta el 15 de enero'),
+        makeEl('span', 'rz-invite-title', `Tu Año Líquido ${season}`));
+      if (!compacta) card.append(makeEl('span', 'rz-invite-sub', 'Tus canciones, artistas, géneros y lo que dicen de ti. Unos 3 minutos, con música.'));
+      const go = makeButton('rz-invite-btn', 'resumen', `Ver tu Año Líquido ${season}`, 'gift', compacta ? 'Verlo' : 'Verlo ahora');
       go.dataset.value = String(season);
       card.append(go);
       return card;
@@ -29299,7 +29307,12 @@ void main() {
       fav.setAttribute('aria-pressed', String(liked));
     },
 
-    /* --- «Luego»: lo siguiente de la cola, siempre a la vista --- */
+    // El orden del teclado debe coincidir con el visual también al cambiar de pantalla.
+    placeNext() {
+      if (pantallaMovil() || settings.ultra) els.nowPlaying.querySelector('.np-plus').after(this.ui.next);
+      else els.nowPlaying.querySelector('.np-tools').before(this.ui.next);
+    },
+
     renderNext() {
       const el = this.ui.next;
       if (!el) return;
@@ -29352,17 +29365,10 @@ void main() {
     homeStreak() {
       const { days, today } = this.streak();
       if (days < 2 && today < 60) return null;
-      const chip = makeEl('button', 'home-streak');
-      chip.type = 'button';
-      chip.dataset.action = 'go-view';
-      chip.dataset.value = 'stats';
-      chip.title = 'Ver tus estadísticas';
-      // Frases enteras: por trozos no se pueden traducir
+      const chip = makeEl('span', 'home-streak');
       const hoy = minutesLabel(today);
-      let text = `${days} días seguidos con música`;
-      if (today >= 60) text = days >= 2 ? `${days} días seguidos con música · hoy, ${hoy}` : `Llevas hoy: ${hoy}`;
-      chip.append(svgIcon('flame'), makeEl('span', '', text));
-      if (days >= 2 && today < 60) chip.append(makeEl('span', 'home-streak-hint', 'Pon algo hoy para no perderla'));
+      chip.append(svgIcon('flame'), makeEl('span', '', days >= 2 ? `${days} días seguidos` : `Llevas hoy: ${hoy}`));
+      if (days >= 2) chip.append(makeEl('span', 'sr-only', today >= 60 ? ` · hoy, ${hoy}` : ' · Pon algo hoy para no perderla'));
       return chip;
     },
 
@@ -29752,8 +29758,9 @@ void main() {
       nextUp.addEventListener('click', () => openQueue());
       this.ui.next = nextUp;
 
-      const tools = els.nowPlaying.querySelector('.np-tools');
-      tools.after(row, nextUp);
+      els.nowPlaying.querySelector('.np-tools').after(row);
+      this.placeNext();
+      MQ_MOVIL.addEventListener?.('change', () => this.placeNext());
 
       // Cada cambio en la cola refresca «Luego»
       const saveQueue = resume.saveQueue;
