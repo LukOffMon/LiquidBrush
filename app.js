@@ -3683,7 +3683,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v138';
+  const APP_VERSION = 'v139';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -12599,6 +12599,8 @@
       softFade.timer = null;
       deckGain.set(els.audio, 1);
       applyVolume(els.audio);
+      // No llegó a pararse, así que no habrá aviso de «suena»: el botón se pone al día aquí
+      if (!els.audio.paused) setPlayingUI(true);
     }
     routeDeckForEq();
     if (eq.ctx && eq.ctx.state !== 'running') eq.ctx.resume().catch(() => {});
@@ -12690,7 +12692,9 @@
 
   function togglePlay() {
     haptic(8);
-    if (!state.currentTrack || els.audio.paused) play();
+    // Mientras la pausa se apaga (180 ms) el audio aún no está parado: un toque ahí es para seguir, no para pausar otra vez
+    const pausando = softFade.timer && state.userPaused;
+    if (!state.currentTrack || els.audio.paused || pausando) play();
     else pauseByUser();
   }
 

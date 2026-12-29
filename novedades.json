@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "v139",
+      "date": "diciembre 2026",
+      "title": "Pausar y seguir, a la primera",
+      "items": [
+        "Si pausas y enseguida le das otra vez a ▶, la canción sigue. Antes ese segundo toque a veces no hacía nada."
+      ]
+    },
+    {
       "version": "v138",
       "date": "diciembre 2026",
       "title": "De una canción a otra",

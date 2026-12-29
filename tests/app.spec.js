@@ -198,6 +198,23 @@ test('los botones de reproducir de la playlist y del reproductor cambian a la ve
   await expect(page.locator('#playBtn use')).toHaveAttribute('href', '#i-pause');
   await expect(viewPlay.locator('use')).toHaveAttribute('href', '#i-pause');
 });
+
+test('pausar y reanudar enseguida: el segundo toque sigue la canción, aunque la pausa aún se esté apagando', async ({ page }) => {
+  const wav = silentWav();
+  await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav }));
+  await page.goto('./?view=library');
+  await page.locator('.track .track-main').first().click();
+  await expect(page.locator('body')).toHaveClass(/is-playing/);
+  // Dos toques en la misma vuelta: siempre caen dentro del fundido de 180 ms
+  await page.locator('#playBtn').evaluate((b) => { b.click(); b.click(); });
+  await page.waitForTimeout(400);
+  await expect(page.locator('body')).toHaveClass(/is-playing/);
+  await expect(page.locator('#playBtn use')).toHaveAttribute('href', '#i-pause');
+  // Y un toque suelto sigue pausando
+  await page.locator('#playBtn').evaluate((b) => b.click());
+  await page.waitForTimeout(400);
+  await expect(page.locator('body')).not.toHaveClass(/is-playing/);
+});
 });
 
 test('Inicio trae daylist, selección rápida y mixes', async ({ page }) => {
