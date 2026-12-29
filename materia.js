@@ -414,8 +414,8 @@ void main() {
       document.removeEventListener('visibilitychange', despertar);
       removeEventListener('resize', despertar);
       motor.soltar();
-      d.remove();
       app.alCerrar();
+      d.remove();
     });
     app.vigilar(d);
     d.showModal();

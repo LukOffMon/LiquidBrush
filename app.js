@@ -29278,7 +29278,8 @@ void main() {
           reloj: formatTime,
           icono: setIcon,
           vigilar: (d) => navHistory.vigilar(d),
-          alCerrar: () => { this.materia = null; this.keepAwake(false); },
+          // El aviso que se esté viendo va dentro de la ventana (showToast): se saca antes de que se borre
+          alCerrar: () => { document.body.append(els.toast); this.materia = null; this.keepAwake(false); },
           alFallar: () => showToast('El dispositivo necesitó la memoria gráfica y cerró Materia. La música sigue.')
         });
         this.keepAwake(true);
