@@ -977,6 +977,7 @@
     const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
     if (els.toast.parentElement !== host) host.append(els.toast);
     els.toast.replaceChildren(document.createTextNode(message));
+    delete els.toast.dataset.continua;
     els.toast.classList.toggle('has-action', Boolean(action));
     if (action) {
       const button = document.createElement('button');
@@ -6560,6 +6561,11 @@
       const beat = Math.pow(Math.max(0, Math.sin(t * 0.0066)), 6);
       return 0.28 + beat * 0.5 + Math.sin(t * 0.0021) * 0.06;
     },
+    // ¿Hay un control debajo de ese sitio? Mira el centro y las cuatro esquinas
+    tapa({ x, y }) {
+      return [[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].some(([i, j]) => document.elementsFromPoint(x + this.tam * i, y + this.tam * j)
+        .some((e) => e.matches('.icon-btn, .btn, .chip, .tab, .play-btn, .home-card-play, input, select')));
+    },
     // Movimiento: arrastrada (muelle al dedo), soltada (inercia y frenado), paseando o quieta en su sitio
     mover(t, dt) {
       const L = this.limites(t);
@@ -6579,8 +6585,15 @@
         }
       } else if (!this.fija()) {
         // Pasea: elige un sitio, va sin prisa (ondulando), descansa y elige otro
-        if (!this.meta || t > this.metaHasta) {
-          this.meta = { x: L.x0 + Math.random() * (L.x1 - L.x0), y: L.y0 + Math.random() * (L.y1 - L.y0) };
+        // Una vez por segundo, ya parada: si la lista se movió y ahora tapa un botón, se aparta
+        const parada = this.meta && Math.hypot(this.meta.x - this.x, this.meta.y - this.y) < 8;
+        const estorba = parada && t > (this.mirar || 0) && (this.mirar = t + 1000) && this.tapa(this);
+        if (!this.meta || t > this.metaHasta || estorba) {
+          // No se para encima de un botón (tapaba corazones y ＋): prueba unos cuantos sitios
+          for (let i = 0; i < 8; i++) {
+            this.meta = { x: L.x0 + Math.random() * (L.x1 - L.x0), y: L.y0 + Math.random() * (L.y1 - L.y0) };
+            if (!this.tapa(this.meta)) break;
+          }
           this.metaHasta = t + 8000 + Math.random() * 7000;
         }
         const dx = this.meta.x - this.x;
@@ -12435,6 +12448,7 @@
         play({ quiet: true });
       } else if (time >= 1) {
         showToast(`Continúa «${splitTitle(track.title).main}» en ${formatTime(time)}. Toca reproducir.`);
+        els.toast.dataset.continua = '';
       }
       return true;
     }
@@ -12566,6 +12580,8 @@
     flushPendingLyrics();
     state.userPaused = false;
     state.wantsPlay = true;
+    // «Continúa … Toca reproducir» ya no dice nada útil
+    if ('continua' in els.toast.dataset) els.toast.classList.remove('is-visible');
     // Ya suena otra cosa: desde ahora se guarda esta
     if (resume.held) resume.save(true);
     if (!state.currentTrack) {

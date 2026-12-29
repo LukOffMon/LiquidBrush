@@ -13539,3 +13539,21 @@ body:not(.is-playing) .visualizer { opacity: 0.28; }
   .camino-sheet .sheet-actions .btn-primary { grid-column: 1 / -1; order: -1; }
   .camino-sheet .sheet-actions [data-action="cerrar"] { display: none; }
 }
+
+/* =========================================================
+   v140: menos ruido, nada encima de nada
+   ========================================================= */
+/* La etiqueta de la portada deja sitio al botón ▶ */
+.home-card-label { max-width: calc(100% - 62px); }
+.ultra .home-card-label { max-width: calc(100% - 54px); }
+
+/* Una pista es una frase, no una caja */
+.pl-section > .pl-note { margin: 0 0 12px; padding: 0; border: 0; background: none; }
+
+@media (min-width: 961px) {
+  /* Panel «Ahora suena»: portada según el alto de la ventana y onda más baja, para que lo de abajo asome entero */
+  :root:not(.ultra) .now-playing .cover-wrap.cover-wrap { max-width: min(340px, 30vh); }
+  :root:not(.ultra) .now-playing .visualizer { height: 40px; }
+  /* Modo MP3: las pestañas caben enteras («Agregar» salía cortada) */
+  .ultra .library .tabs.tabs .tab.tab { padding-inline: 9px; letter-spacing: 0.02em; }
+}
