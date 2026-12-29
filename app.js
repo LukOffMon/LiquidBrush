@@ -3683,7 +3683,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v137';
+  const APP_VERSION = 'v138';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -5847,6 +5847,7 @@
     medir() {
       const r = this.el.getBoundingClientRect();
       this.tam = Math.max(40, r.width || 84);
+      this.ancho = window.innerWidth; // guardado: leerlo en cada fotograma obligaba a recalcular la página
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
       this.w = this.tam;
       this.h = this.tam;
@@ -5897,7 +5898,7 @@
       const pos = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0)`;
       if (pos !== this.posPintada) { this.el.style.transform = pos; this.posPintada = pos; }
       // El globo de subtítulos sale hacia el lado con más sitio
-      const izq = this.x + this.tam / 2 < window.innerWidth / 2;
+      const izq = this.x + this.tam / 2 < this.ancho / 2;
       if (izq !== this.izq) { this.izq = izq; this.el.classList.toggle('is-izq', izq); }
     },
     gestos() {
@@ -8726,8 +8727,8 @@
 
   /* v122: en el teléfono, las cabeceras enseñan solo lo principal; el resto va en «⋯», una hoja con nombre e icono
      en cada fila (antes eran dos filas de iconos sin nombre). Los botones siguen ahí: la hoja los pulsa. */
-  function plegarAcciones(actions, visibles, titulo) {
-    if (!pantallaMovil()) return;
+  function plegarAcciones(actions, visibles, titulo, enPc = false) {
+    if (!enPc && !pantallaMovil()) return;
     const resto = [...actions.querySelectorAll('button')].filter((b) => !visibles.includes(b.dataset.action));
     if (resto.length < 2) return;
     resto.forEach((b) => b.classList.add('en-mas'));
@@ -8833,7 +8834,9 @@
       if (pl.kind !== 'auto') actions.append(makeButton('icon-btn', 'delete-playlist', 'Quitar solo para mí', 'delete'));
       if (pl.key === 'auto:recent' && tracks.length) actions.append(makeButton('icon-btn', 'clear-recent', 'Borrar el historial', 'delete'));
     }
-    plegarAcciones(actions, ['play-view', 'shuffle-view', 'download-playlist', 'share-playlist'], pl.name);
+    // v138: en la PC también: eran hasta once botones seguidos, varios sin nombre
+    plegarAcciones(actions, ['play-view', 'shuffle-view', 'download-playlist', 'share-playlist',
+      ...(pantallaMovil() ? [] : ['play-unheard', 'pin-playlist', 'colab-invite', 'blend-invite'])], pl.name, true);
     wrap.append(back, header, actions);
 
     const enLaptop = laptop.pendientes(pl);
@@ -9860,6 +9863,20 @@
     return hero;
   }
 
+  function caminoCard() {
+    const card = makeEl('button', 'camino-card');
+    card.type = 'button';
+    card.dataset.action = 'camino';
+    // Dos portadas del día, unidas por la línea del camino
+    const [a, b] = seededShuffle(state.libraryTracks.filter((t) => t.thumb), `camino-${todayKey()}`);
+    const dibujo = makeEl('span', 'camino-dibujo');
+    dibujo.append(photoImg(a?.thumb, 44), makeEl('i'), photoImg(b?.thumb, 44));
+    const text = makeEl('span', 'camino-card-text');
+    text.append(makeEl('b', '', 'Camino'), makeEl('span', '', 'Elige dos canciones y viaja de una a otra, estilo a estilo.'));
+    card.append(dibujo, text, svgIcon('chevron', 'icon camino-flecha'));
+    return card;
+  }
+
   function cardRow(title, hint, cards, extraClass = '') {
     const list = cards.filter(Boolean);
     if (!list.length) return null;
@@ -9908,7 +9925,14 @@
     home.collections.clear();
     const p = tasteProfile();
     const lite = settings.ultra;
-    const pasos = [() => homeHeader(p), () => plus.homeStreak(), () => plus.homeTaste(p)];
+    // Tu semana y tu racha, juntas en una fila
+    const cabecera = () => {
+      const racha = plus.homeStreak();
+      const head = homeHeader(p) || (racha && makeEl('div', 'home-hello'));
+      if (racha) head.append(racha);
+      return head;
+    };
+    const pasos = [cabecera, () => plus.homeTaste(p)];
     const parts = { push: (hecha) => pasos.push(() => hecha) };
     // Del 25 de diciembre al 15 de enero: Tu Año Líquido, lo primero
     const invite = resumenInvite('home');
@@ -9942,6 +9966,9 @@
       const day = daylist(p);
       return day && day.tracks.length >= 8 ? heroCard(day) : null;
     });
+
+    // Camino: de una canción a otra
+    pasos.push(() => (state.libraryTracks.length > 50 ? caminoCard() : null));
 
     // Selección rápida
     pasos.push(() => {
@@ -10100,9 +10127,12 @@
 
   function renderArtists() {
     const q = normalize(state.query);
+    // Escuchas y «sigues» se cuentan una vez por artista, no en cada comparación (hay más de 2.000)
     const all = [...labArtists().values()]
       .filter((entry) => !q || normalize(entry.name).includes(q))
-      .sort((a, b) => (isFollowing(b.key) - isFollowing(a.key)) || (artistPlays(b) - artistPlays(a)) || (b.tracks.length - a.tracks.length) || collator.compare(a.name, b.name));
+      .map((entry) => ({ entry, sigue: isFollowing(entry.key), plays: artistPlays(entry) }))
+      .sort((a, b) => (b.sigue - a.sigue) || (b.plays - a.plays) || (b.entry.tracks.length - a.entry.tracks.length) || collator.compare(a.entry.name, b.entry.name))
+      .map((x) => x.entry);
     const grid = makeEl('div', 'artist-grid');
     all.slice(0, home.artistsShown).forEach((entry) => grid.append(artistCard(entry)));
     const parts = [grid];
@@ -10971,6 +11001,9 @@
     els.copiarPanel.hidden = !showCopiar;
     if (els.radioPanel) els.radioPanel.hidden = !showRadio;
     els.trackList.hidden = showGrid || showStats;
+    // v138: lo que se deja atrás se suelta (al volver se pinta de nuevo de todas formas)
+    if (!showGrid) els.playlistGrid.replaceChildren();
+    if (state.view !== 'stats') els.statsPanel.replaceChildren();
     if (state.view !== 'playlist') setViewTint('');
     renderRecentRow();
     renderChips(!showGrid && !showStats && state.tracks.length > 0);
@@ -11069,11 +11102,20 @@
     if (visible.length) {
       appendListChunk(LIST_FIRST_CHUNK);
       // Con content-visibility, una fila que aún no se pintó mide lo estimado: se pinta esta para medirla de verdad
-      const fila = els.trackList.querySelector('.track');
-      if (fila) fila.style.contentVisibility = 'visible';
-      const rowH = fila?.offsetHeight;
-      if (fila) fila.style.contentVisibility = '';
-      if (rowH) els.trackList.style.setProperty('--row-h', `${rowH}px`);
+      const medirFila = () => {
+        const fila = els.trackList.querySelector('.track');
+        if (!fila) return;
+        fila.style.contentVisibility = 'visible';
+        const rowH = fila.offsetHeight;
+        fila.style.contentVisibility = '';
+        if (rowH && rowH !== list.rowH) {
+          list.rowH = rowH;
+          els.trackList.style.setProperty('--row-h', `${rowH}px`);
+        }
+      };
+      // v138: medir en pleno toque costaba un recálculo entero. Solo hace falta ya si hay que devolver el scroll a su sitio
+      if (keepRows > LIST_FIRST_CHUNK || !list.rowH) medirFila();
+      else requestAnimationFrame(() => setTimeout(medirFila));
       restoreListDepth(Math.min(keepRows, visible.length), keepScroll);
     }
     renderAlphaRail(visible);
@@ -11316,10 +11358,13 @@
       // Pestañas accesibles: solo la activa entra con Tab; las demás con las flechas
       tab.tabIndex = active ? 0 : -1;
       if (active) {
-        // En el móvil las pestañas se desplazan: la activa siempre a la vista
-        const bar = els.tabsBar;
-        const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
-        if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: Math.max(0, left), behavior: settings.motion ? 'smooth' : 'auto' });
+        // En el móvil las pestañas se desplazan: la activa siempre a la vista (tras pintar: medir antes frenaba el toque)
+        requestAnimationFrame(() => {
+          const bar = els.tabsBar;
+          if (!tab.classList.contains('is-active') || bar.scrollWidth <= bar.clientWidth) return;
+          const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+          bar.scrollTo({ left: Math.max(0, left), behavior: settings.motion ? 'smooth' : 'auto' });
+        });
       }
     });
     renderList();
@@ -11687,12 +11732,16 @@
   }
 
   // Transición suave al cambiar de vista (entra deslizándose)
+  let vistaAnim = null;
   function animateView(direction) {
     if (!settings.motion) return;
     const view = els.libraryView;
-    view.classList.remove('anim-forward', 'anim-back', 'anim-fade');
-    void view.offsetWidth; // reinicia la animación
-    view.classList.add(`anim-${direction}`);
+    // v138: sin leer medidas para reiniciarla (recalculaba la página entera en cada cambio de vista)
+    if (!reducedMotion()) {
+      const [desde, ms, curva] = { forward: ['translateX(32px)', 350, 'cubic-bezier(.2,.8,.2,1)'], back: ['translateX(-32px)', 350, 'cubic-bezier(.2,.8,.2,1)'] }[direction] || ['translateY(10px)', 250, 'ease-out'];
+      vistaAnim?.cancel();
+      vistaAnim = view.animate?.([{ opacity: 0, transform: desde }, { opacity: 1, transform: 'none' }], { duration: ms, easing: curva });
+    }
     // Las primeras filas entran en cascada; luego se quita para que repintar no las anime otra vez
     view.classList.add('rows-in');
     clearTimeout(rowsInTimer);
@@ -11901,7 +11950,7 @@
   /* ---------- Cola de reproducción ---------- */
   function describeContext(start) {
     if (state.query.trim()) return `Búsqueda: «${state.query.trim()}»`;
-    if (state.view === 'favorites') return 'Reproduciendo desde Favoritas';
+    if (state.view === 'favorites') return 'Desde Favoritas';
     if (state.view === 'artist') {
       const entry = getArtist(state.openArtist);
       if (entry) return `Artista · ${entry.name}`;
@@ -11910,7 +11959,7 @@
       const pl = getPlaylist(state.openPlaylist);
       if (pl) return `Playlist · ${pl.name}`;
     }
-    return 'Reproduciendo desde tu Biblioteca';
+    return 'Desde tu Biblioteca';
   }
 
   function buildQueue(startId) {
@@ -12176,14 +12225,19 @@
       return;
     }
     const date = new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+    els.queueDialog.close();
+    guardarComoPlaylist(`Cola del ${date}`, 'ic:headphones', ids);
+  }
+
+  function guardarComoPlaylist(name, emoji, ids) {
     const playlist = {
-      id: newId(), name: `Cola del ${date}`, emoji: 'ic:headphones',
+      id: newId(), name: name.slice(0, 60), emoji,
       color: PLAYLIST_COLORS[Math.floor(Math.random() * PLAYLIST_COLORS.length)],
       trackIds: ids, createdAt: Date.now()
     };
     library.local.push(playlist);
     saveLocalPlaylists();
-    els.queueDialog.close();
+    if (state.view === 'playlists') renderList();
     showToast(`Guardada como «${playlist.name}» (${songsLabel(ids.length)}).`, {
       label: 'Abrir',
       run: () => { npSheet.close(); openPlaylist(`local:${playlist.id}`); }
@@ -15561,6 +15615,7 @@ void main() {
         case 'back': setView('playlists'); break;
         case 'stats-prev': state.statsOffset -= 1; renderList(); break;
         case 'stats-next': state.statsOffset = Math.min(0, state.statsOffset + 1); renderList(); break;
+        case 'camino': abrirCamino(); break;
         case 'resumen': openResumen(Number(target.dataset.value) || undefined); break;
         case 'stats-artist':
         case 'stats-genre':
@@ -15735,6 +15790,10 @@ void main() {
       els.addDialog.close();
       const track = getTrack(addTarget);
       if (track) startRadio(artistKeyOf(track), track);
+    });
+    $('addCamino')?.addEventListener('click', () => {
+      els.addDialog.close();
+      abrirCamino(getTrack(addTarget));
     });
     els.shareColors.addEventListener('click', (event) => {
       const swatch = event.target.closest('[data-color]');
@@ -16204,12 +16263,9 @@ void main() {
       if (!settings.motion) return;
       const button = event.target.closest('.icon-btn, .btn, .tab, .chip, .nav-btn, .recent-card');
       if (!button || button.disabled) return;
-      button.classList.remove('is-pop');
-      void button.offsetWidth;
-      button.classList.add('is-pop');
-    });
-    document.addEventListener('animationend', (event) => {
-      if (event.animationName === 'tap-pop') event.target.classList.remove('is-pop');
+      // v138: con la API de animaciones. Reiniciar una clase obligaba a recalcular la página entera en cada toque
+      button.animate?.({ transform: ['scale(1)', 'scale(.86)', 'scale(1.07)', 'scale(1)'], offset: [0, 0.35, 0.7, 1] },
+        { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
 
     // Sonido: velocidad y fundido al pausar
@@ -22781,10 +22837,12 @@ void main() {
   }
 
   // Bordes de las filas de chips: se desvanecen donde hay más por ver
-  function updateChipFade(row) {
-    const max = row.scrollWidth - row.clientWidth;
-    row.classList.toggle('fade-l', max > 4 && row.scrollLeft > 4);
-    row.classList.toggle('fade-r', max > 4 && row.scrollLeft < max - 4);
+  function updateChipFade(...rows) {
+    // Primero se mide todo y luego se escribe: alternarlo recalculaba la página una vez por fila
+    rows.map((row) => [row, row.scrollWidth - row.clientWidth, row.scrollLeft]).forEach(([row, max, left]) => {
+      row.classList.toggle('fade-l', max > 4 && left > 4);
+      row.classList.toggle('fade-r', max > 4 && left < max - 4);
+    });
   }
 
   /* =========================================================
@@ -23796,7 +23854,11 @@ void main() {
     document.addEventListener('scroll', (event) => {
       if (event.target instanceof Element && event.target.classList.contains('chips')) updateChipFade(event.target);
     }, true);
-    const fadeAll = () => document.querySelectorAll('.chips:not([hidden])').forEach(updateChipFade);
+    let fadePedido = 0;
+    const fadeAll = () => {
+      cancelAnimationFrame(fadePedido);
+      fadePedido = requestAnimationFrame(() => updateChipFade(...document.querySelectorAll('.chips:not([hidden])')));
+    };
     new MutationObserver(fadeAll).observe(els.filterChips, { childList: true });
     if (els.genreChips) new MutationObserver(fadeAll).observe(els.genreChips, { childList: true });
     window.addEventListener('resize', fadeAll);
@@ -24637,12 +24699,38 @@ void main() {
       extrasPedidos = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = cineUrl('extras.min.js');
-        s.onload = () => resolve(window.LiquidExtras({ makeEl, makeButton, svgIcon, showToast, haptic, preguntar, storage }));
+        s.onload = () => resolve(window.LiquidExtras({
+          makeEl, makeButton, svgIcon, showToast, haptic, preguntar, storage,
+          // Para «Camino»
+          canciones: () => state.libraryTracks,
+          sePuede: (t) => isPlayable(t) && !isDisliked(t.id),
+          gusto: (t) => trackAffinity(t),
+          descanso: (t) => recencyFactor(t.id),
+          artistas: artistKeysOf,
+          buscar: (q) => searchTracks(state.libraryTracks, q),
+          titulo: (t) => splitTitle(t.title).main,
+          portada: (t, px) => photoImg(t.thumb, px),
+          duracion: (lista) => formatTotal(lista.reduce((sum, t) => sum + parseDuration(t.duration), 0)),
+          suena: () => state.currentTrack,
+          vigilar: (d) => navHistory.vigilar(d),
+          guardar: (nombre, lista) => guardarComoPlaylist(nombre, 'ic:compass', lista.map((t) => t.id)),
+          // Es una ruta: con el aleatorio puesto perdería el sentido
+          poner: (lista, primera, nombre) => {
+            if (state.shuffle) setShuffle('off');
+            playCollection(lista, primera.id, nombre, 'camino');
+          }
+        }));
         s.onerror = () => { s.remove(); extrasPedidos = null; reject(new Error('No se pudo cargar. Revisa la conexión.')); };
         document.head.append(s);
       });
     }
     return extrasPedidos;
+  }
+
+  // v138: Camino, de una canción a otra. Sale de la que le digas o, sin decir nada, de la que suena
+  function abrirCamino(track = null) {
+    const conEstilo = (t) => (t && !t.atk && t.generos?.length ? t : null);
+    cargarExtras().then(({ camino }) => camino(conEstilo(track), conEstilo(state.currentTrack))).catch((error) => showToast(error.message));
   }
 
   function abrirCine(data, { desde = 0, modesto = false } = {}) {
@@ -24761,7 +24849,12 @@ void main() {
     storage.set(RESUMEN_SEEN, season);
     storage.set(RESUMEN_CINE, season);
     const texto = avisado ? `Tu Año Líquido ${season} ahora es una película. Vuelve a verlo.` : `Tu Año Líquido ${season} ya está aquí.`;
-    setTimeout(() => showToast(texto, { label: 'Verlo', run: () => openResumen(season) }), 2500);
+    setTimeout(() => {
+      // v138: con su tarjeta delante, el aviso decía lo mismo y tapaba Inicio
+      const tarjeta = els.homePanel.querySelector('.rz-invite')?.getBoundingClientRect();
+      if (!avisado && tarjeta?.height && tarjeta.top < window.innerHeight * 0.7 && tarjeta.bottom > 0) return;
+      showToast(texto, { label: 'Verlo', run: () => openResumen(season) });
+    }, 2500);
   }
 
   /* ---------- Tus archivos (v109, F5) ----------
@@ -28045,7 +28138,7 @@ void main() {
     // En el menú + de una canción ATK: créditos y licencia (y sin lo que no aplica)
     decorateAdd(track) {
       const atkTrack = Boolean(track?.atk);
-      [els.addArtist, els.addRadio, els.addShare].forEach((b) => { if (b) b.hidden = atkTrack; });
+      [els.addArtist, els.addRadio, els.addShare, $('addCamino')].forEach((b) => { if (b) b.hidden = atkTrack; });
       let credit = els.addDialog.querySelector('.add-credit');
       if (!credit) {
         credit = makeEl('p', 'sheet-note add-credit');

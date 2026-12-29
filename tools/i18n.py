@@ -49,6 +49,8 @@ def es_texto(t):
         return False
     if re.search(r'https?:|www\.|\.(js|css|json|html|png|jpe?g|webp|mp3|svg)\b|=>|[{}<>|\\]|;\S|\);|\$\{|^#|^\.|^\[|\(\)|&&', t):
         return False
+    if re.match(r'(cubic-bezier|scale|translate[XY]?|rotate)\(|\((hover|pointer|min-|max-|prefers-)', t):  # CSS en JavaScript
+        return False
     if re.fullmatch(r'[a-z0-9_.:/-]+', t):  # claves, rutas, ids
         return False
     if re.fullmatch(r'[A-Z][a-z]+[A-Z]\w*', t) or re.fullmatch(r'[A-Z0-9_]+', t):  # KeyL, CamelCase, CONSTANTES

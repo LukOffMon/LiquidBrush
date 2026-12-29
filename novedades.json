@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "v138",
+      "date": "diciembre 2026",
+      "title": "De una canción a otra",
+      "items": [
+        "Camino, nuevo: elige dos canciones y Liquid te lleva de una a otra cambiando de estilo poco a poco. Está en Inicio y en el menú de cada canción.",
+        "Cambiar de sección responde antes, sobre todo Artistas y Playlists.",
+        "El temporizador se lee bien: se ve qué opción está puesta y los textos caben.",
+        "En la computadora, cada playlist enseña lo principal y guarda el resto en «⋯».",
+        "En el teléfono, los filtros y los botones pequeños son más fáciles de tocar."
+      ]
+    },
+    {
       "version": "v137",
       "date": "diciembre 2026",
       "title": "Abre antes y todo encaja",

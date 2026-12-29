@@ -793,7 +793,9 @@ test.describe('Tu Año Líquido', () => {
     await page.goto('./?cine=0');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await expect(page.locator('.rz-invite.is-live')).toContainText('Tu Año Líquido 2026');
-    await expect(page.locator('.toast')).toContainText('Tu Año Líquido 2026 ya está aquí', { timeout: 6000 });
+    // v138: con la tarjeta delante no hace falta el aviso, que tapaba Inicio
+    await page.waitForTimeout(3500);
+    await expect(page.locator('.toast.is-visible')).toHaveCount(0);
     await page.locator('.rz-invite-btn').click();
     await expect(page.locator('.resumen[open]')).toBeVisible();
     await expect(page.locator('.rz-seg')).toHaveCount(16);
