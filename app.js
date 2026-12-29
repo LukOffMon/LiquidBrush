@@ -9922,7 +9922,10 @@
     art.append(play);
     // El nombre va debajo de la portada, no encima; si el texto ya lo dice («Descubre» · «Descubre semanal»), los artistas
     if (!normalize(sub).includes(normalize(title))) {
-      card.append(art, makeEl('span', 'home-card-title', title), makeEl('span', 'home-card-sub', sub));
+      const subEl = makeEl('span', 'home-card-sub', sub);
+      // El nombre de una lista («Rock Clásico») es suyo: no se traduce
+      if (systemPlaylists().some((pl) => pl.name === sub)) subEl.setAttribute('translate', 'no');
+      card.append(art, makeEl('span', 'home-card-title', title), subEl);
       return card;
     }
     const names = [...new Set(tracks.map((t) => mainArtist(t)).filter(Boolean))].slice(0, 3).join(', ');
