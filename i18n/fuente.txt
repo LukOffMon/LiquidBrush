@@ -581,7 +581,7 @@
 = mi playlist
 = Sin vídeo
 = YouTube no deja reproducir este vídeo aquí
-= El análisis no pudo arrancar
+= El análisis no pudo terminar
 = Buenas madrugadas
 = Buenos días
 = Buenas tardes

@@ -3689,7 +3689,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v141';
+  const APP_VERSION = 'v142';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
