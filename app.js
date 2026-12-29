@@ -764,7 +764,7 @@
     function vestir(el, m) {
       Object.entries(colores(m)).forEach(([k, v]) => el.style.setProperty(`--${k}`, v));
       Object.assign(el.dataset, { mp3Pantalla: m.pantalla, mp3Carcasa: m.carcasa, mp3Letra: m.letra, mp3Fuente: m.fuente, mp3Barra: m.barra,
-        mp3Acabado: m.acabado, mp3Mandos: m.mandos, mp3Tam: m.tam, mp3Lista: m.lista });
+        mp3Acabado: m.acabado, mp3Mandos: m.mandos, mp3Centro: m.centro, mp3Tam: m.tam, mp3Lista: m.lista });
       ['verso', 'sigue', 'reloj', 'album', 'pos', 'lineas', 'vu'].forEach((cosa) => el.classList.toggle(`mp3-sin-${cosa}`, !m[cosa]));
       el.classList.toggle('mp3-caja-oscura', carcasaDe(m).oscura);
     }
@@ -5789,7 +5789,11 @@
       decks.forEach((d) => ['play', 'pause', 'ended'].forEach((ev) => d.addEventListener(ev, () => this.despertar())));
       // La gota se apoya encima del reproductor (su alto cambia con la pantalla)
       const player = document.querySelector('.player');
-      if (player && 'ResizeObserver' in window) new ResizeObserver(() => this.colocar()).observe(player);
+      if (player && 'ResizeObserver' in window) {
+        const ojo = new ResizeObserver(() => this.colocar());
+        ojo.observe(player);
+        ojo.observe(document.querySelector('.topbar-actions')); // «Sin conexión» le quita el sitio
+      }
       this.aplicar();
     },
     ajustes() {
@@ -5870,15 +5874,27 @@
       // Lo transparente del lienzo puede salirse un poco del borde: la gota en sí no.
       // v132: en el teléfono, a la derecha sí se asoma solo a medias: entera tapaba el ♥ y el ＋ de las canciones
       const margen = s * 0.14;
-      this.L = { x0: -margen, x1: window.innerWidth - s + (pantallaMovil() ? s / 2 + 4 : margen), y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen) };
+      const nido = this.nido(top, s);
+      this.L = { x0: -margen, x1: window.innerWidth - s + (pantallaMovil() ? s / 2 + 4 : margen), y0: arriba - margen, y1: Math.max(arriba + s, abajo - s + margen), nido };
+      // La cabecera es sitio de paso (de su nido al dedo); si la sueltas ahí, se queda justo debajo
+      this.L.techo = nido ? Math.min(this.L.y0, nido.y) : this.L.y0;
       this.Lt = t;
+      this.el.classList.toggle('is-nido', Boolean(nido) && !settings.gotaPos);
       return this.L;
     },
-    // Donde descansa si no pasea: donde la fijaste o, de serie, abajo a la derecha encima del reproductor
+    // v140: en el teléfono descansa entera en la cabecera, a la izquierda de tu cuenta, si hay hueco
+    nido(top, s) {
+      if (!pantallaMovil() || !top || top.offsetParent === null) return null;
+      const botones = top.querySelector('.topbar-actions').getBoundingClientRect();
+      const marca = top.querySelector('.brand').getBoundingClientRect();
+      const x = botones.left - 24;
+      return x - 22 < marca.right ? null : { x: x - s / 2, y: botones.top + botones.height / 2 - s / 2 };
+    },
+    // Donde descansa si no pasea: donde la fijaste, en su nido o abajo a la derecha encima del reproductor
     puntoFijo(L) {
       const p = settings.gotaPos;
       if (p) return { x: L.x0 + p.fx * (L.x1 - L.x0), y: L.y0 + p.fy * (L.y1 - L.y0) };
-      return { x: L.x1 - 4, y: L.y1 - 4 };
+      return L.nido || { x: L.x1 - 4, y: L.y1 - 4 };
     },
     colocar() {
       if (!this.el) return;
@@ -5891,7 +5907,7 @@
         this.puesta = true;
       }
       this.x = clamp(this.x, L.x0, L.x1);
-      this.y = clamp(this.y, L.y0, L.y1);
+      this.y = clamp(this.y, L.techo, L.y1);
       this.pintarPos();
     },
     pintarPos() {
@@ -6564,7 +6580,7 @@
     // ¿Hay un control debajo de ese sitio? Mira el centro y las cuatro esquinas
     tapa({ x, y }) {
       return [[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].some(([i, j]) => document.elementsFromPoint(x + this.tam * i, y + this.tam * j)
-        .some((e) => e.matches('.icon-btn, .btn, .chip, .tab, .play-btn, .home-card-play, input, select')));
+        .some((e) => e.matches('.icon-btn, .btn, .chip, .tab, .play-btn, .home-card-play, .artist-name, .home-card-title, .pl-card-name, input, select')));
     },
     // Movimiento: arrastrada (muelle al dedo), soltada (inercia y frenado), paseando o quieta en su sitio
     mover(t, dt) {
@@ -6589,9 +6605,9 @@
         const parada = this.meta && Math.hypot(this.meta.x - this.x, this.meta.y - this.y) < 8;
         const estorba = parada && t > (this.mirar || 0) && (this.mirar = t + 1000) && this.tapa(this);
         if (!this.meta || t > this.metaHasta || estorba) {
-          // No se para encima de un botón (tapaba corazones y ＋): prueba unos cuantos sitios
+          // No se para encima de un botón ni de un nombre: prueba unos cuantos sitios y, si no hay, se va al margen
           for (let i = 0; i < 8; i++) {
-            this.meta = { x: L.x0 + Math.random() * (L.x1 - L.x0), y: L.y0 + Math.random() * (L.y1 - L.y0) };
+            this.meta = { x: i < 7 ? L.x0 + Math.random() * (L.x1 - L.x0) : L.x1, y: L.y0 + Math.random() * (L.y1 - L.y0) };
             if (!this.tapa(this.meta)) break;
           }
           this.metaHasta = t + 8000 + Math.random() * 7000;
@@ -6615,7 +6631,7 @@
       const choca = (v) => { this.temblor = Math.max(this.temblor, Math.min(1, Math.abs(v) / 700)); return -v * 0.4; };
       if (this.x < L.x0) { this.x = L.x0; if (this.vx < 0) this.vx = choca(this.vx); }
       if (this.x > L.x1) { this.x = L.x1; if (this.vx > 0) this.vx = choca(this.vx); }
-      if (this.y < L.y0) { this.y = L.y0; if (this.vy < 0) this.vy = choca(this.vy); }
+      if (this.y < L.techo) { this.y = L.techo; if (this.vy < 0) this.vy = choca(this.vy); }
       if (this.y > L.y1) { this.y = L.y1; if (this.vy > 0) this.vy = choca(this.vy); }
       this.pintarPos();
       // Al ir rápido suelta gotitas por detrás, que vuelven a juntarse con ella
@@ -15536,8 +15552,9 @@ void main() {
     });
 
     // Barra de progreso: clic o arrastre (ratón y táctil)
+    let desde = 0; // dónde estaba la canción al empezar a arrastrar
     els.progress.addEventListener('input', () => {
-      if (!state.isSeeking) haptic(6);
+      if (!state.isSeeking) { haptic(6); desde = els.audio.currentTime || 0; }
       state.isSeeking = true;
       const value = Number(els.progress.value);
       updateProgressUI(value, getDuration());
@@ -15545,9 +15562,25 @@ void main() {
     els.progress.addEventListener('change', () => {
       const value = Number(els.progress.value);
       state.isSeeking = false;
-      if (state.currentTrack) seekTo(value);
+      if (state.currentTrack) { menisco(desde, value); seekTo(value); }
       haptic(12);
     });
+    // v140, el menisco: al soltar, la barra deja una colita líquida que se recoge en el punto nuevo
+    const cola = makeEl('i', 'menisco');
+    cola.setAttribute('aria-hidden', 'true');
+    els.progress.parentElement.append(cola);
+    function menisco(de, a) {
+      const ancho = els.progress.clientWidth - 14; // el pulgar mide 14 px y no se sale de la barra
+      const px = ((a - de) / (getDuration() || Infinity)) * ancho;
+      if (Math.abs(px) < 12 || reducedMotion() || document.documentElement.matches('.no-motion, .lite')) return;
+      const largo = Math.sign(px) * Math.min(28, Math.abs(px));
+      const x = 7 + (a / getDuration()) * ancho;
+      // Mide 1 px y crece hacia el lado del que viene (escala negativa si avanzas)
+      cola.animate([
+        { transform: `translateX(${x}px) scaleX(${-largo})`, opacity: 0.85 },
+        { transform: `translateX(${x}px) scaleX(0)`, opacity: 0 },
+      ], { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
 
     // Conexión
     window.addEventListener('online', () => { updateOnlineStatus(true); setTimeout(() => resumeDownloads(), 1500); });

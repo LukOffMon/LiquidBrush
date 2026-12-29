@@ -49,3 +49,23 @@ test('la gota no se queda parada encima de un botón', async ({ page }, info) =>
   });
   await expect.poll(encima, { timeout: 20000 }).toBe(false);
 });
+
+test('el menisco: al soltar la barra sale una cola hacia el lado del que vienes, y no con menos movimiento', async ({ page }) => {
+  await abrir(page, './?view=library');
+  const mover = () => page.evaluate(() => {
+    const barra = document.getElementById('progress');
+    const audio = document.querySelector('audio');
+    Object.defineProperty(audio, 'duration', { configurable: true, value: 200 });
+    barra.max = 200;
+    barra.value = 120;
+    barra.dispatchEvent(new Event('input', { bubbles: true }));
+    barra.dispatchEvent(new Event('change', { bubbles: true }));
+    const a = document.querySelector('.menisco').getAnimations()[0];
+    return a ? a.effect.getKeyframes()[0].transform : null;
+  });
+  await page.locator('#trackList .track-main').first().click();
+  expect(await mover()).toMatch(/scaleX\(-\d/);
+  await abrir(page, './?view=library', { motion: false });
+  await page.locator('#trackList .track-main').first().click();
+  expect(await mover()).toBeNull();
+});
