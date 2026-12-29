@@ -15,7 +15,10 @@ const FILES = [
   { src: 'ano.js', out: 'ano.min.js', loader: 'js' },
   { src: 'ano.css', out: 'ano.min.css', loader: 'css' },
   // v128: el editor del banner y el juego del MP3, que se cargan al usarlos
-  { src: 'extras.js', out: 'extras.min.js', loader: 'js' }
+  { src: 'extras.js', out: 'extras.min.js', loader: 'js' },
+  // v141: el análisis de cada canción (Worker) y el modo a pantalla completa que lo usa
+  { src: 'partitura.js', out: 'partitura.min.js', loader: 'js' },
+  { src: 'materia.js', out: 'materia.min.js', loader: 'js' }
 ];
 // Git en Windows puede dejar CRLF en la copia de trabajo y LF en Linux (CI): la huella se calcula sin \r
 const huella = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);

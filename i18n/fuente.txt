@@ -581,6 +581,7 @@
 = mi playlist
 = Sin vídeo
 = YouTube no deja reproducir este vídeo aquí
+= El análisis no pudo arrancar
 = Buenas madrugadas
 = Buenos días
 = Buenas tardes
@@ -1688,6 +1689,7 @@
 = Letra a pantalla completa
 = Bucle A–B (principio, final, quitar)
 = Modo coche
+= Materia: la canción hecha metal
 = Atrás / adelante 5 s
 = Mayús + ← →
 = Canción anterior / siguiente
@@ -2098,6 +2100,10 @@
 = Pon una canción para marcar el bucle.
 = El final del bucle va al menos 1 s después del principio.
 = Bucle quitado.
+= Pon una canción para verla hecha metal.
+= Este navegador no puede dibujar Materia. Te abro la letra grande.
+= El dispositivo necesitó la memoria gráfica y cerró Materia. La música sigue.
+= No se pudo abrir Materia. Revisa la conexión y vuelve a intentarlo.
 = Pon una canción para ver su letra en grande.
 = Tu cola
 = Estilo del escenario
@@ -2265,6 +2271,8 @@
 = ¡Los tienes todos!
 = Ver hitos
 = Más formas de escuchar
+= Materia: la canción hecha metal, a pantalla completa (V)
+= Materia
 = Letra a pantalla completa (K)
 = Letra en una ventana flotante, encima de las demás apps
 = Letra flotante
@@ -2302,6 +2310,8 @@
 = Elige una canción
 = No hay canciones con ese nombre en Liquid.
 = Liquid no sabe el estilo de una de las dos. Prueba con otra canción.
+= Sin WebGL 2
+= El dibujo no se pudo preparar
 = Cuando algo te gusta, te quedas. Un artista marcó tu año como nadie.
 = Si no aparece en un minuto, revisa Spam o Promociones
 = y márcalo como
@@ -2530,6 +2540,7 @@
 ~ «{1}» creada con {2}{3}.
 ~ {1} canciones de «{2}»
 ~ Velocidad: {1}×
+~ url("data:image/svg+xml,{1}")
 ~ «{1}»{2}. Viene de fuera de tu biblioteca.
 ~ Seguimos con {1}: «{2}».
 ~ Una sorpresa: «{1}»{2}.

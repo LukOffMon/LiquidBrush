@@ -581,6 +581,7 @@ Voltar
 minha playlist
 Sem vídeo
 O YouTube não deixa tocar este vídeo aqui
+
 Boa madrugada
 Bom dia
 Boa tarde
@@ -1688,6 +1689,7 @@ Uma música aleatória
 Letra em tela cheia
 Loop A–B (início, fim, remover)
 Modo carro
+Materia: a música feita metal
 Voltar / avançar 5 s
 Shift + ← →
 Música anterior / próxima
@@ -2098,6 +2100,10 @@ A rádio é ao vivo: não há loop.
 Toque uma música para marcar o loop.
 O fim do loop deve ficar pelo menos 1 s depois do início.
 Loop removido.
+Toque uma música para vê-la feita metal.
+Este navegador não consegue desenhar Materia. Abrindo a letra grande.
+O aparelho precisou da memória gráfica e fechou Materia. A música continua.
+Não foi possível abrir Materia. Verifique a conexão e tente de novo.
 Toque uma música para ver a letra grande.
 Sua fila
 Estilo do palco
@@ -2265,6 +2271,8 @@ Ainda não há nenhum: o primeiro chega com sua primeira música.
 Você tem todos!
 Ver marcos
 Mais formas de ouvir
+Materia: a música feita metal, em tela cheia (V)
+Materia
 Letra em tela cheia (K)
 Letra numa janela flutuante, por cima dos outros apps
 Letra flutuante
@@ -2302,6 +2310,8 @@ Chega a
 Escolha uma música
 Não há músicas com esse nome no Liquid.
 O Liquid não sabe o estilo de uma das duas. Tente outra música.
+
+
 Quando algo te pega, você fica. Um artista marcou seu ano como ninguém.
 Se não aparecer em um minuto, confira Spam ou Promoções
 e marque como
@@ -2530,6 +2540,7 @@ Pedir as que faltam ({1})
 «{1}» criada com {2}{3}.
 {1} músicas de «{2}»
 Velocidade: {1}×
+
 «{1}»{2}. Vem de fora da sua biblioteca.
 Seguimos com {1}: “{2}”.
 Uma surpresa: «{1}»{2}.

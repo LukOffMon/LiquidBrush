@@ -249,12 +249,13 @@ void main() {
       if (this.de !== s.partitura) { this.de = s.partitura; this.escenas = formaciones(s.partitura); }
       const hacia = (n, meta, sube, baja) => { this[n] += (meta - this[n]) * (1 - Math.exp(-dt / (meta > this[n] ? sube : baja))); };
       const k = s.sonando ? 1 : 0;
-      const vivo = this.calma ? 0.25 : 1;
-      hacia('graves', s.graves * k * vivo, 0.03, 0.22);
-      hacia('medios', s.medios * k * vivo, 0.18, 0.5);
-      hacia('agudos', s.agudos * k * (this.calma ? 0 : 1), 0.02, 0.12);
+      // Menos movimiento: una sola postura, sin girar ni seguir al dedo
+      if (this.calma) { Object.assign(this, { energia: 0.6, abre: 0.5 }); return; }
+      hacia('graves', s.graves * k, 0.03, 0.22);
+      hacia('medios', s.medios * k, 0.18, 0.5);
+      hacia('agudos', s.agudos * k, 0.02, 0.12);
       hacia('energia', s.energia * k, 0.12, 0.6);
-      if (s.golpe && k && !this.calma) { this.golpe = 1; this.edad = 0; }
+      if (s.golpe && k) { this.golpe = 1; this.edad = 0; }
       this.golpe *= Math.exp(-dt / 0.16);
       this.edad += dt;
       const escena = this.escenas.findLast?.((x) => x.desde <= s.segundo) ?? this.escenas[0];
@@ -264,15 +265,15 @@ void main() {
       this.abre = limitar(this.abre + this.vAbre * dt, 0, 1.15);
       hacia('corona', escena?.corona || 0, 0.9, 0.9);
       [0, 1].forEach((i) => { this.mira[i] += (this.meta[i] - this.mira[i]) * (1 - Math.exp(-dt / 0.35)); });
-      this.t += dt * (this.calma ? 0.3 : 0.35 + 0.9 * this.energia);
+      this.t += dt * (0.35 + 0.9 * this.energia);
     }
 
     // En pausa y ya asentado no hay nada nuevo que dibujar
-    get quieto() { return this.golpe < 0.004 && this.energia < 0.01 && this.abre < 0.01 && Math.abs(this.vAbre) < 0.01; }
+    get quieto() { return this.calma || this.golpe < 0.004 && this.energia < 0.01 && this.abre < 0.01 && Math.abs(this.vAbre) < 0.01; }
   }
 
   /* ---------- La ventana ---------- */
-  // app: lo que presta app.js. { sonido(), pista(), linea(), alternar(), saltar(±1), ir(segundo), total(), dibujarForma(canvas), t, icono, vigilar, alCerrar, calma, modesto }
+  // app: lo que presta app.js. { sonido(), pista(), linea(), alternar(), saltar(±1), ir(segundo), total(), vestir(caja), reloj, icono, vigilar, alCerrar, alFallar, calma, modesto }
   function abrir(app) {
     const { makeEl, makeButton } = app;
     const d = makeEl('dialog', 'materia');
@@ -293,9 +294,9 @@ void main() {
     arriba.append(datos, cerrar);
     const verso = makeEl('p', 'materia-verso');
     const barra = makeEl('div', 'materia-barra');
-    const forma = makeEl('canvas', 'materia-forma');
+    const forma = makeEl('i', 'silueta');
     forma.setAttribute('aria-hidden', 'true');
-    const rango = Object.assign(document.createElement('input'), { type: 'range', min: '0', step: 'any', className: 'materia-rango' });
+    const rango = Object.assign(document.createElement('input'), { type: 'range', min: '0', step: 'any', className: 'range' });
     rango.setAttribute('aria-label', 'Progreso de la canción');
     const caja = makeEl('div', 'materia-progreso');
     caja.append(forma, rango);
@@ -316,7 +317,7 @@ void main() {
     let texto = null;
     let ultimoGesto = performance.now();
     let arrastra = false;
-    let segundoPintado = -1;
+    let vestida;
 
     const despertar = () => {
       ultimoGesto = performance.now();
@@ -353,10 +354,9 @@ void main() {
     function pintarBarra(s) {
       const total = app.total();
       if (!arrastra) { rango.max = String(total || 1); rango.value = String(s.segundo); }
-      const seg = Math.floor(s.segundo * 4);
-      if (seg === segundoPintado && !arrastra) return;
-      segundoPintado = seg;
-      app.dibujarForma(forma, arrastra ? Number(rango.value) : s.segundo);
+      const clave = `${pista?.id}${s.partitura ? ':real' : ''}`;
+      if (clave !== vestida) { vestida = clave; app.vestir(caja); }
+      caja.style.setProperty('--fill', `${((Number(rango.value) / Number(rango.max)) * 100).toFixed(2)}%`);
       rango.setAttribute('aria-valuetext', app.reloj(Number(rango.value)));
     }
 
@@ -368,17 +368,18 @@ void main() {
       const dt = Math.min(0.05, ms / 1000);
       const s = app.sonido();
       const nueva = app.pista();
-      if (nueva && nueva.id !== pista?.id) { segundoPintado = -1; cambiarPista(nueva); }
+      if (nueva && nueva.id !== pista?.id) cambiarPista(nueva);
       const linea = app.linea();
       if (linea !== texto) cambiarVerso(linea);
       if (s.sonando !== sonaba) { sonaba = s.sonando; app.icono(play, s.sonando ? 'pause' : 'play'); }
       cuerpo.avanzar(dt, s);
       motor.mezcla = Math.min(1, motor.mezcla + dt / 1.2);
       const alto = lienzo.clientHeight > lienzo.clientWidth;
-      motor.dibujar(Object.assign(cuerpo, { centro: alto ? [0.5, 0.6] : [0.5, 0.57], tam: alto ? 0.34 : 0.27 }));
+      // En calma la imagen es fija: solo se repinta con la portada nueva o al tocar o cambiar de tamaño
+      if (!app.calma || motor.mezcla < 1 || ahora - ultimoGesto < 1500) motor.dibujar(Object.assign(cuerpo, { centro: alto ? [0.5, 0.6] : [0.57, 0.56], tam: alto ? 0.36 : 0.35 }));
       pintarBarra(s);
       if (s.sonando) {
-        if (antes && ms < 200) motor.ajustar(ms);
+        if (ms < 200) motor.ajustar(ms);
         // Los mandos se retiran solos: queda la música. Con el teclado dentro de ellos, no
         if (ahora - ultimoGesto > 3500 && !arrastra && !d.querySelector(':focus-visible')) d.classList.add('is-solo');
       } else d.classList.remove('is-solo');
@@ -396,7 +397,7 @@ void main() {
     });
     d.addEventListener('focusin', despertar);
     rango.addEventListener('input', () => { arrastra = true; despertar(); });
-    rango.addEventListener('change', () => { arrastra = false; segundoPintado = -1; app.ir(Number(rango.value)); despertar(); });
+    rango.addEventListener('change', () => { arrastra = false; app.ir(Number(rango.value)); despertar(); });
     d.addEventListener('keydown', (event) => {
       despertar();
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -405,7 +406,7 @@ void main() {
       if (event.code === 'ArrowRight') { event.preventDefault(); if (event.shiftKey) app.saltar(1); else app.ir(app.sonido().segundo + 5); }
       if (event.code === 'ArrowLeft') { event.preventDefault(); if (event.shiftKey) app.saltar(-1); else app.ir(app.sonido().segundo - 5); }
     });
-    lienzo.addEventListener('webglcontextlost', (event) => { event.preventDefault(); d.close(); app.alFallar(); });
+    lienzo.addEventListener('webglcontextlost', (event) => { event.preventDefault(); if (d.open) { d.close(); app.alFallar(); } });
     document.addEventListener('visibilitychange', despertar);
     addEventListener('resize', despertar);
     d.addEventListener('close', () => {
@@ -421,7 +422,7 @@ void main() {
     // El foco en el lienzo, no en un botón: así los mandos se pueden retirar
     d.tabIndex = -1;
     d.focus({ preventScroll: true });
-    cuadro(performance.now());
+    despertar(); // no cuadro(): el foco ya pudo pedir uno, y serían dos bucles
     return { cerrar: () => d.close(), despertar, motor, cuerpo };
   }
 

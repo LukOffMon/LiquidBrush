@@ -581,6 +581,7 @@ Back
 my playlist
 No video
 YouTube doesn't allow this video to play here
+
 Good early morning
 Good morning
 Good afternoon
@@ -1688,6 +1689,7 @@ A random song
 Full-screen lyrics
 A–B loop (start, end, clear)
 Car mode
+Materia: the song turned to metal
 Back / forward 5 s
 Shift + ← →
 Previous / next song
@@ -2098,6 +2100,10 @@ The radio is live: no loop.
 Play a song to set the loop.
 The loop end must be at least 1 s after the start.
 Loop cleared.
+Play a song to see it turned to metal.
+This browser can't draw Materia. Opening the big lyrics instead.
+Your device needed its graphics memory and closed Materia. The music keeps playing.
+Couldn't open Materia. Check your connection and try again.
 Play a song to see its lyrics big.
 Your queue
 Stage style
@@ -2265,6 +2271,8 @@ None yet: the first one comes with your first song.
 You've got them all!
 See milestones
 More ways to listen
+Materia: the song turned to metal, full screen (V)
+Materia
 Full-screen lyrics (K)
 Lyrics in a floating window, on top of other apps
 Floating lyrics
@@ -2302,6 +2310,8 @@ To
 Pick a song
 No songs with that name in Liquid.
 Liquid doesn't know the style of one of them. Try another song.
+
+
 When you like something, you stay. One artist marked your year like no one else.
 If it doesn't show up within a minute, check Spam or Promotions
 and mark it as
@@ -2530,6 +2540,7 @@ Request the missing ones ({1})
 «{1}» created with {2}{3}.
 {1} songs from «{2}»
 Speed: {1}×
+
 “{1}”{2}. It comes from outside your library.
 More {1}: “{2}”.
 A surprise: “{1}”{2}.

@@ -13200,3 +13200,110 @@ html:not(.ultra) .mp3-juego { display: none; }
   /* Modo MP3: las pestañas caben enteras («Agregar» salía cortada) */
   .ultra .library .tabs.tabs .tab.tab { padding-inline: 9px; letter-spacing: 0.02em; }
 }
+
+/* =========================================================
+   v141: la canción se ve
+   ========================================================= */
+/* La silueta: la barra de progreso con la forma de la canción (máscara --forma; al avanzar solo cambia --fill) */
+.silueta { display: none; }
+.hay-forma > .silueta {
+  display: block;
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 22px;
+  transform: translateY(-50%);
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), color-mix(in srgb, var(--text) 24%, transparent) var(--fill, 0%));
+  -webkit-mask: var(--forma) center / 100% 100% no-repeat;
+  mask: var(--forma) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.hay-forma > .range { position: relative; }
+.hay-forma > .range::-webkit-slider-runnable-track { background: none; }
+.hay-forma > .range::-moz-range-track,
+.hay-forma > .range::-moz-range-progress { background: none; }
+@media (max-width: 860px) {
+  body.np-open .hay-forma > .silueta { height: 34px; }
+  /* La barrita del mini reproductor mide 3 px: ahí no cabe una forma */
+  body:not(.np-open) .progress-wrap > .silueta { display: none; }
+  body:not(.np-open) .progress-wrap.hay-forma > .range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-hover) var(--fill)); }
+  body:not(.np-open) .progress-wrap.hay-forma > .range::-moz-range-track { background: var(--surface-hover); }
+  body:not(.np-open) .progress-wrap.hay-forma > .range::-moz-range-progress { background: var(--accent); }
+}
+@media (forced-colors: active) { .hay-forma > .silueta { forced-color-adjust: none; background: linear-gradient(to right, Highlight var(--fill, 0%), GrayText var(--fill, 0%)); } }
+
+/* Materia: el metal ocupa la pantalla; encima solo el nombre, el verso y la canción entera como hilo */
+.materia {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #050507;
+  color: #fff;
+  overflow: hidden;
+  outline: none;
+  --text: #fff;
+  --accent: #fff;
+}
+.materia::backdrop { background: #050507; }
+.materia-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.materia-arriba,
+.materia-barra {
+  position: absolute;
+  left: max(clamp(20px, 3.4vw, 56px), env(safe-area-inset-left));
+  right: max(clamp(20px, 3.4vw, 56px), env(safe-area-inset-right));
+  display: flex;
+  transition: opacity var(--t-suave);
+}
+.materia-arriba { top: calc(clamp(16px, 3vw, 40px) + env(safe-area-inset-top)); align-items: flex-start; justify-content: space-between; gap: 24px; }
+.materia-datos { min-width: 0; }
+.materia-titulo { margin: 0; font-family: var(--song-font); font-size: var(--l-7); font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.materia-artista { margin: 4px 0 0; color: rgba(255, 255, 255, .7); font-size: var(--l-4); }
+.materia .icon-btn { flex: none; width: 48px; height: 48px; color: #fff; background: transparent; border-color: transparent; box-shadow: none; }
+.materia-barra { bottom: calc(clamp(16px, 3vw, 40px) + env(safe-area-inset-bottom)); align-items: center; gap: clamp(16px, 3vw, 48px); }
+.materia-progreso { position: relative; flex: 1; display: flex; align-items: center; min-width: 0; height: 48px; }
+.materia-progreso.hay-forma > .silueta { height: 40px; }
+.materia-progreso > .range { height: 48px; --fill: inherit; }
+.materia-mandos { display: flex; align-items: center; gap: 4px; }
+.materia .materia-play .icon { width: 32px; height: 32px; }
+.materia-verso {
+  position: absolute;
+  left: max(clamp(20px, 3.4vw, 56px), env(safe-area-inset-left));
+  bottom: calc(clamp(96px, 9vw, 150px) + env(safe-area-inset-bottom));
+  width: min(56vw, 15ch);
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--song-font);
+  font-size: clamp(2.5rem, 5.2vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow: 0 1px 24px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+.materia-verso > span { display: block; padding-block: .06em .14em; }
+.materia-verso:has(.es-larga) { width: min(56vw, 22ch); font-size: clamp(1.75rem, 3.4vw, 3.5rem); }
+:root:not(.no-motion) .materia-verso > span { animation: materia-verso var(--t-muelle) var(--ease-fluid); }
+@keyframes materia-verso { from { transform: translateY(100%); } }
+.materia.is-solo { cursor: none; }
+.materia.is-solo :is(.materia-arriba, .materia-barra) { opacity: 0; pointer-events: none; }
+@media (max-width: 860px) {
+  .materia-barra { flex-direction: column; align-items: stretch; gap: 8px; }
+  .materia-mandos { justify-content: space-between; }
+  .materia-progreso { flex: none; }
+  .materia-verso { width: auto; right: 20px; bottom: calc(172px + env(safe-area-inset-bottom)); }
+  .materia-verso:has(.es-larga) { width: auto; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .materia-barra { flex-direction: row; align-items: center; }
+  .materia-progreso { flex: 1; }
+  .materia-verso { bottom: 84px; font-size: clamp(1.5rem, 9vh, 2.5rem); }
+}
+@media (prefers-reduced-motion: reduce) { .materia-verso > span { animation: none; } }
+.ultra .plus-materia { display: none; }

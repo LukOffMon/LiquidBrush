@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "v141",
+      "date": "diciembre 2026",
+      "title": "La canción se ve",
+      "items": [
+        "Materia, nuevo: la canción hecha metal líquido a pantalla completa. Refleja su portada, el bombo lo golpea y cambia de forma en cada parte. Está en Sonando y con la tecla V.",
+        "La barra de la canción ahora tiene su forma: se ve dónde está el estribillo antes de llegar.",
+        "Las barras de Sonando y la gota se mueven con lo que de verdad suena.",
+        "Transiciones DJ: si dos canciones llevan un ritmo parecido, sus golpes caen juntos durante la mezcla."
+      ]
+    },
+    {
       "version": "v140",
       "date": "diciembre 2026",
       "title": "Primero, la música",
