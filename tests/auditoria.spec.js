@@ -136,6 +136,8 @@ test('LB-13: Favoritas vacía no ofrece reproducir nada', async ({ page }) => {
 
 test('LB-20: la cola se reordena con botones y el foco sigue a la canción', async ({ page }) => {
   await abrir(page, { vista: 'library' });
+  // El audio se queda cargando: si falla, la app salta de canción y la cola cambia a mitad de la prueba
+  await page.route(/r2\.dev/, () => {});
   await page.locator('.track').first().waitFor();
   await page.locator('[data-action="play-view"]').first().click();
   await page.keyboard.press('q');
@@ -232,3 +234,14 @@ for (const vista of ['library', 'playlists', 'favorites', 'lab']) {
     expect(malos).toEqual([]);
   });
 }
+
+test('LB-10: la vista de antes solo vuelve en la carga siguiente, no en una visita posterior', async ({ page }) => {
+  await abrir(page, { vista: 'library' });
+  // Nota pendiente y una carga que se corta antes de usarla
+  await page.evaluate(() => sessionStorage.setItem('liquidbrush:volver', JSON.stringify({ vista: 'stats' })));
+  await page.goto('./?view=home', { waitUntil: 'commit' });
+  await page.waitForFunction(() => sessionStorage.getItem('liquidbrush:volver') === null);
+  await page.goto('./?view=library');
+  await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
+  await expect(page.locator('#trackList .track').first()).toBeVisible();
+});

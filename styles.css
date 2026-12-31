@@ -13200,7 +13200,7 @@ html:not(.ultra) .mp3-juego { display: none; }
 @media (min-width: 961px) {
   :root:not(.ultra) .now-playing .cover-wrap.cover-wrap { max-width: min(340px, 31vh); }
   /* Modo MP3: las pestañas caben enteras («Agregar» salía cortada) */
-  .ultra .library .tabs.tabs .tab.tab { padding-inline: 9px; letter-spacing: 0.02em; }
+  .ultra .library .tabs.tabs .tab.tab { padding-inline: 6px; letter-spacing: 0.02em; }
 }
 
 /* =========================================================

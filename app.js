@@ -1820,10 +1820,18 @@
     showToast('Guardado. Se aplicará la próxima vez que abras Liquid, para no cortar la música.', { label: 'Aplicar ahora', run: recargar });
   }
 
+  // Se lee y se borra al arrancar: vale solo para esta carga (si no, una visita posterior acababa en la vista de antes)
+  const volverA = (() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(VOLVER));
+      sessionStorage.removeItem(VOLVER);
+      return v;
+    } catch { return null; }
+  })();
   function volverDondeEstaba() {
-    let v = null;
-    try { v = JSON.parse(sessionStorage.getItem(VOLVER)); sessionStorage.removeItem(VOLVER); } catch { /* nada guardado */ }
-    if (!v) return;
+    const v = volverA;
+    if (!v || v.hecho) return;
+    v.hecho = true;
     if (!LAB_MODE) {
       if (v.vista === 'playlist' && getPlaylist(v.playlist)) openPlaylist(v.playlist);
       else if (v.vista === 'artist' && getArtist(v.artista)) openArtist(v.artista);
@@ -3748,7 +3756,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v143';
+  const APP_VERSION = 'v144';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
