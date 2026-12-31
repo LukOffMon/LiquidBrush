@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v144",
+      "date": "diciembre 2026",
+      "title": "Cada cosa en su sitio",
+      "items": [
+        "Al cambiar de idioma o de diseño vuelves a donde estabas, y solo esa vez.",
+        "En el modo MP3 las pestañas caben enteras en más computadoras."
+      ]
+    },
+    {
       "version": "v143",
       "date": "diciembre 2026",
       "title": "Más claro y más tuyo",

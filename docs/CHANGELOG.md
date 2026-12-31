@@ -2,6 +2,12 @@
 
 Los cambios que nota quien escucha están en `novedades.json`, que es lo que enseña la app. Aquí va lo técnico.
 
+## v144
+
+- La nota `liquidbrush:volver` se lee y se borra al arrancar. Antes podía sobrevivir a una carga cortada y cambiar la vista de una visita posterior.
+- Menos margen en las pestañas del modo MP3: con las letras de Linux sobraban 13 px a 1440.
+- La prueba de la cola ya no depende de que el audio cargue.
+
 ## v143
 
 Auditoría del 30-dic-2026. El estado de cada punto está en `docs/AUDITORIA-2026-12-30.md`.
