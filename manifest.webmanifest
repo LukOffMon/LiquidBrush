@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Liquid",
   "short_name": "Liquid",
-  "description": "Música que se derrite: tu reproductor web personal, gratis y sin anuncios.",
+  "description": "Música que se derrite: tu reproductor web personal, gratis y sin anuncios propios.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "./",
@@ -77,7 +77,7 @@
     {
       "name": "Lab",
       "short_name": "Lab",
-      "url": "./lab.html",
+      "url": "./?view=lab",
       "icons": [
         {
           "src": "icon-192.png",

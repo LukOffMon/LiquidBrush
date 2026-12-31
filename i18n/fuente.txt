@@ -35,7 +35,7 @@
 = Artistas
 = Favoritas
 = Stats
-= Radio
+= Emisoras
 = Lab
 = Agregar
 = Escuchadas hace poco
@@ -219,8 +219,8 @@
 = Búsqueda
 = Si algo no está en Liquid, se busca fuera y llega marcado
 = Fuera de Liquid
-= Solo sin anuncios
-= No usar YouTube al pegar un enlace.
+= Solo fuentes sin anuncios
+= Sin YouTube, ni al buscar ni al pegar un enlace: su reproductor puede poner anuncios. Liquid no pone ninguno.
 = Más de búsqueda
 = Ocultar repetidas de fuera
 = Lo que ya tienes en Liquid no sale otra vez desde fuera.
@@ -281,6 +281,10 @@
 = ¿Qué trae?
 = Luego
 = Actualizar
+= Volver a Liquid
+= Liquid Lab
+= Tu laboratorio de mezclas
+= Combina estilos, artistas y canciones, y ajusta cuánto quieres descubrir. Lo que guardes aparece en tu Liquid como una playlist más, y «Escuchar» te lleva a Liquid con la mezcla sonando.
 = use strict
 = iPhone (iOS)
 = iPad (iPadOS)
@@ -393,9 +397,12 @@
 = Error
 = Enter
 = Desconectada. Sus canciones salen de la Biblioteca.
+= Una parte del catálogo no respondió y faltan canciones. Se volverá a pedir la próxima vez que abras Liquid.
 = Sin título
 = Artista desconocido
 = Biblioteca vacía
+= Guardado. Se aplicará la próxima vez que abras Liquid, para no cortar la música.
+= Aplicar ahora
 = Mezcla de Lab
 = Sin sesión, tus playlists viven solo en este navegador. Inicia sesión para no perderlas.
 = sin IndexedDB
@@ -521,6 +528,27 @@
 = 1 playlist
 = Todavía no está en ninguna playlist
 = Tuya
+= Disco
+= Auriculares
+= Llama
+= Luna
+= Burbujas
+= Corazón
+= Destello
+= Estrella
+= Rayo
+= Ojo
+= Ola
+= Matraz
+= Nota musical
+= Radio
+= Paleta
+= Micrófono
+= Gema
+= Gris
+= Celeste
+= Amarillo
+= Naranja
 = Editar playlist
 = Sin portada
 = Sin portada: mosaico con las portadas de sus canciones
@@ -540,7 +568,9 @@
 = Aún no tienes playlists propias. Crea una nueva para empezar.
 = Ya está aquí
 = Copia de seguridad descargada.
+= Ese archivo es demasiado grande para ser una copia de Liquid (máximo 10 MB).
 = Formato no válido
+= Importar
 = No había playlists nuevas en el archivo.
 = Ese archivo no es una copia de seguridad de Liquid.
 = Spotify
@@ -607,7 +637,6 @@
 = Reggaetón
 = Dance y EDM
 = House
-= Disco
 = Pop latino
 = Funk
 = Club y jersey
@@ -803,8 +832,10 @@
 = Guardar como playlist en tu Liquid
 = Guardar como playlist
 = Guardar en Liquid
+= Todavía no hay canciones que hayas escuchado, así que Lab completó la mezcla con nuevas.
 = Si te gusta…
 = Elige un artista y te decimos a quién escuchar después.
+= Escribe un artista…
 = Artista que te gusta
 = · nuevo para ti
 = No encontramos artistas parecidos todavía.
@@ -812,6 +843,7 @@
 = Cada estilo que elijas suma canciones de fuera de Liquid. Entran como «nuevas»: «Descubrimiento» decide cuántas.
 = No hay canciones para esa combinación (¿sin conexión o todo escuchado?).
 = Mezcla
+= Quitada de la mezcla.
 = Playlist base
 = Playlist de la comunidad
 = Solo en este dispositivo
@@ -834,7 +866,6 @@
 = Ver en cuadrícula
 = Ver en lista
 = Importar una playlist de Spotify, Apple Music, YouTube u otra app
-= Importar
 = Restaurar una copia de seguridad de Liquid
 = Descargar una copia de seguridad de tus playlists
 = Recuperar playlists borradas
@@ -937,7 +968,7 @@
 = Canciones
 = En la letra
 = Mejor resultado
-= No verificado
+= Autor sin confirmar
 = Siguiendo ·
 = Búsquedas recientes
 = Borrar todo
@@ -958,12 +989,12 @@
 = Pedir esta canción
 = Tienes música en tu laptop.
 = Fijadas
+= Mis playlists
+= Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.
 = Playlists de la comunidad
 = Playlists añadidas para todos.
 = Playlists base
 = Mantén pulsada una playlist (o clic derecho) para fijarla arriba.
-= Mis playlists
-= Sin sesión, se guardan solo en este navegador y se pierden si borras la caché o los datos del sitio. Para no perderlas, basta con iniciar sesión.
 = Para ti
 = Hay 1 playlist oculta
 = La biblioteca está vacía por ahora.
@@ -986,6 +1017,8 @@
 = Escuchada
 = Aún no la has escuchado
 = Quitar de favoritos
+= El cambio solo vale en esta sesión: el navegador no pudo guardarlo.
+= Exportar
 = Desde Favoritas
 = Desde tu Biblioteca
 = Esa canción ya está sonando.
@@ -1235,6 +1268,7 @@
 = Enviando código…
 = Entrando…
 = Cancelamos el borrado programado de tu cuenta.
+= Tu cuenta se borrará en 7 días. Si vuelves a entrar antes, se cancela.
 = Perfil guardado.
 = Sin cuenta. Puedes entrar cuando quieras desde Ajustes.
 = Mostrar contraseña
@@ -1494,7 +1528,6 @@
 = Menú
 = Sonando
 = Recientes
-= Emisoras
 = Radio en directo
 = Esta canción
 = Al acabar la canción
@@ -1570,9 +1603,6 @@
 = Normales
 = Amplias
 = Partes del modo MP3
-= ¿Dónde vas a usar Liquid?
-= Parece que estás aquí
-= Acomodamos botones, listas y gestos a tu pantalla. Se cambia cuando quieras en Ajustes → Apariencia.
 = Bienvenido a Liquid
 = miles de canciones
 = Biblioteca y búsqueda
@@ -1710,6 +1740,7 @@
 = Pulsa una tecla…
 = Atajos de teclado
 = Restaurar las de siempre
+= Usar letras, números y símbolos como atajos
 = Funcionan en cualquier vista, salvo mientras escribes. Toca una tecla para cambiarla por otra.
 = Fijos
 = Atajos de siempre restaurados.
@@ -1991,7 +2022,7 @@
 = Lo-fi
 = Lo más fuerte
 = Sesiones y directos largos
-= Sin «No verificado»
+= Autor confirmado
 = Filtrar los resultados de fuera de Liquid
 = ATK hoy
 = Lo que más suena esta semana
@@ -2024,15 +2055,15 @@
 = sesiones y temas de DJs y productores
 = grabaciones libres y de dominio público, sobre todo clásica
 = Entendido
-= Con ATK encendido, cuando algo no está en Liquid el buscador lo encuentra en millones de canciones abiertas y legales, elige la mejor versión y la reproduce aquí, con portadas de Liquid.
+= Cuando algo no está en Liquid, el buscador lo busca en fuentes abiertas, elige la versión que mejor encaja y la reproduce aquí, con portadas de Liquid.
 = Lo que suena en ATK viene de:
-= Cada canción es de su autor y conserva su licencia: la ves en «Créditos» dentro del menú + de la canción. ATK nunca se mezcla con las playlists de Liquid, los mixes ni las radios. Las canciones ATK no se descargan ni se comparten con enlace.
+= Cada canción es de su autor y conserva su licencia: la ves en «Créditos» dentro del menú + de la canción. Las playlists base son solo de Liquid; en Inicio, en las mezclas de Lab y en tus playlists puede haber canciones de fuera, siempre con la marca «Fuera de Liquid». Si algo solo está en YouTube, suena con su reproductor oficial, que puede poner anuncios: se apaga en Ajustes con «Solo fuentes sin anuncios».
 = ver original
 = licencia Creative Commons
 = licencia de su autor
 = su autor
-= No verificado: la subió alguien de la comunidad del Internet Archive; su origen y sus derechos no están confirmados.
-= No verificado: la subió una cuenta que no es la oficial del artista; puede ser una copia, un remix o un cover.
+= Autor sin confirmar: la subió alguien de la comunidad del Internet Archive; su origen y sus derechos no están confirmados.
+= Autor sin confirmar: la subió una cuenta que no es la oficial del artista; puede ser una copia, un remix o un cover.
 = (ver licencia)
 = Solo fuentes sin anuncios: YouTube queda fuera.
 = YouTube vuelve a sonar con su reproductor oficial.
@@ -2089,6 +2120,7 @@
 = La gota, en silencio
 = Sin ecualizar
 = Nada guardado
+= Solo sin anuncios
 = Liquid y fuera de Liquid
 = Nada oculto
 = Guarda lo que escuchas
@@ -2180,7 +2212,6 @@
 = Festival propio
 = Enciclopedia
 = Tres colores
-= Paleta
 = Arcoíris
 = Todos los colores
 = Primer corazón
@@ -2371,6 +2402,9 @@
 = Passkeys
 = Entra sin contraseña con la huella, la cara o el PIN de tu dispositivo. Nadie más puede usarla: la llave nunca sale de tu teléfono.
 = Crear una passkey en este dispositivo
+= Borrar mi cuenta
+= Se cierra tu sesión en todos los dispositivos y la cuenta se borra en 7 días. Si vuelves a entrar antes, se cancela. Lo guardado en este dispositivo no se toca.
+= Tu contraseña
 = miembro desde
 = Tu perfil y tus amigos
 = Sincronización
@@ -2380,7 +2414,10 @@
 = Cerrar sesión en los demás
 = Borrar también lo guardado en este dispositivo (útil en un teléfono prestado)
 = Cerrar sesión
-= Cambiar correo y borrar la cuenta llegan en las próximas versiones.
+= Tus datos
+= Descargar playlists y favoritas
+= Cerrar sesión no borra nada de tu cuenta. Para borrarla, cambiar el correo o pedir una copia completa, escribe desde el correo de tu cuenta al contacto de Ajustes → Ayuda. Por ahora se hace a mano.
+= Qué se borra
 = Tu ADN musical · viaja contigo
 = Opcional: guarda favoritas, playlists y escucha para tenerlas en todos tus dispositivos. Sin cuenta, todo sigue funcionando y se guarda solo en este navegador.
 = Música del resumen: activada
@@ -2444,6 +2481,7 @@
 ~ Géneros: {1}
 ~ dentro de {1}
 ~ inicial:#7a5c{1}
+~ Sin respuesta en {1} s
 ~ HTTP {1}
 ~ Bearer {1}
 ~ La laptop respondió {1}
@@ -2524,6 +2562,7 @@
 ~ Quitaste «{1}» de {2}.
 ~ {1} de la lista que estás viendo
 ~ «{1}» descargada como .m3u.
+~ Esta copia trae {1} playlists y {2} favoritas. Se suman a lo que ya tienes.
 ~ Importadas {1} playlist{2}.
 ~ Liquid no entra en tu cuenta de {1}. {2}
 ~ Buscando 0 de {1}…
@@ -2595,6 +2634,7 @@
 ~ {1} día{2} seguidos
 ~ Así escuchas según {1}. Cambia con lo que pongas.
 ~ Quitar {1}
+~ {1} canciones
 ~ Descubrimiento · {1}
 ~ Mezclando: {1}
 ~ Receta · {1}
@@ -2609,6 +2649,7 @@
 ~ {1} anterior
 ~ {1} siguiente
 ~ Papelera ({1})
+~ {1} no disponibles ahora. Siguen guardadas en la playlist y vuelven cuando responda su fuente.
 ~ Reproducir solo las {1} que aún no has escuchado
 ~ Lo que te falta · {1}
 ~ {1} canciones están
@@ -2650,6 +2691,8 @@
 ~ · lo escuchaste {1} {2}
 ~ {1} en Liquid{2}
 ~ · {1} escucha{2}
+~ Dejar de seguir a {1}
+~ Seguir a {1}
 ~ Acerca de los artistas · {1}
 ~ Artista · {1}{2}
 ~ Canción · {1}
@@ -2684,6 +2727,8 @@
 ~ Playlist · {1}
 ~ Al final de la cola: {1}
 ~ Sonará a continuación: {1}
+~ Subir {1} en la cola
+~ Bajar {1} en la cola
 ~ Quitar {1} de la cola
 ~ {1} · {2} · {3} por delante{4}
 ~ …y {1} más
@@ -2721,6 +2766,7 @@
 ~ {1} · lo que te falta
 ~ {1} añadidas a «{2}».
 ~ Playlist creada: «{1}».
+~ Ahora es la número {1} de la cola.
 ~ Quitada de la cola: «{1}».
 ~ Las {1} playlists ocultas vuelven a verse.
 ~ ¿Quitar las {1} playlists base? Solo cambia para ti y sus canciones siguen en la Biblioteca. Estarán {2} días en la Papelera; después vuelven con «Restablecer».
@@ -2825,10 +2871,10 @@
 ~ Modelo guardado: {1}
 ~ mp3Tab-{1}
 ~ mp3Sec-{1}
-~ {1} canciones
 ~ Tu música en un solo lugar: {1} listas para sonar. Te enseñamos lo principal en 30 segundos.
 ~ Curva del ecualizador: {1}
 ~ La app se cerró sola {1} {2}
+~ Versión: {1} · {2}
 ~ Dispositivo: {1}
 ~ Navegador: {1}
 ~ Pantalla: {1}×{2} · tema {3}
@@ -2961,7 +3007,7 @@
 ~ {1} Radio de {2}
 ~ Emisoras con «{1}»
 ~ {1} emisoras
-~ {1} de todo el mundo, sin cortes. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.
+~ {1} de todo el mundo, en directo. Elige una y cambia de emisora con «siguiente», también desde la pantalla de bloqueo.
 ~ {1} kbps
 ~ Quitar {1} de tus emisoras
 ~ Guardar {1} en tus emisoras

@@ -129,7 +129,8 @@ test('la app enlaza la bienvenida en su idioma desde «Conoce Liquid»', async (
     }, idioma);
     await ctx.route(/api\.audius\.co|archive\.org|api\.jamendo\.com|hearthis\.at|api\.openverse\.org/, (r) => r.abort());
     const page = await ctx.newPage();
-    await page.goto('./?view=home');
+    await page.goto('./?cuenta=entrar');
+    await page.locator('#cuentaDialog [data-ir="bienvenida"]').first().click();
     const enlace = page.locator(`.cuenta-conoce-card[href$="/${ruta}"]`);
     await expect(enlace).toHaveCount(1, { timeout: 15000 });
     await expect(enlace).toContainText(texto);

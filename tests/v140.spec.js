@@ -34,9 +34,9 @@ test('Inicio: el nombre de cada mezcla va debajo de la portada y no se repite', 
   });
 });
 
-test('la gota no se queda parada encima de un botón', async ({ page }, info) => {
+test('la gota que pasea no se queda parada encima de un botón', async ({ page }, info) => {
   test.skip(info.project.name !== 'escritorio', 'en el teléfono va por el borde');
-  await abrir(page, './?view=library');
+  await abrir(page, './?view=library', { gotaPasea: true });
   await page.locator('.gota').waitFor();
   // Le quitan el sitio: se pone un botón justo debajo de ella y tiene que apartarse
   await page.waitForTimeout(1500);

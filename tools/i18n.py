@@ -234,6 +234,7 @@ def textos_de_html_en_js(lista):
 def extraer():
     html = Html()
     html.feed(leer(RAIZ / 'index.html'))
+    html.feed(leer(RAIZ / 'lab.html'))
     js = leer(RAIZ / 'app.js') + '\n' + leer(RAIZ / 'extras.js') + '\n' + leer(RAIZ / 'materia.js')
     literales, crudas = escanear(js)
     # Una plantilla sin huecos es una cadena más

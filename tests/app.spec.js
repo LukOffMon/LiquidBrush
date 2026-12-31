@@ -212,7 +212,7 @@ test('los botones de reproducir de la playlist y del reproductor cambian a la ve
   const wav = silentWav();
   await page.route(/r2\.dev/, (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: wav }));
   await page.goto('./?view=playlists');
-  await page.locator('.pl-card').first().click();
+  await page.locator('.pl-card:not(.pl-card-new)').first().click();
   const viewPlay = page.locator('.view-play').first();
   await viewPlay.click();
   await expect(page.locator('body')).toHaveClass(/is-playing/);
@@ -287,13 +287,14 @@ test('el aleatorio deja al final lo recién escuchado', async ({ page }) => {
   expect(queued.filter((id) => recent.includes(id)).length).toBeLessThanOrEqual(1);
 });
 
-test('la cuenta sale primero, se puede rechazar y Ajustes ofrece iniciar sesión', async ({ page }) => {
+test('la cuenta se abre a petición, se puede rechazar y Ajustes ofrece iniciar sesión', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('prueba-cuenta-nueva', '1');
     if (!sessionStorage.getItem('ya-cargo')) { localStorage.removeItem('liquidbrush:cuenta-ofrecida'); sessionStorage.setItem('ya-cargo', '1'); }
   });
-  await page.goto('./');
+  await page.goto('./?cuenta=entrar');
   await expect(page.locator('#cuentaDialog')).toBeVisible();
+  await page.locator('#cuentaDialog [data-ir="bienvenida"]').first().click();
   await expect(page.locator('#cuentaBody')).toContainText('Tu música, en todos tus dispositivos');
   // v108: la primera lleva a la bienvenida (hola/); las otras siete, a la review
   await expect(page.locator('.cuenta-conoce-card')).toHaveCount(8);
@@ -353,23 +354,6 @@ test('cuenta: avisa de Spam antes de enviar el código (alta, entrar y recuperar
   await expect(page.locator('[data-form="entrar"] .cuenta-aviso')).toContainText('Spam');
   await page.locator('[data-cuenta="ir"][data-ir="recuperar"]').click();
   await expect(page.locator('[data-form="recuperar"] .cuenta-aviso')).toContainText('Spam');
-});
-
-test('primera visita: al cerrar la cuenta no se encadena el tutorial', async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem('prueba-cuenta-nueva', '1');
-    if (!sessionStorage.getItem('ya-cargo')) {
-      localStorage.removeItem('liquidbrush:cuenta-ofrecida');
-      localStorage.removeItem('liquidbrush:tour');
-      sessionStorage.setItem('ya-cargo', '1');
-    }
-  });
-  await page.goto('./');
-  await expect(page.locator('#cuentaDialog')).toBeVisible();
-  await page.locator('[data-cuenta="sin-cuenta"]').click();
-  await expect(page.locator('#cuentaDialog')).toBeHidden();
-  await page.waitForTimeout(1200);
-  await expect(page.locator('#tourDialog')).toBeHidden();
 });
 
 test('sin reproducir no se pide la letra a LRCLIB', async ({ page }) => {
@@ -501,12 +485,7 @@ test.describe('detección de dispositivo, sistema y navegador', () => {
       await page.goto('./');
       await expect(page.locator('#libCount')).not.toHaveText('0');
       for (const view of ['home', 'lab', 'stats']) {
-        const enLab = page.url().includes('lab.html');
         await page.evaluate((v) => document.querySelector(`.nav-btn[data-nav="${v}"], .tab[data-view="${v}"]`)?.click(), view);
-        // Lab es otra página (lab.html): al entrar y al salir se espera a que termine de cargar antes de medir
-        if (view === 'lab') await page.waitForURL(/lab\.html/);
-        else if (enLab) await page.waitForURL((url) => !url.pathname.endsWith('lab.html'));
-        await page.waitForLoadState('load');
         await page.waitForTimeout(300);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${view} a ${width} px`).toBeLessThanOrEqual(0);
       }
@@ -516,20 +495,16 @@ test.describe('detección de dispositivo, sistema y navegador', () => {
 });
 
 test.describe('Liquid Lab: sitio aparte', () => {
-  test('tocar Lab en Liquid lleva a lab.html, sin reproductor', async ({ page }) => {
+  test('tocar Lab en Liquid lo abre dentro, sin cambiar de página ni quitar el reproductor', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await page.evaluate(() => document.querySelector('.nav-btn[data-nav="lab"], .tab[data-view="lab"]').click());
-    await expect(page).toHaveURL(/lab\.html$/);
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'lab');
-    await expect(page.locator('.lab-hero')).toBeVisible();
     await expect(page.locator('[data-lab-action="recipe"]').first()).toBeVisible();
-    await expect(page.locator('.player')).toBeHidden();
-    await expect(page.locator('.bottom-nav')).toBeHidden();
-    await expect(page.locator('#cuentaDialog')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveAttribute('data-mode', 'lab');
+    await expect(page).not.toHaveURL(/lab\.html/);
     // El acceso directo de la app instalada también
     await page.goto('./?view=lab');
-    await expect(page).toHaveURL(/lab\.html$/);
+    await expect(page.locator('[data-lab-action="recipe"]').first()).toBeVisible();
   });
 
   test('«Guardar en Liquid» crea la playlist y vuelve a Liquid con ella abierta', async ({ page }) => {
@@ -1060,7 +1035,7 @@ test.describe('v66: 15 ideas', () => {
     await expect(page.locator('.home-streak')).toContainText('6 días seguidos');
     await expect(page.locator('.home-taste')).toHaveCount(0);
     await page.evaluate(() => document.querySelector('.tab[data-view="playlists"]').click());
-    await page.locator('.pl-card, .playlist-card').first().click();
+    await page.locator('.pl-card:not(.pl-card-new)').first().click();
     await expect(page.locator('.pl-progress-text')).toContainText(`Has escuchado 40 de ${pl.trackIds.length}`);
     await expect(page.locator('.pl-unheard')).toContainText(`Lo que te falta · ${pl.trackIds.length - 40}`);
     await pulsar(page, '.pl-unheard');
@@ -1367,7 +1342,7 @@ test.describe('v68: Liquid ATK', () => {
     await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('liquidbrush:atk-tracks') || '{}')).length)).toBeGreaterThan(0);
     await page.goto('./?view=favorites');
     await expect(page.locator('#trackList .track .atk-mark').first()).toBeVisible();
-    // Un artista de Liquid: las subidas sin verificar con su nombre salen, pero «No verificado»
+    // Un artista de Liquid: las subidas sin verificar con su nombre salen, pero «Autor sin confirmar»
     // (desde la Biblioteca: en escritorio, buscar dentro de Favoritas solo filtra las favoritas)
     await page.goto('./?view=library');
     await expect(page.locator('#libCount')).not.toHaveText('0');
@@ -1376,9 +1351,9 @@ test.describe('v68: Liquid ATK', () => {
     await expect(page.locator('.atk-owned-note')).toContainText('que ya tienes');
     await page.locator('.atk-owned-flip').click();
     const impostor = page.locator('.atk-list .track', { hasText: 'Radiohead - Creep' });
-    await expect(impostor.locator('.atk-unverified')).toHaveText('No verificado');
+    await expect(impostor.locator('.atk-unverified')).toHaveText('Autor sin confirmar');
     await impostor.locator('[data-action="add"]').click();
-    await expect(page.locator('.add-credit')).toContainText('No verificado');
+    await expect(page.locator('.add-credit')).toContainText('Autor sin confirmar');
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
@@ -1451,7 +1426,7 @@ test.describe('v70: Liquid ATK sin límites', () => {
     await expect(page.locator('.atk-more')).toHaveCount(0);
   });
 
-  test('Archive: las subidas de la comunidad entran, pero «No verificado»', async ({ page }) => {
+  test('Archive: las subidas de la comunidad entran, pero «Autor sin confirmar»', async ({ page }) => {
     await page.route(/archive\.org\/advancedsearch/, (route) => route.fulfill({ json: { response: { numFound: 1, docs: [{ identifier: 'comunidad1', downloads: 50 }] } } }));
     await page.route(/archive\.org\/metadata\//, (route) => route.fulfill({ json: {
       metadata: { title: 'Disco Subido', creator: 'Grupo Comunitario', mediatype: 'audio', collection: ['opensource_audio', 'community'] },
@@ -1461,7 +1436,7 @@ test.describe('v70: Liquid ATK sin límites', () => {
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await page.fill('#searchInput', 'cancion comunitaria');
     const row = page.locator('.atk-list .track', { hasText: 'Canción Comunitaria' });
-    await expect(row.locator('.atk-unverified')).toHaveText('No verificado');
+    await expect(row.locator('.atk-unverified')).toHaveText('Autor sin confirmar');
     await row.locator('[data-action="add"]').click();
     await expect(page.locator('.add-credit')).toContainText('comunidad del Internet Archive');
   });
@@ -1499,7 +1474,7 @@ test.describe('v72: Hearthis, Openverse y Radio', () => {
     await expect(page.locator('#libCount')).not.toHaveText('0');
     if (isPhone(page)) await page.locator('.nav-btn[data-nav="radio"]').click();
     else await page.locator('.tab[data-view="radio"]').click();
-    await expect(page.locator('.view-title')).toHaveText('Radio');
+    await expect(page.locator('.view-title')).toHaveText('Emisoras');
     // Las emisoras HLS se quedan fuera (no suenan en todos los navegadores)
     await expect(page.locator('.radio-grid .radio-card')).toHaveCount(3);
     await expect(page.locator('.view-eyebrow')).toContainText('emisoras en directo');
@@ -2091,8 +2066,8 @@ test.describe('v80: parche de estabilidad', () => {
 test.describe('v82: playlists sin tirones al bajar', () => {
   test('repintar una playlist larga no la recorta ni mueve el scroll', async ({ page }) => {
     await page.goto('./?view=playlists');
-    await expect(page.locator('.pl-card').first()).toBeVisible();
-    await page.evaluate(() => document.querySelector('.pl-card').click());
+    await expect(page.locator('.pl-card:not(.pl-card-new)').first()).toBeVisible();
+    await page.evaluate(() => document.querySelector('.pl-card:not(.pl-card-new)').click());
     await expect(page.locator('#trackList .track').first()).toBeVisible();
     // Bajar hasta que haya muchas filas pintadas
     for (let i = 0; i < 6; i++) {

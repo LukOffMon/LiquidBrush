@@ -43,8 +43,8 @@ La cuenta vive en un servidor propio de Liquid (un Worker de Cloudflare). Guarda
 
 - **Borrar en el dispositivo:** «Cerrar sesión» con «Borrar también lo guardado en este dispositivo», o borrar los datos del sitio en el navegador.
 - **Cerrar sesiones:** en «Tu cuenta › Dispositivos conectados», uno a uno o todos a la vez.
-- **Borrar la cuenta:** todavía no hay botón en la app. Mientras tanto, pídelo por correo y se borra a mano. Se van tu perfil, tus amistades, tus datos de música y tus sesiones. Si eras la dueña de una playlist colaborativa, se borra para todos.
-- **Una copia de tus datos:** también por correo, mientras no haya botón de exportar.
+- **Borrar la cuenta:** en «Tu cuenta › Tus datos», con tu contraseña. Se cierran todas tus sesiones y la cuenta se borra a los 7 días; volver a entrar antes lo cancela. Si no ves el botón, pídelo por correo y se borra a mano. Se van tu perfil, tus amistades, tus datos de música y tus sesiones. Si eras la dueña de una playlist colaborativa, se borra para todos.
+- **Una copia de tus datos:** playlists y favoritas se descargan en «Tu cuenta › Tus datos». La copia completa, con el historial, se pide por correo.
 
 ## Contacto
 

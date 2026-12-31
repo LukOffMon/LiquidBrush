@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "v143",
+      "date": "diciembre 2026",
+      "title": "Más claro y más tuyo",
+      "items": [
+        "Liquid abre directo en la música: sin preguntas antes de empezar.",
+        "Lab ya vive dentro de Liquid. La mezcla que no guardaste sigue ahí al volver, también si cambias el idioma.",
+        "Tus playlists salen primero, y si alguna canción no está disponible te lo dice.",
+        "En la cola hay botones para subir y bajar canciones, además de arrastrar.",
+        "En el teléfono, «Agregar» está dentro de Biblioteca y la barra de abajo respira. Las radios en directo ahora se llaman «Emisoras».",
+        "Los artistas sin foto propia llevan sus iniciales, y la gota se queda quieta si no le pides pasear."
+      ]
+    },
+    {
       "version": "v142",
       "date": "diciembre 2026",
       "title": "Pestañas en su sitio",

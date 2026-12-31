@@ -6,7 +6,7 @@
    - Los MP3 descargados desde la app viven en AUDIO_CACHE y se
      reproducen desde ahí (con soporte de rangos para poder adelantar).
    ========================================================= */
-const VERSION = 'v142';
+const VERSION = 'v143';
 const SHELL_CACHE = `liquidbrush-shell-${VERSION}`;
 const DATA_CACHE = 'liquidbrush-data';
 const AUDIO_CACHE = 'liquidbrush-audio';
@@ -15,8 +15,8 @@ const SHELL = [
   './',
   'index.html',
   'lab.html',
-  'styles.min.css?v=143',
-  'app.min.js?v=146',
+  'styles.min.css?v=144',
+  'app.min.js?v=147',
   'favicon.png',
   'logo.png',
   'manifest.webmanifest',
@@ -28,6 +28,7 @@ const SHELL = [
 
 // Listas de canciones (~2 MB): se guardan aparte y sin bloquear. Antes iban en SHELL y, si una sola
 // fallaba (red lenta, bucket caído), cache.addAll rechazaba entera y la actualización no se instalaba.
+// Con plazo: una que se queda colgada tampoco puede frenar la instalación (se pedirá al usarla).
 const DATA_FILES = [
   'tracks.json',
   'musica/pepper.json',
@@ -60,7 +61,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
       .then((cache) => cache.addAll(SHELL.map(fresh))
-        .then(() => Promise.allSettled(DATA_FILES.map((file) => cache.add(fresh(file))))))
+        .then(() => Promise.allSettled(DATA_FILES.map((file) => cache.add(new Request(file, { cache: 'reload', signal: AbortSignal.timeout?.(60000) }))))))
   );
   // No se activa sola: la app avisa «Hay una versión nueva» y la aplica al pulsar Actualizar
 });
