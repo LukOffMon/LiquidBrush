@@ -56,8 +56,8 @@
   --r-l: 22px;
   --r-pill: 999px;
   /* Letra: 12, 13, 14, 15, 16, 18, 20, 24, 28, 40 y 52 px */
-  --l-1: 0.75rem;
-  --l-2: 0.8125rem;
+  --l-1: 0.8125rem;
+  --l-2: 0.84375rem;
   --l-3: 0.875rem;
   --l-4: 0.9375rem;
   --l-5: 1rem;
@@ -2436,8 +2436,8 @@ body.is-playing .eq span {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 18px;
-  margin: 0;
+  height: 24px;
+  margin: -3px 0;
   background: transparent;
   cursor: pointer;
   touch-action: none;
@@ -3651,8 +3651,8 @@ textarea {
    ========================================================= */
 :root {
   --glass-tint: var(--surface);
-  --glass-alpha: 48%;
-  --glass-alpha-soft: 34%;
+  --glass-alpha: 72%;
+  --glass-alpha-soft: 60%;
   --glass-blur: 26px;
   --glass-sat: 175%;
   --glass-edge: rgba(255, 255, 255, 0.24);
@@ -3663,8 +3663,8 @@ textarea {
 }
 
 [data-theme="minimal"] {
-  --glass-alpha: 62%;
-  --glass-alpha-soft: 50%;
+  --glass-alpha: 78%;
+  --glass-alpha-soft: 68%;
   --glass-edge: rgba(255, 255, 255, 0.85);
   --glass-edge-low: rgba(0, 0, 0, 0.06);
   --glass-sheen: rgba(255, 255, 255, 0.55);
@@ -4065,6 +4065,15 @@ textarea {
   box-shadow: inset 0 0 0 1px var(--glass-edge, transparent), var(--shadow);
 }
 
+.artist-initials {
+  display: inline-grid;
+  place-items: center;
+  background: hsl(var(--tono) 45% 34%);
+  color: #fff;
+  font-size: var(--l-8);
+  font-weight: 700;
+}
+
 .artist-photo-wrap {
   position: relative;
   display: inline-block;
@@ -4422,6 +4431,12 @@ textarea {
 }
 
 .queue-handle .icon { width: 20px; height: 20px; }
+.queue-move { flex-shrink: 0; width: 36px; height: 36px; }
+.queue-move[data-mover="1"] .icon { transform: rotate(180deg); }
+.queue-move:disabled { opacity: 0.3; }
+/* En un teléfono estrecho, al editar importa más leer el título que ver la portada */
+@media (max-width: 480px) { .queue-list.is-editing .queue-play img { display: none; } }
+.shortcuts-off { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .queue-list.is-editing .queue-item { position: relative; }
 
 .queue-foot {
@@ -5991,7 +6006,7 @@ textarea {
 
 /* Liquid Lab en el teléfono: recetas a una columna (a dos, las palabras largas se partían) */
 @media (max-width: 460px) {
-  [data-mode="lab"] .lab-recipes { grid-template-columns: minmax(0, 1fr); }
+  .lab-recipes { grid-template-columns: minmax(0, 1fr); }
 }
 
 .lab-back { display: none; }
@@ -11124,7 +11139,6 @@ body.is-radio #lyricsBtn {
 
 /* ---------- Agregar música (v135; antes «Copiar») ---------- */
 .tab-copiar .icon { width: 16px; height: 16px; }
-@media (max-width: 860px) { .tab-copiar { display: none; } }
 .copiar-texto { width: 100%; min-height: 84px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface-2); color: var(--text); font: inherit; font-size: var(--l-4); line-height: 1.45; resize: vertical; outline: none; }
 .copiar-texto:focus, .copiar .lab-search:focus { border-color: var(--accent); }
 .copiar .lab-search { max-width: none; }
@@ -11190,8 +11204,6 @@ body.is-radio #lyricsBtn {
   .agregar-modo strong { font-size: var(--l-2); }
   .agregar-modo span { display: none; }
 }
-/* Seis botones en la barra de abajo: que «Biblioteca» quepa entera */
-.bottom-nav:has(> .nav-btn:nth-child(6)) .nav-btn { flex: 1 1 auto; min-width: 44px; font-size: var(--l-1); padding-inline: 0; letter-spacing: -0.01em; }
 
 /* v112: el menú ya no esconde pestañas. Donde hay sitio, todas a la vista (en dos filas si hace falta);
    en el móvil sigue deslizándose, sin cortar la pestaña activa */
@@ -12013,10 +12025,10 @@ body.is-radio #lyricsBtn {
   /* Buscar: en Inicio, Biblioteca, Artistas y Favoritas. Lo demás tiene su propio contenido arriba */
   body:is([data-vista="playlist"], [data-vista="artist"], [data-vista="playlists"], [data-vista="stats"], [data-vista="lab"], [data-vista="copiar"], [data-vista="radio"]):not(.search-mode) .library-head .search { display: none; }
 
-  /* Pestañas: las de tu música y solo ahí; Inicio, Radio, Lab y Copiar ya están en la barra de abajo */
+  /* Pestañas: las de tu música y solo ahí; Inicio, Emisoras y Lab ya están en la barra de abajo */
   .library .tabs.tabs { padding: 0; gap: 4px; border: 0; background: none; box-shadow: none; -webkit-mask-image: none; mask-image: none; }
-  body:not([data-vista="library"], [data-vista="playlists"], [data-vista="artists"], [data-vista="favorites"], [data-vista="stats"]) .library .tabs.tabs { display: none; }
-  .tabs .tab:is([data-view="home"], [data-view="radio"], [data-view="lab"], [data-view="copiar"]) { display: none; }
+  body:not([data-vista="library"], [data-vista="playlists"], [data-vista="artists"], [data-vista="favorites"], [data-vista="stats"], [data-vista="copiar"]) .library .tabs.tabs { display: none; }
+  .tabs .tab:is([data-view="home"], [data-view="radio"], [data-view="lab"]) { display: none; }
   .library .tabs .tab.tab { position: relative; flex: 1 0 auto; min-height: 44px; padding: 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--l-3); }
   .tabs .tab .count { display: none; }
   .library .tabs .tab.tab.is-active { color: var(--text); font-weight: 750; text-decoration: none; }
@@ -12261,13 +12273,6 @@ body.is-radio #lyricsBtn {
 /* =========================================================
    v122 · ¿Teléfono o PC? (la primera vez, y en Ajustes → Apariencia)
    ========================================================= */
-.ep { width: min(560px, calc(100vw - 28px)); max-width: none; padding: 0; border: 1px solid var(--border); border-radius: var(--r-l); background: var(--bg-2); color: var(--text); overflow: hidden; }
-.ep[open] { animation: ep-entra var(--t-suave) var(--ease-rebote); }
-.ep::backdrop { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-@keyframes ep-entra { from { opacity: 0; transform: translateY(26px) scale(.95); } }
-.ep-cuerpo { display: grid; gap: 12px; padding: 32px 26px 26px; text-align: center; }
-.ep-titulo { margin: 0; font-family: var(--title-font); font-size: var(--l-8); line-height: 1.15; text-wrap: balance; }
-.ep-texto { margin: 0 auto 10px; max-width: 40ch; color: var(--text-muted); line-height: 1.5; }
 .ep-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ep-tarjeta {
   display: grid;
@@ -12303,10 +12308,6 @@ body.is-radio #lyricsBtn {
 .es-auto .ep-portada { height: 34px; }
 .ep-linea:nth-of-type(3) { width: 72%; }
 .ep-linea:nth-of-type(4) { width: 86%; }
-.ep[open] .ep-linea { animation: ep-linea var(--t-suave) calc(.35s + var(--n, 0) * 90ms) var(--ease-toque) backwards; transform-origin: left; }
-.ep .ep-linea:nth-of-type(3) { --n: 1; }
-.ep .ep-linea:nth-of-type(4) { --n: 2; }
-.ep[open] .ep-barra { animation: ep-linea 2.4s .7s var(--ease-toque) backwards; }
 @keyframes ep-linea { from { transform: scaleX(0); } }
 .setting.es-tarjetas { padding-bottom: 6px; }
 .setting.es-tarjetas select { display: none; }
@@ -13308,3 +13309,15 @@ html:not(.ultra) .mp3-juego { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .materia-verso > span { animation: none; } }
 .ultra .plus-materia { display: none; }
+
+/* Lo que se toca mide al menos 24 px, sin mover lo de alrededor */
+.list-info-pedir, .time[role="button"], button.np-eyebrow { min-height: 24px; margin-block: -3px; }
+
+/* Buscar en la computadora: la cabecera de la Biblioteca (ordenar, reproducir todo) no va delante de los resultados */
+body.search-mode #viewHead { display: none; }
+
+/* Teléfono: «Agregar» siempre a la vista al final de las pestañas, aunque la fila se deslice */
+@media (max-width: 860px) {
+  .library .tabs .tab.tab-copiar { position: sticky; right: 0; flex: none; width: 44px; padding: 0; overflow: hidden; background: var(--bg); font-size: 0; }
+  .tab-copiar .icon { width: 20px; height: 20px; margin: 0; }
+}

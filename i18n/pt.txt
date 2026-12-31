@@ -35,7 +35,7 @@ Início
 Artistas
 Favoritas
 
-
+Emissoras
 
 Adicionar
 Ouvidas recentemente
@@ -219,8 +219,8 @@ Liquid como um player de bolso: tela de texto, nada se mexe, o mínimo de bateri
 Busca
 Se algo não está no Liquid, é buscado fora e chega marcado
 Fora do Liquid
-Só sem anúncios
-Não usar o YouTube ao colar um link.
+Só fontes sem anúncios
+Sem YouTube, nem ao buscar nem ao colar um link: o player dele pode mostrar anúncios. O Liquid não mostra nenhum.
 Mais busca
 Ocultar repetidas de fora
 O que você já tem no Liquid não aparece de novo de fora.
@@ -281,6 +281,10 @@ Atualize para ter as últimas melhorias. Você continua de onde parou.
 O que traz?
 Depois
 Atualizar
+Voltar ao Liquid
+Liquid Lab
+Seu laboratório de mixes
+Combine estilos, artistas e músicas e ajuste o quanto quer descobrir. O que você salvar aparece no seu Liquid como mais uma playlist, e «Ouvir» leva você ao Liquid com o mix tocando.
 
 
 
@@ -393,9 +397,12 @@ Na fila
 Erro
 
 Desconectado. As músicas dele saem da Biblioteca.
+Uma parte do catálogo não respondeu e faltam músicas. Será pedida de novo na próxima vez que você abrir o Liquid.
 Sem título
 Artista desconhecido
 Biblioteca vazia
+Salvo. Será aplicado na próxima vez que você abrir o Liquid, para não cortar a música.
+Aplicar agora
 Mix do Lab
 Sem conta, suas playlists vivem só neste navegador. Entre para não perdê-las.
 sem IndexedDB
@@ -521,6 +528,27 @@ Suas mais ouvidas
 1 playlist
 Ainda não está em nenhuma playlist
 Sua
+Disco
+Fones de ouvido
+Chama
+Lua
+Bolhas
+Coração
+Brilho
+Estrela
+Raio
+Olho
+Onda
+Frasco
+Nota musical
+
+Paleta
+Microfone
+Gema
+Cinza
+Azul-claro
+Amarelo
+Laranja
 Editar playlist
 Sem capa
 Sem capa: mosaico com as capas das músicas
@@ -540,7 +568,9 @@ Ver o download
 Você ainda não tem playlists próprias. Crie uma nova para começar.
 Já está aqui
 Backup baixado.
+Esse arquivo é grande demais para ser uma cópia do Liquid (máximo de 10 MB).
 Formato inválido
+Importar
 Não havia playlists novas no arquivo.
 Esse arquivo não é um backup do Liquid.
 
@@ -606,7 +636,6 @@ Dream pop e shoegaze
 Eletrônica
 Reggaeton
 Dance e EDM
-
 
 Pop latino
 
@@ -803,8 +832,10 @@ Adicionar o mix à fila
 Salvar como playlist no seu Liquid
 Salvar como playlist
 Salvar no Liquid
+Ainda não há músicas que você tenha ouvido, então o Lab completou o mix com novas.
 Se você gosta de…
 Escolha um artista e diremos quem ouvir depois.
+Digite um artista…
 Artista de que você gosta
 · novo para você
 Ainda não encontramos artistas parecidos.
@@ -812,6 +843,7 @@ Rádio deste artista
 Cada estilo que você escolher soma faixas de fora do Liquid. Entram como “novas”: “Descoberta” decide quantas.
 Não há músicas para essa combinação (sem conexão ou tudo já ouvido?).
 Mix
+Removida do mix.
 Playlist base
 Playlist da comunidade
 Só neste dispositivo
@@ -834,7 +866,6 @@ Criar um Blend: uma playlist com seus gostos e os de outra pessoa
 Ver em grade
 Ver em lista
 Importar uma playlist do Spotify, Apple Music, YouTube ou outro app
-Importar
 Restaurar um backup do Liquid
 Baixar um backup das suas playlists
 Recuperar playlists apagadas
@@ -937,7 +968,7 @@ Tudo
 Músicas
 Na letra
 Melhor resultado
-Não verificado
+Autor não confirmado
 Seguindo ·
 Buscas recentes
 Apagar tudo
@@ -958,12 +989,12 @@ Peça ao Lukamon: chega na hora, ele mesmo lê e te responde por e-mail. Assim c
 Pedir esta música
 Você tem música no seu laptop.
 Fixadas
+Minhas playlists
+Sem conta, ficam salvas só neste navegador e se perdem se você apagar o cache ou os dados do site. Para não perder, basta entrar.
 Playlists da comunidade
 Playlists adicionadas para todos.
 Playlists base
 Segure uma playlist (ou clique com o botão direito) para fixá-la no topo.
-Minhas playlists
-Sem conta, ficam salvas só neste navegador e se perdem se você apagar o cache ou os dados do site. Para não perder, basta entrar.
 Para você
 Há 1 playlist oculta
 A biblioteca está vazia por enquanto.
@@ -986,6 +1017,8 @@ No Liquid
 Ouvida
 Você ainda não a ouviu
 Remover dos favoritos
+A mudança só vale nesta sessão: o navegador não conseguiu salvá-la.
+Exportar
 De Favoritas
 Da sua Biblioteca
 Essa música já está tocando.
@@ -1235,6 +1268,7 @@ Aceite a privacidade para criar a conta.
 Enviando código…
 Entrando…
 Cancelamos a exclusão programada da sua conta.
+Sua conta será apagada em 7 dias. Se você entrar de novo antes disso, é cancelado.
 Perfil salvo.
 Sem conta. Você pode entrar quando quiser pelos Ajustes.
 Mostrar senha
@@ -1494,7 +1528,6 @@ Música ou artista
 Menu
 Tocando
 Recentes
-Emissoras
 Rádio ao vivo
 Esta música
 Quando a música acabar
@@ -1570,9 +1603,6 @@ Compactas
 Normais
 Amplas
 Partes do modo MP3
-Onde você vai usar o Liquid?
-Parece que você está aqui
-Ajustamos botões, listas e gestos à sua tela. Mude quando quiser em Ajustes → Aparência.
 Bem-vindo ao Liquid
 milhares de músicas
 Biblioteca e busca
@@ -1710,6 +1740,7 @@ Espaço
 Pressione uma tecla…
 Atalhos de teclado
 Restaurar os padrões
+Usar letras, números e símbolos como atalhos
 Funcionam em qualquer tela, exceto enquanto você digita. Toque numa tecla para trocá-la por outra.
 Fixos
 Atalhos padrão restaurados.
@@ -1991,7 +2022,7 @@ Latino
 
 O mais forte
 Sets e ao vivo longos
-Sem «Não verificado»
+Autor confirmado
 Filtrar os resultados de fora do Liquid
 ATK hoje
 O que mais toca nesta semana
@@ -2024,15 +2055,15 @@ música com licença Creative Commons
 sets e faixas de DJs e produtores
 gravações livres e de domínio público, sobretudo clássica
 Entendi
-Com o ATK ligado, quando algo não está no Liquid a busca encontra entre milhões de músicas abertas e legais, escolhe a melhor versão e toca aqui, com capas do Liquid.
+Quando algo não está no Liquid, a busca procura em fontes abertas, escolhe a versão que melhor combina e toca aqui, com capas do Liquid.
 O que toca no ATK vem de:
-Cada música é do seu autor e mantém sua licença: você a vê em «Créditos» no menu + da música. O ATK nunca se mistura com as playlists do Liquid, os mixes nem as rádios. As músicas ATK não são baixadas nem compartilhadas por link.
+Cada música é do seu autor e mantém sua licença: veja em «Créditos» no menu + da música. As playlists base são só do Liquid; no Início, nos mixes do Lab e nas suas playlists pode haver músicas de fora, sempre com a marca «Fora do Liquid». Se algo só está no YouTube, toca no player oficial dele, que pode mostrar anúncios: desligue em Ajustes com «Só fontes sem anúncios».
 ver original
 licença Creative Commons
 licença do autor
 o autor
-Não verificado: enviada por alguém da comunidade do Internet Archive; origem e direitos não confirmados.
-Não verificado: enviada por uma conta que não é a oficial do artista; pode ser uma cópia, um remix ou um cover.
+Autor não confirmado
+Autor não confirmado
 (ver licença)
 Só fontes sem anúncios: o YouTube fica de fora.
 O YouTube volta a tocar com o player oficial.
@@ -2089,6 +2120,7 @@ A gota, com voz
 A gota, em silêncio
 Sem equalizador
 Nada salvo
+Só sem anúncios
 Liquid e fora do Liquid
 Nada oculto
 Guarda o que você ouve
@@ -2180,7 +2212,6 @@ Cem vozes
 Festival próprio
 Enciclopédia
 Três cores
-Paleta
 Arco-íris
 Todas as cores
 Primeiro coração
@@ -2371,6 +2402,9 @@ Ir para o Início
 
 Entre sem senha com a digital, o rosto ou o PIN do seu dispositivo. Ninguém mais pode usá-la: a chave nunca sai do seu celular.
 Criar uma passkey neste dispositivo
+Apagar minha conta
+Sua sessão é encerrada em todos os dispositivos e a conta é apagada em 7 dias. Se você entrar de novo antes disso, é cancelado. O que está salvo neste dispositivo não muda.
+Sua senha
 membro desde
 Seu perfil e seus amigos
 Sincronização
@@ -2380,7 +2414,10 @@ Dispositivos conectados
 Sair nos outros
 Apagar também o que está salvo neste dispositivo (útil num celular emprestado)
 Sair
-Trocar o e-mail e apagar a conta chegam nas próximas versões.
+Seus dados
+Baixar playlists e favoritas
+Sair não apaga nada da sua conta. Para apagá-la, mudar o e-mail ou pedir uma cópia completa, escreva do e-mail da sua conta para o contato em Ajustes → Ajuda. Por enquanto é feito à mão.
+O que é apagado
 Seu DNA musical · viaja com você
 Opcional: guarde favoritas, playlists e escutas para tê-las em todos os seus dispositivos. Sem conta, tudo continua funcionando e fica salvo só neste navegador.
 Música do resumo: ativada
@@ -2444,6 +2481,7 @@ Com {1} e {2}
 Gêneros: {1}
 em {1}
 
+Sem resposta em {1} s
 
 
 O laptop respondeu {1}
@@ -2524,6 +2562,7 @@ Adicionada a «{1}»: {2}
 Você removeu «{1}» de {2}.
 {1} da lista que você está vendo
 «{1}» baixada como .m3u.
+Esta cópia tem {1} playlists e {2} favoritas. Elas se somam ao que você já tem.
 {1} playlist{2} importada{2}.
 O Liquid não entra na sua conta do {1}. {2}
 Buscando 0 de {1}…
@@ -2595,6 +2634,7 @@ Os que mais subiram em relação ao {1} anterior
 {1} dia{2} seguidos
 É assim que você ouve segundo {1}. Muda com o que você põe.
 Remover {1}
+{1} músicas
 Descoberta · {1}
 Misturando: {1}
 Receita · {1}
@@ -2609,6 +2649,7 @@ Lab · Se você gosta de {1}: {2}
 {1} anterior
 {1} seguinte
 Lixeira ({1})
+{1} não disponíveis agora. Continuam salvas na playlist e voltam quando a fonte responder.
 Tocar só as {1} que você ainda não ouviu
 O que te falta · {1}
 {1} músicas estão
@@ -2650,6 +2691,8 @@ Ver mais ({1})
 · você ouviu {1} {2}
 {1} no Liquid{2}
 · {1} escuta{2}
+Deixar de seguir {1}
+Seguir {1}
 Sobre os artistas · {1}
 Artista · {1}{2}
 Música · {1}
@@ -2684,6 +2727,8 @@ Artista · {1}
 Playlist · {1}
 No fim da fila: {1}
 Vai tocar a seguir: {1}
+Subir {1} na fila
+Descer {1} na fila
 Remover {1} da fila
 {1} · {2} · {3} pela frente{4}
 …e mais {1}
@@ -2721,6 +2766,7 @@ Mixagem de {1} segundos
 {1} · o que te falta
 {1} adicionadas a «{2}».
 Playlist criada: «{1}».
+Agora é a número {1} da fila.
 Removida da fila: «{1}».
 As {1} playlists ocultas voltam a aparecer.
 Remover as {1} playlists base? Só muda para você e as músicas continuam na Biblioteca. Ficam {2} dias na Lixeira; depois voltam com “Restaurar”.
@@ -2825,10 +2871,10 @@ Modelo apagado: {1}
 Modelo salvo: {1}
 
 
-{1} músicas
 Sua música num só lugar: {1} prontas para tocar. Mostramos o principal em 30 segundos.
 Curva do equalizador: {1}
 O app fechou sozinho {1} {2}
+Versão: {1} · {2}
 Dispositivo: {1}
 Navegador: {1}
 Tela: {1}×{2} · tema {3}
@@ -2961,7 +3007,7 @@ Você removeu «{1}» das suas rádios.
 
 Rádios com «{1}»
 {1} rádios
-{1} do mundo todo, sem cortes. Escolha uma e troque de rádio com «próxima», também pela tela de bloqueio.
+{1} do mundo todo, ao vivo. Escolha uma e troque de emissora com «próxima», também na tela de bloqueio.
 
 Remover {1} das suas rádios
 Salvar {1} nas suas rádios

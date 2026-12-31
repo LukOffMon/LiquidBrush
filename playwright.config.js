@@ -24,6 +24,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'movil', use: { ...devices['Pixel 7'] } },
-    { name: 'escritorio', use: { viewport: { width: 1440, height: 900 } } }
+    { name: 'escritorio', use: { viewport: { width: 1440, height: 900 } } },
+    // Otros motores, solo con NAVEGADORES=1. WebKit de escritorio se parece a Safari, pero no sustituye a un iPhone real
+    ...(process.env.NAVEGADORES ? [
+      { name: 'webkit', testMatch: 'auditoria.spec.js', use: { ...devices['iPhone 14'] } },
+      { name: 'firefox', testMatch: 'auditoria.spec.js', use: { ...devices['Desktop Firefox'] } }
+    ] : [])
   ]
 });

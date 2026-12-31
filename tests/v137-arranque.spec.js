@@ -26,7 +26,7 @@ test('Ajustes trae el panel del Modo MP3 al primer toque, y una sola vez', async
 
 test('primera visita desde un enlace: abre la vista pedida, no Inicio', async ({ page }) => {
   const errores = await abrir(page, './?view=playlists');
-  await expect(page.locator('.pl-card').first()).toBeVisible();
+  await expect(page.locator('.pl-card:not(.pl-card-new)').first()).toBeVisible();
   await expect(page.locator('.tab.is-active')).toHaveAttribute('data-view', 'playlists');
   // La segunda tanda de datos (lo nuevo, las firmas) no debe devolverlo a Inicio
   await expect.poll(() => page.evaluate(() => localStorage.getItem('liquidbrush:library-idb')), { timeout: 15000 }).toBe('1');
@@ -38,7 +38,7 @@ test('primera visita desde el enlace de una playlist y de una canción', async (
   const errores = await abrir(page, './?view=playlists');
   await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
   const cancion = await page.evaluate(() => { const t = window.liquidEstado.tracks[40]; return { id: t.id, titulo: t.title }; });
-  const playlist = await page.locator('.pl-card').first().getAttribute('data-key');
+  const playlist = await page.locator('.pl-card:not(.pl-card-new)').first().getAttribute('data-key');
   for (const [ruta, comprobar] of [
     [`./?p=${encodeURIComponent(playlist.split(':').pop())}`, () => expect.poll(() => page.evaluate(() => document.body.dataset.vista)).toBe('playlist')],
     [`./?t=${encodeURIComponent(cancion.id)}`, () => expect(page.locator('#playerTitle, .mini-title').first()).toContainText(cancion.titulo.slice(0, 12))]

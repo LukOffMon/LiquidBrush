@@ -39,3 +39,20 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # WebKit y Firefox: informativo hasta que pase estable (no bloquea un pull request)
+  otros-navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit firefox
+      - run: npx playwright test --project=webkit --project=firefox
+        env:
+          NAVEGADORES: '1'

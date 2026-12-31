@@ -2,6 +2,16 @@
 
 Los cambios que nota quien escucha están en `novedades.json`, que es lo que enseña la app. Aquí va lo técnico.
 
+## v143
+
+Auditoría del 30-dic-2026. El estado de cada punto está en `docs/AUDITORIA-2026-12-30.md`.
+
+- Canciones: la clave incluye la versión; plazos al cargar listas; el respaldo lleva los datos de las canciones de fuera.
+- Lab es una vista de la app (`?view=lab`). `lab.html` sigue publicada.
+- El diseño, la cuenta y el tutorial ya no se abren solos en la primera visita.
+- `cuentas/` 1.12.0: `DELETE /yo` programa el borrado a 7 días con la contraseña. El botón solo sale cuando ese Worker está desplegado.
+- Nuevos: `tests/auditoria.spec.js`, `cuentas/test/borrar.e2e.mjs`, `tools/medir.mjs` y un trabajo informativo de WebKit y Firefox en CI.
+
 ## v142
 
 - Menos margen en las pestañas de PC: a 1600 y 1920 px sobraban hasta 28 px y la fila se deslizaba.

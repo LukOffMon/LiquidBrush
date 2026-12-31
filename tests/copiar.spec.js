@@ -78,8 +78,8 @@ async function motorFalso(page, { pasos = 2, claveBuena = CLAVE } = {}) {
 const abrirCopiar = async (page) => {
   await page.goto('./');
   await expect(page.locator('#libCount')).not.toHaveText('0', { timeout: 20000 });
-  const enMovil = await page.locator('#bottomNav').isVisible();
-  await page.locator(enMovil ? '.nav-btn[data-nav="copiar"]' : '.tab[data-view="copiar"]').click();
+  if (await page.locator('#bottomNav').isVisible()) await page.locator('.nav-btn[data-nav="library"]').click();
+  await page.locator('.tab[data-view="copiar"]').click();
   await expect(page.locator('#copiarPanel')).toBeVisible();
 };
 

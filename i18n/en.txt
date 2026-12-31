@@ -35,7 +35,7 @@ Home
 Artists
 Favorites
 
-
+Stations
 
 Add
 Recently played
@@ -219,8 +219,8 @@ Liquid as a pocket player: text screen, nothing moving, minimal battery.
 Search
 If something isn’t in Liquid, it’s searched elsewhere and arrives tagged
 Outside Liquid
-Ad-free only
-Don’t use YouTube when pasting a link.
+Ad-free sources only
+No YouTube, whether searching or pasting a link: its player may show ads. Liquid shows none.
 More search
 Hide outside duplicates
 What you already have in Liquid doesn’t show up again from outside.
@@ -281,6 +281,10 @@ Update to get the latest improvements. You'll pick up where you left off.
 What's in it?
 Later
 Update
+Back to Liquid
+Liquid Lab
+Your mix lab
+Combine styles, artists and songs, and set how much you want to discover. What you save shows up in your Liquid as one more playlist, and “Listen” takes you to Liquid with the mix playing.
 
 
 
@@ -393,9 +397,12 @@ Queued
 Error
 
 Disconnected. Its songs leave your Library.
+Part of the catalog did not respond and some songs are missing. It will be requested again next time you open Liquid.
 Untitled
 Unknown artist
 Empty library
+Saved. It will apply next time you open Liquid, so the music doesn't stop.
+Apply now
 Lab mix
 Without an account, your playlists live only in this browser. Sign in so you don't lose them.
 no IndexedDB
@@ -521,6 +528,27 @@ Your most played
 1 playlist
 Not in any playlist yet
 Yours
+Disc
+Headphones
+Flame
+Moon
+Bubbles
+Heart
+Sparkle
+Star
+Lightning bolt
+Eye
+Wave
+Flask
+Musical note
+
+Palette
+Microphone
+Gem
+Gray
+Light blue
+Yellow
+Orange
 Edit playlist
 No cover
 No cover: a mosaic of its songs' covers
@@ -540,7 +568,9 @@ See the download
 You don't have your own playlists yet. Create a new one to start.
 Already here
 Backup downloaded.
+That file is too large to be a Liquid backup (10 MB maximum).
 Invalid format
+Import
 There were no new playlists in the file.
 That file isn't a Liquid backup.
 
@@ -606,7 +636,6 @@ Dream pop and shoegaze
 Electronic
 Reggaeton
 Dance and EDM
-
 
 Latin pop
 
@@ -803,8 +832,10 @@ Add the mix to the queue
 Save as a playlist in your Liquid
 Save as playlist
 Save to Liquid
+There are no songs you've listened to yet, so Lab filled the mix with new ones.
 If you like…
 Pick an artist and we'll tell you who to listen to next.
+Type an artist…
 An artist you like
 · new to you
 We haven't found similar artists yet.
@@ -812,6 +843,7 @@ This artist's radio
 Each style you pick adds songs from outside Liquid. They count as “new”: “Discovery” decides how many.
 No songs for that combination (offline or everything already heard?).
 Mix
+Removed from the mix.
 Base playlist
 Community playlist
 Only on this device
@@ -834,7 +866,6 @@ Create a Blend: a playlist with your taste and someone else's
 Grid view
 List view
 Import a playlist from Spotify, Apple Music, YouTube or another app
-Import
 Restore a Liquid backup
 Download a backup of your playlists
 Restore deleted playlists
@@ -937,7 +968,7 @@ All
 Songs
 In the lyrics
 Top result
-Unverified
+Unconfirmed artist
 Following ·
 Recent searches
 Clear all
@@ -958,12 +989,12 @@ Ask Lukamon for it: it reaches him instantly, he reads it himself and replies to
 Request this song
 You have music on your laptop.
 Pinned
+My playlists
+Without an account, they're saved only in this browser and are lost if you clear the cache or the site's data. To keep them, just sign in.
 Community playlists
 Playlists added for everyone.
 Base playlists
 Long-press a playlist (or right-click) to pin it to the top.
-My playlists
-Without an account, they're saved only in this browser and are lost if you clear the cache or the site's data. To keep them, just sign in.
 For you
 There's 1 hidden playlist
 The library is empty for now.
@@ -986,6 +1017,8 @@ On Liquid
 Played
 You haven't listened to it yet
 Remove from favorites
+This change only lasts for this session: the browser could not save it.
+Export
 From Favorites
 From your Library
 That song is already playing.
@@ -1235,6 +1268,7 @@ Accept the privacy policy to create the account.
 Sending code…
 Signing in…
 We cancelled your account's scheduled deletion.
+Your account will be deleted in 7 days. Signing in again before then cancels it.
 Profile saved.
 No account. You can sign in anytime from Settings.
 Show password
@@ -1494,7 +1528,6 @@ Song or artist
 Menu
 Now playing
 Recent
-Stations
 Live radio
 This song
 When the song ends
@@ -1570,9 +1603,6 @@ Compact
 Normal
 Roomy
 MP3 mode sections
-Where will you use Liquid?
-Looks like you're here
-We fit buttons, lists and gestures to your screen. Change it anytime in Settings → Appearance.
 Welcome to Liquid
 thousands of songs
 Library and search
@@ -1710,6 +1740,7 @@ Space
 Press a key…
 Keyboard shortcuts
 Restore the defaults
+Use letters, numbers and symbols as shortcuts
 They work in any view, except while you're typing. Tap a key to change it to another.
 Fixed
 Default shortcuts restored.
@@ -1991,7 +2022,7 @@ Latin
 
 The biggest
 Sets and long live shows
-Without «Unverified»
+Confirmed artist
 Filter results from outside Liquid
 ATK today
 What's playing most this week
@@ -2024,15 +2055,15 @@ Creative Commons licensed music
 sets and tracks by DJs and producers
 free and public-domain recordings, mostly classical
 Got it
-With ATK on, when something isn't on Liquid, search finds it among millions of open, legal songs, picks the best version and plays it here, with Liquid covers.
+When something isn't in Liquid, search looks for it in open sources, picks the version that fits best and plays it here, with Liquid covers.
 What plays on ATK comes from:
-Every song belongs to its author and keeps its license: you can see it under «Credits» in the song's + menu. ATK never mixes with Liquid's playlists, mixes or radios. ATK songs can't be downloaded or shared by link.
+Each song belongs to its author and keeps its license: see it under “Credits” in the song's + menu. The base playlists are Liquid only; Home, Lab mixes and your playlists may include outside songs, always marked “Outside Liquid”. If something is only on YouTube, it plays in YouTube's official player, which may show ads: turn it off in Settings with “Ad-free sources only”.
 see original
 Creative Commons license
 its author's license
 its author
-Unverified: uploaded by someone from the Internet Archive community; its origin and rights aren't confirmed.
-Unverified: uploaded by an account that isn't the artist's official one; it may be a copy, a remix or a cover.
+Unconfirmed artist
+Unconfirmed artist
 (see license)
 Only ad-free sources: YouTube is left out.
 YouTube plays again with its official player.
@@ -2089,6 +2120,7 @@ The drop, with voice
 The drop, silent
 No equalizer
 Nothing saved
+Ad-free only
 Liquid and beyond
 Nothing hidden
 Saves what you listen to
@@ -2180,7 +2212,6 @@ A hundred voices
 Your own festival
 Encyclopedia
 Three colors
-Palette
 Rainbow
 All the colors
 First heart
@@ -2371,6 +2402,9 @@ Go to Home
 
 Sign in without a password using your device's fingerprint, face or PIN. Nobody else can use it: the key never leaves your phone.
 Create a passkey on this device
+Delete my account
+You are signed out on all devices and the account is deleted in 7 days. Signing in again before then cancels it. What is saved on this device is not touched.
+Your password
 member since
 Your profile and friends
 Sync
@@ -2380,7 +2414,10 @@ Connected devices
 Sign out everywhere else
 Also delete what's saved on this device (useful on a borrowed phone)
 Sign out
-Changing your email and deleting your account are coming in upcoming versions.
+Your data
+Download playlists and favorites
+Signing out deletes nothing from your account. To delete it, change the email or request a full copy, write from your account's email to the contact in Settings → Help. For now it is done by hand.
+What gets deleted
 Your musical DNA · travels with you
 Optional: save favorites, playlists and listening to have them on all your devices. Without an account, everything still works and is saved only in this browser.
 Recap music: on
@@ -2444,6 +2481,7 @@ With {1} and {2}
 Genres: {1}
 in {1}
 
+No response in {1} s
 
 
 The laptop answered {1}
@@ -2524,6 +2562,7 @@ Added to «{1}»: {2}
 You removed «{1}» from {2}.
 {1} from the list you're viewing
 «{1}» downloaded as .m3u.
+This backup has {1} playlists and {2} favorites. They are added to what you already have.
 Imported {1} playlist{2}.
 Liquid doesn't sign in to your {1} account. {2}
 Searching 0 of {1}…
@@ -2595,6 +2634,7 @@ The ones that rose most compared with the previous {1}
 {1} day{2} in a row
 This is how you listen by {1}. It changes with what you play.
 Remove {1}
+{1} songs
 Discovery · {1}
 Mixing: {1}
 Recipe · {1}
@@ -2609,6 +2649,7 @@ Lab · If you like {1}: {2}
 Previous {1}
 Next {1}
 Trash ({1})
+{1} not available right now. They stay saved in the playlist and return when their source responds.
 Play only the {1} you haven't heard yet
 What you're missing · {1}
 {1} songs are
@@ -2650,6 +2691,8 @@ See more ({1})
 · you listened to it {1} {2}
 {1} on Liquid{2}
 · {1} play{2}
+Unfollow {1}
+Follow {1}
 About the artists · {1}
 Artist · {1}{2}
 Song · {1}
@@ -2684,6 +2727,8 @@ Artist · {1}
 Playlist · {1}
 At the end of the queue: {1}
 Playing next: {1}
+Move {1} up in the queue
+Move {1} down in the queue
 Remove {1} from the queue
 {1} · {2} · {3} coming up{4}
 …and {1} more
@@ -2721,6 +2766,7 @@ Couldn't load the audio of «{1}».
 {1} · what you're missing
 {1} added to «{2}».
 Playlist created: «{1}».
+Now number {1} in the queue.
 Removed from the queue: «{1}».
 The {1} hidden playlists show again.
 Remove the {1} base playlists? This only changes yours, and their songs stay in the Library. They will be in the Trash for {2} days; after that they come back with “Restore”.
@@ -2825,10 +2871,10 @@ Model deleted: {1}
 Model saved: {1}
 
 
-{1} songs
 Your music in one place: {1} ready to play. We'll show you the essentials in 30 seconds.
 Equalizer curve: {1}
 The app closed by itself {1} {2}
+Version: {1} · {2}
 Device: {1}
 Browser: {1}
 Screen: {1}×{2} · theme {3}
@@ -2961,7 +3007,7 @@ You removed «{1}» from your stations.
 
 Stations with «{1}»
 {1} stations
-{1} from all over the world, uninterrupted. Pick one and switch stations with «next», also from the lock screen.
+{1} from around the world, live. Pick one and change stations with “next”, also from the lock screen.
 
 Remove {1} from your stations
 Save {1} to your stations

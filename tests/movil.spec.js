@@ -1,32 +1,26 @@
 // v122: teléfono o PC, elegir canciones con el dedo, Ajustes en dos niveles, modo MP3 a tu gusto y enlaces cortos
 import { test, expect } from '@playwright/test';
 
-async function abrir(page, { ajustes = {}, preguntada = true, ruta = './?view=library' } = {}) {
-  await page.addInitScript(([a, p]) => {
+async function abrir(page, { ajustes = {}, ruta = './?view=library' } = {}) {
+  await page.addInitScript((a) => {
     if (sessionStorage.getItem('lista')) return;
     sessionStorage.setItem('lista', '1');
     localStorage.setItem('liquidbrush:tour', 'true');
     localStorage.setItem('liquidbrush:cuenta-ofrecida', 'true');
-    if (!p) localStorage.removeItem('liquidbrush:pantalla-preguntada');
     localStorage.setItem('liquidbrush:settings', JSON.stringify(a));
-  }, [ajustes, preguntada]);
+  }, ajustes);
   await page.route(/lrclib\.net|api\.audius\.co|archive\.org|api\.jamendo\.com|fonts\.(googleapis|gstatic)\.com|r2\.dev|workers\.dev/, (r) => r.abort());
   await page.goto(ruta);
   await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
 }
 const ajustesGuardados = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('liquidbrush:settings')));
 
-test('la primera vez pregunta teléfono o PC, propone el que detecta y no vuelve a preguntar', async ({ page }, info) => {
-  await abrir(page, { preguntada: false });
-  const aqui = info.project.name === 'movil' ? 'movil' : 'pc';
-  await expect(page.locator('#pantallaDialog')).toBeVisible();
-  await expect(page.locator('#pantallaDialog .is-aqui')).toHaveAttribute('data-pantalla', aqui);
-  await page.locator(`#pantallaDialog [data-pantalla="${aqui}"]`).click();
-  await expect(page.locator('#pantallaDialog')).toHaveCount(0);
-  expect((await ajustesGuardados(page)).pantalla).toBe(aqui);
-  await page.reload();
+test('la primera visita entra directa: ni diseño, ni cuenta, ni tutorial', async ({ page }) => {
+  await page.route(/lrclib\.net|api\.audius\.co|archive\.org|api\.jamendo\.com|fonts\.(googleapis|gstatic)\.com|r2\.dev|workers\.dev/, (r) => r.abort());
+  await page.goto('./');
   await page.waitForFunction(() => window.liquidEstado?.tracks.length > 100);
-  await expect(page.locator('#pantallaDialog')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
 test('mantener pulsado y arrastrar marca varias; un toque en la fila quita y «Atrás» sale', async ({ page, context }, info) => {

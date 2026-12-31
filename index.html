@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-CtalqDQmMc8iYYvUSd4qpExBSw/A6tyHm8nmVsPB33w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Liquid (Liquid Bullet) es un reproductor de música web gratis y sin anuncios: letras palabra por palabra, playlists, radio, amigos y modo sin conexión. Sin instalar nada.">
+  <meta name="description" content="Liquid (Liquid Bullet) es un reproductor de música web gratis y sin anuncios propios: letras palabra por palabra, playlists, radio, amigos y modo sin conexión. Sin instalar nada.">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Liquid">
   <meta name="format-detection" content="telephone=no">
-  <title>Liquid: música gratis y sin anuncios, con letras</title>
+  <title>Liquid: música gratis, con letras y sin anuncios propios</title>
   <meta property="og:site_name" content="Liquid">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Liquid">
-  <meta property="og:description" content="Música que se derrite: tu reproductor web personal, gratis y sin anuncios.">
+  <meta property="og:description" content="Música que se derrite: tu reproductor web personal, gratis y sin anuncios propios.">
   <meta property="og:url" content="https://lukoffmon.github.io/LiquidBrush/">
   <meta property="og:image" content="https://lukoffmon.github.io/LiquidBrush/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -24,13 +24,13 @@
   <meta property="og:locale" content="es_ES">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Liquid">
-  <meta name="twitter:description" content="Música que se derrite: tu reproductor web personal, gratis y sin anuncios.">
+  <meta name="twitter:description" content="Música que se derrite: tu reproductor web personal, gratis y sin anuncios propios.">
   <meta name="twitter:image" content="https://lukoffmon.github.io/LiquidBrush/og-image.jpg">
   <link rel="canonical" href="https://lukoffmon.github.io/LiquidBrush/">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="dark light">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid","alternateName":["Liquid Bullet","LiquidBrush"],"sameAs":"https://github.com/LukOffMon/LiquidBrush","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, gratis y sin anuncios: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Liquid","alternateName":["Liquid Bullet","LiquidBrush"],"sameAs":"https://github.com/LukOffMon/LiquidBrush","url":"https://lukoffmon.github.io/LiquidBrush/","description":"Reproductor web personal de música, gratis y sin anuncios propios: playlists, letras sincronizadas, mixes diarios, radio y modo sin conexión.","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android, iOS","inLanguage":"es","image":"https://lukoffmon.github.io/LiquidBrush/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
@@ -61,7 +61,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=143">
+  <link rel="stylesheet" href="styles.min.css?v=144">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -407,7 +407,7 @@
             </button>
             <button class="tab" type="button" role="tab" aria-controls="libraryView" data-view="stats" aria-selected="false">Stats</button>
             <button class="tab tab-radio" type="button" role="tab" aria-controls="libraryView" data-view="radio" aria-selected="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg> Radio
+              <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg> Emisoras
             </button>
             <button class="tab tab-lab" type="button" role="tab" aria-controls="libraryView" data-view="lab" aria-selected="false">
               <svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg> Lab
@@ -518,13 +518,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-library"></use></svg><span>Biblioteca</span>
         </button>
         <button class="nav-btn" type="button" data-nav="radio">
-          <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg><span>Radio</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg><span>Emisoras</span>
         </button>
         <button class="nav-btn" type="button" data-nav="lab">
           <svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span>Lab</span>
-        </button>
-        <button class="nav-btn" type="button" data-nav="copiar">
-          <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>Agregar</span>
         </button>
       </nav>
     </footer>
@@ -1029,8 +1026,8 @@
         <p class="sheet-note settings-fuera">Si algo no está en Liquid, se busca fuera y llega marcado <span class="atk-mark">Fuera de Liquid</span>.</p>
         <label class="setting switch">
           <span class="setting-text">
-            <span class="setting-name">Solo sin anuncios</span>
-            <span class="setting-hint">No usar YouTube al pegar un enlace.</span>
+            <span class="setting-name">Solo fuentes sin anuncios</span>
+            <span class="setting-hint">Sin YouTube, ni al buscar ni al pegar un enlace: su reproductor puede poner anuncios. Liquid no pone ninguno.</span>
           </span>
           <input id="noAdsToggle" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
@@ -1191,6 +1188,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=146" defer></script>
+  <script src="app.min.js?v=147" defer></script>
 </body>
 </html>

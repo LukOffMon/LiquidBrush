@@ -13,7 +13,7 @@ export { Sala } from './sala.js';
 // v98: passkeys
 import { nuevoReto, verificarAlta, verificarEntrada } from './passkeys.js';
 
-const VERSION = '1.11.1';
+const VERSION = '1.12.0';
 const MIN = 60;
 const HORA = 3600;
 const DIA = 86400;
@@ -433,6 +433,28 @@ async function yo(env, request) {
   const u = await env.DB.prepare('SELECT correo, nombre, avatar, creado, borrar_el FROM usuarios WHERE id = ?1').bind(usuario).first();
   if (!u) throw new ErrorApi('sesion_caducada', 401);
   return json(env, request, { ok: true, perfil: perfil(u) });
+}
+
+// Borrado en 7 días: pide la contraseña otra vez y cierra todas las sesiones. Volver a entrar lo cancela
+async function borrarCuenta(env, request) {
+  const { usuario } = await autenticar(env, request);
+  await frenoIp(env, request, 'borrar');
+  const clave = claveValida((await cuerpo(request)).clave);
+  const u = await env.DB.prepare('SELECT correo, clave_hash, clave_sal FROM usuarios WHERE id = ?1').bind(usuario).first();
+  if (!u) throw new ErrorApi('sesion_caducada', 401);
+  const fallos = await leerContador(env, `fallos:${u.correo}`);
+  if (fallos && fallos.valor >= FALLOS_ENTRAR) throw new ErrorApi('demasiados_intentos', 429, { esperar: fallos.caduca - ahora() });
+  if (!iguales(await hashClave(env.PIMIENTA, clave, new Uint8Array(u.clave_sal)), new Uint8Array(u.clave_hash))) {
+    await sumarContador(env, `fallos:${u.correo}`, 15 * MIN);
+    // 403 y no 401: la sesión vale, lo que falla es la contraseña
+    throw new ErrorApi('credenciales', 403);
+  }
+  const t = ahora();
+  await env.DB.batch([
+    env.DB.prepare('UPDATE usuarios SET borrar_el = ?1 WHERE id = ?2').bind(t + 7 * DIA, usuario),
+    env.DB.prepare('UPDATE sesiones SET revocada = ?1 WHERE usuario = ?2 AND revocada IS NULL').bind(t, usuario)
+  ]);
+  return json(env, request, { ok: true, borrarEl: t + 7 * DIA });
 }
 
 async function dispositivos(env, request) {
@@ -1494,6 +1516,7 @@ export default {
       if (ruta === '/recuperar' && m === 'POST') return await recuperar(env, request, ctx);
       if (ruta === '/recuperar/nueva' && m === 'POST') return await recuperarNueva(env, request, ctx);
       if (ruta === '/yo' && (m === 'GET' || m === 'PATCH')) return await yo(env, request);
+      if (ruta === '/yo' && m === 'DELETE') return await borrarCuenta(env, request);
       if (ruta === '/yo/dispositivos' && m === 'GET') return await dispositivos(env, request);
       const disp = ruta.match(/^\/yo\/dispositivos\/([\w-]+)$/);
       if (disp && m === 'DELETE') return await cerrarDispositivo(env, request, disp[1]);
