@@ -19,7 +19,7 @@ const lrc = (LETRA) => { // un verso cada compás (2 s), desde el 0:02
 };
 const libre = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, content-type', 'access-control-allow-methods': '*' };
 
-export async function abrir(navegador, { vp, ajustes = {}, sesion = false, ruta = '', listo = '.home-card', idioma = 'es' }) {
+export async function abrir(navegador, { vp, ajustes = {}, sesion = false, ruta = '', listo = '.home-card', idioma = 'es', antes = null }) { // antes(p): rutas propias de una toma, que mandan sobre las de aquí
   const LETRA = LETRAS[idioma];
   const c = await navegador.newContext({ locale: { es: 'es-MX', en: 'en-US', pt: 'pt-BR' }[idioma], timezoneId: 'America/Mexico_City', serviceWorkers: 'block', ...vp });
   const p = await c.newPage();
@@ -63,6 +63,7 @@ export async function abrir(navegador, { vp, ajustes = {}, sesion = false, ruta 
     g('listen', { [d]: { s: Object.fromEntries(ids.map((i, n) => [i, 900 - n * 30])), p: {}, g: {}, h: [] } });
     if (s) { g('cuenta', { pase: 'a', renovacion: 'r', caducaPase: Date.now() / 1000 + 9e5, perfil: { nombre: 'Sam', correo: 'sam@ejemplo.test', avatar: 'inicial:#b9a0ff', creado: 1750000000 } }); g('cuentas-version', { v: '1.9.0', t: Date.now() }); }
   }, [sesion, todos, { idioma, ...ajustes }]);
+  if (antes) await antes(p, { T, amigos, libre });
   await p.goto(SITIO + ruta);
   await p.locator(listo).first().waitFor({ timeout: 20000 });
   return { c, p };

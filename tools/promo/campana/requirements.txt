@@ -1,0 +1,7 @@
+fonttools==4.68.0
+librosa==1.0.1
+numpy==2.5.5
+opencv-python==5.1.0.95
+pillow==13.0.0
+scipy==1.18.1
+soundfile==0.14.0
