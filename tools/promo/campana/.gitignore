@@ -1,0 +1,15 @@
+node_modules/
+salida/
+remotion/public/musica.wav
+remotion/public/cgi/
+remotion/public/ui/
+remotion/out/
+*.blend1
+remotion/public/portadas/
+.tomas.gen.mjs
+ui2
+caza.wav
+grito.wav
+public-corto
+blender/escenas/
+salida.codex.*

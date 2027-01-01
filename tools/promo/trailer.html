@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Liquid, el tráiler</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700&family=Unbounded:wght@500;700;800&display=block">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: #000; color: #fff; font: 500 38px/1.35 Onest; }
+#todo, .esc, #metal, #destello { position: absolute; inset: 0; }
+.esc { visibility: hidden; perspective: 2200px; }
+.tinta { color: #0b0716; }
+h2 { position: absolute; font: 700 92px/1.1 Unbounded; letter-spacing: -.045em; white-space: nowrap; }
+.sub { position: absolute; white-space: nowrap; }
+.l { display: block; overflow: hidden; padding: .08em .12em .22em 0; margin-bottom: -.3em; }
+.l > i { display: block; font-style: normal; }
+.medio { left: 0; right: 0; text-align: center; }
+.medio .l { padding-left: .12em; }
+/* Teléfonos, tele y ventana: planchas apiladas que dan el canto */
+.cosa { position: absolute; left: 0; top: 0; transform-style: preserve-3d; --r: 62px; }
+.cosa > * { position: absolute; border-radius: var(--r); }
+.tel { width: 410px; height: 864px; }
+.tv { width: 1230px; height: 698px; --r: 20px; }
+.pc { width: 1240px; height: 775px; --r: 26px; }
+.cosa > i { inset: 0; background: linear-gradient(120deg, #6b6876, #1d1b25 18%, #4b4856 50%, #15131c 82%, #7c7888); }
+.cosa > .sombra { inset: 30px 10px -50px; background: #0009; filter: blur(46px); }
+.cosa > canvas { inset: 0; width: 100%; height: 100%; border: 10px solid #050408; background: #050408; }
+.pc > canvas { border-width: 4px; }
+.tv > canvas { border-width: 8px; border-color: #17141f; box-shadow: 0 0 0 2px #6f6791, 0 0 120px #8f6bff70; }
+.cosa > .brillo { background: linear-gradient(105deg, #fff0 34%, #ffffff2e 45%, #ffffff0a 50%, #fff0 56%); background-size: 320% 100%; }
+.gota { position: absolute; top: 640px; width: 460px; text-align: center; font: 700 60px/1.2 Unbounded; letter-spacing: -.04em; }
+.gota small { display: block; font: 500 42px/1.3 Onest; letter-spacing: 0; color: #b9b1d6; }
+.letra { position: absolute; left: 110px; top: 130px; font: 700 190px/1.16 Unbounded; letter-spacing: -.05em; white-space: nowrap; }
+.p { position: relative; display: inline-block; white-space: pre; color: #3d3459; }
+.p::after { content: attr(data-t); position: absolute; left: 0; top: 0; color: #fff; clip-path: inset(-10% calc(100% - var(--p, 0) * 100%) -10% 0); }
+.ficha { position: absolute; left: 0; top: 0; padding: 20px 38px 23px; border-radius: 99px; background: #fff; color: #06382b; font: 700 40px/1.2 Onest; white-space: nowrap; }
+.emoji { position: absolute; left: 0; top: 0; font-size: 92px; line-height: 1; }
+#e11 h2 { left: 110px; top: 50%; font-size: 142px; }
+#muro { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+#muro canvas { position: absolute; width: 292px; height: 632px; border-radius: 40px; border: 5px solid #26232f; background: #000; }
+#velo { position: absolute; inset: 0; background: radial-gradient(closest-side, #000000d0 20%, #00000070 65%, #00000030); }
+#placa { position: absolute; left: 1250px; top: 230px; width: 560px; height: 560px; border-radius: 44px; background: #fff; }
+#placa img { position: absolute; left: 50px; top: 50px; width: 460px; height: 460px; image-rendering: pixelated; }
+/* Vertical, 1080×1920 (trailer.html?v): el resto lo coloca trailer.js */
+.v { width: 1080px; height: 1920px; }
+/* Los aparatos entran por debajo del título */
+.v h2 { z-index: 3; }
+.v .gota { width: 640px; text-align: left; font-size: 88px; }
+.v .gota small { font-size: 50px; }
+.v .letra { left: 70px; top: 470px; font-size: 158px; }
+.v .ficha { font-size: 46px; box-shadow: 0 16px 40px #0007; }
+.v .emoji { font-size: 120px; }
+.v #e11 h2 { left: 70px; top: 230px; font-size: 118px; }
+.v #e15 .sub { left: 0; right: 0; width: max-content; margin: auto; padding: 14px 36px 18px; border-radius: 99px; background: #b9a0ff; color: #0b0716 !important; font-weight: 700; }
+.v #placa { left: 335px; top: 1160px; width: 410px; height: 410px; }
+.v #placa img { left: 40px; top: 40px; width: 330px; height: 330px; }
+#destello { background: #efeaff; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="todo">
+<canvas id="metal" width="1920" height="1080"></canvas>
+<div class="esc" id="e0"><h2 class="medio" style="top:770px"><span class="l"><i>¿Y si fuera una sola?</i></span></h2></div>
+<div class="esc" id="e1"><h2 class="medio" style="top:815px"><span class="l"><i>Música que se derrite.</i></span></h2></div>
+<div class="esc tinta" id="e2"><h2 style="left:110px;top:370px;font-size:72px"><span class="l"><i>Abres el enlace</i></span><span class="l"><i>y ya suena.</i></span></h2><p class="sub" style="left:114px;top:560px;font-size:34px">Sin instalar nada. Sin crear cuenta.</p></div>
+<div class="esc" id="e3"></div>
+<div class="esc" id="e4"><h2 class="medio" style="top:58px;font-size:78px"><span class="l"><i>La letra, palabra por palabra.</i></span></h2></div>
+<div class="esc" id="e5"><h2 style="left:110px;top:120px;font-size:104px"><span class="l"><i>Trae tus playlists</i></span><span class="l"><i>de donde estén.</i></span></h2></div>
+<div class="esc" id="e6"><h2 style="left:110px;top:400px;font-size:104px"><span class="l"><i>También cabe</i></span><span class="l"><i>en el bolsillo.</i></span></h2></div>
+<div class="esc tinta" id="e7"><h2 style="left:110px;top:400px;font-size:104px"><span class="l"><i>Y trae juego.</i></span></h2><p class="sub" style="left:116px;top:560px;font-size:42px">Ladrillos, con la rueda.</p></div>
+<div class="esc tinta" id="e8"><h2 style="left:90px;top:360px;font-size:70px"><span class="l"><i>Escuchar juntos,</i></span><span class="l"><i>aunque estén</i></span><span class="l"><i>lejos.</i></span></h2><p class="sub" style="left:94px;top:630px;font-size:36px">Jam en directo, chat, buzón y amigos.</p></div>
+<div class="esc" id="e9"><h2 style="left:110px;top:880px;font-size:60px"><span class="l"><i>En la tele. Tu teléfono es el mando.</i></span></h2></div>
+<div class="esc" id="e11"><h2></h2></div>
+<div class="esc" id="e12"><h2 style="left:110px;top:84px;font-size:96px"><span class="l"><i>Tu Año Líquido</i></span></h2><p class="sub" style="left:114px;top:930px;font-size:44px">Cada diciembre, tu música se vuelve película.</p></div>
+<div class="esc" id="e13"><div id="muro"></div><div id="velo"></div><h2 class="medio" style="top:462px;font-size:132px"><span class="l"><i>Todo en una pestaña.</i></span></h2></div>
+<div class="esc" id="e14"><p class="sub medio" style="top:930px;font-size:44px">Código abierto con licencia MIT</p></div>
+<div class="esc" id="e15"><h2 style="left:110px;top:690px;font-size:72px"><span class="l"><i>Escanéalo</i></span><span class="l"><i>y dale al play.</i></span></h2><p class="sub" style="left:114px;top:884px;color:#d6d0ea">lukoffmon.github.io/LiquidBrush/hola</p><div id="placa"><img src="qr.svg" alt=""></div></div>
+</div>
+<div id="destello"></div>
+<script src="trailer.js"></script>
+</body>
+</html>
