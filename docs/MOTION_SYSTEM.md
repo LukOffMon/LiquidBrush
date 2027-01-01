@@ -11,4 +11,4 @@ despacio, como un medidor de aguja, y las formaciones de Materia van con un muel
 ## Apagarlo
 
 `settings.motion` (`.no-motion`), `prefers-reduced-motion` y el modo MP3 (`.ultra`) apagan los movimientos. Materia sigue
-abierta con el metal quieto, y en el modo MP3 no se abre. Los versos aparecen sin deslizarse.
+abierta: el ajuste de Liquid no la detiene y el del sistema la deja respirando despacio. En el modo MP3 no se abre. Los versos aparecen sin deslizarse.

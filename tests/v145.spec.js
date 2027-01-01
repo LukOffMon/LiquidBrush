@@ -74,6 +74,11 @@ test('deslizar en el título, cancelar y no mover con reducción de movimiento',
 });
 
 test('la luz sigue la partitura guardada y se apaga al pausar', async ({ page }) => {
+  // En un equipo modesto (como el de CI) la luz descansa a propósito: aquí se prueba uno normal
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+  });
   // Audio de prueba en silencio. La lectura de bandas procede de IndexedDB.
   const wav = Buffer.alloc(44 + 8000 * 20, 128);
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);

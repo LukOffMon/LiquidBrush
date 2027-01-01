@@ -16,7 +16,7 @@ rato sobrado, para que no se note el vaivén. Sin tarjeta gráfica empieza ya en
 - En pausa y asentado, o con la pestaña escondida: se para del todo.
 - Sin WebGL 2: se abre la letra grande.
 - Si el sistema retira la memoria gráfica: se cierra con un aviso y la música sigue.
-- Con menos movimiento: una imagen fija del metal. La letra, la barra y los mandos siguen.
+- Con menos movimiento en el sistema: el metal respira despacio, sin golpes ni giros bruscos. El ajuste «Animaciones» de Liquid no le afecta. La letra, la barra y los mandos siguen.
 - En el modo MP3: se abre la letra grande.
 
 ## La silueta

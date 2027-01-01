@@ -1651,6 +1651,8 @@ test.describe('v73: Liquid ATK afinado y pulido general', () => {
   });
 
   test('lo que cambias en otra pestaña se ve en esta; Ajustes tiene índice y Stats el mapa de la semana', async ({ page, context }) => {
+    // A mitad de mes: el día 1, Stats aún no tiene nada del mes y no enseña el mapa
+    await context.clock.setFixedTime(new Date('2026-12-20T12:00:00'));
     await page.goto('./');
     await expect(page.locator('#libCount')).not.toHaveText('0');
     await expect(page.locator('#favCount')).toHaveText('0');

@@ -11,7 +11,8 @@ Diseñada y escrita por Codex (GPT-6.3-Astra) a partir de `docs/prompt-v145.md`.
 - La letra y el mini-reproductor se manejan con teclado, y el foco vuelve a su origen al cerrar Sonando.
 - El deslizamiento para cambiar de canción también vale sobre el título.
 - `npm run minify` genera además las copias `.json.gz` del catálogo y de las seis listas, y `minify:check` avisa si quedan viejas. Hay que repetirlo cada vez que cambie una lista.
-- Pruebas en `tests/v145.spec.js`.
+- Materia ya no se queda en una imagen fija: con menos movimiento en el sistema respira despacio, y el ajuste «Animaciones» no la detiene.
+- Pruebas en `tests/v145.spec.js` y `tests/v141.spec.js`.
 
 ## v144
 

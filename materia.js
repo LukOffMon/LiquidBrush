@@ -249,8 +249,15 @@ void main() {
       if (this.de !== s.partitura) { this.de = s.partitura; this.escenas = formaciones(s.partitura); }
       const hacia = (n, meta, sube, baja) => { this[n] += (meta - this[n]) * (1 - Math.exp(-dt / (meta > this[n] ? sube : baja))); };
       const k = s.sonando ? 1 : 0;
-      // Menos movimiento: una sola postura, sin girar ni seguir al dedo
-      if (this.calma) { Object.assign(this, { energia: 0.6, abre: 0.5 }); return; }
+      // Menos movimiento: respira con la canción en una sola postura, sin golpes, rizos, formaciones ni seguir al dedo
+      if (this.calma) {
+        this.abre = 0.5;
+        hacia('energia', s.energia * k, 0.8, 1.6);
+        hacia('graves', s.graves * k, 0.6, 1.2);
+        hacia('medios', s.medios * k, 0.8, 1.6);
+        this.t += dt * 0.3;
+        return;
+      }
       hacia('graves', s.graves * k, 0.03, 0.22);
       hacia('medios', s.medios * k, 0.18, 0.5);
       hacia('agudos', s.agudos * k, 0.02, 0.12);
@@ -269,7 +276,7 @@ void main() {
     }
 
     // En pausa y ya asentado no hay nada nuevo que dibujar
-    get quieto() { return this.calma || this.golpe < 0.004 && this.energia < 0.01 && this.abre < 0.01 && Math.abs(this.vAbre) < 0.01; }
+    get quieto() { return this.golpe < 0.004 && this.energia < 0.01 && (this.calma || this.abre < 0.01 && Math.abs(this.vAbre) < 0.01); }
   }
 
   /* ---------- La ventana ---------- */
@@ -375,8 +382,7 @@ void main() {
       cuerpo.avanzar(dt, s);
       motor.mezcla = Math.min(1, motor.mezcla + dt / 1.2);
       const alto = lienzo.clientHeight > lienzo.clientWidth;
-      // En calma la imagen es fija: solo se repinta con la portada nueva o al tocar o cambiar de tamaño
-      if (!app.calma || motor.mezcla < 1 || ahora - ultimoGesto < 1500) motor.dibujar(Object.assign(cuerpo, { centro: alto ? [0.5, 0.6] : [0.57, 0.56], tam: alto ? 0.36 : 0.35 }));
+      motor.dibujar(Object.assign(cuerpo, { centro: alto ? [0.5, 0.6] : [0.57, 0.56], tam: alto ? 0.36 : 0.35 }));
       pintarBarra(s);
       if (s.sonando) {
         if (ms < 200) motor.ajustar(ms);

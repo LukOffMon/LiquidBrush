@@ -29522,7 +29522,8 @@ void main() {
           makeEl,
           makeButton,
           modesto: graficos === 'modestos',
-          calma: reducedMotion() || !settings.motion,
+          // «Animaciones» apaga los adornos; Materia se abre justo para verla moverse. Solo el ajuste del sistema la calma
+          calma: reducedMotion(),
           pista: () => {
             const t = state.currentTrack;
             if (t.id !== puesta) { puesta = t.id; golpes = -1; flushPendingLyrics(); partituras.pedir(t); }

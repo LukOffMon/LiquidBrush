@@ -96,6 +96,21 @@ test('Materia: el bombo mueve el metal, y con menos movimiento no', async ({ pag
   expect(await golpe(true)).toEqual([0, 0]);
 });
 
+for (const [nombre, ajustes, reducedMotion] of [['sin «Animaciones»', { motion: false }, 'no-preference'], ['con menos movimiento en el sistema', {}, 'reduce']]) {
+  test(`Materia ${nombre}: el metal no se queda congelado`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await abrir(page, { ajustes });
+    await abrirMateria(page);
+    await page.locator('.materia').waitFor();
+    await page.waitForTimeout(4000); // ya se fundió la portada: lo que cambie es el metal
+    const { width, height } = page.viewportSize();
+    const clip = { x: width * 0.35, y: height * 0.3, width: width * 0.4, height: height * 0.3 };
+    const antes = await page.screenshot({ clip });
+    await page.waitForTimeout(1500);
+    expect((await page.screenshot({ clip })).equals(antes)).toBe(false);
+  });
+}
+
 test('sin WebGL, Materia lleva a la letra grande', async ({ page }) => {
   await abrir(page, {
     antes: () => {
