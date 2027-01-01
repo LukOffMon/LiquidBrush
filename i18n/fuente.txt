@@ -1143,6 +1143,7 @@
 = Ese código no parece un tema de Liquid (empieza por LIQ1-).
 = Sin conexión: descarga canciones para escuchar este mix.
 = ¿Borrar el historial de canciones escuchadas en este dispositivo?
+= Space
 = button, a, input
 = Home
 = End
@@ -1152,7 +1153,6 @@
 = Listo: vuelves a tener todas las playlists base y de la comunidad.
 = input[data-band]
 = Escape
-= Space
 = button, summary, a
 = Slash
 = Comma
@@ -2344,6 +2344,10 @@
 = Sin WebGL 2
 = El dibujo no se pudo preparar
 = Cuando algo te gusta, te quedas. Un artista marcó tu año como nadie.
+= El pulso de tu música
+= diciembre 2026
+= La gota, las barras y la luz de la portada siguen la misma música. Cuando hay silencio, descansan.
+= En Sonando, desliza la portada o el título a los lados para cambiar de canción. En la cola los títulos largos tienen más sitio.
 = Si no aparece en un minuto, revisa Spam o Promociones
 = y márcalo como
 = No es spam

@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "v145",
+      "date": "diciembre 2026",
+      "title": "El pulso de tu música",
+      "items": [
+        "La gota, las barras y la luz de la portada siguen la misma música. Cuando hay silencio, descansan.",
+        "En Sonando, desliza la portada o el título a los lados para cambiar de canción. En la cola los títulos largos tienen más sitio."
+      ]
+    },
+    {
       "version": "v144",
       "date": "diciembre 2026",
       "title": "Cada cosa en su sitio",

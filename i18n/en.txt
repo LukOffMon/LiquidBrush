@@ -1146,11 +1146,11 @@ Clear the history of songs played on this device?
 
 
 
+
 MP3 mode on: a little text screen, image-free lists and nothing moving.
 MP3 mode off: the cover and effects are back.
 The hidden playlist shows again.
 Done: you have all the base and community playlists again.
-
 
 
 
@@ -2344,6 +2344,10 @@ Liquid doesn't know the style of one of them. Try another song.
 
 
 When you like something, you stay. One artist marked your year like no one else.
+The pulse of your music
+December 2026
+The drop, the bars and the light around the artwork follow the same music. When it goes quiet, they rest.
+In Now Playing, swipe left or right on the artwork or title to change songs. Long titles have more room in the queue.
 If it doesn't show up within a minute, check Spam or Promotions
 and mark it as
 Not spam

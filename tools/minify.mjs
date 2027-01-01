@@ -5,6 +5,7 @@
 // si no coincide, check_site.py falla y CI avisa de que falta regenerarlo.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { transform } from 'esbuild';
 
 const ROOT = new URL('../', import.meta.url);
@@ -42,5 +43,16 @@ for (const f of FILES) {
   const r = await transform(src.replace(/\r\n/g, '\n'), { loader: f.loader, minify: true, target: f.loader === 'js' ? 'es2020' : ['chrome90', 'safari14', 'firefox90'], legalComments: 'none', charset: 'utf8' });
   writeFileSync(destino, `${marca(h)}\n${r.code}`);
   console.log(`· ${f.out}: ${Math.round(src.length / 1024)} KB → ${Math.round(r.code.length / 1024)} KB`);
+}
+// Verificar el contenido descomprimido evita depender de una versión de zlib.
+const listas = ['catalog.json', ...['pepper', 'salt', 'brush3', 'db4', 'db5', 'db6'].map((n) => `musica/${n}.json`)];
+for (const ruta of listas) {
+  const datos = JSON.stringify(JSON.parse(readFileSync(new URL(ruta, ROOT), 'utf8')));
+  const salida = new URL(`${ruta}.gz`, ROOT);
+  if (!soloComprobar) writeFileSync(salida, gzipSync(datos, { level: 9 }));
+  else if (!existsSync(salida) || gunzipSync(readFileSync(salida)).toString() !== datos) {
+    console.error(`${ruta}.gz desactualizado. Ejecuta npm run minify`);
+    mal++;
+  }
 }
 process.exit(mal ? 1 : 0);

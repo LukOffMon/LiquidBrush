@@ -1146,11 +1146,11 @@ Apagar o histórico de músicas ouvidas neste dispositivo?
 
 
 
+
 Modo MP3 ativado: telinha de texto, listas sem imagens e nada se mexendo.
 Modo MP3 desativado: a capa e os efeitos voltam.
 A playlist oculta volta a aparecer.
 Pronto: você tem de novo todas as playlists base e da comunidade.
-
 
 
 
@@ -2344,6 +2344,10 @@ O Liquid não sabe o estilo de uma das duas. Tente outra música.
 
 
 Quando algo te pega, você fica. Um artista marcou seu ano como ninguém.
+O pulso da sua música
+dezembro de 2026
+A gota, as barras e a luz da capa acompanham a mesma música. No silêncio, elas descansam.
+Em Tocando agora, deslize a capa ou o título para os lados para trocar de música. Os títulos longos têm mais espaço na fila.
 Se não aparecer em um minuto, confira Spam ou Promoções
 e marque como
 Não é spam

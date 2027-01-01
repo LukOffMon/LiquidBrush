@@ -2,7 +2,7 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-CtalqDQmMc8iYYvUSd4qpExBSw/A6tyHm8nmVsPB33w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.youtube.com 'sha256-e68w1dgH387NFN0CTwCzSUiErPZiD/bFGf1jGDW65PQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https: http://127.0.0.1:* http://localhost:* wss://liquid-cuentas.liquidbulletofficial.workers.dev; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Liquid (Liquid Bullet) es un reproductor de música web gratis y sin anuncios propios: letras palabra por palabra, playlists, radio, amigos y modo sin conexión. Sin instalar nada.">
   <meta name="theme-color" content="#000000">
@@ -61,7 +61,7 @@
   <link rel="dns-prefetch" href="https://pub-864cd199a5e04cb0b5faf77320b1e47b.r2.dev">
   <link rel="dns-prefetch" href="https://pub-5650a817f3404929a60bc899b7a1afe4.r2.dev">
   <link rel="dns-prefetch" href="https://lrclib.net">
-  <link rel="stylesheet" href="styles.min.css?v=145">
+  <link rel="stylesheet" href="styles.min.css?v=146">
   <script>
     /* Aplica el tema, la fuente y el tamaño de letra guardados antes de pintar (sin parpadeos) */
     (function () {
@@ -135,12 +135,25 @@
         if (settings.motion === false) root.classList.add('no-motion');
         if (settings.ultra === true) root.classList.add('ultra', 'lite', 'no-motion');
       } catch (e) { /* sin acceso a localStorage */ }
-      /* v132: en la primera visita no hay biblioteca guardada que enseñar. El catálogo (lo que más tarda) se pide ya,
-         mientras baja app.js, que lo recoge de aquí (pedirLista). Solo ese: pedirlas todas frenaba al propio app.js */
+      /* En servidores estáticos sin compresión, adelantar la copia gzip del catálogo.
+         Se valida cada lista por separado. Si falla, pedirLista recupera el original. */
+      if (window.DecompressionStream && window.AbortController) {
+        window.listaComprimida = async function (url) {
+          var limite = new AbortController();
+          var reloj = setTimeout(function () { limite.abort(); }, 12000);
+          try {
+            var r = await fetch(url + '.gz', { cache: 'no-cache', signal: limite.signal });
+            if (!r.ok) throw new Error('Lista no disponible');
+            var datos = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+            if (!Array.isArray(url === 'catalog.json' ? datos.playlists : datos)) throw new Error('Lista inválida');
+            return { ok: true, json: function () { return Promise.resolve(datos); } };
+          } finally { clearTimeout(reloj); }
+        };
+      }
       try {
         if (!localStorage.getItem('liquidbrush:library-idb') && !localStorage.getItem('liquidbrush:library-cache')) {
-          window.precarga = { 'catalog.json': fetch('catalog.json', { priority: 'low' }) };
-          window.precarga['catalog.json'].catch(function () { /* app.js lo vuelve a intentar */ });
+          window.precarga = { 'catalog.json': window.listaComprimida ? window.listaComprimida('catalog.json') : fetch('catalog.json') };
+          window.precarga['catalog.json'].catch(function () { /* pedirLista lo vuelve a intentar */ });
         }
       } catch (e) { /* sin adelanto: las pide app.js */ }
       /* Solo se descargan las letras tipográficas del tema y la fuente elegidos (antes, las seis siempre) */
@@ -441,7 +454,7 @@
 
     <!-- Reproductor -->
     <footer class="player" aria-label="Controles del reproductor">
-      <div class="player-track">
+      <div class="player-track" role="button" tabindex="0" aria-labelledby="miniTitle miniArtist">
         <img id="miniCover" class="mini-cover" alt="" width="52" height="52">
         <div class="mini-text">
           <p id="miniTitle" class="mini-title">Sin reproducción</p>
@@ -1188,6 +1201,6 @@
   <!-- Reproductores para el ecualizador (necesitan CORS en el servidor del audio) -->
   <audio id="audio3" preload="metadata" crossorigin="anonymous"></audio>
   <audio id="audio4" preload="auto" crossorigin="anonymous"></audio>
-  <script src="app.min.js?v=148" defer></script>
+  <script src="app.min.js?v=149" defer></script>
 </body>
 </html>

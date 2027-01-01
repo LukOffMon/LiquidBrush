@@ -239,6 +239,11 @@ def extraer():
     literales, crudas = escanear(js)
     # Una plantilla sin huecos es una cadena más
     literales += [c for c in crudas if '\x00' not in c and '<' not in c]
+    # Las notas también se muestran dentro de la app.
+    notas = json.loads(leer(RAIZ / 'novedades.json'))['releases']
+    for nota in notas:
+        if int(nota['version'].lstrip('v').split('.')[0]) >= 145:
+            literales.extend([nota['title'], nota['date'], *nota['items']])
     exactos = []
     for t in html.out + literales:
         t = ' '.join(t.split())
