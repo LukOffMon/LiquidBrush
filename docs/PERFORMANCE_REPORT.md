@@ -1,3 +1,16 @@
+# Rendimiento de la v145
+
+Pixel 7 emulado, procesador a un cuarto, 1,6 Mb/s y 150 ms de latencia, primera visita. Mediana de 5 cargas con servidor que comprime y de 3 sin él. No se ha medido en teléfonos de verdad.
+
+| Servidor | Versión | Primera canción en la lista | LCP | CLS | Descargado hasta ahí |
+|---|---|---|---|---|---|
+| Comprime | v144 | 6,88 s | 0,88 s | 0,020 | 1103 KB |
+| Comprime | v145 | 6,84 s | 0,88 s | 0,020 | 1046 KB |
+| No comprime | v144 | 22,05 s | 2,39 s | 0,020 | 4033 KB |
+| No comprime | v145 | 11,59 s | 2,37 s | 0,020 | 1960 KB |
+
+La meta de bajar un 30 % solo se cumple donde el servidor no comprime. Si el hosting ya comprime los JSON, la v145 carga igual que la v144. No se comprobó qué hace el sitio publicado. Lo que queda por atacar es el peso de `app.min.js` y que la lista espera a todo el catálogo.
+
 # Rendimiento de la v141
 
 Medido en un PC con Ryzen 5 PRO 4650G y RTX 5050. No se ha medido en teléfonos de verdad.

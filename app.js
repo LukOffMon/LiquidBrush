@@ -1079,7 +1079,13 @@
   // v132: en la primera visita index.html ya empezó a bajar las listas mientras llegaba este archivo
   function pedirLista(url, opciones) {
     const adelantada = window.precarga?.[url];
-    if (!adelantada) return fetch(url, opciones);
+    if (!adelantada) {
+      // Con el service worker, las originales ya están disponibles sin conexión.
+      if (window.listaComprimida && !navigator.serviceWorker?.controller && url !== CONFIG.comunidadUrl) {
+        return window.listaComprimida(url).catch(() => fetch(url, opciones));
+      }
+      return fetch(url, opciones);
+    }
     delete window.precarga[url];
     return adelantada.catch(() => fetch(url, opciones));
   }
@@ -1089,7 +1095,8 @@
     const en = window.precarga ||= {};
     [...CONFIG.sources.map((s) => s.list), CONFIG.comunidadUrl].forEach((url) => {
       if (!url || en[url]) return;
-      en[url] = fetch(url, { cache: 'no-cache' });
+      en[url] = window.listaComprimida && url !== CONFIG.comunidadUrl
+        ? window.listaComprimida(url) : fetch(url, { cache: 'no-cache' });
       en[url].catch(() => { /* pedirLista lo vuelve a intentar */ });
     });
   }
@@ -1800,6 +1807,7 @@
     } else {
       els.npContext.textContent = 'Biblioteca vacía';
     }
+    document.dispatchEvent(new Event('liquid-listo'));
     openIncomingLink(Boolean(final));
     receiveFromLab(Boolean(final));
     if (state.tracks.length) volverDondeEstaba();
@@ -3756,7 +3764,7 @@
   }
 
   // Ajustes → Versión: la de esta ventana y si hay otra. bump_version.py cambia APP_VERSION al publicar
-  const APP_VERSION = 'v144';
+  const APP_VERSION = 'v145';
   const versionInfo = { estado: '', nueva: '' };
   const VERSION_TEXTOS = {
     '': 'Toca «Buscar actualizaciones» para comprobarlo.',
@@ -3938,12 +3946,23 @@
     document.getElementById('versionAplicar')?.addEventListener('click', applyUpdate);
     pintarVersion();
     if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    // La instalación vuelve a descargar la página y las listas. Dejar pasar el primer pintado útil.
+    const instalar = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(watchRegistration)
       .catch((error) => {
         console.warn('[Liquid] No se pudo activar el modo offline.', error);
       });
 
+    if (navigator.serviceWorker.controller) instalar();
+    else {
+      const alPintar = () => {
+        clearTimeout(plazo);
+        document.removeEventListener('liquid-listo', alPintar);
+        enHueco(instalar);
+      };
+      const plazo = setTimeout(alPintar, 12000);
+      document.addEventListener('liquid-listo', alPintar);
+    }
     els.updateNow?.addEventListener('click', applyUpdate);
     // Ajustes → Versión y actualizaciones → Novedades
     const whatsNew = document.getElementById('whatsNew');
@@ -5721,7 +5740,10 @@
     recibir(track, partitura) {
       this.listas.set(track.id, partitura);
       if (this.listas.size > 12) this.listas.delete(this.listas.keys().next().value);
-      if (state.currentTrack?.id === track.id) silueta.poner();
+      if (state.currentTrack?.id === track.id) {
+        silueta.poner();
+        if (plus.ui.karaoke?.open) plus.pintarOnda();
+      }
     },
     async bytes(track, pedida) {
       const enCache = async (nombre, clave) => {
@@ -5808,6 +5830,60 @@
       return a;
     }
   };
+
+  // Una envolvente para todos los lienzos, sin otro reloj ni otro analizador.
+  const pulsoMusical = (() => {
+    let previo;
+    return () => {
+      const segundo = els.audio.currentTime || 0;
+      const partitura = partituras.de(state.currentTrack);
+      const sonando = !els.audio.paused && !els.audio.ended;
+      const misma = previo && previo.pista === state.currentTrack && previo.partitura === partitura && previo.sonando === sonando;
+      const dt = misma ? segundo - previo.segundo : 1;
+      if (dt >= 0 && dt < 0.008) return previo;
+      const continuo = dt > 0 && dt < 0.25;
+      const van = partitura ? partituras.golpesHasta(partitura, segundo) : 0;
+      const silencio = !sonando || Boolean(partitura && (segundo < partitura.inicio || segundo >= partitura.fin));
+      const golpe = !silencio && continuo && van === previo.van + 1;
+      const señal = { segundo, pista: state.currentTrack, partitura, sonando, silencio, golpe, van };
+      let niveles = [0, 0, 0, 0];
+      if (!silencio && partitura) niveles = niveles.map((_, i) => partituras.banda(partitura, i, segundo));
+      else if (!silencio && eq.analyser && eqDecks.includes(els.audio)) {
+        eq.analyser.getByteFrequencyData(eq.freqData);
+        const media = (a, b) => eq.freqData.subarray(a, b).reduce((suma, n) => suma + n, 0) / ((b - a) * 255);
+        const fin = Math.floor(eq.freqData.length * 0.75);
+        niveles = [media(1, 6), media(6, 24), media(24, fin), media(1, fin)];
+      } else if (!silencio) {
+        // Sin partitura ni analizador (iPhone, datos móviles) respira despacio: no se inventa un ritmo
+        const aire = 0.85 + 0.15 * Math.sin(segundo * 1.2);
+        niveles = [0.15, 0.3, 0.1, 0.4].map((n) => n * aire);
+      }
+      ['graves', 'medios', 'agudos', 'energia'].forEach((nombre, i) => {
+        const antes = continuo ? previo[nombre] : 0;
+        const k = 1 - Math.exp(-Math.max(0, dt) / (niveles[i] > antes ? 0.028 : 0.19));
+        señal[nombre] = continuo ? antes + (niveles[i] - antes) * k : niveles[i];
+      });
+      señal.silencio ||= señal.energia < 0.01;
+      previo = señal;
+      return señal;
+    };
+  })();
+
+  // Las variables se quedan en los indicadores. Heredarlas desde body recalcularía toda la lista.
+  function reflejarPulso() {
+    if (document.hidden || !lyricsSmooth() || document.documentElement.matches('.no-motion, .lite')) return;
+    const p = pulsoMusical();
+    const bandas = [p.graves, p.medios, p.agudos, p.energia];
+    document.querySelectorAll('.track.is-current .eq, .float-eq').forEach((el) => {
+      if (!el.getClientRects().length) return;
+      Array.from(el.children).forEach((barra, i) => {
+        barra.style.setProperty('--nivel', (0.25 + 0.75 * bandas[i]).toFixed(2));
+      });
+    });
+    const marco = els.cover.parentElement;
+    marco.style.setProperty('--energia', p.energia.toFixed(2));
+    marco.style.setProperty('--graves', p.graves.toFixed(2));
+  }
 
   /* La silueta: la barra de progreso toma la forma de la canción, un hilo de metal que engorda donde suena más y se
      estrecha donde cambia de parte. Es una máscara: al avanzar solo cambia --fill, no se dibuja nada */
@@ -6855,27 +6931,9 @@
       if (!this.el || this.raf || this.fallos >= 3 || !this.activa() || document.hidden) return;
       this.raf = requestAnimationFrame((t) => this.frame(t));
     },
-    // Energía de la música (0–1): la partitura de la canción; sin ella, graves y medios del analizador si está montado;
-    // si no, un pulso a ~120 bpm
-    energia(t) {
-      const sonando = !els.audio.paused && !els.audio.ended;
-      if (!sonando) return 0;
-      const partitura = partituras.de(state.currentTrack);
-      if (partitura) {
-        const s = els.audio.currentTime;
-        return clamp(partituras.banda(partitura, 0, s) * 0.6 + partituras.banda(partitura, 1, s) * 0.3, 0, 1);
-      }
-      if (eq.analyser && eqDecks.includes(els.audio)) {
-        eq.analyser.getByteFrequencyData(eq.freqData);
-        const d = eq.freqData;
-        let graves = 0;
-        let medios = 0;
-        for (let i = 1; i < 6; i++) graves += d[i];
-        for (let i = 6; i < 24; i++) medios += d[i];
-        return clamp((graves / 5 / 255) * 0.75 + (medios / 18 / 255) * 0.45, 0, 1);
-      }
-      const beat = Math.pow(Math.max(0, Math.sin(t * 0.0066)), 6);
-      return 0.28 + beat * 0.5 + Math.sin(t * 0.0021) * 0.06;
+    energia() {
+      const p = pulsoMusical();
+      return p.energia * 0.4 + p.graves * 0.6;
     },
     // ¿Hay un control debajo de ese sitio? Mira el centro y las cuatro esquinas
     tapa({ x, y }) {
@@ -6960,6 +7018,8 @@
         console.warn('[Liquid] La gota tuvo un problema al dibujarse.', error);
         if (this.fallos >= 3) return;
       }
+      if (!this.arrastre && !this.soltada && !this.habla && !this.escucha &&
+          (reducedMotion() || !settings.motion || (els.audio.paused && this.fija() && this.nivel < 0.01 && this.voz < 0.02 && this.temblor < 0.03 && !this.gotitas.length))) return;
       // Un solo bucle: si algo ya pidió el siguiente fotograma durante este (pulso, despertar…), no se pide otro
       if (!this.raf) this.raf = requestAnimationFrame((n) => this.frame(n));
     },
@@ -12029,9 +12089,33 @@
     vv.addEventListener('scroll', ajustar);
   }
 
+  // La gota se aplana y recupera altura. Al repetir, parte de la postura visible.
+  const gestos = new Map();
+  function recoger(el) {
+    if (!el?.animate || !lyricsSmooth() || document.hidden || document.documentElement.matches('.no-motion, .lite')) return;
+    const estilo = getComputedStyle(el);
+    const inicio = estilo.transform;
+    gestos.get(el)?.cancel();
+    const animacion = el.animate([
+      { transform: inicio },
+      { transform: 'scale(1.035, .94)', offset: 0.2 },
+      { transform: 'scale(.985, 1.025)', offset: 0.55 },
+      { transform: 'none' }
+    ], { duration: parseFloat(estilo.getPropertyValue('--t-panel')), easing: 'ease-out' });
+    gestos.set(el, animacion);
+    animacion.oncancel = animacion.onfinish = () => { if (gestos.get(el) === animacion) gestos.delete(el); };
+  }
+  function pararGestos() { gestos.forEach((a) => a.cancel()); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pararGestos(); });
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', pararGestos);
+
   function showNowPlaying() {
     if (pantallaMovil()) npSheet.open();
-    else els.nowPlaying.scrollIntoView({ block: 'start', behavior: settings.motion ? 'smooth' : 'auto' });
+    else {
+      els.nowPlaying.scrollTo({ top: 0, behavior: lyricsSmooth() ? 'smooth' : 'instant' });
+      els.npContext.focus({ preventScroll: true });
+      recoger(els.cover);
+    }
   }
 
   /* ---------- Sonando a pantalla completa (móvil) ---------- */
@@ -12039,13 +12123,17 @@
     const phone = { get matches() { return pantallaMovil(); }, addEventListener: (...a) => MQ_MOVIL.addEventListener(...a) };
     const isOpen = () => document.body.classList.contains('np-open');
 
+    let origen;
     function open() {
       if (!phone.matches || isOpen()) return;
+      origen = document.activeElement === document.body ? els.playerTrack : document.activeElement;
       els.nowPlaying.scrollTop = 0;
       document.body.classList.add('np-open');
       els.nowPlaying.removeAttribute('aria-hidden');
       els.nowPlaying.removeAttribute('inert');
       navHistory.sheetOpened();
+      $('npClose').focus({ preventScroll: true });
+      recoger(els.cover);
       haptic(8);
     }
 
@@ -12054,6 +12142,8 @@
       document.body.classList.remove('np-open');
       document.body.style.removeProperty('--np-drag');
       syncHidden();
+      if (phone.matches) (origen?.isConnected ? origen : els.playerTrack).focus({ preventScroll: true });
+      origen = null;
       if (!fromHistory) navHistory.sheetClosed();
     }
 
@@ -12097,7 +12187,7 @@
         dy = 0;
       };
       els.nowPlaying.addEventListener('touchend', end);
-      els.nowPlaying.addEventListener('touchcancel', end);
+      els.nowPlaying.addEventListener('touchcancel', () => { dy = 0; end(); });
 
       // Deslizar hacia arriba sobre el mini-reproductor la abre
       // y deslizarlo a los lados cambia de canción (como la portada de Sonando)
@@ -12107,6 +12197,7 @@
         miniY = isOpen() || event.target.closest('input') ? null : event.touches[0].clientY;
         miniX = event.touches[0].clientX;
       }, { passive: true });
+      els.player.addEventListener('touchcancel', () => { miniY = null; });
       els.player.addEventListener('touchend', (event) => {
         if (miniY === null) return;
         const moved = event.changedTouches[0].clientY - miniY;
@@ -12384,10 +12475,16 @@
       renderList();
     } else {
       const button = els.trackList.querySelector(`.track[data-id="${CSS.escape(id)}"] .fav-btn`);
-      if (button) updateFavButton(button, added);
+      if (button) {
+        updateFavButton(button, added);
+        if (added) recoger(button.querySelector('svg'));
+      }
       updateFavCount();
     }
-    if (state.currentTrack?.id === id) updateFavButton(els.npFavBtn, added);
+    if (state.currentTrack?.id === id) {
+      updateFavButton(els.npFavBtn, added);
+      if (added) recoger(els.npFavBtn.querySelector('svg'));
+    }
 
     if (guardada) showToast(added ? `Añadida a favoritas: ${track.title}` : `Quitada de favoritas: ${track.title}`);
     else showToast('El cambio solo vale en esta sesión: el navegador no pudo guardarlo.', { label: 'Exportar', run: exportPlaylists });
@@ -12954,11 +13051,9 @@
     if (!isDownloaded(track)) loud.measure(getTrack(state.queue[state.queueIndex + 1]));
     setTimeout(warmLocalAudio, 0);
 
-    if (settings.motion && els.cover.src !== track.cover) {
-      els.cover.classList.remove('is-swapping');
-      void els.cover.offsetWidth; // reinicia la animación
-      els.cover.classList.add('is-swapping');
-    }
+    els.cover.parentElement.style.removeProperty('--energia');
+    els.cover.parentElement.style.removeProperty('--graves');
+    if (autoplay) recoger(pantallaMovil() && !npSheet.isOpen() ? els.miniCover : els.cover);
     // Ultraligero: la portada pequeña (320 px) también en Sonando
     els.cover.src = settings.ultra ? track.thumb || track.cover : track.cover;
     els.cover.alt = `Carátula de ${track.album || track.title}`;
@@ -13157,6 +13252,7 @@
   }
 
   function togglePlay() {
+    recoger(els.playBtn);
     haptic(8);
     // Mientras la pausa se apaga (180 ms) el audio aún no está parado: un toque ahí es para seguir, no para pausar otra vez
     const pausando = softFade.timer && state.userPaused;
@@ -13465,9 +13561,8 @@
       const niveles = [0, 0];
       this.vuTimer = setInterval(() => {
         const parar = !settings.ultra || !settings.mp3.vu || els.audio.paused || document.hidden || !vu.offsetWidth;
-        const ahora = performance.now();
+        const meta = parar ? 0 : gota.energia();
         niveles.forEach((antes, i) => {
-          const meta = parar ? 0 : clamp(gota.energia(ahora + i * 90) * (0.9 + 0.25 * Math.sin(ahora / 170 + i * 2)) * 1.25, 0.05, 1);
           niveles[i] = meta > antes ? meta : antes * 0.78 + meta * 0.22;
           const n = parar ? 0 : Math.round(niveles[i] * 16);
           const texto = `${i ? 'D' : 'I'} ${'▮'.repeat(n)}${'▯'.repeat(16 - n)}`;
@@ -13810,7 +13905,16 @@
       link.href = `https://translate.google.com/?sl=auto&tl=es&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}`;
       link.textContent = 'Traducir';
       parts.push(link);
-    } else if (!state.lyrics) {
+    } else if (!state.lyrics && !track.radio && !els.lyricsBody.hasAttribute('aria-busy')) {
+      if (lyricsRetryOnline?.id === track.id && navigator.onLine) {
+        const otra = makeButton('btn btn-ghost', 'lyrics-retry', 'Reintentar', 'repeat', 'Reintentar');
+        otra.addEventListener('click', () => {
+          if (state.currentTrack?.id !== track.id) return;
+          els.lyricsPanel.querySelector('summary').focus({ preventScroll: true });
+          showLyricsFor(state.currentTrack);
+        });
+        parts.push(otra);
+      }
       const link = document.createElement('a');
       link.className = 'btn btn-ghost';
       link.target = '_blank';
@@ -13963,7 +14067,7 @@
   function flushPendingLyrics() {
     const track = lyricsPendingFor;
     lyricsPendingFor = null;
-    if (track && state.currentTrack === track) showLyricsFor(track);
+    if (track && state.currentTrack?.id === track.id) showLyricsFor(state.currentTrack);
   }
 
   function showLyricsFor(track) {
@@ -13992,6 +14096,8 @@
     if (plus.pip) plus.renderPip();
     if (typeof text === 'string' && text && state.currentTrack) delete state.currentTrack.lyricsHay;
     queueMicrotask(updateLyricsTools);
+    if (!text && emptyMessage === 'Buscando la letra…') els.lyricsBody.setAttribute('aria-busy', 'true');
+    else els.lyricsBody.removeAttribute('aria-busy');
     els.lyricsBody.replaceChildren();
     els.lyricsBody.scrollTop = 0;
     els.lyricsBadge.hidden = !state.lyrics?.synced;
@@ -14000,6 +14106,7 @@
     if (!state.lyrics) {
       const p = document.createElement('p');
       p.className = 'lyrics-empty';
+      p.setAttribute('role', 'status');
       p.textContent = i18n.t(emptyMessage);
       els.lyricsBody.appendChild(p);
       return;
@@ -14014,9 +14121,15 @@
     }
 
     const fragment = document.createDocumentFragment();
+    let primera = true;
     state.lyrics.lines.forEach((line, i) => {
       const p = document.createElement('p');
       p.className = 'lyric-line';
+      if (!line.gap) {
+        p.setAttribute('role', 'button');
+        p.tabIndex = primera ? 0 : -1;
+        primera = false;
+      }
       p.dataset.index = String(i);
       fillLyricLine(p, line);
       p.title = `Ir a ${formatTime(line.time)}`;
@@ -14058,10 +14171,10 @@
       const current = index >= 0 ? els.lyricsBody.children[index] : null;
       if (current) {
         current.classList.add('is-active');
-        if (els.lyricsPanel.open && Date.now() - lyricsManualScroll > 4000) {
+        if (els.lyricsPanel.open && !els.lyricsBody.contains(document.activeElement) && Date.now() - lyricsManualScroll > 4000) {
           const body = els.lyricsBody;
           const top = current.offsetTop - body.clientHeight / 2 + current.clientHeight / 2;
-          body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          body.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'instant' });
         }
       }
     }
@@ -14210,9 +14323,14 @@ void main() {
       const k = mezcla() ?? 1;
       if (!ahora.colores) return k;
       const { base, cs } = tonos(ahora.colores);
+      if (!quieto() && !capa.css) {
+        const p = pulsoMusical();
+        const luz = 0.78 + 0.16 * p.energia + 0.06 * p.agudos;
+        cs.forEach((c) => c.forEach((x, i) => { c[i] = x * luz; }));
+      }
       if (capa.css || !capa.gl) {
         cs.forEach((c, i) => capa.el.style.setProperty(`--liquid-${i + 1}`, hex(c)));
-        return 1;
+        return k;
       }
       const gl = capa.gl;
       medir();
@@ -14226,14 +14344,18 @@ void main() {
     }
     function bucle(ms) {
       frame = 0;
-      if (!capa.gl || !activo()) return;
+      if ((!capa.gl && !capa.css) || !activo() || document.hidden) return;
       const mover = !quieto() && document.body.classList.contains('is-playing') && !document.hidden;
       // Con una ventana encima solo se termina el cambio de color (se puede cambiar de tema desde Ajustes)
       if (ms - ultimo >= 33 && !(mover && tapado() && ms - ahora.cambio > 1600)) {
-        if (mover) t += Math.min(0.1, (ms - (ultimo || ms)) / 1000);
+        if (mover) {
+          const p = pulsoMusical();
+          const velocidad = p.silencio ? 0 : 0.25 + p.energia + p.graves * 0.55;
+          t += Math.min(0.1, (ms - (ultimo || ms)) / 1000) * velocidad;
+        }
         ultimo = ms;
         const k = pintar();
-        if (!mover && k >= 1) { ultimo = 0; return; }
+        if ((!mover || capa.css) && k >= 1) { ultimo = 0; return; }
       }
       frame = requestAnimationFrame(bucle);
     }
@@ -14246,7 +14368,7 @@ void main() {
       }
       crear();
       capa.el.hidden = false;
-      if (capa.css) { pintar(); return; }
+      if (capa.css && pintar() >= 1) return;
       if (!frame) frame = requestAnimationFrame(bucle);
     }
     // Tres colores (0–255) de la portada; sin portada legible, los del tema
@@ -14859,45 +14981,18 @@ void main() {
       draw();
     }
 
-    function levels(time) {
-      // De izquierda a derecha, graves, medios y agudos de la partitura. Cada barra lee un instante algo anterior
-      // cuanto más lejos está del centro de su banda: un golpe de bombo se ve viajar por las barras
-      const partitura = partituras.de(state.currentTrack);
-      if (partitura) {
-        const s = els.audio.currentTime;
-        return bars.map((_, i) => {
-          const x = (i / (bars.length - 1)) * 2;
-          const banda = Math.min(1, Math.floor(x));
-          const retraso = Math.abs(x - Math.round(x)) * 0.24;
-          const a = partituras.banda(partitura, banda, s - retraso);
-          const b = partituras.banda(partitura, banda + 1, s - retraso);
-          return clamp(a + (b - a) * (x - banda), IDLE_LEVEL, 1);
-        });
-      }
-      // Con el ecualizador se leen las frecuencias reales
-      if (eq.analyser && eqDecks.includes(els.audio)) {
-        eq.analyser.getByteFrequencyData(eq.freqData);
-        const usable = Math.floor(eq.freqData.length * 0.75);
-        return bars.map((_, i) => {
-          const bin = Math.floor((i / bars.length) * usable);
-          return clamp(eq.freqData[bin] / 255, IDLE_LEVEL, 1);
-        });
-      }
-      // Animación simulada: ondas superpuestas + un poco de ruido
+    function levels() {
+      const p = pulsoMusical();
+      const bandas = [p.graves, p.medios, p.agudos];
       return bars.map((_, i) => {
-        const x = i / bars.length;
-        const wave =
-          0.34 +
-          0.22 * Math.sin(time * 0.0021 + i * 0.45) +
-          0.17 * Math.sin(time * 0.0057 - i * 0.9) +
-          0.12 * Math.sin(time * 0.013 + i * 1.7);
-        const bass = (1 - x) * 0.22;
-        return clamp(wave + bass + (Math.random() - 0.5) * 0.22, IDLE_LEVEL, 1);
+        const x = i * 2 / Math.max(1, bars.length - 1);
+        const b = Math.min(1, Math.floor(x));
+        return clamp(bandas[b] + (bandas[b + 1] - bandas[b]) * (x - b), IDLE_LEVEL, 1);
       });
     }
 
     function frame(time) {
-      if (!onScreen || settings.ultra) {
+      if (!onScreen || settings.ultra || document.hidden || !settings.motion || reducedMotion()) {
         rafId = null;
         if (settings.ultra) ctx.clearRect(0, 0, width, height);
         return;
@@ -14908,7 +15003,7 @@ void main() {
       }
       lastFrame = time;
       const playing = !els.audio.paused && !els.audio.ended;
-      const targets = playing ? levels(time) : null;
+      const targets = playing ? levels() : null;
       let moving = playing;
 
       bars = bars.map((value, i) => {
@@ -14962,6 +15057,7 @@ void main() {
       if (!rafId && onScreen) rafId = requestAnimationFrame(frame);
     }
 
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !els.audio.paused) start(); });
     // Si el visualizador sale de la pantalla (p. ej. al bajar por la lista en el móvil) deja de dibujarse
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => {
@@ -15831,6 +15927,7 @@ void main() {
     on('timeupdate', () => {
       if (state.sigueAnterior) return;
       const time = els.audio.currentTime;
+      reflejarPulso();
       trackListening(time);
       checkDjTransition();
       const left = getDuration() - time;
@@ -16324,6 +16421,12 @@ void main() {
       if (event.target === els.shareDialog || event.target.closest('[data-close]')) els.shareDialog.close();
     });
     // Tocar la canción del reproductor lleva a Sonando (en el móvil, la abre a pantalla completa)
+    els.playerTrack.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.code !== 'Space') return;
+      event.preventDefault();
+      event.stopPropagation();
+      showNowPlaying();
+    });
     els.playerTrack.addEventListener('click', (event) => {
       if (event.target.closest('button, a, input')) return;
       showNowPlaying();
@@ -16450,6 +16553,24 @@ void main() {
       if (button) shiftLyrics(Number(button.dataset.delta));
     });
 
+    // Una sola parada de tabulación para toda la letra. Las flechas omiten los silencios.
+    els.lyricsBody.addEventListener('keydown', (event) => {
+      const linea = event.target.closest('.lyric-line[role="button"]');
+      if (!linea || event.altKey || event.metaKey || event.ctrlKey) return;
+      const activar = event.key === 'Enter' || event.code === 'Space';
+      if (!activar && !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (activar) { linea.click(); return; }
+      const versos = [...els.lyricsBody.querySelectorAll('.lyric-line[role="button"]')];
+      const i = versos.indexOf(linea);
+      const destino = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: versos.length - 1 }[event.key];
+      if (!versos[destino]) return;
+      linea.tabIndex = -1;
+      versos[destino].tabIndex = 0;
+      versos[destino].focus();
+    });
+
     // Letras sincronizadas: clic en una línea para saltar a ese momento
     els.lyricsBody.addEventListener('click', (event) => {
       const line = event.target.closest('.lyric-line');
@@ -16558,7 +16679,11 @@ void main() {
     els.lyricsBtn.addEventListener('click', () => {
       npSheet.open();
       els.lyricsPanel.open = true;
-      els.lyricsPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      flushPendingLyrics();
+      const resumen = els.lyricsPanel.querySelector('summary');
+      resumen.focus({ preventScroll: true });
+      els.lyricsPanel.scrollIntoView({ behavior: lyricsSmooth() ? 'smooth' : 'instant', block: 'center' });
+      recoger(resumen);
     });
     els.lyricsPanel.addEventListener('toggle', () => {
       els.lyricsBtn.classList.toggle('is-active', els.lyricsPanel.open);
@@ -16637,6 +16762,8 @@ void main() {
     });
     els.motionToggle.addEventListener('change', () => {
       settings.motion = els.motionToggle.checked;
+      if (!settings.motion) pararGestos();
+      else { gota.despertar(); visualizer.start(); }
       saveSettings();
       applyLook();
       liquido.sync();
@@ -16847,17 +16974,22 @@ void main() {
       const wrap = els.cover.closest('.cover-wrap');
       let sx = null;
       let sy = 0;
-      wrap.addEventListener('touchstart', (event) => {
+      const superficie = els.nowPlaying;
+      const cancelar = () => { sx = null; wrap.style.removeProperty('--swipe'); };
+      superficie.addEventListener('touchcancel', cancelar);
+      superficie.addEventListener('touchstart', (event) => {
+        cancelar();
+        if (settings.ultra || !event.target.closest('.cover-wrap, .np-info') || event.target.closest('button, a, input')) return;
         if (event.touches.length !== 1) { sx = null; return; }
         sx = event.touches[0].clientX;
         sy = event.touches[0].clientY;
       }, { passive: true });
-      wrap.addEventListener('touchmove', (event) => {
+      superficie.addEventListener('touchmove', (event) => {
         if (sx === null) return;
         const dx = event.touches[0].clientX - sx;
-        if (Math.abs(dx) > Math.abs(event.touches[0].clientY - sy)) wrap.style.setProperty('--swipe', `${clamp(dx * 0.35, -60, 60)}px`);
+        if (lyricsSmooth() && Math.abs(dx) > Math.abs(event.touches[0].clientY - sy)) wrap.style.setProperty('--swipe', `${clamp(dx * 0.35, -60, 60)}px`);
       }, { passive: true });
-      wrap.addEventListener('touchend', (event) => {
+      superficie.addEventListener('touchend', (event) => {
         if (sx === null) return;
         const dx = event.changedTouches[0].clientX - sx;
         const dy = event.changedTouches[0].clientY - sy;
@@ -16958,7 +17090,10 @@ void main() {
         case 'KeyD': setDj(!dj.enabled); break;
         case 'KeyS': toggleShuffle(); break;
         case 'KeyR': cycleRepeat(); break;
-        case 'KeyL': els.lyricsPanel.open = !els.lyricsPanel.open; break;
+        case 'KeyL':
+          if (!els.lyricsPanel.open || (pantallaMovil() && !npSheet.isOpen())) els.lyricsBtn.click();
+          else els.lyricsPanel.open = false;
+          break;
         case 'KeyQ': openQueue(); break;
         case 'KeyT': els.sleepBtn.click(); break;
         case 'Slash': event.preventDefault(); els.searchInput.focus(); break;
@@ -29394,17 +29529,10 @@ void main() {
             return { id: t.id, titulo: splitTitle(t.title).main, artista: t.knownArtist || t.artist, portada: t.cover || PLACEHOLDER_COVER };
           },
           sonido: () => {
-            const segundo = els.audio.currentTime || 0;
-            const partitura = partituras.de(state.currentTrack);
-            // Sin partitura el metal respira despacio: no se inventa un ritmo
-            const s = { sonando: !els.audio.paused && !els.audio.ended, segundo, partitura, golpe: false, graves: 0.15, medios: 0.3, agudos: 0, energia: 0.4 };
-            if (!partitura) return s;
-            const van = partituras.golpesHasta(partitura, segundo);
-            // Al saltar a otro punto van muchos de golpe: eso no es un bombo
-            s.golpe = golpes >= 0 && van > golpes && van - golpes < 3;
-            golpes = van;
-            ['graves', 'medios', 'agudos', 'energia'].forEach((n, i) => { s[n] = partituras.banda(partitura, i, segundo); });
-            return s;
+            const p = pulsoMusical();
+            const golpe = p.golpe && p.van !== golpes;
+            golpes = p.van;
+            return { ...p, golpe };
           },
           linea: () => {
             if (!state.lyrics?.synced) return '';
@@ -29534,21 +29662,13 @@ void main() {
       const clave = `${track.id}${partitura ? ':real' : ''}`;
       if (onda.dataset.id === clave) return;
       onda.dataset.id = clave;
-      const s = hashString(track.id);
       const n = pantallaMovil() ? 56 : 110;
       const real = partitura && partituras.niveles(partitura, n);
       onda.replaceChildren(...Array.from({ length: n }, (_, i) => {
-        const x = i / n;
-        let nivel;
-        if (real) nivel = real[i];
-        else {
-          // Entrada suave, dos subidas y salida: una forma de canción, con el detalle de su semilla
-          const forma = Math.sin(Math.PI * x) ** 0.45 * (0.55 + 0.45 * Math.sin(x * (9 + (s % 5)) + (s % 7)) ** 2);
-          nivel = forma * (0.35 + 0.65 * Math.abs(Math.sin(i * 12.9898 + (s % 997)) * 43.7 % 1));
-        }
+        // Hasta conocer la forma, una línea de progreso sin picos inventados.
+        const nivel = real ? real[i] : 0;
         const barra = makeEl('i');
         barra.style.setProperty('--h', `${Math.max(5, Math.round(nivel * 100))}%`);
-        barra.style.setProperty('--n', String(i));
         return barra;
       }));
       this.ondaEn = -1;

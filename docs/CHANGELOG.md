@@ -2,6 +2,17 @@
 
 Los cambios que nota quien escucha están en `novedades.json`, que es lo que enseña la app. Aquí va lo técnico.
 
+## v145
+
+Diseñada y escrita por Codex (GPT-6.3-Astra) a partir de `docs/prompt-v145.md`. El porqué de cada cambio está en `docs/VISION-v145.md`.
+
+- `app.js`: `pulsoMusical` es la única lectura de la canción para el fondo, la gota, las barras y Materia. Sin partitura ni analizador respira despacio, sin inventar un ritmo.
+- `recoger` es el gesto de la gota al reproducir, cambiar de canción, abrir Sonando, guardar una favorita y entrar en la letra. Se interrumpe desde la postura visible.
+- La letra y el mini-reproductor se manejan con teclado, y el foco vuelve a su origen al cerrar Sonando.
+- El deslizamiento para cambiar de canción también vale sobre el título.
+- `npm run minify` genera además las copias `.json.gz` del catálogo y de las seis listas, y `minify:check` avisa si quedan viejas. Hay que repetirlo cada vez que cambie una lista.
+- Pruebas en `tests/v145.spec.js`.
+
 ## v144
 
 - La nota `liquidbrush:volver` se lee y se borra al arrancar. Antes podía sobrevivir a una carga cortada y cambiar la vista de una visita posterior.
